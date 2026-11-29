@@ -18,6 +18,7 @@
  *   limit    — page size (default 20, max 100)
  */
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -64,7 +65,7 @@ export async function GET(request: NextRequest) {
     const limit         = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "20", 10)));
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // ── Build the scope filter based on caller's role ──────────────────────────
     const query: Filter<Record<string, unknown>> = {};

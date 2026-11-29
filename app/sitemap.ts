@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import type { MetadataRoute } from "next";
 import clientPromise from "@/lib/mongodb";
 import { getPublicNewsItems } from "@/lib/data/publicNews";
@@ -75,7 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!tenant) {
     try {
       const client = await clientPromise;
-      const db = client.db(process.env.DB_NAME || "hockey-app");
+      const db = client.db(dbName());
       const clubs = await db
         .collection("clubs")
         .find(

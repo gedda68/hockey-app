@@ -38,6 +38,7 @@
  *   invoice.payment_failed      — log for future subscription support (P3)
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import type { Db } from "mongodb";
@@ -293,7 +294,7 @@ export async function POST(request: NextRequest) {
 
   // ── Open DB connection (shared across handlers) ───────────────────────────
   const client = await clientPromise;
-  const db     = client.db(process.env.DB_NAME ?? "hockey-app");
+  const db     = client.db(dbName());
 
   // ── Persist audit record (non-fatal) ─────────────────────────────────────
   await storeStripeEvent(db, event);

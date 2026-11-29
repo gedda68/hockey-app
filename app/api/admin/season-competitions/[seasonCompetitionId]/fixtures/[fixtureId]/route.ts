@@ -1,6 +1,7 @@
 // PATCH /api/admin/season-competitions/[seasonCompetitionId]/fixtures/[fixtureId]
 // Update venue, schedule, publish state (E2).
 
+import { dbName } from "@/lib/dbName";
 import { scopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -55,7 +56,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = PatchLeagueFixtureBodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const sc = await db.collection("season_competitions").findOne({
       seasonCompetitionId,

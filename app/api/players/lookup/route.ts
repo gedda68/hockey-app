@@ -2,6 +2,7 @@
 // Public endpoint — find a player by first name + last name + date of birth.
 // Returns only the fields needed for a public nomination flow (no sensitive admin data).
 
+import { dbName } from "@/lib/dbName";
 import { isContactPrivate } from "@/lib/members/privacy";
 import { canSeeSensitive, isOwner } from "@/lib/members/sharing";
 import { getSession } from "@/lib/auth/session";
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     let member;
     if (byMemberId) {

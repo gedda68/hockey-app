@@ -2,6 +2,7 @@
 // Complete API: Create member + List members (with unique ID check)
 // Both methods require authentication and club-level scope validation.
 
+import { dbName } from "@/lib/dbName";
 import { protectMember } from "@/lib/members/sharing";
 import { getSession } from "@/lib/auth/session";
 import { NextRequest, NextResponse } from "next/server";
@@ -71,7 +72,7 @@ export async function POST(
 
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // Find club by slug
     const club = await db.collection("clubs").findOne({ slug: clubId });
@@ -174,7 +175,7 @@ export async function GET(
 
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // Find club by slug
     const club = await db.collection("clubs").findOne({ slug: clubId });

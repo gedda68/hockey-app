@@ -1,6 +1,7 @@
 // app/(website)/clubs/[clubId]/teams/[teamId]/manage/page.tsx
 // Team editor (roster management) — the public team page is ../page.tsx
 
+import { dbName } from "@/lib/dbName";
 import type { Metadata } from "next";
 import clientPromise from "@/lib/mongodb";
 import TeamDetailView from "../TeamDetailView";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   try {
     const client = await clientPromise;
     const team = await client
-      .db("hockey-app")
+      .db(dbName())
       .collection("teams")
       .findOne({ teamId }, { projection: { displayName: 1, name: 1, season: 1 } });
     const label =

@@ -2,6 +2,7 @@
 // GET  — aggregate all nomination fee records from member feeHistory for a season
 // PATCH — update a specific fee record on a member (mark paid, waive, etc.)
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
     const ageGroupFilter = searchParams.get("ageGroup") ?? "";
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // 1. Get all tournaments for this season to build a lookup map
     const tournaments = await db
@@ -178,7 +179,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const member = await db.collection("members").findOne({ memberId });
     if (!member) {

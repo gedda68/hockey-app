@@ -7,6 +7,7 @@
 //
 // Admin club management (all fields) → GET /api/clubs  (requires club.view permission)
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
     const associationId = searchParams.get("associationId")?.trim() ?? "";
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const query: Record<string, unknown> = { status: { $ne: "inactive" } };
     if (associationId) query.parentAssociationId = associationId;

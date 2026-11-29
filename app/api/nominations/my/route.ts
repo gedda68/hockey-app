@@ -9,6 +9,7 @@
  *   season   — filter by season year
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
     const season   = searchParams.get("season");
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // Match by userId or memberId — session may have either
     const nomineeIds = [session.userId, session.memberId].filter(Boolean) as string[];

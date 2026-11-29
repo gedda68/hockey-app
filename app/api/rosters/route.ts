@@ -1,5 +1,6 @@
 //app/api/rosters/route.ts
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/middleware";
 import { MongoServerError } from "mongodb";
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
     const selectedYear = searchParams.get("year");
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // 1. Fetch ALL documents (metadata only) to determine available seasons
     const allMetadata = await db
@@ -87,7 +88,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const body = await request.json();
 
     const { ageGroup, season, ...otherData } = body;

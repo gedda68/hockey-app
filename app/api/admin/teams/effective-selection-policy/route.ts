@@ -1,6 +1,7 @@
 // GET — merged team selection policy for a club (national → … → parent association → club).
 // Use from roster move / fixture validation so behaviour matches admin-configured policy.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -10,10 +11,6 @@ import {
 } from "@/lib/auth/middleware";
 import { resolveEffectiveTeamSelectionPolicy } from "@/lib/selection/teamSelectionPolicy";
 import type { Db } from "mongodb";
-
-function dbName() {
-  return process.env.DB_NAME || "hockey-app";
-}
 
 async function resolveClubCanonicalId(db: Db, clubIdOrSlug: string): Promise<string | null> {
   const club = await db.collection("clubs").findOne({

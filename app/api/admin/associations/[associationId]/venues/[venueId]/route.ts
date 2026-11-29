@@ -1,5 +1,6 @@
 // GET/PATCH/DELETE — single association venue (Epic V1).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     if (scope.response) return scope.response;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const v = await db.collection("association_venues").findOne({
       associationId,
@@ -78,7 +79,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = PatchAssociationVenueBodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const existing = await db.collection("association_venues").findOne({
       associationId,
@@ -184,7 +185,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (scope.response) return scope.response;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const existing = await db.collection("association_venues").findOne({
       associationId,

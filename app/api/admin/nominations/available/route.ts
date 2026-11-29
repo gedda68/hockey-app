@@ -1,6 +1,7 @@
 // app/api/admin/nominations/available/route.ts
 // GET - Return all currently open nomination opportunities with tournament info
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const season = searchParams.get("season") ?? new Date().getFullYear().toString();
 
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     return NextResponse.json({ opportunities: await loadOpenOpportunities(db, season) });
   } catch (error: unknown) {
     console.error("GET /api/admin/nominations/available error:", error);

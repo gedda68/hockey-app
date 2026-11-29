@@ -1,6 +1,7 @@
 // GET /api/admin/associations/[associationId]/competition-panel?season=2026
 // Overview of every competition the association runs in a season.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     if (scope.response) return scope.response;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const all = await db
       .collection("season_competitions")

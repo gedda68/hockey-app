@@ -24,6 +24,7 @@
  *            scopeName, seasonYear, expiresAt, daysUntilExpiry
  */
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -73,7 +74,7 @@ export async function GET(req: NextRequest) {
   const format  = searchParams.get("format")  ?? "json";
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const now = new Date();
   const warnThreshold = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);

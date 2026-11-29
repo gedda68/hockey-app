@@ -1,6 +1,7 @@
 // lib/data/liveStandings.ts
 // Server-only helpers for computed standings (E4).
 
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { computeSeasonCompetitionStandings } from "@/lib/competitions/standings";
 import { listPublicLeagues } from "@/lib/public/publicLeagues";
@@ -18,7 +19,7 @@ async function getClubColorMap(): Promise<ColorMap> {
     colorCachePromise = (async () => {
       try {
         const client = await clientPromise;
-        const db = client.db(process.env.DB_NAME || "hockey-app");
+        const db = client.db(dbName());
         const clubs = await db
           .collection("clubs")
           .find(
@@ -88,7 +89,7 @@ export async function getLiveStandingsDivision(
   seasonCompetitionId: string,
 ): Promise<Division | null> {
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const sc = await db.collection("season_competitions").findOne({
     seasonCompetitionId,

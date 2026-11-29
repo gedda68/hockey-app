@@ -1,6 +1,7 @@
 // lib/competitions/standingsBundle.ts
 // Cached standings + optional E5 rollups for public and admin APIs (E8).
 
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import {
   accumulateStandingsRowsFromFixtures,
@@ -42,7 +43,7 @@ export async function getSeasonCompetitionStandingsReadBundle(input: {
     },
     async () => {
       const client = await clientPromise;
-      const db = client.db(process.env.DB_NAME || "hockey-app");
+      const db = client.db(dbName());
       const fixtures = await loadLeagueFixturesForStandings(
         db,
         seasonCompetitionId,

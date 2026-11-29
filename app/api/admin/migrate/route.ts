@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const rosters = await db.collection("rosters").find({}).toArray();
 
     for (const roster of rosters) {

@@ -14,6 +14,7 @@
  *   ratified  → published  (squad announced; congratulations emails sent)
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
@@ -30,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
   const { windowId } = await params;
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const win = await db.collection("nomination_windows").findOne({ windowId }) as NominationWindow | null;
   if (!win) return NextResponse.json({ error: "Window not found" }, { status: 404 });
@@ -50,7 +51,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const body = await req.json() as Partial<NominationWindow> & { status?: WindowStatus };
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const win = await db.collection("nomination_windows").findOne({ windowId }) as NominationWindow | null;
   if (!win) return NextResponse.json({ error: "Window not found" }, { status: 404 });
@@ -169,7 +170,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
   const { windowId } = await params;
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const win = await db.collection("nomination_windows").findOne({ windowId }) as NominationWindow | null;
   if (!win) return NextResponse.json({ error: "Window not found" }, { status: 404 });

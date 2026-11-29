@@ -12,6 +12,7 @@
 //   from / to      → ISO date range on startDate
 //   limit          → max results (default 200)
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import { requireRole } from "@/lib/auth/middleware";
@@ -84,7 +85,7 @@ export async function GET(request: NextRequest) {
     }
 
     await client.connect();
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const events = await db
       .collection("events")
@@ -168,7 +169,7 @@ export async function POST(request: NextRequest) {
         : {};
 
     await client.connect();
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const now = new Date();
     const event = {

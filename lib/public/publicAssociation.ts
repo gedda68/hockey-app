@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 
 export type PublicAssociationProfile = {
@@ -31,7 +32,7 @@ export async function getPublicAssociationById(
   associationId: string,
 ): Promise<PublicAssociationProfile | null> {
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const a = await db.collection("associations").findOne(
     { associationId },

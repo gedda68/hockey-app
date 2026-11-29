@@ -4,6 +4,7 @@
  * DELETE /api/admin/team-tournaments/[entryId]   — delete (draft/withdrawn only)
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import {
@@ -39,7 +40,7 @@ export async function GET(
 
   const { entryId } = await params;
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const entry = await loadEntry(db, entryId);
   if (!entry) return NextResponse.json({ error: "Entry not found" }, { status: 404 });
@@ -80,7 +81,7 @@ export async function PUT(
 
   const { entryId } = await params;
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const entry = await loadEntry(db, entryId);
   if (!entry) return NextResponse.json({ error: "Entry not found" }, { status: 404 });
@@ -162,7 +163,7 @@ export async function DELETE(
 
   const { entryId } = await params;
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const entry = await loadEntry(db, entryId);
   if (!entry) return NextResponse.json({ error: "Entry not found" }, { status: 404 });

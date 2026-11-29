@@ -1,10 +1,11 @@
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { Network } from "lucide-react";
 import TreeNode, { HierarchyNode } from "./TreeNode";
 
 async function buildHierarchy(): Promise<HierarchyNode[]> {
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const associations = await db.collection("associations").find().toArray();
   const clubs = await db.collection("clubs").find().toArray();

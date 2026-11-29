@@ -4,6 +4,7 @@
  * Live match data derived from MongoDB (`league_fixtures`) (E2–E4).
  */
 
+import { dbName } from "@/lib/dbName";
 import type {
   Match as PublicMatch,
   FixtureMatchEventPublic,
@@ -145,7 +146,7 @@ export type GetMatchesOptions = {
 export async function getMatches(opts?: GetMatchesOptions): Promise<Match[]> {
   try {
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const scFilter: Record<string, unknown> = {
       status: { $in: [...PUBLIC_SC_STATUSES] },
@@ -389,7 +390,7 @@ export async function getPublicMatchById(
   if (!id) return null;
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const fx = await db.collection("league_fixtures").findOne({
     fixtureId: id,
@@ -532,7 +533,7 @@ export async function getPublicMatchCentreById(
   if (!id) return null;
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const fx = await db.collection("league_fixtures").findOne({
     fixtureId: id,
@@ -764,7 +765,7 @@ export type SeasonCompetitionOption = {
 /** Public options for filtering matches by season competition (competition + season). */
 export async function getSeasonCompetitionOptions(): Promise<SeasonCompetitionOption[]> {
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const scs = await db
     .collection("season_competitions")
@@ -808,7 +809,7 @@ export async function getRoundsForSeasonCompetition(
   seasonCompetitionId: string,
 ): Promise<string[]> {
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
   const fixtures = await db
     .collection("league_fixtures")
     .find({ seasonCompetitionId, published: true })
@@ -870,7 +871,7 @@ export async function getRounds(): Promise<string[]> {
 export async function getCurrentSeason(): Promise<number> {
   try {
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const latest = await db
       .collection("season_competitions")
       .find({ status: { $in: [...PUBLIC_SC_STATUSES] } })

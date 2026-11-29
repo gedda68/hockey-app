@@ -2,6 +2,7 @@
 // Case-insensitive match on firstName + lastName + dateOfBirth in the members
 // collection. Optionally scoped to a single club via the clubId body field.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/auth/middleware";
 import clientPromise from "@/lib/mongodb";
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const query: Record<string, unknown> = {
       "personalInfo.firstName": {

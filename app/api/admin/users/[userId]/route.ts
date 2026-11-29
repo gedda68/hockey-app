@@ -1,6 +1,7 @@
 // app/api/admin/users/[userId]/route.ts
 // User detail and update API
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -19,7 +20,7 @@ export async function GET(
 
   try {
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const user = await db
       .collection("users")
@@ -72,7 +73,7 @@ export async function PATCH(
   try {
     const body = await request.json();
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // Get existing user
     const existingUser = await db.collection("users").findOne({ userId });
@@ -171,7 +172,7 @@ export async function PUT(
   try {
     const body = await request.json();
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // Get existing user
     const existingUser = await db.collection("users").findOne({ userId });

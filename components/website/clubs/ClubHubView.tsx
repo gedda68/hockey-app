@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import clientPromise from "@/lib/mongodb";
@@ -42,7 +43,7 @@ type PublicClub = {
 
 async function getClubForHub(clubIdOrSlug: string): Promise<PublicClub | null> {
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const club =
     (await db.collection("clubs").findOne(
       { slug: clubIdOrSlug },

@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import Link from "next/link";
 import { headers } from "next/headers";
 import clientPromise from "@/lib/mongodb";
@@ -34,7 +35,7 @@ export default async function PlayPathwaysPage({
     };
   } else if (tenant?.kind === "club") {
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const seg = String(tenant.pathSlug ?? tenant.portalSlug ?? "").trim();
     const club =
       (await db.collection("clubs").findOne(

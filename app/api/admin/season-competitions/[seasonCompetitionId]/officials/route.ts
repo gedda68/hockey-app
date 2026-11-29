@@ -2,6 +2,7 @@
 // Every match in the competition with its umpire slots (names resolved from the
 // association's official register), plus the register itself for assignment.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     if (response) return response;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const sc = await db.collection("season_competitions").findOne({ seasonCompetitionId });
     if (!sc) return NextResponse.json({ error: "Competition not found" }, { status: 404 });
     const associationId = sc.owningAssociationId as string;

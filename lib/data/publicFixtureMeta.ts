@@ -1,4 +1,5 @@
 // lib/data/publicFixtureMeta.ts — a competition's published fixtures with the club and team behind each side, for filtering and export.
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import type { Match } from "@/types";
 
@@ -16,7 +17,7 @@ export async function loadFixturesMeta(seasonCompetitionId: string): Promise<{
   teamLabelById: Map<string, string>;
 }> {
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const raw = await db
     .collection("league_fixtures")
@@ -116,7 +117,7 @@ export async function loadFixturesMeta(seasonCompetitionId: string): Promise<{
 /** Teams with the bye in each round of a division with an odd number of teams (counts all matches, published or not). */
 export async function loadByes(seasonCompetitionId: string): Promise<Record<number, { teamId: string; name: string }[]>> {
   const { computeByes } = await import("@/lib/competitions/byes");
-  const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+  const db = (await clientPromise).db(dbName());
   const fx = await db.collection("league_fixtures").find({ seasonCompetitionId, status: { $nin: ["cancelled"] } }).project({ round: 1, homeTeamId: 1, awayTeamId: 1, matchLevel: 1, status: 1 }).toArray();
   const byes = computeByes(fx);
   const ids = [...new Set(Object.values(byes).flat())];

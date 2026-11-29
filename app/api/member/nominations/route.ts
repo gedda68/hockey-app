@@ -5,6 +5,7 @@
  * The same eligibility rules as the options endpoint are re-checked on the server.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Choose a staff position. Player nominations use the player nomination flow." }, { status: 400 });
     }
 
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const memberKey = await resolveSessionMemberId(db, session);
     const member = await db.collection("members").findOne({ memberId: memberKey });
     if (!member) return NextResponse.json({ error: "Member record not found" }, { status: 404 });

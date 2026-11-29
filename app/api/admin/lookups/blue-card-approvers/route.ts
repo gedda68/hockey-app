@@ -1,6 +1,7 @@
 // Active members who hold the Admin role (role-admin): the people who can approve a blue card.
 // Any signed-in admin may read it. Returns names, member ids and club only.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
   const clubId = new URL(request.url).searchParams.get("clubId")?.trim() ?? "";
 
   try {
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const docs = await db
       .collection("members")
       .find(

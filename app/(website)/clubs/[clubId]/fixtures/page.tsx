@@ -2,6 +2,7 @@
 // Upcoming fixtures for every team in the club, separated into Men, Women,
 // Masters Men, Masters Women, Junior Boys and Junior Girls.
 
+import { dbName } from "@/lib/dbName";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import clientPromise from "@/lib/mongodb";
@@ -19,7 +20,7 @@ const TZ = "Australia/Brisbane";
 
 export default async function ClubFixturesPage({ params }: { params: Promise<{ clubId: string }> }) {
   const { clubId } = await params;
-  const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+  const db = (await clientPromise).db(dbName());
   const club = await resolveClub(db, clubId);
   if (!club) notFound();
 

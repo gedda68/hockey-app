@@ -1,6 +1,7 @@
 // app/api/clubs/[clubId]/members/search/route.ts
 // Member search API (using club.id)
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { guardClubRoute } from "@/lib/clubs/guardClubRoute";
@@ -28,7 +29,7 @@ export async function GET(
     const club = { id: guard.club.clubId };
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // ✅ Search members using club.id
     const safeQuery = escapeRegex(query);

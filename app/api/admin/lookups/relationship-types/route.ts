@@ -1,6 +1,7 @@
 // Read-only list of relationship types for forms (member edit, emergency contacts).
 // Any signed-in admin may read it; managing the list stays under /api/admin/relationship-types.
 
+import { dbName } from "@/lib/dbName";
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -16,7 +17,7 @@ export async function GET() {
 
   try {
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     // Shown only to help diagnose an empty list: how many documents each collection held.
     const checked: Record<
       string,

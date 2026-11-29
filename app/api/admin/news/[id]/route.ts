@@ -1,6 +1,7 @@
 // app/api/admin/news/[id]/route.ts
 // Admin API for updating/deleting news items (tenant-scoped).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -75,7 +76,7 @@ export async function PUT(
     const attachmentsJson = (formData.get("attachmentsJson") as string | null) ?? "";
 
     const client = await clientPromise;
-    const database = client.db(process.env.DB_NAME || "hockey-app");
+    const database = client.db(dbName());
     const newsCollection = database.collection("news");
 
     const existingNews = await newsCollection.findOne({ id });
@@ -221,7 +222,7 @@ export async function PATCH(
     const body = (await request.json()) as Record<string, unknown>;
 
     const client = await clientPromise;
-    const database = client.db(process.env.DB_NAME || "hockey-app");
+    const database = client.db(dbName());
     const newsCollection = database.collection("news");
 
     const existingNews = await newsCollection.findOne({ id });
@@ -282,7 +283,7 @@ export async function DELETE(
     const { id } = await params;
 
     const client = await clientPromise;
-    const database = client.db(process.env.DB_NAME || "hockey-app");
+    const database = client.db(dbName());
     const newsCollection = database.collection("news");
 
     const newsItem = await newsCollection.findOne({ id });

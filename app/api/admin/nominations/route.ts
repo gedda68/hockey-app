@@ -2,6 +2,7 @@
 // GET  - list nominations (filter by season, ageGroup, clubId, status)
 // POST - create a new nomination
 
+import { dbName } from "@/lib/dbName";
 import { upcomingUnavailability } from "@/lib/member/availabilityLookup";
 import { todayInZone } from "@/lib/member/availability";
 import { NextRequest, NextResponse } from "next/server";
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
     const memberId = searchParams.get("memberId");
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const query: Record<string, string> = {};
     if (season) query.season = season;
@@ -119,7 +120,7 @@ export async function POST(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // Prevent duplicate nomination — check both memberId and playerId
     const duplicateQuery: Record<string, any>[] = [{ season, ageGroup }];

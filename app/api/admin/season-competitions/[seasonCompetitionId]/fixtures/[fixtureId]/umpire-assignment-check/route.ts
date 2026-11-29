@@ -1,5 +1,6 @@
 // POST .../fixtures/[fixtureId]/umpire-assignment-check — F2 preview (no persistence).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const body = BodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const sc = await db.collection("season_competitions").findOne({
       seasonCompetitionId,

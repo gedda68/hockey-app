@@ -1,6 +1,7 @@
 // GET /api/public/leagues?season=2026&owningAssociationId=
 // Epic I — list published / in-progress / completed season competitions for public hubs.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { listPublicLeagues } from "@/lib/public/publicLeagues";
 import clientPromise from "@/lib/mongodb";
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
     const tenant = await resolvePublicTenantFromRequest(request);
     if (tenant) {
       const client = await clientPromise;
-      const db = client.db(process.env.DB_NAME || "hockey-app");
+      const db = client.db(dbName());
       const tenantOwningAssociationId =
         tenant.kind === "association"
           ? tenant.id

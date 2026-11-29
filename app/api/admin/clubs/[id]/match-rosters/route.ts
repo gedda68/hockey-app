@@ -3,6 +3,7 @@
 // window for each, plus the club's eligible players. Clubs only ever see their
 // own teams — never another club's.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     if (scope.response) return scope.response;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const club = await db.collection("clubs").findOne({ $or: [{ slug: id }, { id }, { clubId: id }] });
     if (!club) return NextResponse.json({ error: "Club not found" }, { status: 404 });
     const clubId = normalizeClubId(club);

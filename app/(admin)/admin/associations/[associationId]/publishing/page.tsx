@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import clientPromise from "@/lib/mongodb";
@@ -7,7 +8,7 @@ import SeasonPublishing from "@/components/admin/associations/SeasonPublishing";
 
 export default async function PublishingPage({ params }: { params: Promise<{ associationId: string }> }) {
   const { associationId } = await params;
-  const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+  const db = (await clientPromise).db(dbName());
   const association = await db.collection("associations").findOne({ associationId });
   if (!association) notFound();
   const session = await getSession();

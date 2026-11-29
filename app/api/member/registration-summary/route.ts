@@ -3,6 +3,7 @@
 //  - club / association admins see the same limited summary for members in their scope
 // Never returns contact, address, medical, family, blue-card or login data.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+  const db = (await clientPromise).db(dbName());
   const mine = await resolveSessionMemberId(db, session);
   const asked = new URL(request.url).searchParams.get("memberId")?.trim();
   const memberId = asked || mine;

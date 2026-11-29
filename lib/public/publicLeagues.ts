@@ -1,5 +1,6 @@
 // Shared query for public (published) season competitions — used by API + server pages.
 
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 
 const PUBLIC_SC_STATUSES = ["published", "in_progress", "completed"] as const;
@@ -48,7 +49,7 @@ export async function listPublicLeagues(opts?: {
   owningAssociationId?: string;
 }): Promise<PublicLeagueRow[]> {
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const q: Record<string, unknown> = {
     status: { $in: [...PUBLIC_SC_STATUSES] },
@@ -112,7 +113,7 @@ export async function getPublicLeagueById(
   seasonCompetitionId: string,
 ): Promise<(PublicLeagueRow & { divisions: PublicLeagueDivision[] }) | null> {
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const sc = await db.collection("season_competitions").findOne({
     seasonCompetitionId,

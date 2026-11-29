@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import { cache } from "react";
 import { headers } from "next/headers";
 import clientPromise from "@/lib/mongodb";
@@ -33,7 +34,7 @@ export async function getPublicTenantForServerPage(
     return null;
   }
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const tenant = await resolveTenantByPortalSlug(db, slug);
   if (!tenant) {
     logPublicTelemetry("tenant.resolve.not_found", {
@@ -62,7 +63,7 @@ export const loadPublicTenantFromIncomingHost = cache(
       fromMiddleware ?? resolvePortalSlugForRequest(host, null);
     if (!slug) return null;
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     return resolveTenantByPortalSlug(db, slug);
   },
 );

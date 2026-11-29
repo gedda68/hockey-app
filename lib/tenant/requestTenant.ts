@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import type { NextRequest } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import {
@@ -36,7 +37,7 @@ export async function getPublicTenantFromRequest(
     return null;
   }
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const tenant = await resolveTenantByPortalSlug(db, slug);
   if (!tenant) {
     logPublicTelemetry("tenant.resolve.not_found", {

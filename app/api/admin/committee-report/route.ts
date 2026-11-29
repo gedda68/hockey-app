@@ -1,6 +1,7 @@
 // GET /api/admin/committee-report?scope=club|association|global&scopeId=&season=2026[&format=csv]
 // Registration trends, retention, participation by age and gender, officials and schools.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { areaGuard } from "@/lib/access/enforce";
 import clientPromise from "@/lib/mongodb";
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
     const scope = (sp.get("scope") || "global") as "club" | "association" | "global";
     const scopeId = sp.get("scopeId");
     const season = /^\d{4}$/.test(sp.get("season") ?? "") ? sp.get("season")! : String(new Date().getFullYear());
-    const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+    const db = (await clientPromise).db(dbName());
     const report = await loadCommitteeReport(db, { scope, scopeId }, season);
     if (sp.get("format") === "csv") {
       const title = scope === "global" ? "All of hockey" : `${scope} ${scopeId}`;

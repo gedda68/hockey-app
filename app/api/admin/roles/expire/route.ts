@@ -15,6 +15,7 @@
  *   { deactivated: number, dryRun: boolean, details: DeactivatedRole[] }
  */
 
+import { dbName } from "@/lib/dbName";
 import { syncMatrixHoldingsForRemoval } from "@/lib/access/legacySync";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
   }
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
   const now = new Date();
 
   // Build scope filter

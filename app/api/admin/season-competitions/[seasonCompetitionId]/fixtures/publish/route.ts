@@ -1,6 +1,7 @@
 // POST /api/admin/season-competitions/[seasonCompetitionId]/fixtures/publish
 // Body: { published: boolean, round?: number }. Publishes or unpublishes every match of the competition (or one round).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const round = body.round === undefined || body.round === null ? null : Number(body.round);
     if (round !== null && !Number.isInteger(round)) return NextResponse.json({ error: "round must be a whole number" }, { status: 400 });
 
-    const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+    const db = (await clientPromise).db(dbName());
     const sc = await db.collection("season_competitions").findOne({ seasonCompetitionId });
     if (!sc) return NextResponse.json({ error: "Season competition not found" }, { status: 404 });
     const scope = await requireResourceAccess(request, "association", String(sc.owningAssociationId ?? ""));

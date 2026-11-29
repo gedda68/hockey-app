@@ -5,6 +5,7 @@
  * fetched from the clubs MongoDB collection.
  */
 
+import { dbName } from "@/lib/dbName";
 import standingsData from "../../data/standings/standings.json";
 import clientPromise from "@/lib/mongodb";
 
@@ -41,7 +42,7 @@ async function getClubColorMap(): Promise<ColorMap> {
     colorCachePromise = (async () => {
       try {
         const client = await clientPromise;
-        const db     = client.db("hockey-app");
+        const db     = client.db(dbName());
         const clubs  = await db
           .collection("clubs")
           .find(

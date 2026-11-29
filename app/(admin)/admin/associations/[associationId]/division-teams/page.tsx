@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -7,7 +8,7 @@ import DivisionTeamOverviewClient from "@/components/admin/associations/Division
 
 async function getAssociation(associationId: string) {
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const association = await db
     .collection("associations")
     .findOne({ associationId });

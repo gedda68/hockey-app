@@ -1,5 +1,6 @@
 // POST — privacy-safe sponsor impression: "these sponsors were on screen" (aggregated daily counts only).
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import clientPromise from "@/lib/mongodb";
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
     // Link previews, crawlers and monitors aren't people looking at the sponsor.
     if (isAutomated(request.headers.get("user-agent"))) return NextResponse.json({ ok: true, counted: 0 });
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const counted = await recordImpressions(db, { ...parsed.data, source: cleanSource(parsed.data.source) });
     return NextResponse.json({ ok: true, counted });
   } catch (e) {

@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -164,7 +165,7 @@ export default async function HomePage({
   if (portal) {
     try {
       const client = await clientPromise;
-      const db = client.db(process.env.DB_NAME || "hockey-app");
+      const db = client.db(dbName());
       const tenant = await resolveTenantByPortalSlug(db, portal);
       if (tenant?.kind === "association") {
         associationPortal = tenant;

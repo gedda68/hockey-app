@@ -5,6 +5,7 @@
  * (member.lockedFields) are honoured; every change is written to member_change_logs.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -30,7 +31,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
     }
 
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const memberKey = await resolveSessionMemberId(db, session);
     const existing = await db.collection("members").findOne({ memberId: memberKey });
     if (!existing) return NextResponse.json({ error: "Member record not found" }, { status: 404 });

@@ -1,6 +1,7 @@
 // PATCH .../fixtures/[fixtureId]/match-events
 // Replace fixture.matchEvents (player-level events, E6).
 
+import { dbName } from "@/lib/dbName";
 import { scopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -35,7 +36,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = PatchMatchEventsBodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const sc = await db.collection("season_competitions").findOne({
       seasonCompetitionId,

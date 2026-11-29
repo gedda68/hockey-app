@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import clientPromise from "@/lib/mongodb";
@@ -21,7 +22,7 @@ export default async function CompetitionPanelEntry() {
   }
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const all = await db
     .collection("associations")
     .find({}, { projection: { _id: 0, associationId: 1, name: 1 } })

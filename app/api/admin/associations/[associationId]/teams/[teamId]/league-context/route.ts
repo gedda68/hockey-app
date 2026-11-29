@@ -1,6 +1,7 @@
 // PATCH — N4: set `seasonCompetitionId` / `competitionDivisionId` (and optional legacy label sync)
 // for a team in a member club, without going through the club-scoped team PUT.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { z, ZodError } from "zod";
 import clientPromise from "@/lib/mongodb";
@@ -52,7 +53,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = BodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const team = await db.collection("teams").findOne({ teamId });
     if (!team) {

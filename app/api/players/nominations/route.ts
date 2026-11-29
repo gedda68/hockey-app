@@ -3,6 +3,7 @@
 // Access either via name+DOB (anonymous) or memberId (session-authenticated via /api/auth/me).
 // Returns all rep nominations for the matched player, enriched with tournament details.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
     const memberIdParam = (searchParams.get("memberId")   ?? "").trim();
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     let memberId: string | null = null;
     let playerShape: Record<string, any> | null = null;

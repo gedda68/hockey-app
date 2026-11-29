@@ -1,6 +1,7 @@
 // GET  — list rep tournament fixtures (D4)
 // POST — generate pool round-robin and/or knockout rows from draw (D3)
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { ZodError } from "zod";
@@ -46,7 +47,7 @@ export async function GET(
   try {
     const { id } = await params;
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const tournament = await db.collection("rep_tournaments").findOne(buildFilter(id));
     if (!tournament) {
       return NextResponse.json({ error: "Tournament not found" }, { status: 404 });
@@ -110,7 +111,7 @@ export async function POST(
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const tournament = await db.collection("rep_tournaments").findOne(buildFilter(id));
     if (!tournament) {
       return NextResponse.json({ error: "Tournament not found" }, { status: 404 });

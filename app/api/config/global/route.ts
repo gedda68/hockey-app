@@ -1,10 +1,11 @@
+import { dbName } from "@/lib/dbName";
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 
 export async function GET() {
   try {
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const [roles, genders, relTypes, clubs] = await Promise.all([
       db.collection("config").find().toArray(),

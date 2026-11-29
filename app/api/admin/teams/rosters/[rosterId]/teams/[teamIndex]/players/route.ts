@@ -1,6 +1,7 @@
 // app/api/admin/teams/rosters/[rosterId]/teams/[teamIndex]/players/route.ts
 // Add player to a team roster + record selection history on the member.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { grantRelease } from "@/lib/members/sharing";
 import { NextRequest, NextResponse } from "next/server";
@@ -50,7 +51,7 @@ export async function POST(
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Get roster
     const roster = await db.collection("teamRosters").findOne({ id: rosterId });

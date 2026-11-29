@@ -8,6 +8,7 @@
  * - Club hubs: canonical parent association + its `hierarchy` chain (see `deriveAssociationLevelAndHierarchy`).
  */
 
+import { dbName } from "@/lib/dbName";
 import type { Db } from "mongodb";
 import clientPromise from "@/lib/mongodb";
 import {
@@ -103,7 +104,7 @@ export async function getPublicNewsFlowdownForAssociation(
 ): Promise<PublicNewsFlowdownBundle> {
   const limit = Math.max(1, Math.min(40, opts?.perSectionLimit ?? 10));
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const selfDoc = await db.collection("associations").findOne(
     { associationId },
@@ -150,7 +151,7 @@ export async function getPublicNewsFlowdownForClub(
 ): Promise<PublicNewsFlowdownBundle> {
   const limit = Math.max(1, Math.min(40, opts?.perSectionLimit ?? 10));
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const club = await db.collection("clubs").findOne(
     { id: clubId },

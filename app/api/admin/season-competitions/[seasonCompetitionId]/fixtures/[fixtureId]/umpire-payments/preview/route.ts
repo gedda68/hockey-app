@@ -1,6 +1,7 @@
 // GET .../fixtures/[fixtureId]/umpire-payments/preview
 // Preview honoraria from association schedule × fixture matchLevel × slot qualification.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       searchParams.get("defaultQualificationTier")?.trim() || "community";
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const sc = await db.collection("season_competitions").findOne({
       seasonCompetitionId,

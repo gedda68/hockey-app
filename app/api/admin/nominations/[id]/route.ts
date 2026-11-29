@@ -11,6 +11,7 @@
  * DELETE /api/admin/nominations/[id]  — remove (draft / pending only)
  */
 
+import { dbName } from "@/lib/dbName";
 import { grantRelease } from "@/lib/members/sharing";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
@@ -52,7 +53,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const { action } = body;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const nom = await db.collection("rep_nominations").findOne(nominationFilter(id)) as Nomination | null;
     if (!nom) return NextResponse.json({ error: "Nomination not found" }, { status: 404 });
@@ -239,7 +240,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const { id } = await params;
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const nom = await db.collection("rep_nominations").findOne(nominationFilter(id)) as Nomination | null;
     if (!nom) return NextResponse.json({ error: "Nomination not found" }, { status: 404 });

@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import type { Db } from "mongodb";
 import type { NextRequest } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -19,7 +20,7 @@ export async function resolvePublicTenantFromRequest(
   if (!slug) return null;
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app") as unknown as Db;
+  const db = client.db(dbName()) as unknown as Db;
   return resolveTenantByPortalSlug(db, slug);
 }
 

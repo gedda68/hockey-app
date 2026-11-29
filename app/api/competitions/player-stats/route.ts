@@ -1,6 +1,7 @@
 // GET /api/competitions/player-stats?seasonCompetitionId=...&memberId=...&limit=25
 // Public player stats for a season (E6), same visibility as standings/fixtures.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import {
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
     );
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const sc = await db.collection("season_competitions").findOne({
       seasonCompetitionId,

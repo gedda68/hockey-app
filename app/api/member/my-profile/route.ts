@@ -20,6 +20,7 @@
  * in the session — the endpoint is inherently scoped to the caller's own record.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
@@ -61,7 +62,7 @@ export async function GET() {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const memberKey = await resolveSessionMemberId(db, session);
 
     const member = await db.collection("members").findOne({ memberId: memberKey });
@@ -156,7 +157,7 @@ export async function PATCH(request: NextRequest) {
     const body = (await request.json()) as PatchBody;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const memberKey = await resolveSessionMemberId(db, session);
 
     const existing = await db.collection("members").findOne({ memberId: memberKey });

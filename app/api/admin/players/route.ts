@@ -14,6 +14,7 @@
  *   absent/other      → "pending"
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { escapeRegex } from "@/lib/utils/regex";
@@ -129,7 +130,7 @@ export async function GET(request: NextRequest) {
     const skip    = (page - 1) * limit;
 
     const client = await clientPromise;
-    const db     = client.db("hockey-app");
+    const db     = client.db(dbName());
 
     // ── Build query ───────────────────────────────────────────────────────────
     const query: Record<string, unknown> = {};

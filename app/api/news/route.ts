@@ -1,6 +1,7 @@
 // app/api/news/route.ts
 // Active news items for the current portal (Host / ?portal=).
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getPublicTenantFromRequest } from "@/lib/tenant/requestTenant";
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest) {
   try {
     const tenant = await getPublicTenantFromRequest(request);
     const client = await clientPromise;
-    const database = client.db(process.env.DB_NAME || "hockey-app");
+    const database = client.db(dbName());
     const now = new Date();
     const scope = publicNewsMongoFilter(tenant);
 

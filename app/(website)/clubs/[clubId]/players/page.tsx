@@ -2,6 +2,7 @@
 // Active players at the club and the teams they're selected in (roster or team sheets), each team a pill linking to that team's page. Opened from the
 // dashboard's Players card.
 
+import { dbName } from "@/lib/dbName";
 import { notFound } from "next/navigation";
 import clientPromise from "@/lib/mongodb";
 import { getClubActivePlayers, resolveClub } from "@/lib/clubs/clubPortalData";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function ClubPlayersPage({ params, searchParams }: PageProps) {
   const { clubId } = await params;
   const { page, q } = await searchParams;
-  const db = (await clientPromise).db(process.env.DB_NAME?.trim() || "hockey-app");
+  const db = (await clientPromise).db(dbName());
   const club = await resolveClub(db, clubId);
   if (!club) notFound();
 

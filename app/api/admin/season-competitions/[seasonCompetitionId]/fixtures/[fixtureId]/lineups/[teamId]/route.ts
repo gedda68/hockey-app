@@ -8,6 +8,7 @@
 //  - Association admins may correct a roster later, but must give a reason; the
 //    change is audited.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError, z } from "zod";
 import clientPromise from "@/lib/mongodb";
@@ -59,7 +60,7 @@ async function resolveContext(request: NextRequest, p: Awaited<Params["params"]>
   if (response) return { error: response } as const;
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const fixture = await db.collection("league_fixtures").findOne({
     fixtureId: p.fixtureId,

@@ -7,6 +7,7 @@
  * Query params: clubId?, associationId?, status?, membershipType?, search?
  */
 
+import { dbName } from "@/lib/dbName";
 import { redactPrivateContact } from "@/lib/members/privacy";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
   const search         = searchParams.get("search")         ?? undefined;
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const query: Record<string, unknown> = {};
 

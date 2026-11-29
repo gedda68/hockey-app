@@ -1,5 +1,6 @@
 // GET/POST — Epic V3 admin: training / private pitch blocks (public calendar never exposes hire details).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -48,7 +49,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const rows = await db
       .collection("pitch_calendar_entries")
@@ -86,7 +87,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const body = CreatePitchCalendarEntryBodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const okPitch = await assertVenuePitchForAssociation(
       db,

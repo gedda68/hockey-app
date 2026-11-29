@@ -7,6 +7,7 @@
 //   members-only → requires a valid session (any authenticated user)
 //   private      → requires an admin/staff role
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
@@ -27,7 +28,7 @@ export async function GET(
     const { id } = await params;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const col = db.collection("events");
 
     // Build lookup: try UUID id, MongoDB ObjectId, then slug

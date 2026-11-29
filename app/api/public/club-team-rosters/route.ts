@@ -1,6 +1,7 @@
 // GET /api/public/club-team-rosters?clubId=&season=
 // Unauthenticated: coaching staff only, contacts respect showEmail/showPhone (G3).
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import clientPromise from "@/lib/mongodb";
@@ -100,7 +101,7 @@ export async function GET(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const tenant = await resolvePublicTenantFromRequest(request);
 

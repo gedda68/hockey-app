@@ -1,6 +1,7 @@
 // GET /api/fixtures?seasonCompetitionId=...
 // Published fixtures only; season competition must be visible (not draft/archived).
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getPublicTenantFromRequest } from "@/lib/tenant/requestTenant";
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const sc = await db.collection("season_competitions").findOne({
       seasonCompetitionId,

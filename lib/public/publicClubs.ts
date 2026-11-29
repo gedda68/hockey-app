@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 
 export type PublicClubSummary = {
@@ -21,7 +22,7 @@ export async function listPublicClubsByAssociation(
   opts?: { limit?: number },
 ): Promise<PublicClubSummary[]> {
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const rows = await db
     .collection("clubs")

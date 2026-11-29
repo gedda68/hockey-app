@@ -3,6 +3,7 @@
 // Without apply it returns the proposed draw (all divisions together), its clashes and suggested umpires, and saves nothing.
 // With apply it rebuilds the plan on the server and saves unpublished fixtures (and umpire allocations if asked).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const apply = (raw as { apply?: boolean }).apply === true;
     if (apply && input.value.replace && !isLeagueFixtureBulkReplaceEnabled()) return NextResponse.json({ error: "Replacing fixtures in bulk is switched off" }, { status: 403 });
 
-    const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+    const db = (await clientPromise).db(dbName());
     const built = await buildPlan(db, input.value);
     if (!built.ok) return NextResponse.json({ error: built.error }, { status: built.status });
     // The divisions must belong to the association in the URL the caller was checked against.

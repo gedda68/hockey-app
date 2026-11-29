@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import type { Match } from "@/types";
 
@@ -43,7 +44,7 @@ export async function getMyTeamIdsForSession(opts: {
   const memberId = (opts.memberId ?? "").trim();
   if (memberId) {
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const teamDocs = await db
       .collection("teams")
@@ -75,7 +76,7 @@ export async function getMyTeamIdsForSession(opts: {
 
   // Filter to scope by looking up team → club / association.
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const teams = await db
     .collection("teams")
@@ -128,7 +129,7 @@ export async function getMyUpcomingFixtures(opts: {
   if (ids.length === 0) return [];
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const nowIso = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(); // include recent/just-started
 
@@ -267,7 +268,7 @@ export async function getMyRecentFixtures(opts: {
   if (ids.length === 0) return [];
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const nowIso = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(); // include just-finished
 

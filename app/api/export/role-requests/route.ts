@@ -7,6 +7,7 @@
  * Query params: status?, search?
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
   const search = searchParams.get("search") ?? undefined;
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const query: Record<string, unknown> = {};
 

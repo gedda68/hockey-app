@@ -4,6 +4,7 @@
  * Positions: coaching, assistant coaching, admin, committee, management, umpiring.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
 import clientPromise from "@/lib/mongodb";
@@ -40,7 +41,7 @@ export async function GET() {
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     if (!session.memberId) return NextResponse.json({ error: "No member record is linked to this account" }, { status: 404 });
 
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const { memberKey, member } = await loadMember(db, session);
     if (!member) return NextResponse.json({ error: "Member record not found" }, { status: 404 });
 
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
     const windowId = String(body.windowId ?? "").trim();
     if (!windowId) return NextResponse.json({ error: "windowId is required" }, { status: 400 });
 
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const { memberKey, member } = await loadMember(db, session);
     if (!member) return NextResponse.json({ error: "Member record not found" }, { status: 404 });
 
