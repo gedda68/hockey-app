@@ -1,7 +1,7 @@
 // lib/audit-log.ts
 // System for tracking all member changes
 
-import clientPromise from "@/lib/mongodb";
+import clientPromise, { getDatabaseName } from "@/lib/mongodb";
 
 export interface AuditLogEntry {
   auditId: string;
@@ -34,7 +34,7 @@ export async function logMemberChange(
 ) {
   try {
     const client = await clientPromise;
-    const db = client.db("hockey");
+    const db = client.db(getDatabaseName());
     const auditCollection = db.collection("member_audit_log");
 
     const auditEntry: AuditLogEntry = {
@@ -67,7 +67,7 @@ export async function getMemberAuditHistory(
 ) {
   try {
     const client = await clientPromise;
-    const db = client.db("hockey");
+    const db = client.db(getDatabaseName());
     const auditCollection = db.collection("member_audit_log");
 
     const query: any = { memberId };
@@ -166,7 +166,7 @@ export function detectChanges(
 export async function createAuditLogIndexes() {
   try {
     const client = await clientPromise;
-    const db = client.db("hockey");
+    const db = client.db(getDatabaseName());
     const auditCollection = db.collection("member_audit_log");
 
     await auditCollection.createIndex({ memberId: 1, timestamp: -1 });
@@ -187,7 +187,7 @@ export async function createAuditLogIndexes() {
 export async function getAuditStatistics(clubId: string, days = 30) {
   try {
     const client = await clientPromise;
-    const db = client.db("hockey");
+    const db = client.db(getDatabaseName());
     const auditCollection = db.collection("member_audit_log");
 
     const sinceDate = new Date();
