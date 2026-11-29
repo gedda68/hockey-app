@@ -4,6 +4,7 @@
 // Used by /admin/my-registration (the member) and /admin/registrations/[memberId] (limited admin view).
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 import type { RegistrationSummary } from "@/lib/members/registrationSummary";
 
@@ -64,8 +65,8 @@ export default function MemberRegistrationView({ memberId }: { memberId?: string
             To see a member&apos;s registration, open them from the lists below.
           </p>
           <div className="mt-4 flex flex-wrap gap-3 text-sm font-bold">
-            <a href="/admin/club-registrations" className="rounded-xl bg-[#06054e] px-4 py-2 text-white">Club registrations</a>
-            <a href="/admin/members" className="rounded-xl border-2 border-slate-200 px-4 py-2 text-slate-700">All members</a>
+            <Link href="/admin/club-registrations" className="rounded-xl bg-[#06054e] px-4 py-2 text-white">Club registrations</Link>
+            <Link href="/admin/members" className="rounded-xl border-2 border-slate-200 px-4 py-2 text-slate-700">All members</Link>
           </div>
         </div>
       </div>

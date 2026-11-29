@@ -1,6 +1,6 @@
 name: CI
 
-# Run on every push and pull-request targeting the main / develop branches.
+# Run on every push and pull-request targeting the master / main / develop branches.
 #
 # Required checks (configure under Settings → Branches → Branch protection rules):
 #   • TypeScript   (job: typecheck)
@@ -12,9 +12,9 @@ name: CI
 # the branch-protection required check if preferred.
 on:
   push:
-    branches: ["main", "develop"]
+    branches: ["master", "main", "develop"]
   pull_request:
-    branches: ["main", "develop"]
+    branches: ["master", "main", "develop"]
 
 jobs:
   # ── Type-check ────────────────────────────────────────────────────────────
@@ -79,7 +79,8 @@ jobs:
 
   # ── ESLint ────────────────────────────────────────────────────────────────
   # Fails on any ESLint *error* (exit code 1).
-  # Warnings are allowed (--max-warnings 9999) and tracked as tech debt.
+  # Warnings are tracked as tech debt by a ratchet (.github/lint-baseline.json):
+  # the count may fall but never rise.
   # Rule severity is configured in eslint.config.mjs:
   #   error  → must be zero to merge (CI gate)
   #   warn   → tracked tech debt; visible in output, does not block merge
@@ -101,18 +102,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint (errors block merge, warnings are tech-debt)
-        run: pnpm lint
-
-      # Annotate PRs with lint warnings using the reviewdog action format.
-      # Runs on pull_request only so pushes to main don't upload twice.
-      - name: Lint (strict — warnings summary)
-        if: github.event_name == 'pull_request'
+      - name: Lint (errors fail; warnings may not exceed the baseline)
         run: |
-          echo "## Lint warning summary" >> $GITHUB_STEP_SUMMARY
-          pnpm lint 2>&1 | grep "warning" | wc -l | \
-            xargs -I{} echo "{} lint warnings outstanding (track via pnpm lint:strict)" \
-            >> $GITHUB_STEP_SUMMARY || true
+          status=0
+          pnpm exec eslint . --max-warnings 9999 -f json -o lint.json || true
+          node .github/scripts/lint-ratchet.mjs lint.json > ratchet.txt || status=$?
+          cat ratchet.txt >> "$GITHUB_STEP_SUMMARY"; cat ratchet.txt
+          exit $status
 
   # ── Gate ─────────────────────────────────────────────────────────────────
   # Single synthetic job that depends on all three checks.
