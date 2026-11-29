@@ -1,6 +1,7 @@
 // app/api/clubs/[clubId]/members/[memberId]/renew/route.ts
 // Requires sign-in, a member permission and access to the club.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { guardClubRoute } from "@/lib/clubs/guardClubRoute";
@@ -18,7 +19,7 @@ export async function POST(
     const clubId = guard.club.clubId;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const collection = db.collection("members");
 
@@ -112,7 +113,7 @@ export async function GET(
     const clubId = guard.club.clubId;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const collection = db.collection("members");
 

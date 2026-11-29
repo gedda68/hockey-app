@@ -1,6 +1,7 @@
 // app/api/admin/members/[id]/route.ts
 // Members API - Get, Update, Delete individual member
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard, memberRecordGuard } from "@/lib/access/enforce";
 import { sectionsForViewer } from "@/lib/access/profileSectionsServer";
 import { redactBySections, preserveBySections } from "@/lib/access/profileSections";
@@ -45,7 +46,7 @@ export async function GET(
     const { id } = await context.params;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const member = await db.collection("members").findOne({ memberId: id });
 
@@ -189,7 +190,7 @@ export async function PUT(
     const body = await request.json();
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const existing = await db.collection("members").findOne({ memberId });
     if (!existing) {
@@ -316,7 +317,7 @@ export async function DELETE(
     const { id } = await context.params;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // Check if member exists
     const member = await db.collection("members").findOne({ memberId: id });

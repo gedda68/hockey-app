@@ -4,6 +4,7 @@
  * whether they may nominate and why not. Rules live in lib/nominations/positions.ts.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
     if (!session.memberId) return NextResponse.json({ error: "No member record is linked to this account" }, { status: 404 });
 
     const season = new URL(request.url).searchParams.get("season") ?? String(new Date().getFullYear());
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const memberKey = await resolveSessionMemberId(db, session);
     const member = await db.collection("members").findOne({ memberId: memberKey });
     if (!member) return NextResponse.json({ error: "Member record not found" }, { status: 404 });

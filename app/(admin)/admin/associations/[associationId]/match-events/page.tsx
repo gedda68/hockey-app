@@ -1,5 +1,6 @@
 // Admin: edit fixture match events (goals, cards, PSO, shootout, GK) — E6 follow-up.
 
+import { dbName } from "@/lib/dbName";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -8,7 +9,7 @@ import MatchEventsEditorClient from "@/components/admin/associations/MatchEvents
 
 async function getAssociation(associationId: string) {
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
   const association = await db
     .collection("associations")
     .findOne({ associationId });

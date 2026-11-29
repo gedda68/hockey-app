@@ -20,6 +20,7 @@
  *                "deadlock" for super-admin resolution
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import clientPromise from "@/lib/mongodb";
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   const { ballotId } = await params;
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const ballot = await db.collection("ballots").findOne({ ballotId }) as Ballot | null;
   if (!ballot) return NextResponse.json({ error: "Ballot not found" }, { status: 404 });

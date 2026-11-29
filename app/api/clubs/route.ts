@@ -5,12 +5,13 @@
 //
 // Public club directory (name, slug, logo only) → GET /api/public/clubs
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import { requirePermission, requireAnyPermission } from "@/lib/auth/middleware";
 
 const uri = process.env.MONGODB_URI!;
-const DB_NAME = process.env.DB_NAME || "hockey-app";
+const DB_NAME = dbName();
 
 // ── GET ───────────────────────────────────────────────────────────────────────
 

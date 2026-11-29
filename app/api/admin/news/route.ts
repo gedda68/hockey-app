@@ -1,6 +1,7 @@
 // app/api/admin/news/route.ts
 // Admin API for managing news items with image upload (tenant-scoped).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const client = await clientPromise;
-    const database = client.db(process.env.DB_NAME || "hockey-app");
+    const database = client.db(dbName());
     const newsCollection = database.collection("news");
 
     const q = adminNewsListFilter(user);
@@ -197,7 +198,7 @@ export async function POST(request: NextRequest) {
     const finalVideoUrl = legacyVideo || (trimmedVideo ? trimmedVideo : null);
 
     const client = await clientPromise;
-    const database = client.db(process.env.DB_NAME || "hockey-app");
+    const database = client.db(dbName());
     const newsCollection = database.collection("news");
 
     const newsItem = {

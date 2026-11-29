@@ -1,6 +1,7 @@
 // app/api/admin/global-config/salutations/route.ts
 // CRUD operations for global salutations
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { escapeRegex } from "@/lib/utils/regex";
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search");
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Build query
     const query: Record<string, unknown> = {};
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Check for duplicate
     const existing = await db.collection("config_salutations").findOne({
@@ -112,7 +113,7 @@ export async function PUT(request: NextRequest) {
 
     const body = await request.json();
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const updateData = {
       ...body,
@@ -160,7 +161,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Check if in use
     const inUse = await db.collection("members").findOne({

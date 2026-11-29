@@ -1,6 +1,7 @@
 // GET /api/admin/associations/[associationId]/publishing?season=2027
 // Every competition of a season with its status and how many matches of each round are published.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     const scope = await requireResourceAccess(request, "association", associationId);
     if (scope.response) return scope.response;
 
-    const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+    const db = (await clientPromise).db(dbName());
     const all = await db.collection("season_competitions").find({ owningAssociationId: associationId }).project({ _id: 0, seasonCompetitionId: 1, competitionId: 1, season: 1, status: 1, displayName: 1, competitionName: 1 }).toArray();
     const seasons = [...new Set(all.map((r) => String(r.season)))].sort().reverse();
     const asked = request.nextUrl.searchParams.get("season");

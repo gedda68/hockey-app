@@ -1,6 +1,7 @@
 // app/api/admin/club-roles/route.ts
 // CRUD operations for club roles
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import {
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Build query
     const query: Record<string, unknown> = {};
@@ -81,7 +82,7 @@ export async function POST(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Check for duplicate
     const existing = await db.collection("club_roles").findOne({
@@ -138,7 +139,7 @@ export async function PUT(request: NextRequest) {
 
     const body = await request.json();
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     if (body.roleId) {
       const existing = await db
@@ -200,7 +201,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const roleDoc = await db.collection("club_roles").findOne({ roleId });
     if (roleDoc?.clubId && typeof roleDoc.clubId === "string") {

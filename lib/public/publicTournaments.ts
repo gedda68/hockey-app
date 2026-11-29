@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 import type { Db } from "mongodb";
@@ -53,7 +54,7 @@ export async function getPublicTournamentRowById(
   opts?: { tenant?: PublicTenantPayload | null },
 ): Promise<PublicTournamentRow | null> {
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app") as Db;
+  const db = client.db(dbName()) as Db;
   const doc = (await db
     .collection("rep_tournaments")
     .findOne({ tournamentId })) as Record<string, unknown> | null;
@@ -109,7 +110,7 @@ export async function listPublicTournaments(opts?: {
   associationId?: string;
 }): Promise<PublicTournamentRow[]> {
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const parts: Record<string, unknown>[] = [];
   if (opts?.season?.trim()) {

@@ -3,6 +3,7 @@
 // season stats and recent matches. Only for members who have played (have a
 // team or a fixture lineup) — never contact details or date of birth.
 
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
 import { aggregateMemberCareerInAssociation } from "@/lib/competitions/playerCareerStats";
@@ -53,7 +54,7 @@ export async function getPublicPlayerProfile(memberId: string): Promise<PublicPl
   const id = memberId.trim();
   if (!id) return null;
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const member = await db.collection("members").findOne(
     { memberId: id },

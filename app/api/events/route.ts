@@ -3,6 +3,7 @@
 // When filtering by clubId, also includes association-level "global" events
 // so club & team calendars surface association-wide announcements automatically.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const now = new Date();
 

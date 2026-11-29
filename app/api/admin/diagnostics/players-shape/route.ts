@@ -2,6 +2,7 @@
 // Returns collection names, counts, the field names seen, and how many records already link to a member.
 // Settings admins only.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   const { response: authRes } = await requirePermission(request, "system.settings");
   if (authRes) return authRes;
   try {
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const names = (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name);
     const candidates = names.filter((n) => /player/i.test(n));
     const result: Record<string, unknown> = {};

@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import clientPromise from "@/lib/mongodb";
@@ -21,7 +22,7 @@ export default async function AssociationSelectionPolicyPage({
   if (!aid) notFound();
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const assoc = await db.collection("associations").findOne({ associationId: aid });
   if (!assoc) notFound();
 

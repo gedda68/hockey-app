@@ -1,6 +1,7 @@
 // GET /api/competitions/player-career?memberId=...&owningAssociationId=...
 // Public cross-season stats for one member within an association (E6 follow-up).
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import {
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const assoc = await db.collection("associations").findOne({
       associationId: owningAssociationId,

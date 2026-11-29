@@ -1,6 +1,7 @@
 // GET /api/admin/members/[id]/data-export
 // J4 — Subject-access style JSON bundle (no passwords / secrets).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard, memberRecordGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -46,7 +47,7 @@ export async function GET(
   try {
     const { id: memberId } = await context.params;
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const member = await db.collection("members").findOne({ memberId });
     if (!member) {

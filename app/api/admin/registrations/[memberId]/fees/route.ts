@@ -2,6 +2,7 @@
 // A club administrator can add / edit / remove fee lines for THEIR club on a member's registration;
 // an association administrator for THEIR association. Every change is recorded in `feeChanges`.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -35,7 +36,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ mem
     (body.levelKind === "association" && ASSOC_ROLES.includes(role) && (await userCanAccessAssociationResource(session, body.levelId)));
   if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
-  const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+  const db = (await clientPromise).db(dbName());
   const seasonIn = { $in: [season, String(season)] };
   // Work on the same "best" record the page shows when duplicates exist, with any fees held only by a
   // duplicate folded in first, so the line the admin clicked is always found.

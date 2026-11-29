@@ -1,6 +1,7 @@
 // app/api/clubs/[clubId]/members/[memberId]/route.ts
 // Requires sign-in, a member permission and access to the club on every method.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { guardClubRoute, stripProtectedMemberFields } from "@/lib/clubs/guardClubRoute";
@@ -18,7 +19,7 @@ export async function GET(
     const actualClubId = guard.club.clubId;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const collection = db.collection("members");
     const member = await collection.findOne({ memberId, clubId: actualClubId });
@@ -52,7 +53,7 @@ export async function PUT(
     const updates = stripProtectedMemberFields(await request.json());
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const collection = db.collection("members");
 
@@ -97,7 +98,7 @@ export async function DELETE(
     const actualClubId = guard.club.clubId;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const collection = db.collection("members");
 

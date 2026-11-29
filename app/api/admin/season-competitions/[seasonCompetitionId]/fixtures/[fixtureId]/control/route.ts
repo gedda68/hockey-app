@@ -4,6 +4,7 @@
 //   { action: "void", reason }   — cancels the match and clears any result
 // Both require a written reason and are audited.
 
+import { dbName } from "@/lib/dbName";
 import { scopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError, z } from "zod";
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const can = (...p: string[]) => p.some((x) => held.includes(x));
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const sc = await db.collection("season_competitions").findOne({ seasonCompetitionId });
     if (!sc) return NextResponse.json({ error: "Competition not found" }, { status: 404 });
     const scope = await requireResourceAccess(request, "association", sc.owningAssociationId as string);

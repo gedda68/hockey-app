@@ -4,6 +4,7 @@
 // everyone who has played for it this season. Players can appear in more than
 // one team. Team management lives at /teams/manage.
 
+import { dbName } from "@/lib/dbName";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import clientPromise from "@/lib/mongodb";
@@ -25,7 +26,7 @@ interface PageProps {
 export default async function ClubTeamsPage({ params, searchParams }: PageProps) {
   const { clubId } = await params;
   const { season: seasonParam } = await searchParams;
-  const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+  const db = (await clientPromise).db(dbName());
   const club = await resolveClub(db, clubId);
   if (!club) notFound();
 

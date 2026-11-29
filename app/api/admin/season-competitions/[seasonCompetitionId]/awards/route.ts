@@ -1,5 +1,6 @@
 // GET / POST — list or create awards for a season competition (league).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   try {
     const { seasonCompetitionId } = await params;
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     await ensureCompetitionAwardIndexes(db);
 
     const sc = await db.collection("season_competitions").findOne({ seasonCompetitionId });
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const body = CreateCompetitionAwardBodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const sc = await db.collection("season_competitions").findOne({ seasonCompetitionId });
     if (!sc) {

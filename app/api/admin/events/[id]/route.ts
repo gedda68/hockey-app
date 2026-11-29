@@ -1,6 +1,7 @@
 // app/api/admin/events/[id]/route.ts
 // Admin API - PUT update event, DELETE event
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient, ObjectId } from "mongodb";
 import { requireRole } from "@/lib/auth/middleware";
@@ -52,7 +53,7 @@ export async function PUT(
     }
 
     await client.connect();
-    const database = client.db(process.env.DB_NAME || "hockey-app");
+    const database = client.db(dbName());
     const eventsCollection = database.collection("events");
 
     const idOrClauses: Record<string, unknown>[] = [{ id }];
@@ -141,7 +142,7 @@ export async function DELETE(
     const hard = searchParams.get("hard") === "true";
 
     await client.connect();
-    const database = client.db(process.env.DB_NAME || "hockey-app");
+    const database = client.db(dbName());
     const eventsCollection = database.collection("events");
 
     const idOrClausesDel: Record<string, unknown>[] = [{ id }];

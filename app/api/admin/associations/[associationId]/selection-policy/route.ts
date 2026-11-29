@@ -1,5 +1,6 @@
 // GET/PUT — team selection & movement policy for one association (national / state / metro tier).
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import {
@@ -17,10 +18,6 @@ import {
 } from "@/lib/selection/teamSelectionPolicy";
 
 type Ctx = { params: Promise<{ associationId: string }> };
-
-function dbName() {
-  return process.env.DB_NAME || "hockey-app";
-}
 
 export async function GET(request: NextRequest, ctx: Ctx) {
   try {

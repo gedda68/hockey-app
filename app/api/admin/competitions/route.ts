@@ -1,6 +1,7 @@
 // app/api/admin/competitions/route.ts
 // Competition + SeasonCompetition admin API (association-owned).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
       | "all";
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Club-scoped admins cannot manage competitions.
     if (
@@ -149,7 +150,7 @@ export async function POST(request: NextRequest) {
     const kind = body?.kind;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Club-scoped admins cannot manage competitions.
     if (

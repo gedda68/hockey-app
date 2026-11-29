@@ -1,5 +1,6 @@
 import dns from "node:dns";
 import { MongoClient, Db, type MongoClientOptions } from "mongodb";
+import { dbName } from "@/lib/dbName";
 
 // Prefer IPv4 for mongodb+srv on Windows — dual-stack / IPv6 paths sometimes fail TLS to Atlas.
 // Set MONGODB_DNS_IPV4FIRST=false to skip (e.g. if you must prefer IPv6).
@@ -270,7 +271,7 @@ export default clientPromise;
 
 /** Same default as seed scripts (`DB_NAME` in `.env.local`). Must match where users/clubs are written. */
 export function getDatabaseName(): string {
-  return process.env.DB_NAME?.trim() || "hockey-app";
+  return dbName();
 }
 
 export async function getDatabase(): Promise<Db> {

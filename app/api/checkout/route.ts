@@ -30,6 +30,7 @@
  *   500 Internal
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import clientPromise from "@/lib/mongodb";
@@ -74,7 +75,7 @@ export async function recordRoleRequestPayment(opts: {
   gstAmountCents?:         number;
 }): Promise<{ paymentId: string }> {
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME ?? "hockey-app");
+  const db = client.db(dbName());
   const now = new Date();
 
   const paymentId = `PAY-${uuidv4().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
@@ -217,7 +218,7 @@ export async function POST(request: NextRequest) {
 
     // ── Load role-request ────────────────────────────────────────────────────
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME ?? "hockey-app");
+    const db = client.db(dbName());
 
     const rr = await db.collection("role_requests").findOne({
       requestId: requestId.trim(),

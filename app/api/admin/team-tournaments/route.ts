@@ -7,6 +7,7 @@
  *   Looks up team and tournament to denormalise names.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -50,7 +51,7 @@ export async function GET(req: NextRequest) {
   const teamId       = searchParams.get("teamId") ?? undefined;
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const filter: Record<string, unknown> = {};
   if (season)       filter.season       = season;
@@ -116,7 +117,7 @@ export async function POST(req: NextRequest) {
   }
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   // Look up team and tournament in parallel
   const [team, tournament] = await Promise.all([

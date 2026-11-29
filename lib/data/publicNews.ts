@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import type { Db, Filter } from "mongodb";
 import { ObjectId } from "mongodb";
 import clientPromise from "@/lib/mongodb";
@@ -75,7 +76,7 @@ export async function getPublicNewsItems(
 ): Promise<PublicNewsItem[]> {
   try {
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const scope = publicNewsMongoFilter(tenant);
     return await queryActiveNews(db, scope, limit);
   } catch {
@@ -94,7 +95,7 @@ export async function getPublicNewsItemById(
 
   try {
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const scope = publicNewsMongoFilter(tenant);
     const now = new Date();
 
@@ -143,7 +144,7 @@ export async function getPublicNewsItemsForAssociationHub(
 ): Promise<PublicNewsItem[]> {
   try {
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const scope = publicNewsMongoFilterForAssociationHub(associationId);
     return await queryActiveNews(db, scope, limit);
   } catch {

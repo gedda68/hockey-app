@@ -1,6 +1,7 @@
 // components/layout/ClubsNavWrapper.tsx
 // Server component that fetches clubs from database
 
+import { dbName } from "@/lib/dbName";
 import { MongoClient } from "mongodb";
 import { clubPortalHomeUrl } from "@/lib/tenant/subdomainUrls";
 import ClubsNavClient from "./ClubsNav";
@@ -10,7 +11,7 @@ async function getActiveClubs(): Promise<any[]> {
 
   try {
     await client.connect();
-    const database = client.db(process.env.DB_NAME || "hockey-app");
+    const database = client.db(dbName());
     const clubsCollection = database.collection("clubs");
 
     // Fetch active clubs - don't sort by name since it doesn't exist

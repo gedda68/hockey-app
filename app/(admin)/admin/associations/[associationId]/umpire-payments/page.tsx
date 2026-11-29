@@ -1,5 +1,6 @@
 // Umpire honoraria: schedule, preview, and payment lines (treasurer).
 
+import { dbName } from "@/lib/dbName";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -8,7 +9,7 @@ import UmpirePaymentsTreasurerPanel from "@/components/admin/associations/Umpire
 
 async function getAssociation(associationId: string) {
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
   const association = await db
     .collection("associations")
     .findOne({ associationId });

@@ -1,12 +1,13 @@
 // Hub: pick an association to edit team selection policy (national → state → metro).
 
+import { dbName } from "@/lib/dbName";
 import Link from "next/link";
 import clientPromise from "@/lib/mongodb";
 import { ClipboardList } from "lucide-react";
 
 async function getAssociations() {
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const associations = await db
     .collection("associations")
     .find({ status: "active" })

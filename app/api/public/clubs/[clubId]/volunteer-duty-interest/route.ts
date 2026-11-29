@@ -1,5 +1,6 @@
 // POST — O3 public interest form (pathways → duty roster). Not authenticated.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import clientPromise from "@/lib/mongodb";
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const club = await resolveClubByIdOrSlug(db, clubRef);
     if (!club) {
       return NextResponse.json({ error: "Club not found" }, { status: 404 });

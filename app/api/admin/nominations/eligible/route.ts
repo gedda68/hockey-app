@@ -2,6 +2,7 @@
 // GET - return members who are age-eligible for a given ageGroup + season,
 //       optionally filtered by clubId. Flags already-nominated members.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import {
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // Build member query
     const memberQuery: Record<string, unknown> = {};

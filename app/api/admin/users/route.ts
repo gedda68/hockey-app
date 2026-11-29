@@ -1,6 +1,7 @@
 // app/api/admin/users/route.ts
 // User management API with username generation
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from 'mongodb';
 import clientPromise from "@/lib/mongodb";
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const query: Record<string, unknown> = {};
 
@@ -106,7 +107,7 @@ export async function POST(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // Generate unique username
     const username = await generateUsername(body.firstName, body.lastName, db);

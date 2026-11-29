@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import Link from "next/link";
 import PageHeader from "@/components/shared/PageHeader";
 import StatisticsCard from "@/components/statistics/StatisticsCard";
@@ -27,7 +28,7 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
   const category = ["players", "teams", "discipline"].includes(one(sp.category)) ? one(sp.category) : "players";
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const { fixtures, approvalBySc, clubByTeam, teamName, clubName, clubLogo } = await loadStatsScope(db, scope);
 
   // Club choices come from the fixtures in scope; a club or player that isn't there is ignored.

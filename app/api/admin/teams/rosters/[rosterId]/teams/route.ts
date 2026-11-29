@@ -1,5 +1,6 @@
 // POST — append a new team row to a roster (was missing; duplicate PUT lived here by mistake).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -39,7 +40,7 @@ export async function POST(
     const name = String(body.name ?? "").trim() || "Team";
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const roster = await db.collection("teamRosters").findOne({ id: rosterId });
     if (!roster) {

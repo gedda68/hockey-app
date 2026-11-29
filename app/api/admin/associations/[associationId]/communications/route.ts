@@ -1,6 +1,7 @@
 // GET/PATCH /api/admin/associations/[associationId]/communications
 // Epic O2 — per-association communication hub (digest prefs + fixture email supplement + push topics).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     if (scope.response) return scope.response;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const settings = await getCommunicationHubSettingsForAssociation(db, id);
     return NextResponse.json({ settings });
   } catch (e: unknown) {
@@ -81,7 +82,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = PatchCommunicationHubSettingsSchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const existing = await db.collection("communication_hub_settings").findOne({
       scopeType: "association",

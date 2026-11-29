@@ -1,5 +1,6 @@
 // app/admin/associations/[associationId]/fees/page.tsx
 
+import { dbName } from "@/lib/dbName";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -8,7 +9,7 @@ import FeeManager from "@/components/admin/FeeManager";
 
 async function getAssociation(associationId: string) {
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const association = await db
     .collection("associations")

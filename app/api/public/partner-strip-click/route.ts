@@ -1,5 +1,6 @@
 // POST — O4 privacy-safe partner strip outbound click (aggregated daily counts only).
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import clientPromise from "@/lib/mongodb";
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
     if (isAutomated(request.headers.get("user-agent"))) return NextResponse.json({ ok: true });
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const partners = await loadPartnersForPublicScope(db, scopeType, scopeId);
     if (!partners?.length) {

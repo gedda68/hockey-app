@@ -1,6 +1,7 @@
 // GET /api/admin/season-competitions/[seasonCompetitionId]/standings
 // Admin standings preview (includes unpublished fixtures too by default) (E4, E5, E8).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       (request.nextUrl.searchParams.get("includeRollups") ?? "") === "1";
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const sc = await db.collection("season_competitions").findOne({
       seasonCompetitionId,

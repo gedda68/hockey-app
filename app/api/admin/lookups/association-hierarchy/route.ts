@@ -1,6 +1,7 @@
 // Read-only associations + clubs for the member Membership step cascade.
 // Any signed-in admin may read it; managing associations stays under /api/admin/associations.
 
+import { dbName } from "@/lib/dbName";
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -10,7 +11,7 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const inactive = { $nin: ["inactive", "suspended", "archived"] };
     const [assocDocs, clubDocs] = await Promise.all([
       db.collection("associations").find({ status: inactive }).limit(2000).toArray(),

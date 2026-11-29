@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import Link from "next/link";
 import {
   Users,
@@ -10,7 +11,7 @@ import { getClubMemberStats, resolveClub, type ClubMemberStats } from "@/lib/clu
 
 async function getClubStats(clubIdOrSlug: string): Promise<ClubMemberStats | null> {
   try {
-    const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+    const db = (await clientPromise).db(dbName());
     const club = await resolveClub(db, clubIdOrSlug);
     return club ? await getClubMemberStats(db, club) : null;
   } catch (e) {

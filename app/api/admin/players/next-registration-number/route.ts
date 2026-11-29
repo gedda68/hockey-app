@@ -3,6 +3,7 @@
 // Scans the members collection for the highest numeric suffix in memberId
 // or registrationNumber fields, then returns (max + 1) padded to 10 digits.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/auth/middleware";
 import clientPromise from "@/lib/mongodb";
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
     const clubId = searchParams.get("clubId");
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Build the query — scope to club when provided
     const query: Record<string, unknown> = {};

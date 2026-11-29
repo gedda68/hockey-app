@@ -10,6 +10,7 @@
 // The `title` field is legacy JSON data that predates the MongoDB migration.
 // New documents should use `name` exclusively.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 
@@ -20,7 +21,7 @@ export async function GET(
   try {
     const { clubId } = await params;
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Priority order: slug (canonical) → id (internal key) → legacy title
     const club =

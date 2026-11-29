@@ -1,6 +1,7 @@
 // POST /api/admin/season-competitions/[seasonCompetitionId]/fixtures/generate
 // Round-robin fixture stub generation (E1).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { z, ZodError } from "zod";
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const body = BodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const sc = await db.collection("season_competitions").findOne({
       seasonCompetitionId,

@@ -1,5 +1,6 @@
 // PATCH/DELETE — O3 volunteer duty lead (CRM).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -39,7 +40,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const club = await resolveClubByIdOrSlug(db, id);
     if (!club) {
       return NextResponse.json({ error: "Club not found" }, { status: 404 });
@@ -141,7 +142,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (scope.response) return scope.response;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
     const club = await resolveClubByIdOrSlug(db, id);
     if (!club) {
       return NextResponse.json({ error: "Club not found" }, { status: 404 });

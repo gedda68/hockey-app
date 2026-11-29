@@ -2,6 +2,7 @@
 // GET  — list rosters (filtered by season / clubId)
 // POST — create a new roster
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Association-scoped users (no clubId) should only see rosters for clubs they directly govern.
     // "Directly responsible" here means the club's governing associationId/parentAssociationId matches the user's associationId
@@ -135,7 +136,7 @@ export async function POST(request: NextRequest) {
     if (scopeRes) return scopeRes;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Try id field first, then fall back to _id / clubId fields
     const club =

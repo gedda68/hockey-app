@@ -1,5 +1,6 @@
 // GET/PUT — association-published roster division slots for a season (governs which triples clubs may roster).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -44,7 +45,7 @@ export async function GET(
       new Date().getFullYear().toString();
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const row = await db.collection(ASSOCIATION_SEASON_ROSTER_DIVISIONS).findOne({
       associationId: associationId.trim(),
@@ -121,7 +122,7 @@ export async function PUT(
 
     const now = new Date().toISOString();
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     await db.collection(ASSOCIATION_SEASON_ROSTER_DIVISIONS).updateOne(
       { associationId: associationId.trim(), season },

@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { escapeRegex } from "@/lib/utils/regex";
@@ -23,7 +24,7 @@ async function resolveAllowedClubIds(
   if (tenant.kind === "club") return [tenant.id];
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const rows = await db
     .collection("clubs")
     .find(
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const re = new RegExp(escapeRegex(q), "i");
     const now = new Date();

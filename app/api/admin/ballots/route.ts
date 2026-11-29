@@ -11,6 +11,7 @@
  * - List ballots for a window (admin only)
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
@@ -75,7 +76,7 @@ export async function GET(req: NextRequest) {
   if (!windowId) return NextResponse.json({ error: "windowId required" }, { status: 400 });
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   // Scope check: ballot visibility is bound to its nomination window's scope
   const win = await db.collection("nomination_windows").findOne({ windowId }) as NominationWindow | null;
@@ -112,7 +113,7 @@ export async function POST(req: NextRequest) {
   if (!windowId) return NextResponse.json({ error: "windowId is required" }, { status: 400 });
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   // Resolve window
   const win = await db.collection("nomination_windows").findOne({ windowId }) as NominationWindow | null;

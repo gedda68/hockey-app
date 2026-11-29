@@ -1,6 +1,7 @@
 // app/api/admin/players/[playerId]/status/route.ts
 // API for player status data - FULL DATABASE INTEGRATION
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -22,7 +23,7 @@ export async function GET(
     console.log("📊 Fetching status data for player:", playerId);
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const member = await db.collection("members").findOne({ memberId: playerId });
 
@@ -83,7 +84,7 @@ export async function PUT(
     };
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const doc = await db.collection("members").findOne({ memberId: playerId });
     if (!doc) {

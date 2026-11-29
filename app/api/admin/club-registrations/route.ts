@@ -1,6 +1,7 @@
 // Club registrations list (club-registrations collection) with member names.
 // Club users see their own club; super-admin may see all clubs or pick one with ?clubId=.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
   if (status) filter.status = status;
 
   try {
-    const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+    const db = (await clientPromise).db(dbName());
     const col = db.collection("club-registrations");
 
     // Name search: resolve matching members first, then filter registrations by memberId.

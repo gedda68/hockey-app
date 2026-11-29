@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { escapeRegex } from "@/lib/utils/regex";
 
@@ -12,7 +13,7 @@ export async function loadClubPublicDocumentByUrlKey(
   if (!key) return null;
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   return (
     (await db.collection("clubs").findOne({ slug: key })) ??

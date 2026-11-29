@@ -1,6 +1,7 @@
 // app/api/admin/season-competitions/[seasonCompetitionId]/route.ts
 // Manage a SeasonCompetition lifecycle + configuration (divisions/eligibility source-of-truth).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -64,7 +65,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   try {
     const { seasonCompetitionId } = await params;
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const sc = await db.collection("season_competitions").findOne({
       seasonCompetitionId,
@@ -109,7 +110,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const validated = UpdateSeasonCompetitionSchema.parse(body);
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const existing = await db.collection("season_competitions").findOne({
       seasonCompetitionId,

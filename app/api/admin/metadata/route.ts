@@ -1,4 +1,5 @@
 // app/api/admin/metadata/route.ts
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "../../../../lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -9,7 +10,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     // Fetch every single roster but only the ageGroup and season fields
     const allRosters = await db

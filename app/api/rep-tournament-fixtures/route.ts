@@ -1,5 +1,6 @@
 // GET — published rep tournament fixtures (public read, D4)
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 
@@ -58,7 +59,7 @@ export async function GET(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const tournament = await db.collection("rep_tournaments").findOne({ tournamentId });
     if (!tournament) {

@@ -4,6 +4,7 @@
  * Public-directory fields only: id, name, city. Requires at least 2 characters.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
     if (q.length < 2) return NextResponse.json({ clubs: [] });
 
     const re = new RegExp(esc(q), "i");
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const clubs = await db.collection("clubs")
       .find({ status: { $ne: "inactive" }, $or: [{ name: re }, { shortName: re }, { city: re }] },
         { projection: { _id: 0, id: 1, name: 1, city: 1, suburb: 1 } })

@@ -2,6 +2,7 @@
 // GET  – list tournaments (filter by season, ageGroup); D1 host scope filter
 // POST – create a new tournament (auto-creates a nomination period when saved)
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
 import { ZodError } from "zod";
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
     const ageGroup = searchParams.get("ageGroup");
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const query: Record<string, string> = {};
     if (season) query.season = season;
@@ -114,7 +115,7 @@ export async function POST(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     let hostNorm;
     try {

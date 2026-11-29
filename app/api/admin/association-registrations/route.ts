@@ -1,6 +1,7 @@
 // Association registrations list (association-registrations collection) with member names.
 // Association users see their own association; super-admin may see all or pick one with ?associationId=.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
   if (status) filter.status = status;
 
   try {
-    const db = (await clientPromise).db(process.env.DB_NAME || "hockey-app");
+    const db = (await clientPromise).db(dbName());
     const col = db.collection("association-registrations");
 
     // Name search: resolve matching members first, then filter registrations by memberId.

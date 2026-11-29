@@ -1,6 +1,7 @@
 // app/api/admin/teams/players/eligible/route.ts
 // Fetch eligible players for a club from the members collection.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest) {
     if (scopeRes) return scopeRes;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const members = await db
       .collection("members")

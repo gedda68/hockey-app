@@ -1,6 +1,7 @@
 // POST /api/admin/members/[id]/notify-fee-due
 // J1 — Send a payment-due reminder email to the member (Resend).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard, memberRecordGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { z, ZodError } from "zod";
@@ -65,7 +66,7 @@ export async function POST(
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const member = await db.collection("members").findOne({ memberId });
     if (!member) {
       return NextResponse.json({ error: "Member not found" }, { status: 404 });

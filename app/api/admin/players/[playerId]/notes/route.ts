@@ -1,6 +1,7 @@
 // app/api/admin/players/[playerId]/notes/route.ts
 // Player notes — stored on the members collection.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -22,7 +23,7 @@ export async function GET(
     if (authRes) return authRes;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const member = await db.collection("members").findOne({ memberId: playerId });
 
@@ -62,7 +63,7 @@ export async function POST(
     };
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const doc = await db.collection("members").findOne({ memberId: playerId });
     if (!doc) {
@@ -111,7 +112,7 @@ export async function PUT(
     updatedFields["notes.$.updatedAt"] = new Date().toISOString();
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const doc = await db.collection("members").findOne({ memberId: playerId });
     if (!doc) {
@@ -154,7 +155,7 @@ export async function DELETE(
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const doc = await db.collection("members").findOne({ memberId: playerId });
     if (!doc) {

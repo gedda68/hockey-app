@@ -4,6 +4,7 @@
  * Scoped to the signed-in member; honours an admin lock on personalInfo.photoUrl; audit-logged.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -14,7 +15,7 @@ async function load() {
   const session = await getSession();
   if (!session) return { error: NextResponse.json({ error: "Authentication required" }, { status: 401 }) } as const;
   if (!session.memberId) return { error: NextResponse.json({ error: "No member record is linked to this account" }, { status: 404 }) } as const;
-  const db = (await clientPromise).db("hockey-app");
+  const db = (await clientPromise).db(dbName());
   const memberKey = await resolveSessionMemberId(db, session);
   const existing = await db.collection("members").findOne({ memberId: memberKey });
   if (!existing) return { error: NextResponse.json({ error: "Member record not found" }, { status: 404 }) } as const;

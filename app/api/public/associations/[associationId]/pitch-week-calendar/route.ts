@@ -1,6 +1,7 @@
 // GET /api/public/associations/[associationId]/pitch-week-calendar
 // Epic V3 — Week: ?weekStart=YYYY-MM-DD | Month: ?month=YYYY-MM (UTC). Optional venueId.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getPublicAssociationById } from "@/lib/public/publicAssociation";
@@ -70,7 +71,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     const venueFilter = request.nextUrl.searchParams.get("venueId")?.trim() || null;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const tenant = await resolvePublicTenantFromRequest(request);
     const visible = await seasonCompetitionVisibleForPortalTenant(db, aid, tenant);

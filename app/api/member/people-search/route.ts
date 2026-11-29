@@ -7,6 +7,7 @@
  * (used to pre-fill an emergency contact). Never dates of birth or addresses.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
     const q = (new URL(request.url).searchParams.get("q") ?? "").trim().slice(0, 60);
     if (q.length < 3) return NextResponse.json({ people: [] });
 
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const memberKey = await resolveSessionMemberId(db, session);
     const me = await db.collection("members").findOne({ memberId: memberKey }, { projection: { clubId: 1, membership: 1 } });
     const ownClub = String(me?.membership?.clubId ?? me?.clubId ?? "");

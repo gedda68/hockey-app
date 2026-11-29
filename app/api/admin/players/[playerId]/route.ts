@@ -7,6 +7,7 @@
  * playerId is the memberId (e.g. "CHC-0000001").
  */
 
+import { dbName } from "@/lib/dbName";
 import { syncMatrixHoldingsForRemoval } from "@/lib/access/legacySync";
 import { normalizeMemberRoles } from "@/lib/auth/memberRoles";
 import { NextRequest, NextResponse } from "next/server";
@@ -97,7 +98,7 @@ export async function GET(
     if (authRes) return authRes;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const member = await db.collection("members").findOne({ memberId: playerId });
     if (!member) {
@@ -139,7 +140,7 @@ export async function PUT(
     if (authRes) return authRes;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const existing = await db.collection("members").findOne({ memberId: playerId });
     if (!existing) {
@@ -241,7 +242,7 @@ export async function PATCH(
     if (authRes) return authRes;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const member = await db.collection("members").findOne({ memberId: playerId });
     if (!member) {
@@ -302,7 +303,7 @@ export async function DELETE(
     if (authRes) return authRes;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const member = await db.collection("members").findOne({ memberId: playerId });
     if (!member) {

@@ -6,6 +6,7 @@
  * The legacy flat strings (conditions/medications/allergies) are kept in sync.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -18,7 +19,7 @@ async function apply(request: NextRequest, change: (current: ReturnType<typeof i
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   if (!session.memberId) return NextResponse.json({ error: "No member record is linked to this account" }, { status: 404 });
 
-  const db = (await clientPromise).db("hockey-app");
+  const db = (await clientPromise).db(dbName());
   const memberKey = await resolveSessionMemberId(db, session);
   const existing = await db.collection("members").findOne({ memberId: memberKey });
   if (!existing) return NextResponse.json({ error: "Member record not found" }, { status: 404 });

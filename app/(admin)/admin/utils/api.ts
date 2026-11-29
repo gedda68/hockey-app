@@ -1,6 +1,7 @@
 // app/api/admin/rosters/[ageGroup]/route.ts
 // COMPLETE WORKING VERSION - Replace your entire file with this
 
+import { dbName } from "@/lib/dbName";
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 
@@ -13,7 +14,7 @@ export async function GET(
     console.log("[GET] Fetching roster for:", ageGroup);
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const rostersCollection = db.collection("rosters");
 
     const roster = await rostersCollection.findOne({ ageGroup });
@@ -58,7 +59,7 @@ export async function PUT(
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const rostersCollection = db.collection("rosters");
 
     // Check if roster exists
@@ -157,7 +158,7 @@ export async function DELETE(
     console.log("[DELETE] Deleting roster:", ageGroup);
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const rostersCollection = db.collection("rosters");
 
     const result = await rostersCollection.deleteOne({ ageGroup });

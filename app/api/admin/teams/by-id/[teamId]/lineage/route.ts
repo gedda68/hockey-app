@@ -1,6 +1,7 @@
 // PATCH /api/admin/teams/by-id/[teamId]/lineage
 // Set canonicalTeamId and/or append promotionHistory (A6).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { z, ZodError } from "zod";
@@ -35,7 +36,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const team = await db.collection("teams").findOne({ teamId });
     if (!team) {

@@ -7,6 +7,7 @@
  * Admins also get the vote-count breakdown when ballot is closed/completed.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest, { params }: Params) {
 
   const { ballotId } = await params;
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const ballot = await db.collection("ballots").findOne({ ballotId }) as Ballot | null;
   if (!ballot) return NextResponse.json({ error: "Ballot not found" }, { status: 404 });

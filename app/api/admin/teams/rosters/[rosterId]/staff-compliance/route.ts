@@ -1,5 +1,6 @@
 // GET .../rosters/[rosterId]/staff-compliance — Epic G2 WWCC / credential overview.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     const expiringWithinDays = q.data.expiringWithinDays ?? 90;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const roster = await db.collection("teamRosters").findOne({ id: rosterId });
     if (!roster) {

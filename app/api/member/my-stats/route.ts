@@ -3,6 +3,7 @@
  * The signed-in member's own playing numbers (games, goals, per team…). Own record only.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -18,7 +19,7 @@ export async function GET() {
     const session = await getSession();
     if (!session?.memberId) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 
-    const db = (await clientPromise).db("hockey-app");
+    const db = (await clientPromise).db(dbName());
     const memberKey = await resolveSessionMemberId(db, session);
     const member = await db.collection("members").findOne(
       { memberId: memberKey },

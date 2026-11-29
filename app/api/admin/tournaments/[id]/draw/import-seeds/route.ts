@@ -1,5 +1,6 @@
 // POST – set draw seeds from a season competition ladder (by team id)
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { ZodError } from "zod";
@@ -34,7 +35,7 @@ export async function POST(
     const body = DrawImportSeedsBodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const existing = await db.collection("rep_tournaments").findOne(buildFilter(id));
     if (!existing) {
       return NextResponse.json({ error: "Tournament not found" }, { status: 404 });

@@ -1,5 +1,6 @@
 // app/api/admin/fees/route.ts
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const collection = ownerType === "association" ? "associations" : "clubs";
     const filter =
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const collection = ownerType === "association" ? "associations" : "clubs";
     const filter =

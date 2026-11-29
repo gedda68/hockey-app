@@ -1,5 +1,6 @@
 // GET / POST — awards for a representative tournament.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { ZodError } from "zod";
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   try {
     const { id } = await params;
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     await ensureCompetitionAwardIndexes(db);
 
     const tournament = await db.collection("rep_tournaments").findOne(buildFilter(id));
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const body = CreateCompetitionAwardBodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const tournament = await db.collection("rep_tournaments").findOne(buildFilter(id));
     if (!tournament) {

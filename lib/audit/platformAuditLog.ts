@@ -1,6 +1,7 @@
 // lib/audit/platformAuditLog.ts
 // Append-only audit trail for competitions, season competitions, tournaments, fees, umpire payments, fixtures (B6).
 
+import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 
 export type PlatformAuditCategory =
@@ -38,7 +39,7 @@ export async function logPlatformAudit(
 ): Promise<void> {
   try {
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const doc: PlatformAuditEntry = {
       auditId: `pa-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
       timestamp: new Date().toISOString(),

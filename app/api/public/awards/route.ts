@@ -1,5 +1,6 @@
 // GET — public competition awards for a published league or visible tournament.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getPublicLeagueById } from "@/lib/public/publicLeagues";
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
 
     const tenant = await resolvePublicTenantFromRequest(request);
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     await ensureCompetitionAwardIndexes(db);
 
     if (seasonCompetitionId) {

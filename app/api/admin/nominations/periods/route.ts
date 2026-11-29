@@ -3,6 +3,7 @@
 // PUT – upsert (create or update) a nomination period — allows admins to
 //       override the start/end dates that were auto-calculated from the tournament
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
     const ageGroup = searchParams.get("ageGroup");
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const query: Record<string, string> = {};
     if (season) query.season = season;
@@ -84,7 +85,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const now = new Date().toISOString();
 

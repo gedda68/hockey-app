@@ -1,5 +1,6 @@
 // POST .../official-register/import — bulk create (F1 follow-up).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const body = BulkOfficialRegisterImportSchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const association = await db
       .collection("associations")

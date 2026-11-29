@@ -1,5 +1,6 @@
 // PATCH/DELETE .../official-register/[recordId]
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -39,7 +40,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = PatchOfficialRegisterBodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const existing = await db.collection(COL).findOne({
       associationId,
@@ -161,7 +162,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (scopeRes) return scopeRes;
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const res = await db.collection(COL).deleteOne({
       associationId,

@@ -1,6 +1,7 @@
 // app/api/admin/private-health-providers/route.ts
 // CRUD operations for private health providers
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get("category");
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Build query
     const query: Record<string, unknown> = {};
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Check for duplicate
     const existing = await db.collection("private_health_providers").findOne({
@@ -104,7 +105,7 @@ export async function PUT(request: NextRequest) {
 
     const body = await request.json();
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const updateData = {
       ...body,
@@ -151,7 +152,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     // Check if in use
     const inUse = await db.collection("members").findOne({

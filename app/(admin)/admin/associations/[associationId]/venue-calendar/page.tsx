@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import clientPromise from "@/lib/mongodb";
@@ -8,7 +9,7 @@ type Props = { params: Promise<{ associationId: string }> };
 export default async function AdminVenueCalendarPage({ params }: Props) {
   const { associationId } = await params;
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const a = await db
     .collection("associations")
     .findOne({ associationId }, { projection: { name: 1 } });

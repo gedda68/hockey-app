@@ -1,5 +1,6 @@
 // PATCH/DELETE — Epic V3 pitch calendar entries (full body replace on PATCH).
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -37,7 +38,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = CreatePitchCalendarEntryBodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const existing = await db.collection("pitch_calendar_entries").findOne({
       entryId,
@@ -139,7 +140,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (scope.response) return scope.response;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const res = await db.collection("pitch_calendar_entries").deleteOne({
       entryId,

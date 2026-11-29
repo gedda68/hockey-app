@@ -3,6 +3,7 @@
  * POST /api/admin/nomination-windows  — create a new window
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
   const status     = searchParams.get("status")     ?? undefined;
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   const query: Record<string, unknown> = {};
 
@@ -95,7 +96,7 @@ export async function POST(req: NextRequest) {
   if (scopeCheck.response) return scopeCheck.response;
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
 
   // Auto-derive birth year range for rep-team windows if not provided
   let resolvedMinBirthYear = minBirthYear;

@@ -1,5 +1,6 @@
 // PATCH / DELETE — single tournament award.
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { ZodError } from "zod";
@@ -36,7 +37,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const body = PatchCompetitionAwardBodySchema.parse(await request.json());
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     await ensureCompetitionAwardIndexes(db);
 
     const tournament = await db.collection("rep_tournaments").findOne(buildFilter(id));
@@ -181,7 +182,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const { id, awardRecordId } = await params;
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const tournament = await db.collection("rep_tournaments").findOne(buildFilter(id));
     if (!tournament) {

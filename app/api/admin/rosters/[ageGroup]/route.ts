@@ -1,5 +1,6 @@
 // app/api/admin/rosters/[ageGroup]/route.ts
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise, { getDatabase } from "@/lib/mongodb";
 import { revalidatePath } from "next/cache";
@@ -17,7 +18,7 @@ export async function GET(
     const ageGroup = decodeURIComponent(encodedAgeGroup);
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const rostersCollection = db.collection("rosters");
 
     const roster = await rostersCollection.findOne({ ageGroup });
@@ -55,7 +56,7 @@ export async function PUT(
     const ageGroup = decodeURIComponent(encodedAgeGroup);
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
     const existing = await db.collection("rosters").findOne({ ageGroup });
     if (!existing) {
       return NextResponse.json(

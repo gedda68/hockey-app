@@ -1,6 +1,7 @@
 // app/api/admin/config/roles/route.ts
 // CRUD API for member_roles (enhanced for config management)
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { escapeRegex } from "@/lib/utils/regex";
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
     if (authRes) return authRes;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const { searchParams } = new URL(request.url);
     const activeOnly = searchParams.get("activeOnly") === "true";
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
     if (authRes) return authRes;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const body = await request.json();
 
@@ -160,7 +161,7 @@ export async function PUT(request: NextRequest) {
     if (authRes) return authRes;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const body = await request.json();
 
@@ -230,7 +231,7 @@ export async function DELETE(request: NextRequest) {
     if (authRes) return authRes;
 
     const client = await clientPromise;
-    const db = client.db(process.env.DB_NAME || "hockey-app");
+    const db = client.db(dbName());
 
     const { searchParams } = new URL(request.url);
     const roleId = searchParams.get("id");

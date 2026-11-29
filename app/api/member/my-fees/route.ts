@@ -13,6 +13,7 @@
  *            Pass "all" to return every year grouped.
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
@@ -131,7 +132,7 @@ export async function GET(req: NextRequest) {
   const yearParam = req.nextUrl.searchParams.get("year") ?? new Date().getFullYear().toString();
 
   const client = await clientPromise;
-  const db = client.db("hockey-app");
+  const db = client.db(dbName());
   const memberId = await resolveSessionMemberId(db, session);
 
   // ── 1. Fetch payments for this member ─────────────────────────────────────

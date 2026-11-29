@@ -45,6 +45,7 @@
  *   502 Stripe API error
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requireAnyPermission } from "@/lib/auth/middleware";
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     // ── Load payment ───────────────────────────────────────────────────────────
     const client = await clientPromise;
-    const db     = client.db(process.env.DB_NAME ?? "hockey-app");
+    const db     = client.db(dbName());
 
     const payment = await db.collection("payments").findOne({ paymentId });
     if (!payment) {

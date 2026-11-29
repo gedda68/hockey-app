@@ -1,6 +1,7 @@
 // GET/POST/DELETE /api/admin/season-competitions/[seasonCompetitionId]/points-adjustments
 // Ladder penalties / bonuses. Every change needs a reason and is audited.
 
+import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError, z } from "zod";
@@ -26,7 +27,7 @@ async function ctx(request: NextRequest, p: Awaited<Params["params"]>) {
   const { user, response } = await requireAnyPermission(request, ["competitions.manage", "results.manage"]);
   if (response) return { error: response } as const;
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const sc = await db.collection("season_competitions").findOne({ seasonCompetitionId: p.seasonCompetitionId });
   if (!sc) return { error: NextResponse.json({ error: "Competition not found" }, { status: 404 }) } as const;
   const scope = await requireResourceAccess(request, "association", sc.owningAssociationId as string);

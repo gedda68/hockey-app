@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import clientPromise from "@/lib/mongodb";
@@ -30,7 +31,7 @@ export default async function ClubVolunteerDutiesPage({
   const tenant = await getPublicTenantForServerPage(sp);
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
   const club = await resolveClubByIdOrSlug(db, clubId);
   if (!club) notFound();
 

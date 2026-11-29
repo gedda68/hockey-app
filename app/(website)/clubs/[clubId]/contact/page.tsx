@@ -1,3 +1,4 @@
+import { dbName } from "@/lib/dbName";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -35,7 +36,7 @@ async function getPublicClubContactBySlugOrId(
   if (!key) return null;
 
   const client = await clientPromise;
-  const db = client.db(process.env.DB_NAME || "hockey-app");
+  const db = client.db(dbName());
 
   const club =
     (await db.collection("clubs").findOne(

@@ -1,6 +1,7 @@
 // app/api/admin/config/route.ts
 // API endpoint to fetch configuration items
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
     const configType = searchParams.get("configType");
 
     const client = await clientPromise;
-    const db = client.db("hockey-app"); // Replace with your database name
+    const db = client.db(dbName()); // Replace with your database name
     const collection = db.collection("config");
 
     // Build query filter
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     const client = await clientPromise;
-    const db = client.db("hockey-app"); // Replace with your database name
+    const db = client.db(dbName()); // Replace with your database name
     const collection = db.collection("config");
 
     // Validate required fields
@@ -120,7 +121,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app"); // Replace with your database name
+    const db = client.db(dbName()); // Replace with your database name
     const collection = db.collection("config");
 
     // Import ObjectId for MongoDB
@@ -166,7 +167,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("hockey-app"); // Replace with your database name
+    const db = client.db(dbName()); // Replace with your database name
     const collection = db.collection("config");
 
     // Import ObjectId for MongoDB

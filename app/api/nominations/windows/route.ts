@@ -10,6 +10,7 @@
  *   season    — e.g. "2026"
  */
 
+import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import type { NominationWindow } from "@/types/nominations";
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
     const season   = searchParams.get("season");
 
     const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = client.db(dbName());
 
     const today = new Date().toISOString().split("T")[0];
 
