@@ -2,7 +2,7 @@
 // Requires sign-in, a member permission and access to the club.
 
 import { NextRequest, NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
+import { getDatabase } from "@/lib/mongodb";
 import { guardClubRoute } from "@/lib/clubs/guardClubRoute";
 
 export async function GET(
@@ -16,8 +16,7 @@ export async function GET(
     if (guard.response) return guard.response;
     const clubId = guard.club.clubId;
 
-    const client = await clientPromise;
-    const db = client.db("hockey-app");
+    const db = await getDatabase();
 
     const searchParams = new URL(request.url).searchParams;
     const action = searchParams.get("action");
