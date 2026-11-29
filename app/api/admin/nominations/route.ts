@@ -12,6 +12,7 @@ import {
   requirePermission,
   requireResourceAccess,
 } from "@/lib/auth/middleware";
+import { evaluateEligibility } from "@/lib/nominations/evaluateEligibility";
 import { pickNominationWindow, type ClubLike } from "@/lib/nominations/windowLookup";
 import type { NominationWindow } from "@/types/nominations";
 import {
@@ -233,10 +234,13 @@ async function POST_handler(request: NextRequest) {
         return NextResponse.json({ error: choice.message }, { status: choice.reason === "none" ? 422 : 409 });
       }
       window = choice.window;
-      const birthYear = new Date(dob).getFullYear();
-      if ((window.minBirthYear && birthYear < window.minBirthYear) || (window.maxBirthYear && birthYear > window.maxBirthYear)) {
+      const check = evaluateEligibility(window, {
+        dateOfBirth: dob,
+        gender: resolvedMemberId ? (await db.collection("members").findOne({ memberId: resolvedMemberId }))?.personalInfo?.gender : undefined,
+      }, "nominate");
+      if (!check.eligible) {
         return NextResponse.json(
-          { error: `Player is not age-eligible for ${ageGroup} in ${season} (born ${birthYear}).` },
+          { error: check.blocks.map((b) => b.message).join("; "), blocks: check.blocks, warnings: check.warnings },
           { status: 422 },
         );
       }
