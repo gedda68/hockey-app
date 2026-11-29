@@ -1,3 +1,4 @@
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { getDatabase } from "@/lib/mongodb";
@@ -12,7 +13,7 @@ type PushBody = {
   keys?: { p256dh?: string; auth?: string };
 };
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const session = await getSession();
   if (!session?.memberId) {
     return NextResponse.json({ error: "Member session required" }, { status: 401 });
@@ -63,3 +64,5 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ ok: true, subscriptionCount: merged.length });
 }
+
+export const POST = auditedRoute(POST_handler);

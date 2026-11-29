@@ -20,6 +20,7 @@
  * in the session — the endpoint is inherently scoped to the caller's own record.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -141,7 +142,7 @@ interface PatchBody {
   };
 }
 
-export async function PATCH(request: NextRequest) {
+async function PATCH_handler(request: NextRequest) {
   try {
     const session = await getSession();
     if (!session) {
@@ -276,3 +277,5 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);

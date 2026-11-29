@@ -3,6 +3,7 @@
  * POST /api/member/fee-plans   { count, frequency, note? } → ask the club for a payment plan over what I (and my children) owe
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -33,7 +34,7 @@ export async function GET(): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -51,3 +52,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

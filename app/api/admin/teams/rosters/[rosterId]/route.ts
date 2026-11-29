@@ -1,6 +1,7 @@
 // app/api/admin/teams/rosters/[rosterId]/route.ts
 // Update roster WITH MOVE HISTORY - FIXED for Next.js 15
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -14,7 +15,7 @@ import {
   logAdminError,
 } from "@/lib/observability/adminTelemetry";
 
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   context: { params: Promise<{ rosterId: string }> },
 ) {
@@ -255,3 +256,5 @@ export async function GET(
     );
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);

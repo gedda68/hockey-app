@@ -2,6 +2,7 @@
 // Complete API: Create member + List members (with unique ID check)
 // Both methods require authentication and club-level scope validation.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { protectMember } from "@/lib/members/sharing";
 import { getSession } from "@/lib/auth/session";
@@ -52,7 +53,7 @@ async function getNextAvailableMemberId(
 }
 
 // POST - Create new member
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string }> }
 ) {
@@ -213,3 +214,5 @@ export async function GET(
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

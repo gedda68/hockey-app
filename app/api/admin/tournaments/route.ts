@@ -2,6 +2,7 @@
 // GET  – list tournaments (filter by season, ageGroup); D1 host scope filter
 // POST – create a new tournament (auto-creates a nomination period when saved)
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
@@ -69,7 +70,7 @@ export async function GET(request: NextRequest) {
 }
 
 // ─── POST /api/admin/tournaments ──────────────────────────────────────────────
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const { user, response } = await requirePermission(request, "selection.manage");
   if (response) return response;
   try {
@@ -231,3 +232,5 @@ export async function upsertNominationPeriod(
       .updateOne({ season, ageGroup }, { $set: updateFields });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

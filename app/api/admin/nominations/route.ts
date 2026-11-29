@@ -2,6 +2,7 @@
 // GET  - list nominations (filter by season, ageGroup, clubId, status)
 // POST - create a new nomination
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { upcomingUnavailability } from "@/lib/member/availabilityLookup";
 import { todayInZone } from "@/lib/member/availability";
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest) {
 }
 
 // ─── POST /api/admin/nominations ─────────────────────────────────────────────
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     const { response: authRes } = await requirePermission(
       request,
@@ -294,3 +295,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

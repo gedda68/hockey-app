@@ -29,6 +29,7 @@
  *   }
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -139,7 +140,7 @@ export async function GET(request: NextRequest) {
 
 // ── PATCH — dismiss ───────────────────────────────────────────────────────────
 
-export async function PATCH(request: NextRequest) {
+async function PATCH_handler(request: NextRequest) {
   try {
     const session = await getSession();
     if (!session) {
@@ -198,3 +199,5 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Failed to dismiss notification" }, { status: 500 });
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);

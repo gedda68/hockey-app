@@ -5,6 +5,7 @@
  *                                   { seasonCompetitionId, action: "decide", roundId, winnerId }   → choose the player of the match when the officials tied
  *                                   { seasonCompetitionId, action: "settings", officials: { enabled?, closeDays? } }
  */
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const { response } = await requireAnyPermission(request, PERMS);
     if (response) return response;
@@ -76,3 +77,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

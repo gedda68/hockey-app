@@ -45,6 +45,7 @@
  *   502 Stripe API error
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -60,7 +61,7 @@ type Params = { params: Promise<{ paymentId: string }> };
 /** Statuses that are eligible for a refund */
 const REFUNDABLE_STATUSES = new Set(["paid", "partially_refunded"]);
 
-export async function POST(request: NextRequest, { params }: Params) {
+async function POST_handler(request: NextRequest, { params }: Params) {
   // ── Auth ────────────────────────────────────────────────────────────────────
   const { user, response: authError } = await requireAnyPermission(request, [
     "club.fees",
@@ -326,3 +327,5 @@ export async function POST(request: NextRequest, { params }: Params) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

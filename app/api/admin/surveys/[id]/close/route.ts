@@ -1,10 +1,11 @@
 /** POST /api/admin/surveys/{id}/close — stop taking answers now. */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { COL } from "@/lib/surveys/access";
 import { loadManaged } from "@/lib/surveys/manage";
 
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+async function POST_handler(_req: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
   try {
     const r = await loadManaged((await params).id);
     if (!r.ok) return r.res;
@@ -18,3 +19,5 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Failed to close" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

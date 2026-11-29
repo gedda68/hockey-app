@@ -4,6 +4,7 @@
  * Positions: coaching, assistant coaching, admin, committee, management, umpiring.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
@@ -79,7 +80,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -148,3 +149,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to submit nomination" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

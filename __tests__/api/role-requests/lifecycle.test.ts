@@ -36,6 +36,8 @@ const { mockFindOne, mockInsertOne, mockUpdateOne } = vi.hoisted(() => ({
 
 // MongoDB — return the same mock collection object for every db.collection() call.
 // Individual tests configure findOne / updateOne return values via mockResolvedValueOnce.
+// The audit wrapper writes to the same mocked database; these tests count the handler's own writes.
+vi.mock("@/lib/audit/auditedRoute", () => ({ auditedRoute: <T,>(h: T) => h }));
 vi.mock("@/lib/mongodb", () => ({
   default: Promise.resolve({
     db: () => ({

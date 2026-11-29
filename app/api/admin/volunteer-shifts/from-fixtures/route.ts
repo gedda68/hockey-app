@@ -5,6 +5,7 @@
  * Matches that already have their shifts (from an earlier run) are skipped.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -16,7 +17,7 @@ import { todayInZone } from "@/lib/member/availability";
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const OFFSET = "+10:00";
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -61,3 +62,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

@@ -4,13 +4,14 @@
  *   withdraw → cancel a queued post, or take a published one down from the page
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveOwner } from "@/lib/social/access";
 import { POSTS, processDuePosts, retryPost, withdrawPost } from "@/lib/social/posts";
 
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+async function PATCH_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -37,3 +38,5 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: "Failed to save" }, { status: 500 });
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);

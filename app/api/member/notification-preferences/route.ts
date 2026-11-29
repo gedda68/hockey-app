@@ -4,6 +4,7 @@
  * Stored on the member (members.notificationPrefs). Always the signed-in member's own.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -33,7 +34,7 @@ export async function GET(): Promise<NextResponse> {
   }
 }
 
-export async function PUT(request: NextRequest): Promise<NextResponse> {
+async function PUT_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const w = await who();
     if (w instanceof NextResponse) return w;
@@ -50,3 +51,5 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed to save" }, { status: 500 });
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);

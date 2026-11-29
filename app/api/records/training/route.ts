@@ -7,6 +7,7 @@
  * Collection: training_sessions.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { recordsContext, isDenied } from "@/lib/records/context";
 import { atLeast } from "@/lib/records/access";
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const c = await recordsContext(request, "training", "edit");
     if (isDenied(c)) return c.response;
@@ -83,3 +84,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed to save" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

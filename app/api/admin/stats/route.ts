@@ -1,9 +1,10 @@
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "../../../../lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const { response } = await requirePermission(request, "team.edit");
   if (response) return response;
 
@@ -56,3 +57,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

@@ -21,6 +21,7 @@
  * Returns 201 on success, 400/404/409/410/500 on failure.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import type { Db } from "mongodb";
@@ -61,7 +62,7 @@ async function generateMemberId(db: Db, clubId: string): Promise<string> {
 
 // ── POST ──────────────────────────────────────────────────────────────────────
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string }> },
 ) {
@@ -345,3 +346,5 @@ export async function POST(
     return NextResponse.json({ error: "Failed to complete registration" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

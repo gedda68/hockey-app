@@ -2,6 +2,7 @@
 // GET  — aggregate all nomination fee records from member feeHistory for a season
 // PATCH — update a specific fee record on a member (mark paid, waive, etc.)
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -158,7 +159,7 @@ export async function GET(request: NextRequest) {
 
 // ─── PATCH /api/admin/rep-fees ───────────────────────────────────────────────
 // Body: { memberId, feeId, status, paymentMethod?, transactionId?, notes?, paidDate? }
-export async function PATCH(request: NextRequest) {
+async function PATCH_handler(request: NextRequest) {
   const __areaDenied = await areaGuard("fees", "PATCH", {});
   if (__areaDenied) return __areaDenied;
 
@@ -216,3 +217,5 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Failed to update fee" }, { status: 500 });
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);

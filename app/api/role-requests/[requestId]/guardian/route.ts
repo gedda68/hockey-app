@@ -5,12 +5,13 @@
  * refusal closes the request.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ requestId: string }> }) {
+async function POST_handler(request: NextRequest, { params }: { params: Promise<{ requestId: string }> }) {
   try {
     const session = await getSession();
     if (!session || !session.memberId?.trim()) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -54,3 +55,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: "Failed to record the decision" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

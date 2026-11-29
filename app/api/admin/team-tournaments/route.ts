@@ -7,6 +7,7 @@
  *   Looks up team and tournament to denormalise names.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -95,7 +96,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ entries: summaries });
 }
 
-export async function POST(req: NextRequest) {
+async function POST_handler(req: NextRequest) {
   const { response } = await requirePermission(req, "registration.payments");
   if (response) return response;
 
@@ -244,3 +245,5 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ entry }, { status: 201 });
 }
+
+export const POST = auditedRoute(POST_handler);

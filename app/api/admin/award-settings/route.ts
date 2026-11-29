@@ -1,4 +1,5 @@
 /** GET / PUT /api/admin/award-settings?clubId=  → whether player-of-the-match votes open after each game, and for how long */
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -18,8 +19,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (!c.ok) return c.res;
   return NextResponse.json({ club: { id: c.club.clubId, name: c.club.name }, settings: await loadAwardSettings(c.db, c.club.clubId) });
 }
-export async function PUT(request: NextRequest): Promise<NextResponse> {
+async function PUT_handler(request: NextRequest): Promise<NextResponse> {
   const c = await ctx(request);
   if (!c.ok) return c.res;
   return NextResponse.json({ settings: await saveAwardSettings(c.db, c.club.clubId, await request.json().catch(() => ({}))) });
 }
+
+export const PUT = auditedRoute(PUT_handler);

@@ -19,6 +19,7 @@
 //
 // POST (create manual payment record) → requires club.fees or system.manage
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -142,7 +143,7 @@ export async function GET(request: NextRequest) {
 
 // ── POST — create manual payment record (admin only) ─────────────────────────
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const { user, response } = await requireAnyPermission(request, [
     "club.fees",
     "association.fees",
@@ -192,3 +193,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to create payment" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

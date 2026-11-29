@@ -3,6 +3,7 @@
  * Tries this announcement's failed deliveries again (up to 200 per call). Only for people who manage the announcement.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { loadManageable } from "@/lib/announcements/manage";
 import { DELIVERIES, latestFailed, type DeliveryRow } from "@/lib/notifications/deliveryLog";
@@ -10,7 +11,7 @@ import { resendFailed } from "@/lib/notifications/resend";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function POST(_request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+async function POST_handler(_request: NextRequest, { params }: Ctx): Promise<NextResponse> {
   try {
     const { id } = await params;
     const r = await loadManageable(id);
@@ -22,3 +23,5 @@ export async function POST(_request: NextRequest, { params }: Ctx): Promise<Next
     return NextResponse.json({ error: "Failed to resend" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

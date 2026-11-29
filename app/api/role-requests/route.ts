@@ -15,6 +15,7 @@
  * List all requests for a given member (for the portal "My Registrations" view).
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import clientPromise from "@/lib/mongodb";
@@ -56,7 +57,7 @@ async function isFamilyPrimaryForTarget(
 
 // ── POST — submit a request ───────────────────────────────────────────────────
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const traceId = generateTraceId();
   try {
     const session = await getSession();
@@ -371,3 +372,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Failed to fetch requests" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

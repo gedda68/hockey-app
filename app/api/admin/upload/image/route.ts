@@ -1,3 +1,4 @@
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir, readdir } from "fs/promises";
 import path from "path";
@@ -16,7 +17,7 @@ function isHomeGalleryCategory(category: string): boolean {
 }
 
 // POST - Upload a new image to a specific category (e.g., clubs, staff)
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     const formData = await request.formData();
     const file = formData.get("file") as File;
@@ -204,3 +205,5 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

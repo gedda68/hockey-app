@@ -1,6 +1,7 @@
 // app/api/admin/players/[playerId]/consent/route.ts
 // API for player consent & permissions data - FULL DATABASE INTEGRATION
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -60,7 +61,7 @@ export async function GET(
   }
 }
 
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   { params }: { params: Promise<{ playerId: string }> },
 ) {
@@ -124,3 +125,5 @@ export async function PUT(
     );
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);

@@ -2,6 +2,7 @@
 // Quick fix for duplicate playerIds
 // Just visit: http://localhost:3000/api/admin/players/fix-duplicates
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -116,6 +117,8 @@ export async function GET(request: NextRequest) {
 }
 
 // Also allow POST
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   return GET(request);
 }
+
+export const POST = auditedRoute(POST_handler);

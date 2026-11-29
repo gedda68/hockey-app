@@ -5,6 +5,7 @@
  * and club resource access.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDatabase } from "@/lib/mongodb";
@@ -30,7 +31,7 @@ const BodySchema = z.object({
   rosterSizeAvg: z.number().optional(),
 });
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const { response: permRes } = await requireAnyPermission(request, [
     "team.edit",
     "team.roster",
@@ -87,3 +88,5 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ ok: true, analyticsId });
 }
+
+export const POST = auditedRoute(POST_handler);

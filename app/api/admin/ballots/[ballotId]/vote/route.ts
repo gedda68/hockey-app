@@ -6,6 +6,7 @@
  * - Vote is private — other voters cannot see the breakdown while ballot is open.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -15,7 +16,7 @@ import type { Ballot, BallotVote } from "@/types/nominations";
 
 type Params = { params: Promise<{ ballotId: string }> };
 
-export async function POST(req: NextRequest, { params }: Params) {
+async function POST_handler(req: NextRequest, { params }: Params) {
   const { response: authRes } = await requirePermission(req, "profile.view");
   if (authRes) return authRes;
 
@@ -91,3 +92,5 @@ export async function POST(req: NextRequest, { params }: Params) {
 
   return NextResponse.json({ success: true, votedAt: now });
 }
+
+export const POST = auditedRoute(POST_handler);

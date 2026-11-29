@@ -33,6 +33,7 @@
  *           + resource access to the fixture's owningAssociationId
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
@@ -103,7 +104,7 @@ async function resolveOfficialContact(
   return { email: null, displayName };
 }
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const areaDenied = await areaGuard("fixtures", "POST");
   if (areaDenied) return areaDenied;
 
@@ -340,3 +341,5 @@ export async function POST(request: NextRequest) {
     { status: 201 },
   );
 }
+
+export const POST = auditedRoute(POST_handler);

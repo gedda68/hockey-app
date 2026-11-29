@@ -15,6 +15,7 @@
  *   notes             — optional
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -23,7 +24,7 @@ import { requirePermission } from "@/lib/auth/middleware";
 import type { NominationWindow, EligibilitySnapshot } from "@/types/nominations";
 import { isWindowOpen } from "@/types/nominations";
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     const nom = await requirePermission(request, "selection.nominate");
     if (!nom.response) {
@@ -260,3 +261,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to submit nomination" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

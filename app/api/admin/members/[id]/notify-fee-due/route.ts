@@ -1,6 +1,7 @@
 // POST /api/admin/members/[id]/notify-fee-due
 // J1 — Send a payment-due reminder email to the member (Resend).
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard, memberRecordGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -30,7 +31,7 @@ function memberEmail(member: Record<string, unknown>): string | null {
   return null;
 }
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
@@ -112,3 +113,5 @@ export async function POST(
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

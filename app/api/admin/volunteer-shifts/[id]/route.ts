@@ -4,6 +4,7 @@
  * DELETE                                      → cancel the shift (its volunteers drop off)
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -24,7 +25,7 @@ async function load(id: string) {
   return { ok: true, db, shift, session, club } as const;
 }
 
-export async function PUT(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+async function PUT_handler(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
   try {
     const l = await load((await params).id);
     if (!l.ok) return l.res;
@@ -41,7 +42,7 @@ export async function PUT(request: NextRequest, { params }: Ctx): Promise<NextRe
   }
 }
 
-export async function POST(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+async function POST_handler(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
   try {
     const l = await load((await params).id);
     if (!l.ok) return l.res;
@@ -65,7 +66,7 @@ export async function POST(request: NextRequest, { params }: Ctx): Promise<NextR
   }
 }
 
-export async function DELETE(_r: NextRequest, { params }: Ctx): Promise<NextResponse> {
+async function DELETE_handler(_r: NextRequest, { params }: Ctx): Promise<NextResponse> {
   try {
     const l = await load((await params).id);
     if (!l.ok) return l.res;
@@ -77,3 +78,7 @@ export async function DELETE(_r: NextRequest, { params }: Ctx): Promise<NextResp
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);
+export const POST = auditedRoute(POST_handler);
+export const DELETE = auditedRoute(DELETE_handler);

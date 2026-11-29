@@ -18,7 +18,8 @@ export type PlatformAuditCategory =
   | "venue"
   | "communication_hub"
   | "volunteer_duty_roster"
-  | "deletion";
+  | "deletion"
+  | "change";
 
 export interface PlatformAuditEntry {
   auditId: string;
@@ -33,6 +34,10 @@ export interface PlatformAuditEntry {
   before?: unknown;
   after?: unknown;
   metadata?: Record<string, unknown>;
+  /** Organisation the change belongs to (from the route), so history can be shown per association / club. */
+  scope?: { associationId?: string; clubId?: string };
+  /** Organisation of the person who made the change. */
+  actorScope?: { associationId?: string; clubId?: string; role?: string };
 }
 
 export async function logPlatformAudit(

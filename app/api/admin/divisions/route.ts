@@ -1,6 +1,7 @@
 // app/api/admin/divisions/route.ts
 // Get divisions by category from database
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -86,7 +87,7 @@ function getDefaultDivisions(category: string): string[] {
 }
 
 // POST - Create or update divisions for a category
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const areaDenied = await areaGuard("competitions", "POST");
   if (areaDenied) return areaDenied;
 
@@ -136,3 +137,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

@@ -14,6 +14,7 @@
  *   absent/other      → "pending"
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -230,7 +231,7 @@ export async function GET(request: NextRequest) {
 // ── POST ──────────────────────────────────────────────────────────────────────
 // Creating a "player" means creating a member record with the player role.
 // Delegates to /api/admin/members for the actual creation logic.
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     const { response: authRes } = await requirePermission(request, "member.create");
     if (authRes) return authRes;
@@ -321,3 +322,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

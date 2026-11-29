@@ -1,12 +1,13 @@
 /** DELETE /api/admin/social/accounts/{id} — disconnect a page (its token is discarded; queued posts to it are cancelled). */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveOwner } from "@/lib/social/access";
 import { ACCOUNTS, POSTS } from "@/lib/social/posts";
 
-export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+async function DELETE_handler(_request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -24,3 +25,5 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
     return NextResponse.json({ error: "Failed to disconnect" }, { status: 500 });
   }
 }
+
+export const DELETE = auditedRoute(DELETE_handler);

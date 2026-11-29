@@ -49,6 +49,7 @@
  *   401 / 403 auth
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -78,7 +79,7 @@ function weeksLabelFor(days: number): "6w" | "2w" {
 
 // ── Handler ───────────────────────────────────────────────────────────────────
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const areaDenied = await areaGuard("roles", "POST");
   if (areaDenied) return areaDenied;
 
@@ -192,3 +193,5 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ sent, skipped, failed, results });
 }
+
+export const POST = auditedRoute(POST_handler);

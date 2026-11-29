@@ -4,6 +4,7 @@
  *  • withdraw — only the person who sent it (or a super-admin), while it is still pending.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -13,7 +14,7 @@ import { effectiveAccess } from "@/lib/access/memberAccess";
 import { holdingFromAppointment, hasHolding, canAppoint, type RoleAppointment } from "@/lib/access/appointments";
 import { blueCardStatus } from "@/lib/members/blueCard";
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function POST_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
     const session = await getSession();
@@ -94,3 +95,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

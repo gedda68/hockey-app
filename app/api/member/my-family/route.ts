@@ -8,6 +8,7 @@
  * - DELETE: unlink a member from the family (primary contact only)
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -73,7 +74,7 @@ export async function GET() {
   });
 }
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const memberId = session.memberId?.trim();
@@ -179,7 +180,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ ok: true, familyId });
 }
 
-export async function DELETE(request: NextRequest) {
+async function DELETE_handler(request: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const memberId = session.memberId?.trim();
@@ -210,3 +211,6 @@ export async function DELETE(request: NextRequest) {
   return NextResponse.json({ ok: true });
 }
 
+
+export const POST = auditedRoute(POST_handler);
+export const DELETE = auditedRoute(DELETE_handler);

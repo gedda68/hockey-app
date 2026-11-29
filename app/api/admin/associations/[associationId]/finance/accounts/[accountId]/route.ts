@@ -1,3 +1,4 @@
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -9,7 +10,7 @@ const COL = "finance_accounts";
 
 type Params = { params: Promise<{ associationId: string; accountId: string }> };
 
-export async function PATCH(request: NextRequest, { params }: Params) {
+async function PATCH_handler(request: NextRequest, { params }: Params) {
   const areaDenied = await areaGuard("fees", "PATCH");
   if (areaDenied) return areaDenied;
 
@@ -53,7 +54,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: Params) {
+async function DELETE_handler(request: NextRequest, { params }: Params) {
   const areaDenied = await areaGuard("fees", "DELETE");
   if (areaDenied) return areaDenied;
 
@@ -79,3 +80,6 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   return NextResponse.json({ ok: true });
 }
 
+
+export const PATCH = auditedRoute(PATCH_handler);
+export const DELETE = auditedRoute(DELETE_handler);

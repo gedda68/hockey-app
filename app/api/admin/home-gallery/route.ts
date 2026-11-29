@@ -1,3 +1,4 @@
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { readdir, unlink } from "fs/promises";
 import path from "path";
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function DELETE_handler(request: NextRequest) {
   const { user, response } = await requireRole(request, MEDIA_CONTENT_ADMIN_ROLES);
   if (response) return response;
 
@@ -93,3 +94,5 @@ export async function DELETE(request: NextRequest) {
     );
   }
 }
+
+export const DELETE = auditedRoute(DELETE_handler);

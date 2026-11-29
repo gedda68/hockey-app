@@ -1,6 +1,7 @@
 // app/api/admin/associations/[associationId]/colors/route.ts
 // API for updating association brand colors
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -21,7 +22,7 @@ const ColorSchema = z.object({
   }),
 });
 
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   { params }: { params: Promise<{ associationId: string }> }
 ) {
@@ -97,3 +98,5 @@ export async function PUT(
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);

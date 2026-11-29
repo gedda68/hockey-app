@@ -20,6 +20,7 @@
  *                "deadlock" for super-admin resolution
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
@@ -32,7 +33,7 @@ import type { UserRole } from "@/lib/types/roles";
 
 type Params = { params: Promise<{ ballotId: string }> };
 
-export async function POST(req: NextRequest, { params }: Params) {
+async function POST_handler(req: NextRequest, { params }: Params) {
   const { response: authRes } = await requirePermission(req, "selection.manage");
   if (authRes) return authRes;
 
@@ -266,3 +267,5 @@ export async function POST(req: NextRequest, { params }: Params) {
     message: "Second ballot deadlocked — requires super-admin resolution",
   });
 }
+
+export const POST = auditedRoute(POST_handler);

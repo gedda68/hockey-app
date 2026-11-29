@@ -2,6 +2,7 @@
 // Bulk-provision login accounts for members who don't yet have one.
 // Supports dryRun mode to preview what would be created.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -23,7 +24,7 @@ interface BulkAuthResult {
   tempPassword: string;
 }
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const __areaDenied = await areaGuard("members", "POST", { need: "A" });
   if (__areaDenied) return __areaDenied;
 
@@ -145,3 +146,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

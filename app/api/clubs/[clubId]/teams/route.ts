@@ -2,6 +2,7 @@
 // GET - List all teams for a club
 // POST - Create a new team
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requireResourceAccess } from "@/lib/auth/middleware";
@@ -99,7 +100,7 @@ export async function GET(
 // Create a new team
 // ============================================================================
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string }> }
 ) {
@@ -264,3 +265,5 @@ export async function POST(
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

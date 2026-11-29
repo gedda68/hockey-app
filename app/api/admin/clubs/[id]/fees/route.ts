@@ -1,5 +1,6 @@
 // app/api/admin/clubs/[id]/fees/route.ts
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -61,7 +62,7 @@ export async function GET(
   }
 }
 
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -109,3 +110,5 @@ export async function PUT(
   }
 }
 
+
+export const PUT = auditedRoute(PUT_handler);
