@@ -3,6 +3,7 @@
  * POST /api/admin/rsvp   → ask a team "can you play on <date>?" { teamId, title, matchDate, startsAt?, venue?, fixtureId?, note?, squadSize? }
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -33,7 +34,7 @@ export async function GET(): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -54,3 +55,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed to send" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

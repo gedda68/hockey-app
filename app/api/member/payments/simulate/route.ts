@@ -29,6 +29,7 @@
  *   }
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -54,7 +55,7 @@ function generateRef(): string {
   return `SIM-${year}-${suffix}`;
 }
 
-export async function POST(req: NextRequest) {
+async function POST_handler(req: NextRequest) {
   if (!isSimulatePaymentEndpointEnabled()) {
     return NextResponse.json(
       {
@@ -285,3 +286,5 @@ export async function POST(req: NextRequest) {
     receipts,
   });
 }
+
+export const POST = auditedRoute(POST_handler);

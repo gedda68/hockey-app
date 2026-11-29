@@ -3,6 +3,7 @@
 // Stores files under /public/uploads/events/documents/ (or /images/ for images).
 // Returns: { url, name, type, size, mimeType }
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/middleware";
 import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
@@ -38,7 +39,7 @@ const MIME_MAP: Record<string, FileConfig> = {
   "text/plain":        { docType: "txt",  subdir: "events/documents", maxSize: MAX_DOC_SIZE },
 };
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const { response } = await requireRole(request, MEDIA_CONTENT_ADMIN_ROLES);
   if (response) return response;
 
@@ -99,3 +100,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

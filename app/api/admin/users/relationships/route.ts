@@ -1,6 +1,7 @@
 // app/api/admin/users/route.ts
 // API routes for user management
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST create new user
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const { user, response } = await requirePermission(request, "system.users");
   if (response) return response;
 
@@ -121,3 +122,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

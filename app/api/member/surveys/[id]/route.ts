@@ -4,6 +4,7 @@
  * POST /api/member/surveys/{id}  { decline: true }   "not now": stops the pop-up
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -34,7 +35,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
 }
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+async function POST_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
   try {
     const r = await load((await params).id);
     if (!r.ok) return r.res;
@@ -51,3 +52,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: "Failed to send your answers" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

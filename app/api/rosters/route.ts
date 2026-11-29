@@ -1,5 +1,6 @@
 //app/api/rosters/route.ts
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/middleware";
@@ -78,7 +79,7 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   // Writes need an association-level admin; GET stays public for the website.
   const { response: authRes } = await requireRole(request, [
     "super-admin",
@@ -143,3 +144,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

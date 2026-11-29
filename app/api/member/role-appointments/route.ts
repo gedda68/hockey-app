@@ -7,6 +7,7 @@
  * The role itself is only created when the nominee accepts (see [id]/route.ts).
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -130,3 +131,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to send invitation" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

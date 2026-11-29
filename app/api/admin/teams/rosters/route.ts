@@ -2,6 +2,7 @@
 // GET  — list rosters (filtered by season / clubId)
 // POST — create a new roster
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -113,7 +114,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const __areaDenied = await areaGuard("teams", "POST", {});
   if (__areaDenied) return __areaDenied;
 
@@ -214,3 +215,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Failed to create roster" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

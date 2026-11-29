@@ -1,6 +1,7 @@
 // PATCH — N4: set `seasonCompetitionId` / `competitionDivisionId` (and optional legacy label sync)
 // for a team in a member club, without going through the club-scoped team PUT.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { z, ZodError } from "zod";
@@ -37,7 +38,7 @@ const BodySchema = z
     { message: "At least one of seasonCompetitionId, competitionDivisionId, or syncCompetitionLabel is required" },
   );
 
-export async function PATCH(request: NextRequest, { params }: Params) {
+async function PATCH_handler(request: NextRequest, { params }: Params) {
   const { user, response } = await requireAnyPermission(request, [...PATCH_PERMS]);
   if (response) return response;
 
@@ -212,3 +213,5 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     );
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);

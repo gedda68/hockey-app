@@ -4,6 +4,7 @@
  * or who still have no address on file, are skipped. Needs the same access as the delivery log.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -11,7 +12,7 @@ import { canViewReports, reportClub } from "@/lib/auth/reportsGate";
 import { DELIVERIES, latestFailed, type DeliveryRow } from "@/lib/notifications/deliveryLog";
 import { resendFailed } from "@/lib/notifications/resend";
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -31,3 +32,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed to resend" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

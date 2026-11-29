@@ -1,5 +1,6 @@
 // PATCH/DELETE .../staff/[staffId] — Epic G validated PATCH fields.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -10,7 +11,7 @@ import {
 } from "@/lib/auth/middleware";
 import { PatchTeamStaffBodySchema } from "@/lib/db/schemas/teamRosterStaff.schema";
 
-export async function PATCH(
+async function PATCH_handler(
   request: NextRequest,
   context: {
     params: Promise<{ rosterId: string; teamIndex: string; staffId: string }>;
@@ -123,7 +124,7 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
+async function DELETE_handler(
   request: NextRequest,
   context: {
     params: Promise<{ rosterId: string; teamIndex: string; staffId: string }>;
@@ -208,3 +209,6 @@ export async function DELETE(
     );
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);
+export const DELETE = auditedRoute(DELETE_handler);

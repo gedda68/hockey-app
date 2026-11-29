@@ -1,5 +1,6 @@
 // POST .../fixtures/[fixtureId]/umpire-assignment-check — F2 preview (no persistence).
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,7 +22,7 @@ const BodySchema = z.object({
   umpires: z.array(FixtureUmpireSlotSchema),
 });
 
-export async function POST(request: NextRequest, { params }: Params) {
+async function POST_handler(request: NextRequest, { params }: Params) {
   const areaDenied = await areaGuard("fixtures", "POST");
   if (areaDenied) return areaDenied;
 
@@ -90,3 +91,5 @@ export async function POST(request: NextRequest, { params }: Params) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

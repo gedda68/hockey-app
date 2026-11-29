@@ -15,6 +15,7 @@
  *   { deactivated: number, dryRun: boolean, details: DeactivatedRole[] }
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { syncMatrixHoldingsForRemoval } from "@/lib/access/legacySync";
 import { areaGuard } from "@/lib/access/enforce";
@@ -35,7 +36,7 @@ interface DeactivatedRole {
   expiresAt: string;
 }
 
-export async function POST(req: NextRequest) {
+async function POST_handler(req: NextRequest) {
   const areaDenied = await areaGuard("roles", "POST");
   if (areaDenied) return areaDenied;
 
@@ -126,3 +127,5 @@ export async function POST(req: NextRequest) {
     details: deactivated,
   });
 }
+
+export const POST = auditedRoute(POST_handler);

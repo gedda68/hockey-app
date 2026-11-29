@@ -5,6 +5,7 @@
  * Collection: member_availability. Always scoped to the signed-in member.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -35,7 +36,7 @@ export async function GET(): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const w = await who();
     if (!w.ok) return w.response;
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export async function DELETE(request: NextRequest): Promise<NextResponse> {
+async function DELETE_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const w = await who();
     if (!w.ok) return w.response;
@@ -69,3 +70,6 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed to remove" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);
+export const DELETE = auditedRoute(DELETE_handler);

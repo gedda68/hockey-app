@@ -30,6 +30,7 @@
  *   500 Internal
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
@@ -187,7 +188,7 @@ export async function recordRoleRequestPayment(opts: {
 
 // ── Route handler ─────────────────────────────────────────────────────────────
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     // ── Auth ────────────────────────────────────────────────────────────────
     const session = await getSession();
@@ -339,3 +340,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

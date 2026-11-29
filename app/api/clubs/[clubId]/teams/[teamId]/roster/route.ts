@@ -1,6 +1,7 @@
 // app/api/clubs/[clubId]/teams/[teamId]/roster/route.ts
 // POST - Add member to team roster
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { guardClubRoute } from "@/lib/clubs/guardClubRoute";
@@ -18,7 +19,7 @@ import { ZodError } from "zod";
 // Add a member to the team roster
 // ============================================================================
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string; teamId: string }> }
 ) {
@@ -252,3 +253,5 @@ export async function POST(
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

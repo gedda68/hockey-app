@@ -1,5 +1,6 @@
 // POST .../staff — add staff (Epic G: validated body, WWCC + public-contact flags).
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -10,7 +11,7 @@ import {
 } from "@/lib/auth/middleware";
 import { PostTeamStaffBodySchema } from "@/lib/db/schemas/teamRosterStaff.schema";
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   context: { params: Promise<{ rosterId: string; teamIndex: string }> },
 ) {
@@ -111,3 +112,5 @@ export async function POST(
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

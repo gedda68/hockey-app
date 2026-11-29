@@ -13,6 +13,7 @@
  * Scope: caller must have access to the specified club.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
@@ -29,7 +30,7 @@ const DEFAULT_EXPIRES_DAYS = 30;
 
 // ── POST — generate invite ────────────────────────────────────────────────────
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -223,7 +224,7 @@ export async function GET(
 
 // ── DELETE — revoke invite ────────────────────────────────────────────────────
 
-export async function DELETE(
+async function DELETE_handler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -284,3 +285,6 @@ export async function DELETE(
   }
 }
 
+
+export const POST = auditedRoute(POST_handler);
+export const DELETE = auditedRoute(DELETE_handler);

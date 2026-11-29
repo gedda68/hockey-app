@@ -5,6 +5,7 @@
  * (member.lockedFields) are honoured; every change is written to member_change_logs.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -18,7 +19,7 @@ function pick(doc: any, path: string): unknown {
   return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), doc);
 }
 
-export async function PATCH(request: NextRequest) {
+async function PATCH_handler(request: NextRequest) {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -152,3 +153,5 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Failed to update details" }, { status: 500 });
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);

@@ -1,5 +1,6 @@
 // GET/PUT — club-level team selection policy (overrides parent association chain).
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
 import clientPromise from "@/lib/mongodb";
@@ -78,7 +79,7 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   }
 }
 
-export async function PUT(request: NextRequest, ctx: Ctx) {
+async function PUT_handler(request: NextRequest, ctx: Ctx) {
   try {
     const { id } = await ctx.params;
     const ref = id?.trim();
@@ -136,3 +137,5 @@ export async function PUT(request: NextRequest, ctx: Ctx) {
   }
 }
 
+
+export const PUT = auditedRoute(PUT_handler);

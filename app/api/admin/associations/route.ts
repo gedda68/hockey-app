@@ -1,6 +1,7 @@
 // app/api/admin/associations/route.ts
 // Associations API with hierarchical filtering + comprehensive validation
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
 import clientPromise from "@/lib/mongodb";
@@ -268,7 +269,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/admin/associations - Create new association
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const { user, response: authRes } = await requirePermission(
     request,
     "association.create",
@@ -432,3 +433,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

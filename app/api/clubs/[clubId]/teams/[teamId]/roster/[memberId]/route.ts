@@ -2,6 +2,7 @@
 // PUT - Update roster member
 // DELETE - Remove member from roster
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { guardClubRoute } from "@/lib/clubs/guardClubRoute";
@@ -16,7 +17,7 @@ import { ZodError } from "zod";
 // Update a roster member (position, jersey, status, notes)
 // ============================================================================
 
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   {
     params,
@@ -186,7 +187,7 @@ export async function PUT(
 // Remove a member from the team roster
 // ============================================================================
 
-export async function DELETE(
+async function DELETE_handler(
   request: NextRequest,
   {
     params,
@@ -310,3 +311,6 @@ export async function DELETE(
     );
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);
+export const DELETE = auditedRoute(DELETE_handler);

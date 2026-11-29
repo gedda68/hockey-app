@@ -1,6 +1,7 @@
 // app/api/admin/teams/rosters/[rosterId]/teams/[teamIndex]/players/[playerId]/route.ts
 // FIXED: Support leadership object with multiple captains
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -15,7 +16,7 @@ import {
 } from "@/lib/observability/adminTelemetry";
 
 // UPDATE player details (number, position, leadership)
-export async function PATCH(
+async function PATCH_handler(
   request: NextRequest,
   context: {
     params: Promise<{ rosterId: string; teamIndex: string; playerId: string }>;
@@ -148,7 +149,7 @@ export async function PATCH(
 }
 
 // DELETE player from team
-export async function DELETE(
+async function DELETE_handler(
   request: NextRequest,
   context: {
     params: Promise<{ rosterId: string; teamIndex: string; playerId: string }>;
@@ -248,3 +249,6 @@ export async function DELETE(
     );
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);
+export const DELETE = auditedRoute(DELETE_handler);

@@ -1,5 +1,6 @@
 // app/api/admin/associations/[associationId]/fees/route.ts
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -61,7 +62,7 @@ export async function GET(
   }
 }
 
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   { params }: { params: Promise<{ associationId: string }> }
 ) {
@@ -107,3 +108,5 @@ export async function PUT(
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);

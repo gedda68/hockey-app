@@ -1,6 +1,7 @@
 // app/api/admin/players/[playerId]/notes/route.ts
 // Player notes — stored on the members collection.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -43,7 +44,7 @@ export async function GET(
   }
 }
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   { params }: Params,
 ) {
@@ -93,7 +94,7 @@ export async function POST(
   }
 }
 
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   { params }: Params,
 ) {
@@ -139,7 +140,7 @@ export async function PUT(
   }
 }
 
-export async function DELETE(
+async function DELETE_handler(
   request: NextRequest,
   { params }: Params,
 ) {
@@ -184,3 +185,7 @@ export async function DELETE(
     return NextResponse.json({ error: String(error) }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);
+export const PUT = auditedRoute(PUT_handler);
+export const DELETE = auditedRoute(DELETE_handler);

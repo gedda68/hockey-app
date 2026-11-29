@@ -4,6 +4,7 @@
  * Append a playing-history event (ledger row). Requires club access for the member.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard, memberRecordGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -37,7 +38,7 @@ const BodySchema = z.object({
   source: z.string().optional(),
 });
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -111,3 +112,5 @@ export async function POST(
 
   return NextResponse.json({ ok: true, historyId });
 }
+
+export const POST = auditedRoute(POST_handler);

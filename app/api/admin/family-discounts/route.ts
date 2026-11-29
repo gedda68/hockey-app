@@ -4,11 +4,12 @@
  * Applying adds a negative "Family discount" line to each affected unpaid payment, once.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { treasurerContext } from "@/lib/fees/treasurer";
 import { familyDiscounts } from "@/lib/fees/service";
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const t = await treasurerContext(request, "POST");
     if (!t.ok) return t.res;
@@ -21,3 +22,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

@@ -2,6 +2,7 @@
 // Single payment operations — all methods require authentication.
 // Members may only read their own payment; mutations require club.fees or above.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -68,7 +69,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 
 // ── PATCH — update payment status ─────────────────────────────────────────────
 
-export async function PATCH(request: NextRequest, { params }: Params) {
+async function PATCH_handler(request: NextRequest, { params }: Params) {
   const { user, response } = await requireAnyPermission(request, [
     "club.fees",
     "association.fees",
@@ -123,7 +124,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
 // ── DELETE — cancel pending payment ───────────────────────────────────────────
 
-export async function DELETE(request: NextRequest, { params }: Params) {
+async function DELETE_handler(request: NextRequest, { params }: Params) {
   const { user, response } = await requireAnyPermission(request, [
     "club.fees",
     "association.fees",
@@ -162,3 +163,6 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Failed to cancel payment" }, { status: 500 });
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);
+export const DELETE = auditedRoute(DELETE_handler);

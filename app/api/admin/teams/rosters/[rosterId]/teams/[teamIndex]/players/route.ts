@@ -1,6 +1,7 @@
 // app/api/admin/teams/rosters/[rosterId]/teams/[teamIndex]/players/route.ts
 // Add player to a team roster + record selection history on the member.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { grantRelease } from "@/lib/members/sharing";
@@ -23,7 +24,7 @@ import {
 import { checkTeamEligibility } from "@/lib/rosters/teamEligibility";
 import { sendTeamSelectionEmail } from "@/lib/notifications/teamSelectionNotify";
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   context: { params: Promise<{ rosterId: string; teamIndex: string }> },
 ) {
@@ -291,3 +292,5 @@ export async function POST(
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

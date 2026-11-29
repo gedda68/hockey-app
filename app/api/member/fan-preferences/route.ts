@@ -3,6 +3,7 @@
  * B3 — follow teams, favourite clubs, notification toggles, push subscription storage (via dedicated push routes).
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { getDatabase } from "@/lib/mongodb";
@@ -61,7 +62,7 @@ export async function GET() {
   });
 }
 
-export async function PUT(request: NextRequest) {
+async function PUT_handler(request: NextRequest) {
   const session = await getSession();
   if (!session?.memberId) {
     return NextResponse.json({ error: "Member session required" }, { status: 401 });
@@ -162,3 +163,5 @@ export async function PUT(request: NextRequest) {
 
   return NextResponse.json({ preferences: merged });
 }
+
+export const PUT = auditedRoute(PUT_handler);

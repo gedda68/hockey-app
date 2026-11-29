@@ -2,6 +2,7 @@
 // Looks up clubs by slug (preferred) or legacy id.
 // Auto-generates + persists slug if the club record doesn't have one yet.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
@@ -78,7 +79,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   }
 }
 
-export async function PUT(req: NextRequest, ctx: Ctx) {
+async function PUT_handler(req: NextRequest, ctx: Ctx) {
   const areaDenied = await areaGuard("settings", "PUT");
   if (areaDenied) return areaDenied;
 
@@ -156,3 +157,5 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
   }
 }
 
+
+export const PUT = auditedRoute(PUT_handler);

@@ -1,3 +1,4 @@
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   return NextResponse.json({ costCentres });
 }
 
-export async function POST(request: NextRequest, { params }: Params) {
+async function POST_handler(request: NextRequest, { params }: Params) {
   const areaDenied = await areaGuard("fees", "POST");
   if (areaDenied) return areaDenied;
 
@@ -83,3 +84,5 @@ export async function POST(request: NextRequest, { params }: Params) {
   }
 }
 
+
+export const POST = auditedRoute(POST_handler);

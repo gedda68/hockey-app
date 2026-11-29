@@ -1,6 +1,7 @@
 // Unified bulk-import endpoint for all entity types.
 // POST { rows: Record<string, string>[] } → { imported, updated, skipped, errors }
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requireAuth } from "@/lib/auth/middleware";
@@ -14,7 +15,7 @@ import type { ImportRow } from "@/lib/bulk-import/types";
 
 type Ctx = { params: Promise<{ entity: string }> };
 
-export async function POST(req: NextRequest, ctx: Ctx) {
+async function POST_handler(req: NextRequest, ctx: Ctx) {
   try {
     const { user, response: authRes } = await requireAuth(req);
     if (authRes) return authRes;
@@ -50,3 +51,5 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

@@ -12,6 +12,7 @@
 //   from / to      → ISO date range on startDate
 //   limit          → max results (default 200)
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
@@ -114,7 +115,7 @@ export async function GET(request: NextRequest) {
 
 // ── POST ──────────────────────────────────────────────────────────────────────
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const { response } = await requireRole(request, MEDIA_CONTENT_ADMIN_ROLES);
   if (response) return response;
 
@@ -240,3 +241,5 @@ function generateSlug(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
+
+export const POST = auditedRoute(POST_handler);

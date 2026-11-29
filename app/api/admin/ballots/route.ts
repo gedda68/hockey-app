@@ -11,6 +11,7 @@
  * - List ballots for a window (admin only)
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -97,7 +98,7 @@ export async function GET(req: NextRequest) {
 
 // ── POST ────────────────────────────���──────────────────────────────────���──────
 
-export async function POST(req: NextRequest) {
+async function POST_handler(req: NextRequest) {
   const { user, response } = await requirePermission(req, "selection.manage");
   if (response) return response;
 
@@ -225,3 +226,5 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ ballot }, { status: 201 });
 }
+
+export const POST = auditedRoute(POST_handler);

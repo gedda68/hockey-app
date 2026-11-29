@@ -1,6 +1,7 @@
 // app/api/clubs/[clubId]/teams/[teamId]/leadership/route.ts
 // PUT - Update team leadership (captain and vice captains)
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { guardClubRoute } from "@/lib/clubs/guardClubRoute";
@@ -12,7 +13,7 @@ import { ZodError } from "zod";
 // Update team captain and vice captains
 // ============================================================================
 
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string; teamId: string }> }
 ) {
@@ -215,3 +216,5 @@ export async function PUT(
     );
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);

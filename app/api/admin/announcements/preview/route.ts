@@ -4,6 +4,7 @@
  * Counts are for up to the first 5000 people in the audience (`capped` says when that limit applied).
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -18,7 +19,7 @@ const LIMIT = 5000;
 const PROJ = { memberId: 1, personalInfo: 1, family: 1, notificationPrefs: 1 };
 const toReach = (m: any, guardianIds?: string[]): ReachMember => ({ memberId: String(m.memberId), dateOfBirth: m.personalInfo?.dateOfBirth, prefs: m.notificationPrefs, guardianIds });
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -69,3 +70,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Couldn't work that out" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

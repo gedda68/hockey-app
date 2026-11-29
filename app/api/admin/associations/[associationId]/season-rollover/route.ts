@@ -13,6 +13,7 @@
  * - Dedupes in-flight renewals (won't create duplicates)
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { syncMatrixHoldingsForRemoval } from "@/lib/access/legacySync";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
@@ -65,7 +66,7 @@ async function resolveAssociationScopeClubIds(db: Db, associationId: string): Pr
   return clubs.map((c) => String((c as any).id ?? "")).filter(Boolean);
 }
 
-export async function POST(request: NextRequest, ctx: { params: Promise<{ associationId: string }> }) {
+async function POST_handler(request: NextRequest, ctx: { params: Promise<{ associationId: string }> }) {
   const { response: permRes } = await requirePermission(request, "registration.manage");
   if (permRes) return permRes;
 
@@ -323,3 +324,5 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ associ
   return NextResponse.json(summary);
 }
 
+
+export const POST = auditedRoute(POST_handler);

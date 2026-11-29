@@ -2,12 +2,13 @@
 // Case-insensitive match on firstName + lastName + dateOfBirth in the members
 // collection. Optionally scoped to a single club via the clubId body field.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/auth/middleware";
 import clientPromise from "@/lib/mongodb";
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     const { response: authRes } = await requirePermission(
       request,
@@ -92,3 +93,5 @@ export async function POST(request: NextRequest) {
 function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+export const POST = auditedRoute(POST_handler);

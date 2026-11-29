@@ -7,6 +7,7 @@
  * playerId is the memberId (e.g. "CHC-0000001").
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { syncMatrixHoldingsForRemoval } from "@/lib/access/legacySync";
 import { normalizeMemberRoles } from "@/lib/auth/memberRoles";
@@ -128,7 +129,7 @@ export async function GET(
 }
 
 // ── PUT ───────────────────────────────────────────────────────────────────────
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   { params }: Params
 ) {
@@ -230,7 +231,7 @@ export async function PUT(
 
 // ── PATCH ─────────────────────────────────────────────────────────────────────
 // Appends history entries (tournament, fee, official) to the member record.
-export async function PATCH(
+async function PATCH_handler(
   request: NextRequest,
   { params }: Params
 ) {
@@ -292,7 +293,7 @@ export async function PATCH(
 
 // ── DELETE ────────────────────────────────────────────────────────────────────
 // Soft-delete: set membership.status = Inactive rather than dropping the record.
-export async function DELETE(
+async function DELETE_handler(
   request: NextRequest,
   { params }: Params
 ) {
@@ -327,3 +328,7 @@ export async function DELETE(
     return NextResponse.json({ error: String(error) }, { status: 500 });
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);
+export const PATCH = auditedRoute(PATCH_handler);
+export const DELETE = auditedRoute(DELETE_handler);

@@ -3,6 +3,7 @@
  * Closing or escalating a report needs admin level. Every change is added to the report's timeline.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { recordsContext, isDenied } from "@/lib/records/context";
 import { atLeast } from "@/lib/records/access";
@@ -11,7 +12,7 @@ import { cleanIncidentUpdate } from "@/lib/records/validate";
 const COL = "club_incidents";
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+async function PATCH_handler(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
   try {
     const c = await recordsContext(request, "incidents", "edit");
     if (isDenied(c)) return c.response;
@@ -36,3 +37,5 @@ export async function PATCH(request: NextRequest, { params }: Ctx): Promise<Next
     return NextResponse.json({ error: "Failed to save" }, { status: 500 });
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);

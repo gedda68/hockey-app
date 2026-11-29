@@ -69,7 +69,7 @@ describe("route guard coverage", () => {
   it("finds the routes", () => expect(files.length).toBeGreaterThan(40));
   it.each(files.map((x) => [x.r, x.f]))("%s calls the matrix guard in every handler", (_r, f) => {
     const src = fs.readFileSync(f, "utf8");
-    const handlers = [...src.matchAll(/export\s+async\s+function\s+(GET|POST|PUT|PATCH|DELETE)\b/g)].length;
+    const handlers = [...src.matchAll(/(?:export\s+)?async\s+function\s+(GET|POST|PUT|PATCH|DELETE)(?:_handler)?\b/g)].length;
     const guards = [...src.matchAll(/await (areaGuard|scopeGuard)\(/g)].length;
     expect(handlers).toBeGreaterThan(0);
     expect(guards).toBeGreaterThanOrEqual(handlers);

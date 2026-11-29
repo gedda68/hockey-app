@@ -2,6 +2,7 @@
 // A club administrator can add / edit / remove fee lines for THEIR club on a member's registration;
 // an association administrator for THEIR association. Every change is recorded in `feeChanges`.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -14,7 +15,7 @@ import { applyToLines, sumLines, validateChange, type FeeChange } from "@/lib/re
 const CLUB_ROLES = ["club-admin", "club-committee", "registrar"];
 const ASSOC_ROLES = ["association-admin", "assoc-committee", "assoc-registrar"];
 
-export async function PUT(request: NextRequest, context: { params: Promise<{ memberId: string }> }) {
+async function PUT_handler(request: NextRequest, context: { params: Promise<{ memberId: string }> }) {
   const areaDenied = await areaGuard("members", "PUT");
   if (areaDenied) return areaDenied;
 
@@ -79,3 +80,5 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ mem
   }
   return NextResponse.json({ success: true, fees: result.lines, totalFee: sumLines(result.lines) });
 }
+
+export const PUT = auditedRoute(PUT_handler);

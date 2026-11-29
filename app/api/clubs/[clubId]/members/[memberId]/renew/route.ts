@@ -1,13 +1,14 @@
 // app/api/clubs/[clubId]/members/[memberId]/renew/route.ts
 // Requires sign-in, a member permission and access to the club.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { guardClubRoute } from "@/lib/clubs/guardClubRoute";
 import { getRenewalDates } from "@/types/member";
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string; memberId: string }> },
 ) {
@@ -152,3 +153,5 @@ export async function GET(
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

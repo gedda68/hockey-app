@@ -6,6 +6,7 @@
  * The legacy flat strings (conditions/medications/allergies) are kept in sync.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -51,7 +52,7 @@ async function apply(request: NextRequest, change: (current: ReturnType<typeof i
   return NextResponse.json({ success: true, items: result.items });
 }
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function DELETE_handler(request: NextRequest) {
   try {
     const id = (new URL(request.url).searchParams.get("id") ?? "").trim();
     if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
@@ -72,3 +73,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Failed to delete" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);
+export const DELETE = auditedRoute(DELETE_handler);

@@ -1,5 +1,6 @@
 // GET/PUT — team selection & movement policy for one association (national / state / metro tier).
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -80,7 +81,7 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   }
 }
 
-export async function PUT(request: NextRequest, ctx: Ctx) {
+async function PUT_handler(request: NextRequest, ctx: Ctx) {
   try {
     const { associationId } = await ctx.params;
     const aid = associationId?.trim();
@@ -129,3 +130,5 @@ export async function PUT(request: NextRequest, ctx: Ctx) {
     return NextResponse.json({ error: "Failed to save policy" }, { status: 500 });
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);

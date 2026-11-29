@@ -1,6 +1,7 @@
 // app/api/admin/members/[id]/set-auth/route.ts
 // Admin endpoint to create, reset, or update auth credentials for a member.
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { legacyAssignmentsOf } from "@/lib/access/memberLegacy";
 import { syncMatrixHoldingsForGrant, syncMatrixHoldingsForRemoval } from "@/lib/access/legacySync";
 import { areaGuard, memberRecordGuard } from "@/lib/access/enforce";
@@ -21,7 +22,7 @@ import {
 import type { UserRole } from "@/lib/types/roles";
 import { ObjectId } from "mongodb";
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -235,3 +236,5 @@ export async function POST(
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

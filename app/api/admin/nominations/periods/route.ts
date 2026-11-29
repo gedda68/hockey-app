@@ -3,6 +3,7 @@
 // PUT – upsert (create or update) a nomination period — allows admins to
 //       override the start/end dates that were auto-calculated from the tournament
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
 }
 
 // ─── PUT /api/admin/nominations/periods ──────────────────────────────────────
-export async function PUT(request: NextRequest) {
+async function PUT_handler(request: NextRequest) {
   try {
     const { response: authRes } = await requirePermission(
       request,
@@ -119,3 +120,5 @@ export async function PUT(request: NextRequest) {
     );
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);

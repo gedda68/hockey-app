@@ -1,6 +1,7 @@
 // app/api/admin/members/route.ts
 // Members API - List and Create
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { allowedMemberIds } from "@/lib/access/memberScope";
@@ -259,7 +260,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST - Create new member
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const __areaDenied = await areaGuard("members", "POST", {});
   if (__areaDenied) return __areaDenied;
 
@@ -421,3 +422,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

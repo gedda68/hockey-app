@@ -3,6 +3,7 @@
  * How many people a survey would go to, and how many of them can be emailed. Same permissions as running it.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -11,7 +12,7 @@ import { cleanAudience } from "@/lib/surveys/validate";
 import { resolveRespondents } from "@/lib/surveys/audience";
 import { LEVELS, type SurveyLevel } from "@/lib/surveys/types";
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -35,3 +36,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Couldn't work that out" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);

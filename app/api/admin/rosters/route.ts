@@ -1,3 +1,4 @@
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST - Create new roster with season validation
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     const { response: authRes } = await requirePermission(request, "team.edit");
     if (authRes) return authRes;
@@ -117,3 +118,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

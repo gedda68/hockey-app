@@ -13,6 +13,7 @@
  * recalculated, so running distribute again after partial payment is safe.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -45,7 +46,7 @@ function computeStatus(
   return "outstanding";
 }
 
-export async function POST(
+async function POST_handler(
   req: NextRequest,
   { params }: { params: Promise<{ entryId: string }> }
 ) {
@@ -213,3 +214,5 @@ export async function POST(
     allocations: upserts,
   });
 }
+
+export const POST = auditedRoute(POST_handler);

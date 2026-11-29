@@ -25,6 +25,7 @@
  * Scope: caller must have access to the window's scopeType + scopeId.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
@@ -33,7 +34,7 @@ import type { NominationWindow } from "@/types/nominations";
 
 type Params = { params: Promise<{ windowId: string }> };
 
-export async function POST(request: NextRequest, { params }: Params) {
+async function POST_handler(request: NextRequest, { params }: Params) {
   // ── Auth ───────────────────────────────────────────────────────────────────
   const { response: authRes } = await requirePermission(request, "selection.manage");
   if (authRes) return authRes;
@@ -118,3 +119,5 @@ export async function POST(request: NextRequest, { params }: Params) {
         : "Approval workflow — review nominations individually",
   });
 }
+
+export const POST = auditedRoute(POST_handler);

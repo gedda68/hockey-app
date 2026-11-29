@@ -4,6 +4,7 @@
  * Scoped to the signed-in member; honours an admin lock on personalInfo.photoUrl; audit-logged.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -43,7 +44,7 @@ async function apply(ctx: Exclude<Awaited<ReturnType<typeof load>>, { error: Nex
   return NextResponse.json({ success: true, photoUrl });
 }
 
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   try {
     const ctx = await load();
     if ("error" in ctx) return ctx.error;
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function DELETE() {
+async function DELETE_handler() {
   try {
     const ctx = await load();
     if ("error" in ctx) return ctx.error;
@@ -67,3 +68,6 @@ export async function DELETE() {
     return NextResponse.json({ error: "Failed to remove photo" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);
+export const DELETE = auditedRoute(DELETE_handler);

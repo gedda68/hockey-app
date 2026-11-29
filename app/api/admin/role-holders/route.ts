@@ -7,6 +7,7 @@
  * Who may change which role follows the appointment rules (same authority, never above your own level, not your own roles).
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -81,7 +82,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function PATCH(request: NextRequest) {
+async function PATCH_handler(request: NextRequest) {
   try {
     const c = await context();
     if ("error" in c) return c.error;
@@ -127,3 +128,5 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Failed to save" }, { status: 500 });
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);

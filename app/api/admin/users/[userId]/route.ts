@@ -1,6 +1,7 @@
 // app/api/admin/users/[userId]/route.ts
 // User detail and update API
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -59,7 +60,7 @@ export async function GET(
 }
 
 // PATCH update user (including status changes)
-export async function PATCH(
+async function PATCH_handler(
   request: NextRequest,
   { params }: { params: Promise<{ userId: string }> }
 ) {
@@ -158,7 +159,7 @@ export async function PATCH(
 }
 
 // PUT full update (for complete user edits)
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   { params }: { params: Promise<{ userId: string }> }
 ) {
@@ -239,3 +240,6 @@ export async function PUT(
     return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);
+export const PUT = auditedRoute(PUT_handler);

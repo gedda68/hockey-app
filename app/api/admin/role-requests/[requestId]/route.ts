@@ -14,6 +14,7 @@
  *   super-admin can act on everything.
  */
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { guardianCheckForRequest } from "@/lib/access/guardians";
 import { areaGuard } from "@/lib/access/enforce";
 import { syncMatrixHoldingsForGrant } from "@/lib/access/legacySync";
@@ -171,7 +172,7 @@ export async function GET(
 
 // ── PATCH ─────────────────────────────────────────────────────────────────────
 
-export async function PATCH(
+async function PATCH_handler(
   request: NextRequest,
   { params }: { params: Promise<{ requestId: string }> }
 ) {
@@ -563,3 +564,5 @@ export async function PATCH(
     return NextResponse.json({ error: "Failed to process request" }, { status: 500 });
   }
 }
+
+export const PATCH = auditedRoute(PATCH_handler);

@@ -1,5 +1,6 @@
 // POST — append a new team row to a roster (was missing; duplicate PUT lived here by mistake).
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -17,7 +18,7 @@ import {
 } from "@/lib/rosters/associationRosterDivisions";
 import { logAdminError } from "@/lib/observability/adminTelemetry";
 
-export async function POST(
+async function POST_handler(
   request: NextRequest,
   context: { params: Promise<{ rosterId: string }> },
 ) {
@@ -149,3 +150,5 @@ export async function POST(
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

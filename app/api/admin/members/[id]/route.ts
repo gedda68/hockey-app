@@ -1,6 +1,7 @@
 // app/api/admin/members/[id]/route.ts
 // Members API - Get, Update, Delete individual member
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard, memberRecordGuard } from "@/lib/access/enforce";
 import { sectionsForViewer } from "@/lib/access/profileSectionsServer";
@@ -166,7 +167,7 @@ export async function GET(
 }
 
 // PUT - Update member
-export async function PUT(
+async function PUT_handler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -295,7 +296,7 @@ export async function PUT(
 }
 
 // DELETE - Delete/Deactivate member
-export async function DELETE(
+async function DELETE_handler(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
@@ -356,3 +357,6 @@ export async function DELETE(
     return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }
 }
+
+export const PUT = auditedRoute(PUT_handler);
+export const DELETE = auditedRoute(DELETE_handler);

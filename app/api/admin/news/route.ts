@@ -1,6 +1,7 @@
 // app/api/admin/news/route.ts
 // Admin API for managing news items with image upload (tenant-scoped).
 
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -89,7 +90,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST — create news in allowed scope
-export async function POST(request: NextRequest) {
+async function POST_handler(request: NextRequest) {
   const areaDenied = await areaGuard("comms", "POST");
   if (areaDenied) return areaDenied;
 
@@ -233,3 +234,5 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const POST = auditedRoute(POST_handler);

@@ -2,6 +2,7 @@
  * GET  /api/member/match-votes   → votes I can cast, recent results for my teams, and each team's season leaderboard
  * POST /api/member/match-votes   { roundId, ballot: { first, second?, third? } }
  */
+import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -28,7 +29,7 @@ export async function GET(): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function POST_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -44,3 +45,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed to save your vote" }, { status: 500 });
   }
 }
+
+export const POST = auditedRoute(POST_handler);
