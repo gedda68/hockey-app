@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- handler stubs ignore their arguments */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const logged: Record<string, unknown>[] = [];
