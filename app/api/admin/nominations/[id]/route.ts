@@ -2,6 +2,7 @@
  * PATCH  /api/admin/nominations/[id]
  *   action: "accept"              → approve nomination, auto-create role_request if position nom
  *   action: "reject"              → reject with required notes
+ *   action: "reopen"              → restore a rejected / withdrawn nomination to pending
  *   action: "withdraw"            → nominator / nominee withdraws
  *   action: "accept-third-party"  → nominee accepts a nomination made on their behalf
  *   action: "decline-third-party" → nominee declines, moves to withdrawn
@@ -19,6 +20,7 @@ import { requirePermission } from "@/lib/auth/middleware";
 import type { Nomination, DecideNominationRequest, NominationWindow } from "@/types/nominations";
 import type { RoleAssignment, ScopeType } from "@/lib/types/roles";
 import { ROLE_DEFINITIONS } from "@/lib/types/roles";
+import { guardNominationDecision } from "@/lib/nominations/decisionScope";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -58,8 +60,16 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const now = new Date().toISOString();
     const update: Record<string, unknown> = { updatedAt: now };
 
+    // The window says which organisation owns this nomination; decisions are limited to it.
+    const win = nom.windowId
+      ? await db.collection("nomination_windows").findOne({ windowId: nom.windowId }) as NominationWindow | null
+      : null;
+    const decide = () => guardNominationDecision(session, nom, win);
+
     // ── Field-patch path: no action, no status — update squad fields directly ──
     if (!action && body.status === undefined) {
+      const denied = await decide();
+      if (denied) return denied;
       if (body.isShadow !== undefined) update.isShadow = body.isShadow;
       if (body.squadOrder !== undefined) update.squadOrder = body.squadOrder;
       if (body.withdrawalInfo !== undefined) update.withdrawalInfo = body.withdrawalInfo;
@@ -73,14 +83,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       return NextResponse.json({ ...result, _id: (result as any)?._id?.toString() });
     }
 
-    // ── Legacy path: direct status update (no action key) ──────────────────────
+    // Setting a status directly is no longer accepted: it skipped every check. Use an action.
     if (!action && body.status) {
-      update.status = body.status;
-      if (body.notes !== undefined) update.notes = body.notes;
-      if (body.nominatedBy !== undefined) update.nominatedBy = body.nominatedBy;
-      await db.collection("rep_nominations").updateOne(nominationFilter(id), { $set: update });
-      const result = await db.collection("rep_nominations").findOne(nominationFilter(id));
-      return NextResponse.json({ ...result, _id: (result as any)?._id?.toString() });
+      return NextResponse.json(
+        { error: 'Direct status changes are not supported. Send an action: "accept", "reject", "withdraw" or "reopen".' },
+        { status: 400 },
+      );
     }
 
     if (!action) {
@@ -89,13 +97,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     // ── Accept ─────────────────────────────────────────────────────────────────
     if (action === "accept") {
-      const APPROVER_ROLES = [
-        "super-admin", "association-admin", "assoc-registrar", "assoc-selector",
-        "club-admin", "registrar",
-      ];
-      if (!APPROVER_ROLES.includes(session.role)) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
+      const denied = await decide();
+      if (denied) return denied;
 
       update.status          = "accepted";
       update.reviewedBy      = session.userId;
@@ -105,10 +108,6 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       if (body.reviewNotes) update.reviewNotes = body.reviewNotes;
 
       // Auto-assign role for position nominations
-      const win = nom.windowId
-        ? await db.collection("nomination_windows").findOne({ windowId: nom.windowId }) as NominationWindow | null
-        : null;
-
       if (win?.positionRole && nom.nomineeId) {
         const roleDef = ROLE_DEFINITIONS[win.positionRole as keyof typeof ROLE_DEFINITIONS];
         const targetCollection = nom.nomineeType === "user" ? "users" : "members";
@@ -140,13 +139,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     // ── Reject ─────────────────────────────────────────────────────────────────
     else if (action === "reject") {
-      const APPROVER_ROLES = [
-        "super-admin", "association-admin", "assoc-registrar", "assoc-selector",
-        "club-admin", "registrar",
-      ];
-      if (!APPROVER_ROLES.includes(session.role)) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
+      const denied = await decide();
+      if (denied) return denied;
       if (!body.reviewNotes?.trim()) {
         return NextResponse.json({ error: "reviewNotes is required when rejecting" }, { status: 400 });
       }
@@ -159,12 +153,24 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       update.reviewNotes     = body.reviewNotes.trim();
     }
 
+    // ── Reopen (restore a rejected / withdrawn nomination to the review queue) ──
+    else if (action === "reopen") {
+      const denied = await decide();
+      if (denied) return denied;
+      if (!["rejected", "withdrawn"].includes(nom.status)) {
+        return NextResponse.json({ error: `Only a rejected or withdrawn nomination can be reopened (this one is "${nom.status}").` }, { status: 409 });
+      }
+      update.status = "pending";
+      update.reopenedBy = session.userId;
+      update.reopenedAt = now;
+    }
+
     // ── Withdraw ───────────────────────────────────────────────────────────────
     else if (action === "withdraw") {
       const isSelf = session.userId === nom.nomineeId || session.memberId === nom.nomineeId;
-      const isAdmin = ["super-admin", "association-admin", "club-admin", "registrar"].includes(session.role);
-      if (!isSelf && !isAdmin) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      if (!isSelf) {
+        const denied = await decide();
+        if (denied) return denied;
       }
       update.status = "withdrawn";
       if (body.withdrawalInfo) update.withdrawalInfo = body.withdrawalInfo;

@@ -282,7 +282,7 @@ export interface CreateWindowRequest {
 }
 
 export interface DecideNominationRequest {
-  action: "accept" | "reject" | "withdraw" | "accept-third-party" | "decline-third-party";
+  action: "accept" | "reject" | "reopen" | "withdraw" | "accept-third-party" | "decline-third-party";
   reviewNotes?: string;
   reviewedBy?: string;
   reviewedByName?: string;
