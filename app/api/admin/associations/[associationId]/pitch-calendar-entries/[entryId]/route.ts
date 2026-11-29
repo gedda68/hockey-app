@@ -1,5 +1,6 @@
 // PATCH/DELETE — Epic V3 pitch calendar entries (full body replace on PATCH).
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -142,7 +143,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const client = await clientPromise;
     const db = client.db(dbName());
 
-    const res = await db.collection("pitch_calendar_entries").deleteOne({
+    const res = await archiveDelete(db.collection("pitch_calendar_entries"), {
       entryId,
       associationId,
     });

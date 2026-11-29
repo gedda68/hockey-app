@@ -5,6 +5,7 @@
  * DELETE /api/admin/surveys/{id}   remove a draft (published surveys are closed instead)
  */
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { COL, INVITES, RESPONSES, canRunSurveyAt, surveyLevels } from "@/lib/surveys/access";
 import { loadManaged } from "@/lib/surveys/manage";
@@ -62,8 +63,8 @@ export async function DELETE(_req: NextRequest, { params }: Ctx): Promise<NextRe
     const r = await loadManaged((await params).id);
     if (!r.ok) return r.res;
     if (r.survey.status !== "draft") return NextResponse.json({ error: "Only a draft can be deleted. Close it instead." }, { status: 409 });
-    await r.db.collection(COL).deleteOne({ surveyId: r.survey.surveyId });
-    await Promise.all([r.db.collection(INVITES).deleteMany({ surveyId: r.survey.surveyId }), r.db.collection(RESPONSES).deleteMany({ surveyId: r.survey.surveyId })]);
+    await archiveDelete(r.db.collection(COL), { surveyId: r.survey.surveyId });
+    await Promise.all([r.db.collection(INVITES).deleteMany( { surveyId: r.survey.surveyId }), r.db.collection(RESPONSES).deleteMany( { surveyId: r.survey.surveyId })]);
     return NextResponse.json({ success: true });
   } catch (e) {
     console.error("survey DELETE error:", e);

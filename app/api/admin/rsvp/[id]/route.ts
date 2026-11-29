@@ -4,6 +4,7 @@
  * DELETE                          → remove the request and its answers
  */
 
+import { archiveDelete, archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -71,8 +72,8 @@ export async function DELETE(_r: NextRequest, { params }: Ctx): Promise<NextResp
     const l = await load((await params).id);
     if (!l.ok) return l.res;
     const id = String(l.req.requestId);
-    await l.db.collection(INVITES).deleteMany({ requestId: id });
-    await l.db.collection(REQUESTS).deleteOne({ requestId: id });
+    await archiveDeleteMany(l.db.collection(INVITES), { requestId: id });
+    await archiveDelete(l.db.collection(REQUESTS), { requestId: id });
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("rsvp delete error:", e);

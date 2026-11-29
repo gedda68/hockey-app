@@ -1,5 +1,6 @@
 // PATCH / DELETE — single award row for a league season competition.
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -204,7 +205,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     );
     if (scope.response) return scope.response;
 
-    const res = await db.collection(COMPETITION_AWARDS_COLLECTION).deleteOne({
+    const res = await archiveDelete(db.collection(COMPETITION_AWARDS_COLLECTION), {
       awardRecordId,
       context: "league",
       seasonCompetitionId,

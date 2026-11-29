@@ -5,6 +5,7 @@
 //
 // Public club directory (name, slug, logo only) → GET /api/public/clubs
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
@@ -132,7 +133,7 @@ export async function DELETE(request: NextRequest) {
     await client.connect();
     const db = client.db(DB_NAME);
 
-    const result = await db.collection("clubs").deleteOne({ id });
+    const result = await archiveDelete(db.collection("clubs"), { id });
 
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: "Club not found" }, { status: 404 });

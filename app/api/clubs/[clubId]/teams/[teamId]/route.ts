@@ -3,6 +3,7 @@
 // PUT - Update team
 // DELETE - Delete team
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requireResourceAccess } from "@/lib/auth/middleware";
@@ -357,9 +358,11 @@ export async function DELETE(
     try {
       await session.withTransaction(async () => {
         // Delete the team
-        await db
-          .collection("teams")
-          .deleteOne({ teamId, clubId: club.id }, { session });
+        await archiveDelete(
+          db.collection("teams"),
+          { teamId, clubId: club.id },
+          { mongoSession: session, scope: { type: "club", id: club.id } },
+        );
 
         // Remove team registrations from all members
         if (memberIds.length > 0) {

@@ -1,6 +1,7 @@
 // app/api/admin/clubs/route.ts
 // Clubs API with hierarchical filtering + change logging + clubId mapping
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
@@ -667,7 +668,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    await db.collection("clubs").deleteOne({ id });
+    await archiveDelete(db.collection("clubs"), { id });
 
     await logClubChange(
       db,

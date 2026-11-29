@@ -1,6 +1,7 @@
 // app/api/admin/club-membership-types/route.ts
 // CRUD operations for club membership types
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -170,7 +171,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    await db.collection("club_membership_types").deleteOne({ typeId });
+    await archiveDelete(db.collection("club_membership_types"), { typeId });
 
     console.log(`✅ Deleted membership type: ${typeId}`);
 

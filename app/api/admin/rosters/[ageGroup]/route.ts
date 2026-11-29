@@ -1,5 +1,6 @@
 // app/api/admin/rosters/[ageGroup]/route.ts
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise, { getDatabase } from "@/lib/mongodb";
@@ -170,7 +171,7 @@ export async function DELETE(
       if (scopeRes) return scopeRes;
     }
 
-    const result = await db.collection("rosters").deleteOne({
+    const result = await archiveDelete(db.collection("rosters"), {
       ageGroup: decodedAgeGroup,
       season,
     });

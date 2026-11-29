@@ -1,6 +1,7 @@
 // app/api/admin/relationship-types/route.ts
 // API for managing relationship types (Parent, Sibling, Friend, etc.)
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { escapeRegex } from "@/lib/utils/regex";
@@ -177,7 +178,7 @@ export async function DELETE(request: NextRequest) {
     const client = await clientPromise;
     const db = client.db();
 
-    const result = await db.collection("relationshipTypes").deleteOne({ id });
+    const result = await archiveDelete(db.collection("relationshipTypes"), { id });
 
     if (result.deletedCount === 0) {
       return NextResponse.json(

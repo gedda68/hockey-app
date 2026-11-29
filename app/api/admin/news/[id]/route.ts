@@ -1,6 +1,7 @@
 // app/api/admin/news/[id]/route.ts
 // Admin API for updating/deleting news items (tenant-scoped).
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -303,7 +304,7 @@ export async function DELETE(
     const paths = collectNewsUploadPaths(newsItem as unknown as Record<string, unknown>);
     for (const p of paths) await safeUnlinkPublicUpload(p);
 
-    const result = await newsCollection.deleteOne({ id });
+    const result = await archiveDelete(newsCollection, { id });
 
     if (result.deletedCount === 0) {
       return NextResponse.json(

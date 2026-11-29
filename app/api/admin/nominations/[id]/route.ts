@@ -11,6 +11,7 @@
  * DELETE /api/admin/nominations/[id]  — remove (draft / pending only)
  */
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { grantRelease } from "@/lib/members/sharing";
 import { NextRequest, NextResponse } from "next/server";
@@ -252,7 +253,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       );
     }
 
-    await db.collection("rep_nominations").deleteOne(nominationFilter(id));
+    await archiveDelete(db.collection("rep_nominations"), nominationFilter(id));
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
     console.error("DELETE /api/admin/nominations/[id] error:", error);

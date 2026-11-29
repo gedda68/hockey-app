@@ -1,6 +1,7 @@
 // app/api/admin/config/[type]/route.ts
 // Unified API - Next.js 15 Compatible with Member Roles & Membership Types
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId, type Document } from "mongodb";
 import clientPromise from "@/lib/mongodb";
@@ -329,7 +330,7 @@ export async function DELETE(
       );
     }
 
-    await coll.deleteOne({ _id: item._id });
+    await archiveDelete(coll, { _id: item._id });
 
     return NextResponse.json({
       message: "Item deleted successfully",

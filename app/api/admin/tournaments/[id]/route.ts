@@ -3,6 +3,7 @@
 // PUT    – update tournament (re-calculates nomination period end date if not custom)
 // DELETE – remove tournament
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
@@ -316,7 +317,7 @@ export async function DELETE(
     );
     if (scopeExisting.response) return scopeExisting.response;
 
-    const result = await db.collection("rep_tournaments").deleteOne(buildFilter(id));
+    const result = await archiveDelete(db.collection("rep_tournaments"), buildFilter(id));
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: "Tournament not found" }, { status: 404 });
     }

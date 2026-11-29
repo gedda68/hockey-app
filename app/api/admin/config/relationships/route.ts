@@ -1,6 +1,7 @@
 // app/api/admin/config/relationships/route.ts
 // CRUD API for config_relationships
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -189,9 +190,8 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const result = await db
-      .collection("config_relationships")
-      .deleteOne({ relationshipId });
+    const result = await archiveDelete(db
+      .collection("config_relationships"), { relationshipId });
 
     if (result.deletedCount === 0) {
       return NextResponse.json(

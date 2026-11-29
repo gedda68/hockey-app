@@ -1,6 +1,7 @@
 // app/api/admin/config/roles/route.ts
 // CRUD API for member_roles (enhanced for config management)
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -268,7 +269,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const result = await db.collection("member_roles").deleteOne({ roleId });
+    const result = await archiveDelete(db.collection("member_roles"), { roleId });
 
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: "Role not found" }, { status: 404 });

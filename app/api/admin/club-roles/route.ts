@@ -1,6 +1,7 @@
 // app/api/admin/club-roles/route.ts
 // CRUD operations for club roles
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -228,7 +229,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    await db.collection("club_roles").deleteOne({ roleId });
+    await archiveDelete(db.collection("club_roles"), { roleId });
 
     console.log(`✅ Deleted role: ${roleId}`);
 

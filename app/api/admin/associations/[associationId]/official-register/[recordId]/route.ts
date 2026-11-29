@@ -1,5 +1,6 @@
 // PATCH/DELETE .../official-register/[recordId]
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -164,7 +165,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const client = await clientPromise;
     const db = client.db(dbName());
 
-    const res = await db.collection(COL).deleteOne({
+    const res = await archiveDelete(db.collection(COL), {
       associationId,
       officialRecordId: recordId,
     });

@@ -1,5 +1,6 @@
 // PATCH / DELETE — single tournament award.
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
@@ -197,7 +198,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const tournamentId = String(tournament.tournamentId ?? id);
 
-    const res = await db.collection(COMPETITION_AWARDS_COLLECTION).deleteOne({
+    const res = await archiveDelete(db.collection(COMPETITION_AWARDS_COLLECTION), {
       awardRecordId,
       context: "tournament",
       tournamentId,
