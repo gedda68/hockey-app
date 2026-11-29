@@ -4,6 +4,7 @@
  * DELETE /api/admin/team-tournaments/[entryId]   — delete (draft/withdrawn only)
  */
 
+import { archiveDelete, archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -179,8 +180,8 @@ export async function DELETE(
   }
 
   await Promise.all([
-    db.collection("team_tournament_entries").deleteOne({ entryId }),
-    db.collection("member_tournament_fees").deleteMany({ entryId }),
+    archiveDelete(db.collection("team_tournament_entries"), { entryId }),
+    archiveDeleteMany(db.collection("member_tournament_fees"), { entryId }),
   ]);
 
   return NextResponse.json({ success: true });

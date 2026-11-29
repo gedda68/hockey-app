@@ -1,6 +1,7 @@
 // app/api/admin/rosters/[ageGroup]/route.ts
 // COMPLETE WORKING VERSION - Replace your entire file with this
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -161,7 +162,7 @@ export async function DELETE(
     const db = client.db(dbName());
     const rostersCollection = db.collection("rosters");
 
-    const result = await rostersCollection.deleteOne({ ageGroup });
+    const result = await archiveDelete(rostersCollection, { ageGroup });
 
     if (result.deletedCount === 0) {
       console.log("[DELETE] Roster not found:", ageGroup);

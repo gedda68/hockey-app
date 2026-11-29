@@ -1,6 +1,7 @@
 // app/api/admin/events/[id]/route.ts
 // Admin API - PUT update event, DELETE event
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient, ObjectId } from "mongodb";
@@ -170,7 +171,7 @@ export async function DELETE(
         }
       }
 
-      await eventsCollection.deleteOne({ _id: event._id });
+      await archiveDelete(eventsCollection, { _id: event._id });
     } else {
       // Soft delete
       await eventsCollection.updateOne(

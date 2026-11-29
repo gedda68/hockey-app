@@ -1,6 +1,7 @@
 // app/api/clubs/[clubId]/members/[memberId]/route.ts
 // Requires sign-in, a member permission and access to the club on every method.
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -102,7 +103,7 @@ export async function DELETE(
 
     const collection = db.collection("members");
 
-    const result = await collection.deleteOne({
+    const result = await archiveDelete(collection, {
       memberId,
       clubId: actualClubId,
     });

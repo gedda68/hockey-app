@@ -1,5 +1,6 @@
 // PATCH/DELETE — O3 volunteer duty lead (CRM).
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -156,7 +157,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
 
-    await db.collection("club_volunteer_duty_leads").deleteOne({
+    await archiveDelete(db.collection("club_volunteer_duty_leads"), {
       leadId: lid,
       clubId: club.clubId,
     });

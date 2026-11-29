@@ -4,6 +4,7 @@
  * Only people who may write to that announcement's audience can change it.
  */
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { COL } from "@/lib/announcements/access";
 import { loadManageable } from "@/lib/announcements/manage";
@@ -46,7 +47,7 @@ export async function DELETE(_request: NextRequest, { params }: Ctx): Promise<Ne
     const r = await load(id);
     if (r.response) return r.response;
     const socialRemoved = await withdrawSocial(r.db, id);
-    await r.db.collection(COL).deleteOne({ announcementId: id });
+    await archiveDelete(r.db.collection(COL), { announcementId: id });
     return NextResponse.json({ success: true, socialRemoved });
   } catch (e) {
     console.error("announcements DELETE error:", e);

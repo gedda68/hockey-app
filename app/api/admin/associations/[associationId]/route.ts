@@ -1,6 +1,7 @@
 // app/api/admin/associations/[associationId]/route.ts
 // FINAL FIX: Make fee dates nullable
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
@@ -423,7 +424,7 @@ export async function DELETE(
     }
 
     // Safe to delete
-    await db.collection("associations").deleteOne({ associationId });
+    await archiveDelete(db.collection("associations"), { associationId });
 
     return NextResponse.json({
       message: "Association deleted successfully",

@@ -1,6 +1,7 @@
 // app/api/admin/config/gender/route.ts
 // CRUD API for config_gender
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -194,9 +195,8 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const result = await db
-      .collection("config")
-      .deleteOne({ Id: genderId, configType: "gender" });
+    const result = await archiveDelete(db
+      .collection("config"), { Id: genderId, configType: "gender" });
     if (result.deletedCount === 0) {
       return NextResponse.json(
         { error: "Gender option not found" },

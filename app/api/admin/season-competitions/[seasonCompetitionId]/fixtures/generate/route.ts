@@ -1,6 +1,7 @@
 // POST /api/admin/season-competitions/[seasonCompetitionId]/fixtures/generate
 // Round-robin fixture stub generation (E1).
 
+import { archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     });
 
     if (body.replace) {
-      await db.collection("league_fixtures").deleteMany({ seasonCompetitionId });
+      await archiveDeleteMany(db.collection("league_fixtures"), { seasonCompetitionId });
     }
 
     const now = new Date().toISOString();

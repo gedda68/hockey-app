@@ -3,6 +3,7 @@
  * DELETE /api/records/training/{id}                                                                        (admin level)
  */
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { recordsContext, isDenied } from "@/lib/records/context";
 import { cleanAttendance, cleanTraining } from "@/lib/records/validate";
@@ -45,7 +46,7 @@ export async function DELETE(request: NextRequest, { params }: Ctx): Promise<Nex
     const c = await recordsContext(request, "training", "admin");
     if (isDenied(c)) return c.response;
     const { id } = await params;
-    const r = await c.db.collection(COL).deleteOne({ sessionId: id, clubId: c.clubId });
+    const r = await archiveDelete(c.db.collection(COL), { sessionId: id, clubId: c.clubId });
     if (!r.deletedCount) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.json({ success: true });
   } catch (e) {

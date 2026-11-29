@@ -1,5 +1,6 @@
 // GET/PATCH/DELETE — single association venue (Epic V1).
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -209,7 +210,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       );
     }
 
-    await db.collection("association_venues").deleteOne({ associationId, venueId });
+    await archiveDelete(db.collection("association_venues"), { associationId, venueId });
 
     await logPlatformAudit({
       userId: user.userId,

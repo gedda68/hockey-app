@@ -1,5 +1,6 @@
 // GET/PATCH/DELETE /api/admin/associations/[associationId]/umpire-payment-lines
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -335,7 +336,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       );
     }
 
-    await db.collection(LINES_COL).deleteOne({ paymentLineId, associationId });
+    await archiveDelete(db.collection(LINES_COL), { paymentLineId, associationId });
 
     await logPlatformAudit({
       userId: user.userId,

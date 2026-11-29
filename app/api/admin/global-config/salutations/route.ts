@@ -1,6 +1,7 @@
 // app/api/admin/global-config/salutations/route.ts
 // CRUD operations for global salutations
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -178,7 +179,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    await db.collection("config_salutations").deleteOne({ salutationId });
+    await archiveDelete(db.collection("config_salutations"), { salutationId });
 
     console.log(`✅ Deleted salutation: ${salutationId}`);
 

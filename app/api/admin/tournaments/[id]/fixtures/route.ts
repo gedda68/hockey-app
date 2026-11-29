@@ -1,6 +1,7 @@
 // GET  — list rep tournament fixtures (D4)
 // POST — generate pool round-robin and/or knockout rows from draw (D3)
 
+import { archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
@@ -206,7 +207,7 @@ export async function POST(
       }
 
       if (body.replace) {
-        await db.collection("rep_tournament_fixtures").deleteMany({ tournamentId, phase: "pool" });
+        await archiveDeleteMany(db.collection("rep_tournament_fixtures"), { tournamentId, phase: "pool" });
       }
       await db.collection("rep_tournament_fixtures").insertMany(docs);
       created = docs.length;
@@ -241,9 +242,8 @@ export async function POST(
       });
 
       if (body.replace) {
-        await db
-          .collection("rep_tournament_fixtures")
-          .deleteMany({ tournamentId, phase: "knockout" });
+        await archiveDeleteMany(db
+          .collection("rep_tournament_fixtures"), { tournamentId, phase: "knockout" });
       }
       await db.collection("rep_tournament_fixtures").insertMany(docs);
       created = docs.length;

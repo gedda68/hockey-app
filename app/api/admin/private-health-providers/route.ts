@@ -1,6 +1,7 @@
 // app/api/admin/private-health-providers/route.ts
 // CRUD operations for private health providers
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -169,7 +170,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    await db.collection("private_health_providers").deleteOne({ providerId });
+    await archiveDelete(db.collection("private_health_providers"), { providerId });
 
     console.log(`✅ Deleted health provider: ${providerId}`);
 

@@ -1,3 +1,4 @@
+import { archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
@@ -107,7 +108,7 @@ export async function DELETE(request: Request) {
     const db = await getDatabase();
     const rostersCollection = db.collection("rosters");
 
-    const result = await rostersCollection.deleteMany({
+    const result = await archiveDeleteMany(rostersCollection, {
       ageGroup: { $in: ageGroups },
     });
 

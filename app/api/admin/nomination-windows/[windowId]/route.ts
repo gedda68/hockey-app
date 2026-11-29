@@ -14,6 +14,7 @@
  *   ratified  → published  (squad announced; congratulations emails sent)
  */
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -194,6 +195,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     );
   }
 
-  await db.collection("nomination_windows").deleteOne({ windowId });
+  await archiveDelete(db.collection("nomination_windows"), { windowId });
   return NextResponse.json({ success: true });
 }

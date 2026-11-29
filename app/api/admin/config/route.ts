@@ -1,6 +1,7 @@
 // app/api/admin/config/route.ts
 // API endpoint to fetch configuration items
 
+import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -173,7 +174,7 @@ export async function DELETE(request: NextRequest) {
     // Import ObjectId for MongoDB
     const { ObjectId } = await import("mongodb");
 
-    const result = await collection.deleteOne({ _id: new ObjectId(_id) });
+    const result = await archiveDelete(collection, { _id: new ObjectId(_id) });
 
     if (result.deletedCount === 0) {
       return NextResponse.json(

@@ -17,7 +17,8 @@ export type PlatformAuditCategory =
   | "competition_awards"
   | "venue"
   | "communication_hub"
-  | "volunteer_duty_roster";
+  | "volunteer_duty_roster"
+  | "deletion";
 
 export interface PlatformAuditEntry {
   auditId: string;
