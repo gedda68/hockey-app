@@ -9,6 +9,8 @@ import { NextRequest, NextResponse } from "next/server";
 import clientPromise, { getDatabaseName } from "@/lib/mongodb";
 import { applyApprovedClubRegistrationRoles } from "@/lib/domain/roleGrantWorkflow";
 import { getSession } from "@/lib/auth/session";
+import { dbName } from "@/lib/dbName";
+import { guardClubRoute } from "@/lib/clubs/guardClubRoute";
 import {
   // ApproveRegistrationRequestSchema,
   // RejectRegistrationRequestSchema,
@@ -30,20 +32,20 @@ export async function GET(
     const { clubId } = await params;
     const { searchParams } = new URL(request.url);
 
+    // This lists pending registrations with member names and emails: it needs a signed-in user with a
+    // registration permission AND access to this club. (/api/clubs is a public prefix at the edge, so
+    // the handler is the only gate.)
+    const guard = await guardClubRoute(request, clubId, [
+      "registration.view", "registration.approve", "registration.manage",
+    ]);
+    if (guard.response) return guard.response;
+    const club = { id: guard.club.clubId };
+
     const status = searchParams.get("status") || "pending";
     const registrationType = searchParams.get("registrationType");
 
     const client = await clientPromise;
-    const db = client.db(getDatabaseName());
-
-    // Verify club exists
-    const club = await db.collection("clubs").findOne({
-      $or: [{ id: clubId }, { slug: clubId }],
-    });
-
-    if (!club) {
-      return NextResponse.json({ error: "Club not found" }, { status: 404 });
-    }
+    const db = client.db(dbName());
 
     // Build query
     const query: Record<string, unknown> = { clubId: club.id };
