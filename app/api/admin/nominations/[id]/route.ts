@@ -22,6 +22,8 @@ import { requirePermission } from "@/lib/auth/middleware";
 import type { Nomination, DecideNominationRequest, NominationWindow } from "@/types/nominations";
 import type { RoleAssignment, ScopeType } from "@/lib/types/roles";
 import { ROLE_DEFINITIONS } from "@/lib/types/roles";
+import { evaluateEligibility } from "@/lib/nominations/evaluateEligibility";
+import { loadEligibilityFacts } from "@/lib/nominations/eligibilityFacts";
 import { guardNominationDecision } from "@/lib/nominations/decisionScope";
 
 type Params = { params: Promise<{ id: string }> };
@@ -101,6 +103,20 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (action === "accept") {
       const denied = await decide();
       if (denied) return denied;
+
+      // Re-check at decision time: facts change between nomination and approval (card expired, suspension, fee).
+      if (win && nom.nomineeId && (nom.nomineeType === "user" || nom.nomineeType === "member")) {
+        const loaded = await loadEligibilityFacts(db, win, nom.nomineeType, nom.nomineeId);
+        if (loaded) {
+          const check = evaluateEligibility(win, loaded.facts, "decide");
+          if (!check.eligible) {
+            return NextResponse.json(
+              { error: check.blocks.map((b) => b.message).join("; "), blocks: check.blocks, warnings: check.warnings, blueCard: check.blueCard },
+              { status: 422 },
+            );
+          }
+        }
+      }
 
       update.status          = "accepted";
       update.reviewedBy      = session.userId;

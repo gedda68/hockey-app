@@ -1,0 +1,52 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// lib/nominations/eligibilityFacts.ts
+// Loads the facts evaluateEligibility needs from the database.
+
+import type { Db } from "mongodb";
+import type { NominationWindow } from "@/types/nominations";
+import type { EligibilityFacts } from "@/lib/nominations/evaluateEligibility";
+
+type Doc = Record<string, any>;
+
+export async function loadEligibilityFacts(db: Db, win: NominationWindow, nomineeType: "member" | "user", nomineeId: string): Promise<{ facts: EligibilityFacts; nominee: Doc } | null> {
+  const col = nomineeType === "user" ? "users" : "members";
+  const idField = nomineeType === "user" ? "userId" : "memberId";
+  const nominee = (await db.collection(col).findOne({ [idField]: nomineeId })) as Doc | null;
+  if (!nominee) return null;
+
+  const dateOfBirth = nomineeType === "user" ? nominee.dateOfBirth : nominee.personalInfo?.dateOfBirth;
+  const gender = nomineeType === "user" ? nominee.gender : nominee.personalInfo?.gender;
+
+  let financial: boolean | null = null;
+  if (win.requiresFinancialMembership) {
+    const reg = await db.collection("registrations").findOne({
+      [idField]: nomineeId, status: { $in: ["active", "financial"] }, seasonYear: win.seasonYear,
+    });
+    financial = !!reg;
+    if (!financial && nomineeType === "member") {
+      financial = !!(await db.collection("members").findOne({
+        memberId: nomineeId, "membership.status": { $in: ["financial", "active"] }, "membership.seasonYear": win.seasonYear,
+      }));
+    }
+  }
+
+  let holdsSameRoleElsewhere = false;
+  if (win.positionRole && nomineeType === "member" && win.scopeType === "club") {
+    holdsSameRoleElsewhere = !!(await db.collection("members").findOne({
+      memberId: nomineeId,
+      roles: { $elemMatch: { role: win.positionRole, scopeType: "club", active: true, scopeId: { $ne: win.scopeId } } },
+    }));
+  }
+
+  const status = String(nominee.membership?.status ?? nominee.status?.state ?? "").toLowerCase();
+  return {
+    nominee,
+    facts: {
+      dateOfBirth, gender, financial,
+      banned: nominee.status?.banned === true,
+      suspended: status === "suspended" || nominee.status?.suspended === true,
+      member: nomineeType === "member" ? nominee : null,
+      holdsSameRoleElsewhere,
+    },
+  };
+}

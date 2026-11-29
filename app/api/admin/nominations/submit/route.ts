@@ -23,6 +23,8 @@ import { getSession } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/middleware";
 import type { NominationWindow, EligibilitySnapshot } from "@/types/nominations";
 import { isWindowOpen } from "@/types/nominations";
+import { evaluateEligibility } from "@/lib/nominations/evaluateEligibility";
+import { loadEligibilityFacts } from "@/lib/nominations/eligibilityFacts";
 
 async function POST_handler(request: NextRequest) {
   try {
@@ -84,105 +86,24 @@ async function POST_handler(request: NextRequest) {
       );
     }
 
-    // ── Resolve nominee details ────────────────────────────────────────────────
-    const targetCollection = nomineeType === "user" ? "users" : "members";
-    const idField          = nomineeType === "user" ? "userId" : "memberId";
-
-    const nominee = await db.collection(targetCollection).findOne({ [idField]: nomineeId });
-    if (!nominee) {
-      return NextResponse.json({ error: "Nominee not found" }, { status: 404 });
-    }
+    // ── Resolve nominee and run the one eligibility rule set ───────────────────
+    const loaded = await loadEligibilityFacts(db, win, nomineeType, nomineeId);
+    if (!loaded) return NextResponse.json({ error: "Nominee not found" }, { status: 404 });
+    const { nominee, facts } = loaded;
 
     const nomineeName = nomineeType === "user"
       ? `${nominee.firstName ?? ""} ${nominee.lastName ?? ""}`.trim() || nominee.username
       : `${nominee.personalInfo?.firstName ?? ""} ${nominee.personalInfo?.lastName ?? ""}`.trim();
-
-    const dateOfBirth: string = nomineeType === "user"
-      ? (nominee.dateOfBirth ?? "")
-      : (nominee.personalInfo?.dateOfBirth ?? "");
-
+    const dateOfBirth: string = facts.dateOfBirth ?? "";
     const seasonYear = parseInt(win.seasonYear, 10);
 
-    // ── Birth year eligibility (rep-team and grade-pref) ───────────────────────
-    const eligibility: EligibilitySnapshot = {
-      ageEligible:          true,
-      financiallyCleared:   true,
-      noConflictOfInterest: true,
-      noPositionConflict:   true,
-    };
-
-    if ((win.category === "rep-team" || win.category === "grade-pref") && dateOfBirth) {
-      const birthYear = new Date(dateOfBirth).getFullYear();
-      if (win.minBirthYear && birthYear < win.minBirthYear) {
-        eligibility.ageEligible = false;
-      }
-      if (win.maxBirthYear && birthYear > win.maxBirthYear) {
-        eligibility.ageEligible = false;
-      }
-      if (!eligibility.ageEligible) {
-        return NextResponse.json(
-          {
-            error: `Nominee is not age-eligible for ${win.ageGroup ?? win.title} in ${win.seasonYear}`,
-            eligibility,
-          },
-          { status: 422 }
-        );
-      }
-    }
-
-    // ── Financial membership check ─────────────────────────────────────────────
-    if (win.requiresFinancialMembership) {
-      // Check nominee has a current (non-expired) registration in the relevant scope
-      const regQuery: Record<string, unknown> = {
-        [idField]: nomineeId,
-        status: { $in: ["active", "financial"] },
-        seasonYear: win.seasonYear,
-      };
-      const registration = await db.collection("registrations").findOne(regQuery);
-      if (!registration) {
-        // Also accept members registered via the members collection with paid status
-        const memberFinancial = nomineeType === "member"
-          ? await db.collection("members").findOne({
-              memberId: nomineeId,
-              "membership.status": { $in: ["financial", "active"] },
-              "membership.seasonYear": win.seasonYear,
-            })
-          : null;
-
-        if (!memberFinancial) {
-          eligibility.financiallyCleared = false;
-          return NextResponse.json(
-            {
-              error: "Nominee does not have a current financial membership for this season",
-              eligibility,
-            },
-            { status: 422 }
-          );
-        }
-      }
-    }
-
-    // ── Position conflict check (same position at another club in same city) ───
-    if (win.positionRole && nomineeType === "member" && win.scopeType === "club") {
-      // Find if nominee already holds this role for a different club in the same city
-      const existingRole = await db.collection("members").findOne({
-        memberId: nomineeId,
-        "roles": {
-          $elemMatch: {
-            role: win.positionRole,
-            scopeType: "club",
-            active: true,
-            scopeId: { $ne: win.scopeId },
-          }
-        }
-      });
-      if (existingRole) {
-        // Only block if that club is in the same city/association
-        // For now flag as potential conflict (non-blocking) — full city lookup would require club record
-        eligibility.noPositionConflict = false;
-        // Return warning but don't hard-block — let admin decide
-        console.warn(`Nominee ${nomineeId} may hold ${win.positionRole} at another club`);
-      }
+    const result = evaluateEligibility(win, facts, "nominate");
+    const eligibility: EligibilitySnapshot = result.snapshot;
+    if (!result.eligible) {
+      return NextResponse.json(
+        { error: result.blocks.map((b) => b.message).join("; "), blocks: result.blocks, warnings: result.warnings, eligibility },
+        { status: 422 },
+      );
     }
 
     // ── Duplicate check ────────────────────────────────────────────────────────
@@ -243,6 +164,7 @@ async function POST_handler(request: NextRequest) {
 
       // Eligibility audit
       eligibilityChecks: eligibility,
+      ...(result.warnings.length ? { eligibilityWarnings: result.warnings } : {}),
 
       status: initialStatus,
       nominatedAt: now,
