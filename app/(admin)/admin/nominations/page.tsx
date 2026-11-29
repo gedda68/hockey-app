@@ -593,9 +593,11 @@ export default function NominationsPage() {
     const actionMap: Partial<Record<NominationStatus, string>> = {
       accepted: "accept",
       withdrawn: "withdraw",
+      pending: "reopen",
     };
     const action = actionMap[newStatus];
-    const body = action ? { action } : { status: newStatus };
+    if (!action) return;
+    const body = { action };
 
     const res = await fetch(`/api/admin/nominations/${nom._id ?? nom.nominationId}`, {
       method: "PATCH",
@@ -603,7 +605,7 @@ export default function NominationsPage() {
       body: JSON.stringify(body),
     });
     if (res.ok) fetchNominations();
-    else alert("Failed to update status");
+    else alert((await res.json().catch(() => null))?.error ?? "Failed to update status");
   }
 
   // ── Confirm reject with notes ────────────────────────────────────────────
