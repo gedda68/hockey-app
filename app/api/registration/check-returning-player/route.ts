@@ -4,6 +4,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { escapeRegex } from "@/lib/utils/regex";
+import { getSession } from "@/lib/auth/session";
+import { canPrefillFromMember } from "@/lib/registration/prefillAccess";
 
 // ============================================================================
 // POST /api/registration/check-returning-player
@@ -33,6 +35,22 @@ export async function POST(request: NextRequest) {
         memberId: null,
         previousRegistrations: [],
         suggestedData: {},
+      });
+    }
+
+    // Anyone can type any email into this public form. Only the signed-in owner of the record may receive
+    // its details (address, emergency contact, medical and health-fund data). Everyone else learns only
+    // whether the address is already registered and whether the account is suspended.
+    const session = await getSession().catch(() => null);
+    if (!canPrefillFromMember(session, member as unknown as Parameters<typeof canPrefillFromMember>[1])) {
+      return NextResponse.json({
+        isReturningPlayer: true,
+        memberId: null,
+        previousRegistrations: [],
+        suggestedData: {},
+        isBanned: member.status?.banned === true,
+        banDetails: null,
+        signInToPrefill: true,
       });
     }
 
@@ -169,7 +187,7 @@ export async function POST(request: NextRequest) {
   } catch (error: unknown) {
     console.error("Error checking returning player:", error);
     return NextResponse.json(
-      { error: "Failed to check returning player", details: error instanceof Error ? error.message : String(error) },
+      { error: "Failed to check returning player" },
       { status: 500 }
     );
   }
