@@ -10,6 +10,8 @@ import {
   requirePermission,
   requireResourceAccess,
 } from "@/lib/auth/middleware";
+import { pickNominationWindow, type ClubLike } from "@/lib/nominations/windowLookup";
+import type { NominationWindow } from "@/types/nominations";
 import {
   calcAgeForSeason,
   isEligibleForAgeGroup,
@@ -216,6 +218,36 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Player nominations must go through an open nomination window for this club's association or club.
+    // (Official / staff nominations are formalised separately.)
+    let window: NominationWindow | null = null;
+    if (nominationType !== "official") {
+      const candidates = await db
+        .collection("nomination_windows")
+        .find({ seasonYear: String(season), ageGroup })
+        .toArray() as unknown as NominationWindow[];
+      const choice = pickNominationWindow(candidates, club as unknown as ClubLike, ageGroup, String(season));
+      if (!choice.ok) {
+        return NextResponse.json({ error: choice.message }, { status: choice.reason === "none" ? 422 : 409 });
+      }
+      window = choice.window;
+      const birthYear = new Date(dob).getFullYear();
+      if ((window.minBirthYear && birthYear < window.minBirthYear) || (window.maxBirthYear && birthYear > window.maxBirthYear)) {
+        return NextResponse.json(
+          { error: `Player is not age-eligible for ${ageGroup} in ${season} (born ${birthYear}).` },
+          { status: 422 },
+        );
+      }
+      const already = await db.collection("rep_nominations").findOne({
+        windowId: window.windowId,
+        $or: [{ nomineeId: resolvedMemberId }, { memberId: resolvedMemberId }],
+        status: { $ne: "withdrawn" },
+      });
+      if (already) {
+        return NextResponse.json({ error: "This player is already nominated in this window" }, { status: 409 });
+      }
+    }
+
     const memberName = `${firstName} ${lastName}`.trim();
     const ageAtSeason = calcAgeForSeason(dob, seasonYear);
     const now = new Date().toISOString();
@@ -235,6 +267,10 @@ export async function POST(request: NextRequest) {
       notes: notes ?? "",
       updatedAt: now,
       nominationType: nominationType ?? "player",
+      nomineeId: resolvedMemberId,
+      nomineeName: memberName,
+      nomineeType: "member",
+      ...(window ? { windowId: window.windowId } : {}),
       ...(role ? { role } : {}),
       ...(playerSnapshot ? { playerSnapshot } : {}),
     };
