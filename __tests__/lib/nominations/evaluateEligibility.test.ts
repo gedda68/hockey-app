@@ -26,7 +26,7 @@ describe("evaluateEligibility", () => {
     expect(r.blocks.map((b) => b.code).sort()).toEqual(["BANNED", "FINANCIAL", "SUSPENDED"]);
   });
   it("blue card: warning when nominated, block when decided", () => {
-    const w = win({ category: "club-position", positionRole: "coach", minBirthYear: undefined, maxBirthYear: undefined } as any);
+    const w = win({ category: "club-position", positionRole: "coach", minBirthYear: undefined, maxBirthYear: undefined } as unknown as Partial<NominationWindow>);
     const member = { personalInfo: { dateOfBirth: "1980-01-01" }, roles: [] };
     const n = evaluateEligibility(w, { member }, "nominate");
     expect(n.eligible).toBe(true);
