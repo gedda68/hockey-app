@@ -595,6 +595,16 @@ export const menuConfig: MenuItem[] = [
     areas: ["usersRoles"],
   },
   {
+    label: "Change History",
+    href: "/admin/audit",
+    icon: "🕑",
+    description: "Who changed what and when, for your organisation",
+    color: "from-slate-600 to-slate-700",
+    section: "governance",
+    allowedRoles: ["super-admin", "association-admin", "club-admin"],
+    areas: ["usersRoles"],
+  },
+  {
     label: "Role Approvals",
     href: "/admin/role-requests",
     areas: ["usersRoles"],

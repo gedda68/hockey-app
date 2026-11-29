@@ -298,6 +298,7 @@ const ROUTE_RULES: RouteRule[] = [
   // Levels (none/own/read/edit/admin) are checked inside the /api/records routes, so the pages open to everyone signed in.
   { pattern: /^\/admin\/(training|injuries|incidents)(\/|$)/, allowedRoles: SELF_SERVICE },
 
+  { pattern: /^\/admin\/audit(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin"] },
   {
     pattern: /^\/admin\/role-requests(\/|$)/,
     allowedRoles: [
