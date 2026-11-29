@@ -11,12 +11,14 @@
  *   A7  — POST /api/admin/umpires/assign: COI blocking + valid override → 201
  *   A8  — POST /api/admin/umpires/assign: clean official, skipCoiCheck → 201, email sent
  *   A9  — POST /api/admin/umpires/assign: slotIndex provided, updates existing slot
- *   R1  — GET /api/umpire/respond: missing token → 200 html (invalid)
- *   R2  — GET /api/umpire/respond: token not found in DB → 200 html (not found)
- *   R3  — GET /api/umpire/respond: expired token → 200 html (expired)
- *   R4  — GET /api/umpire/respond: already in same state → 200 html (idempotent)
- *   R5  — GET /api/umpire/respond: accept → updates assignment + fixture slot
- *   R6  — GET /api/umpire/respond: decline → updates assignment + fixture slot
+ *   R1  — GET /api/umpire/respond: missing token → 400 html (invalid)
+ *   R2  — GET /api/umpire/respond: token not found in DB → 404 html (not found)
+ *   R3  — GET /api/umpire/respond: expired token → 410 html (expired)
+ *   R4  — POST /api/umpire/respond: already in same state → 200 html (idempotent)
+ *   R5  — POST /api/umpire/respond: accept → updates assignment + fixture slot
+ *   R6  — POST /api/umpire/respond: decline → updates assignment + fixture slot
+ *   R7  — GET /api/umpire/respond: valid link only shows a confirm form and writes nothing (C5)
+ *   R8  — POST /api/umpire/respond: bad token / missing action write nothing
  */
 
 import { vi, describe, it, expect, beforeEach } from "vitest";
@@ -42,6 +44,7 @@ const {
 // ── Module mocks ────────────────────────────────────────────────────────────
 
 vi.mock("@/lib/mongodb", () => ({
+  getDatabaseName: () => "hockey-app",
   default: Promise.resolve({
     db: () => ({
       collection: () => ({
@@ -101,7 +104,7 @@ vi.mock("@/lib/officiating/umpireCoiAndAvailability", () => ({
 
 import { GET as availableGET } from "@/app/api/admin/umpires/available/route";
 import { POST as assignPOST } from "@/app/api/admin/umpires/assign/route";
-import { GET as respondGET } from "@/app/api/umpire/respond/route";
+import { GET as respondGET, POST as respondPOST } from "@/app/api/umpire/respond/route";
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -365,99 +368,87 @@ describe("POST /api/admin/umpires/assign", () => {
   });
 });
 
-// ── GET /api/umpire/respond ─────────────────────────────────────────────────
+// ── /api/umpire/respond ─────────────────────────────────────────────────────
 
-describe("GET /api/umpire/respond", () => {
-  it("R1 — missing/short token returns 200 with invalid-link HTML", async () => {
-    const req = makeReq("http://localhost/api/umpire/respond?token=short&action=accept");
-    const res = await respondGET(req);
+function postForm(fields: Record<string, string>): NextRequest {
+  const body = new URLSearchParams(fields).toString();
+  return new NextRequest("http://localhost/api/umpire/respond", {
+    method: "POST",
+    body,
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+  });
+}
+
+describe("/api/umpire/respond", () => {
+  it("R1 — missing/short token returns 400 with invalid-link HTML", async () => {
+    const res = await respondGET(makeReq("http://localhost/api/umpire/respond?token=short&action=accept"));
     expect(res.status).toBe(400);
-    const text = await res.text();
-    expect(text).toMatch(/invalid/i);
+    expect(await res.text()).toMatch(/invalid/i);
   });
 
-  it("R2 — token not in DB returns 200 with not-found HTML", async () => {
+  it("R2 — token not in DB returns 404 with not-found HTML", async () => {
     mockFindOne.mockResolvedValueOnce(null);
-    const req = makeReq(
-      `http://localhost/api/umpire/respond?token=${VALID_TOKEN}&action=accept`,
-    );
-    const res = await respondGET(req);
+    const res = await respondGET(makeReq(`http://localhost/api/umpire/respond?token=${VALID_TOKEN}&action=accept`));
     expect(res.status).toBe(404);
-    const text = await res.text();
-    expect(text).toMatch(/not found|couldn't find/i);
+    expect(await res.text()).toMatch(/not found|couldn't find/i);
   });
 
   it("R3 — expired token returns 410 with expired HTML", async () => {
-    const expired = {
-      ...ASSIGNMENT_DOC,
-      tokenExpiresAt: new Date(Date.now() - 1000).toISOString(), // already past
-    };
-    mockFindOne.mockResolvedValueOnce(expired);
-    const req = makeReq(
-      `http://localhost/api/umpire/respond?token=${VALID_TOKEN}&action=accept`,
-    );
-    const res = await respondGET(req);
+    mockFindOne.mockResolvedValueOnce({ ...ASSIGNMENT_DOC, tokenExpiresAt: new Date(Date.now() - 1000).toISOString() });
+    const res = await respondGET(makeReq(`http://localhost/api/umpire/respond?token=${VALID_TOKEN}&action=accept`));
     expect(res.status).toBe(410);
-    const text = await res.text();
-    expect(text).toMatch(/expir/i);
+    expect(await res.text()).toMatch(/expir/i);
   });
 
-  it("R4 — already accepted + accept action → idempotent 200", async () => {
-    mockFindOne.mockResolvedValueOnce({
-      ...ASSIGNMENT_DOC,
-      allocationStatus: "accepted",
-    });
-    const req = makeReq(
-      `http://localhost/api/umpire/respond?token=${VALID_TOKEN}&action=accept`,
-    );
-    const res = await respondGET(req);
+  it("R4 — already accepted + accept action → idempotent 200, no writes", async () => {
+    mockFindOne.mockResolvedValueOnce({ ...ASSIGNMENT_DOC, allocationStatus: "accepted" });
+    const res = await respondPOST(postForm({ token: VALID_TOKEN, action: "accept" }));
     expect(res.status).toBe(200);
-    const text = await res.text();
-    expect(text).toMatch(/already/i);
-    // No DB writes for idempotent response
+    expect(await res.text()).toMatch(/already/i);
     expect(mockUpdateOne).not.toHaveBeenCalled();
   });
 
   it("R5 — accept: updates assignment + fixture slot, returns 200", async () => {
     mockFindOne
-      .mockResolvedValueOnce(ASSIGNMENT_DOC)   // assignment lookup
-      .mockResolvedValueOnce({                  // fixture lookup for slot mirror
-        ...FIXTURE_DOC,
-        umpires: [{ umpireType: "Match Umpire 1", umpireId: "mem-u1", allocationStatus: "assigned" }],
-      });
+      .mockResolvedValueOnce(ASSIGNMENT_DOC)
+      .mockResolvedValueOnce({ ...FIXTURE_DOC, umpires: [{ umpireType: "Match Umpire 1", umpireId: "mem-u1", allocationStatus: "assigned" }] });
     mockUpdateOne.mockResolvedValue({ modifiedCount: 1 });
-
-    const req = makeReq(
-      `http://localhost/api/umpire/respond?token=${VALID_TOKEN}&action=accept`,
-    );
-    const res = await respondGET(req);
+    const res = await respondPOST(postForm({ token: VALID_TOKEN, action: "accept" }));
     expect(res.status).toBe(200);
-    const text = await res.text();
-    expect(text).toMatch(/accept/i);
-    // Should have called updateOne twice: once for assignment, once for fixture
+    expect(await res.text()).toMatch(/accept/i);
     expect(mockUpdateOne).toHaveBeenCalledTimes(2);
-    const firstCall = mockUpdateOne.mock.calls[0][1] as { $set: Record<string, unknown> };
-    expect(firstCall.$set.allocationStatus).toBe("accepted");
+    expect((mockUpdateOne.mock.calls[0][1] as { $set: Record<string, unknown> }).$set.allocationStatus).toBe("accepted");
   });
 
   it("R6 — decline: updates assignment + fixture slot, returns 200", async () => {
     mockFindOne
       .mockResolvedValueOnce(ASSIGNMENT_DOC)
-      .mockResolvedValueOnce({
-        ...FIXTURE_DOC,
-        umpires: [{ umpireType: "Match Umpire 1", umpireId: "mem-u1", allocationStatus: "assigned" }],
-      });
+      .mockResolvedValueOnce({ ...FIXTURE_DOC, umpires: [{ umpireType: "Match Umpire 1", umpireId: "mem-u1", allocationStatus: "assigned" }] });
     mockUpdateOne.mockResolvedValue({ modifiedCount: 1 });
-
-    const req = makeReq(
-      `http://localhost/api/umpire/respond?token=${VALID_TOKEN}&action=decline`,
-    );
-    const res = await respondGET(req);
+    const res = await respondPOST(postForm({ token: VALID_TOKEN, action: "decline" }));
     expect(res.status).toBe(200);
-    const text = await res.text();
-    expect(text).toMatch(/declin/i);
+    expect(await res.text()).toMatch(/declin/i);
     expect(mockUpdateOne).toHaveBeenCalledTimes(2);
-    const firstCall = mockUpdateOne.mock.calls[0][1] as { $set: Record<string, unknown> };
-    expect(firstCall.$set.allocationStatus).toBe("declined");
+    expect((mockUpdateOne.mock.calls[0][1] as { $set: Record<string, unknown> }).$set.allocationStatus).toBe("declined");
+  });
+
+  it("R7 — GET on a valid link shows a confirm form and writes nothing", async () => {
+    mockFindOne.mockResolvedValueOnce(ASSIGNMENT_DOC).mockResolvedValueOnce(FIXTURE_DOC);
+    const res = await respondGET(makeReq(`http://localhost/api/umpire/respond?token=${VALID_TOKEN}&action=accept`));
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toMatch(/<form method="POST"/);
+    expect(html).toContain(VALID_TOKEN);
+    expect(mockUpdateOne).not.toHaveBeenCalled();
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("x-robots-tag")).toMatch(/noindex/);
+  });
+
+  it("R8 — POST with a bad token or no action writes nothing", async () => {
+    const a = await respondPOST(postForm({ token: "short", action: "accept" }));
+    expect(a.status).toBe(400);
+    const b = await respondPOST(postForm({ token: VALID_TOKEN, action: "delete" }));
+    expect(b.status).toBe(400);
+    expect(mockUpdateOne).not.toHaveBeenCalled();
   });
 });
