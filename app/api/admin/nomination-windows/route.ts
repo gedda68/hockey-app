@@ -3,6 +3,7 @@
  * POST /api/admin/nomination-windows  — create a new window
  */
 
+import { resolveRequirements } from "@/lib/credentials/windowRequirements";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -69,6 +70,7 @@ async function POST_handler(req: NextRequest) {
     requiresStatement = false,
     electorateType = "committee",
   } = body;
+  const { requiredAccreditation, requiredSafety } = body as { requiredAccreditation?: { minLevelKey?: string }; requiredSafety?: string[] };
 
   // Validation
   if (!category || !workflow || !title || !scopeType || !scopeId || !seasonYear || !openDate || !closeDate) {
@@ -110,6 +112,9 @@ async function POST_handler(req: NextRequest) {
     }
   }
 
+  const reqs = await resolveRequirements(db, scopeType, scopeId, { requiredAccreditation, requiredSafety });
+  if (!reqs.ok) return NextResponse.json({ error: reqs.error }, { status: 422 });
+
   const now = new Date().toISOString();
   const windowId = `nw-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -135,6 +140,7 @@ async function POST_handler(req: NextRequest) {
     ...(resolvedMaxBirthYear !== undefined ? { maxBirthYear: resolvedMaxBirthYear } : {}),
     requiresFinancialMembership,
     requiresStatement,
+    ...reqs.set,
     electorateType,
     status: "draft",
     createdBy: user.userId,

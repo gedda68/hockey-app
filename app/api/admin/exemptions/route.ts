@@ -73,6 +73,7 @@ async function POST_handler(request: NextRequest) {
     clubId, scopeType, scopeId, windowId: windowId || undefined,
     seasonYear: String(win?.seasonYear ?? str("seasonYear") ?? now.getFullYear()),
     ageGroup: win?.ageGroup ?? (str("ageGroup") || undefined),
+    covers: str("covers") === "accreditation" ? "accreditation" : "attendance",
     reason, reasonLabel: rule.label, secondAcceptance: rule.secondAcceptance,
     statement, from, to, evidence,
     status: "requested", steps: [{ action: "request", by: session.userId, byName: session.name, at: now.toISOString() }],

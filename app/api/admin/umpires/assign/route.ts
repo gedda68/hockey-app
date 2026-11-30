@@ -52,6 +52,9 @@ import {
   evaluateFixtureUmpireAssignments,
   slotHasValidCoiOverride,
 } from "@/lib/officiating/umpireCoiAndAvailability";
+import { suitabilityForSlot } from "@/lib/officiating/suitabilityFacts";
+import { overrideReasonOk } from "@/lib/officiating/suitability";
+import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { sendEmail } from "@/lib/email/client";
 import { buildUmpireAssignmentEmail } from "@/lib/email/templates/umpireAssignment";
 
@@ -189,6 +192,29 @@ async function POST_handler(request: NextRequest) {
     }
   }
 
+  // ── Suitability: level for this division and match type, credential expiry, blue card ───────────────────
+  const suit = await suitabilityForSlot(db, associationId, body.umpireId, {
+    seasonCompetitionId: body.seasonCompetitionId,
+    matchLevel: typeof fixture.matchLevel === "string" ? fixture.matchLevel : undefined,
+    umpireType: body.umpireType,
+  });
+  let suitabilityOverridden = false;
+  if (!body.isStandby && suit.verdict === "blocked") {
+    if (!(body.suitabilityOverride && overrideReasonOk(body.suitabilityOverrideReason))) {
+      return NextResponse.json(
+        { error: "This official is not suitable for this slot — assign someone else, or override with a written reason", suitability: suit },
+        { status: 409 },
+      );
+    }
+    suitabilityOverridden = true;
+    await logPlatformAudit({
+      userId: session.userId, userEmail: session.email, category: "fixture", action: "umpire.suitability.override",
+      resourceType: "fixture", resourceId: body.fixtureId, summary: `Overrode suitability block for ${body.umpireId}: ${suit.issues.map((i) => i.code).join(", ")}`,
+      metadata: { umpireId: body.umpireId, issues: suit.issues, reason: body.suitabilityOverrideReason },
+      scope: { associationId },
+    });
+  }
+
   const nowIso = new Date().toISOString();
   const tokenExpiresAt = new Date(Date.now() + TOKEN_TTL_MS).toISOString();
   const responseToken = randomBytes(32).toString("hex"); // 64 hex chars
@@ -210,6 +236,7 @@ async function POST_handler(request: NextRequest) {
     dateUpdated: nowIso,
     isStandby: body.isStandby ?? false,
     ...(body.qualificationTier != null ? { qualificationTier: body.qualificationTier } : {}),
+    ...(suitabilityOverridden ? { suitabilityOverride: true, suitabilityOverrideReason: body.suitabilityOverrideReason } : {}),
     ...(body.coiOverride ? { coiOverride: true, coiOverrideReason: body.coiOverrideReason ?? null } : {}),
   };
 
@@ -337,6 +364,7 @@ async function POST_handler(request: NextRequest) {
       allocationStatus: "assigned",
       emailSent,
       officialEmail: officialEmail ?? null,
+      suitability: suit,
     },
     { status: 201 },
   );

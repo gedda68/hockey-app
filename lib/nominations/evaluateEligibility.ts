@@ -6,10 +6,11 @@
 
 import type { NominationWindow, EligibilitySnapshot } from "@/types/nominations";
 import { ageInRange, calcAgeForSeason } from "@/types/nominations";
+import { holdsSafety, meetsLevel, SAFETY_SCHEMES, type CredentialLike } from "@/lib/credentials/rules";
 import { blueCardStatus, requiresBlueCard, type BlueCardStatus } from "@/lib/members/blueCard";
 
 export type IssueCode =
-  | "AGE" | "NO_DOB" | "GENDER" | "FINANCIAL" | "BANNED" | "SUSPENDED" | "BLUE_CARD" | "POSITION_CLASH" | "GENDER_UNKNOWN";
+  | "AGE" | "NO_DOB" | "GENDER" | "FINANCIAL" | "BANNED" | "SUSPENDED" | "BLUE_CARD" | "POSITION_CLASH" | "GENDER_UNKNOWN" | "ACCREDITATION" | "SAFETY_MISSING";
 
 export interface Issue { code: IssueCode; message: string }
 
@@ -23,6 +24,11 @@ export interface EligibilityFacts {
   /** The member document, used for the blue card rule (roles, DOB, card). */
   member?: Record<string, unknown> | null;
   holdsSameRoleElsewhere?: boolean;
+  /** The member's credentials (any status); needed when the window sets requirements. */
+  credentials?: CredentialLike[];
+  /** An approved exemption covers the accreditation requirement for this window. */
+  accreditationExempt?: boolean;
+  now?: Date;
 }
 
 export interface EligibilityResult {
@@ -87,6 +93,22 @@ export function evaluateEligibility(win: NominationWindow, facts: EligibilityFac
       if (!blueCard.ok) {
         const issue = { code: "BLUE_CARD" as const, message: `Blue card: ${blueCard.label}` };
         (stage === "decide" ? blocks : warnings).push(issue);
+      }
+    }
+  }
+
+  // Accreditation and safety requirements the window states. Shown as a warning when nominating (the person can
+  // still nominate, and may ask for an exemption); the decider cannot accept without them unless exempted.
+  if (positional && (win.requiredAccreditation || win.requiredSafety?.length)) {
+    const creds = facts.credentials ?? [];
+    const now = facts.now ?? new Date();
+    const push = (issue: Issue) => (stage === "decide" ? blocks : warnings).push(issue);
+    if (win.requiredAccreditation && !facts.accreditationExempt && !meetsLevel(creds, "coach", win.requiredAccreditation.minRank, now)) {
+      push({ code: "ACCREDITATION", message: `Needs coach accreditation ${win.requiredAccreditation.label} or above, verified and in date` });
+    }
+    for (const key of win.requiredSafety ?? []) {
+      if (!facts.accreditationExempt && !holdsSafety(creds, key, now)) {
+        push({ code: "SAFETY_MISSING", message: `Needs ${SAFETY_SCHEMES.find((x) => x.key === key)?.label ?? key}, verified and in date` });
       }
     }
   }

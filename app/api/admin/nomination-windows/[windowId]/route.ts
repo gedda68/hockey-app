@@ -19,6 +19,7 @@ import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
+import { resolveRequirements } from "@/lib/credentials/windowRequirements";
 import { getSession } from "@/lib/auth/session";
 import { mayRatify } from "@/lib/selection/panel";
 import { sendEmail } from "@/lib/email/client";
@@ -109,6 +110,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   const now = new Date().toISOString();
   const updatable: Partial<NominationWindow> = { updatedAt: now };
+  let reqUnset: string[] = [];
 
   // Allow updating editable fields (date changes before open, or while draft)
   const editableInDraft = ["title", "description", "openDate", "closeDate",
@@ -120,6 +122,14 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       if (body[field as keyof NominationWindow] !== undefined) {
         (updatable as any)[field] = body[field as keyof NominationWindow];
       }
+    }
+    // Accreditation and safety requirements (position windows)
+    const wb = body as { requiredAccreditation?: { minLevelKey?: string } | null; requiredSafety?: string[] | null };
+    if (wb.requiredAccreditation !== undefined || wb.requiredSafety !== undefined) {
+      const reqs = await resolveRequirements(db, win.scopeType, win.scopeId, wb);
+      if (!reqs.ok) return NextResponse.json({ error: reqs.error }, { status: 422 });
+      Object.assign(updatable, reqs.set);
+      reqUnset = reqs.unset;
     }
     // Allow closeDate update even when open (admin override)
     if (body.closeDate) updatable.closeDate = body.closeDate;
@@ -142,7 +152,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   await db.collection("nomination_windows").updateOne(
     { windowId },
-    { $set: updatable }
+    { $set: updatable, ...(reqUnset.length ? { $unset: Object.fromEntries(reqUnset.map((k) => [k, ""])) } : {}) }
   );
 
   // ── Send congratulations emails when squad is published ────────────────────

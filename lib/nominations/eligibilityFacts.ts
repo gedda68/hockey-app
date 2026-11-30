@@ -4,6 +4,7 @@
 
 import type { Db } from "mongodb";
 import type { NominationWindow } from "@/types/nominations";
+import type { CredentialLike } from "@/lib/credentials/rules";
 import type { EligibilityFacts } from "@/lib/nominations/evaluateEligibility";
 
 type Doc = Record<string, any>;
@@ -38,6 +39,13 @@ export async function loadEligibilityFacts(db: Db, win: NominationWindow, nomine
     }));
   }
 
+  let credentials: CredentialLike[] | undefined;
+  let accreditationExempt = false;
+  if (nomineeType === "member" && (win.requiredAccreditation || win.requiredSafety?.length)) {
+    credentials = (await db.collection("member_credentials").find({ memberId: nomineeId }).toArray()) as unknown as CredentialLike[];
+    accreditationExempt = !!(await db.collection("selection_exemptions").findOne({ memberId: nomineeId, windowId: win.windowId, covers: "accreditation", status: { $in: ["approved", "appeal-upheld"] } }));
+  }
+
   const status = String(nominee.membership?.status ?? nominee.status?.state ?? "").toLowerCase();
   return {
     nominee,
@@ -47,6 +55,8 @@ export async function loadEligibilityFacts(db: Db, win: NominationWindow, nomine
       suspended: status === "suspended" || nominee.status?.suspended === true,
       member: nomineeType === "member" ? nominee : null,
       holdsSameRoleElsewhere,
+      credentials,
+      accreditationExempt,
     },
   };
 }
