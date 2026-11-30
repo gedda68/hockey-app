@@ -1627,6 +1627,14 @@ function TournamentCard({
               <ListOrdered size={15} />
             </Link>
             <Link
+              href={`/admin/tournaments/${encodeURIComponent(tournament._id ?? tournament.tournamentId)}/format`}
+              className="p-2 rounded-xl hover:bg-indigo-50 text-slate-400 hover:text-indigo-700 transition-colors"
+              title="Format planner"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <GitBranch size={15} />
+            </Link>
+            <Link
               href={`/admin/competition-awards?tournamentId=${encodeURIComponent(tournament.tournamentId)}`}
               className="p-2 rounded-xl hover:bg-amber-50 text-slate-400 hover:text-amber-700 transition-colors"
               title="Competition awards"
