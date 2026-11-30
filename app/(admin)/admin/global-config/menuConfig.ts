@@ -289,6 +289,13 @@ export const menuConfig: MenuItem[] = [
         allowedRoles: SELECTION_ROLES,
       },
       {
+        label: "Selection Panel",
+        href: "/admin/selection-panel",
+        icon: "⚖️",
+        description: "Appoint the panel, score nominees and finalise the squad",
+        allowedRoles: SELECTION_ROLES,
+      },
+      {
         label: "Exemptions",
         href: "/admin/exemptions",
         icon: "🩺",

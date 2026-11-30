@@ -19,6 +19,8 @@ import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
+import { getSession } from "@/lib/auth/session";
+import { mayRatify } from "@/lib/selection/panel";
 import { sendEmail } from "@/lib/email/client";
 import { buildSquadSelectionEmail } from "@/lib/email/templates/squadSelection";
 import type { NominationWindow, WindowStatus, Nomination } from "@/types/nominations";
@@ -72,6 +74,21 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     ratified:   ["published"],
     published:  [],
   };
+
+  // Rep-team squads go through the selection panel: the chair finalises, someone else ratifies.
+  if (body.status && body.status !== win.status && win.category === "rep-team") {
+    if (body.status === "finalised") {
+      return NextResponse.json({ error: "Rep-team squads are finalised by the chair of the selection panel (selection panel screen)" }, { status: 409 });
+    }
+    if (body.status === "ratified") {
+      const panel = await db.collection("selection_panels").findOne({ windowId });
+      const chair = (panel?.members ?? []).find((m: { role: string }) => m.role === "chair");
+      const session = await getSession();
+      if (!mayRatify(user.userId, session?.memberId ?? undefined, win.finalisedBy, chair)) {
+        return NextResponse.json({ error: "The squad must be ratified by someone other than the chair who finalised it" }, { status: 403 });
+      }
+    }
+  }
 
   if (body.status && body.status !== win.status) {
     const allowed = VALID_TRANSITIONS[win.status] ?? [];
