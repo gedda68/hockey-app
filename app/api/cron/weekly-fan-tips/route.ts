@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   const rows = await db
     .collection("members")
     .find(
-      { "fanPreferences.weeklyTipsEmail": true },
+      { "fanPreferences.weeklyTipsEmail": true, marketingOptOut: { $exists: false }, processingRestricted: { $exists: false } },
       { projection: { fanPreferences: 1, contact: 1, personalInfo: 1, memberId: 1, clubId: 1 } },
     )
     .limit(2000)

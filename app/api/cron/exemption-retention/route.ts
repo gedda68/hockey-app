@@ -6,6 +6,8 @@ import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
+import { attentionEmail, runPrivacyMaintenance } from "@/lib/privacy/maintenance";
+import { APP_URL, sendEmail } from "@/lib/email/client";
 
 export async function GET(request: NextRequest) {
   const secret = String(process.env.CRON_SECRET ?? "").trim();
@@ -33,5 +35,11 @@ export async function GET(request: NextRequest) {
     }
     await logPlatformAudit({ userId: "system", category: "deletion", action: "credential.evidence.purge", resourceType: "credential_evidence", resourceId: "retention", summary: `Deleted ${dueCreds.length} credential evidence file(s) past retention` });
   }
-  return NextResponse.json({ purged: due.length, purgedCredentialFiles: dueCreds.length });
+
+  // Privacy housekeeping: expired notifications, old closed request records, and a nudge about requests nearing their deadline.
+  const privacy = await runPrivacyMaintenance(db, new Date());
+  const officer = String(process.env.PRIVACY_OFFICER_EMAIL ?? "").trim();
+  const mail = attentionEmail(privacy.attention, new Date(), APP_URL);
+  if (officer && mail) await sendEmail({ to: officer, subject: mail.subject, html: `<pre style="font-family:inherit">${mail.text.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))}</pre>`, text: mail.text }).catch(() => undefined);
+  return NextResponse.json({ purged: due.length, purgedCredentialFiles: dueCreds.length, privacy: privacy.result });
 }
