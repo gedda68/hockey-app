@@ -36,7 +36,13 @@ export const VERIFIER_ROLES: Record<Kind, readonly string[]> = {
 export const EXPIRY_REMINDER_DAYS = [90, 30, 7] as const;
 export const RETENTION_MONTHS = 12;
 
-export interface LodgeInput { kind?: string; levelKey?: string; scheme?: string; issuedOn?: string; expiresOn?: string; evidenceCount: number }
+/** How the level is claimed: a certificate from the scheme, or recognition of experience (years officiating, or an overseas accreditation). */
+export const BASES = ["accreditation", "experience", "overseas"] as const;
+export type Basis = (typeof BASES)[number];
+export const BASIS_LABEL: Record<Basis, string> = { accreditation: "Accreditation certificate", experience: "Recognised experience", overseas: "Overseas accreditation" };
+export const MIN_BASIS_STATEMENT = 20;
+
+export interface LodgeInput { kind?: string; levelKey?: string; scheme?: string; issuedOn?: string; expiresOn?: string; evidenceCount: number; basis?: string; statement?: string; origin?: string }
 
 export function levelOf(ladder: Ladder, key: string | undefined): Level | undefined { return ladder.find((l) => l.key === key); }
 
@@ -57,6 +63,16 @@ export function validateLodge(i: LodgeInput, ladder: Ladder = DEFAULT_LADDER): s
     else if (Number.isFinite(issued) && e <= issued) p.push("The expiry date must be after the issue date");
   }
   if (evidenceRequired && i.evidenceCount < 1) p.push("Attach the certificate or proof (image or PDF)");
+
+  // Recognition of experience or an overseas accreditation: the level is claimed on the strength of a written case and proof.
+  const basis = (i.basis ?? "accreditation") as Basis;
+  if (!BASES.includes(basis)) p.push("Unknown basis for the level");
+  else if (basis !== "accreditation") {
+    if (i.kind === "safety") p.push("Safety requirements need the certificate; experience can't replace them");
+    if ((i.statement ?? "").trim().length < MIN_BASIS_STATEMENT) p.push("Describe the experience: years, competitions, level and who can confirm it");
+    if (basis === "overseas" && !(i.origin ?? "").trim()) p.push("Say which country and body issued the overseas accreditation");
+    if (i.evidenceCount < 1) p.push("Attach proof of the experience or overseas accreditation (image or PDF)");
+  }
   return p;
 }
 
@@ -97,7 +113,7 @@ export function retainUntil(from: Date): string {
 
 export type VerifyAction = "verify" | "reject" | "withdraw";
 
-export function transition(status: Stored, action: VerifyAction, o: { isOwner: boolean; isVerifier: boolean; reason?: string }): { ok: true; status: Stored } | { ok: false; error: string } {
+export function transition(status: Stored, action: VerifyAction, o: { isOwner: boolean; isVerifier: boolean; reason?: string; basis?: string }): { ok: true; status: Stored } | { ok: false; error: string } {
   if (action === "withdraw") {
     if (!o.isOwner) return { ok: false, error: "Only the person who lodged it can withdraw it" };
     return status === "pending" ? { ok: true, status: "withdrawn" } : { ok: false, error: "Only a pending credential can be withdrawn" };
@@ -105,6 +121,8 @@ export function transition(status: Stored, action: VerifyAction, o: { isOwner: b
   if (!o.isVerifier || o.isOwner) return { ok: false, error: "You can't verify this credential" };
   if (status !== "pending") return { ok: false, error: "This credential has already been decided" };
   if (action === "reject" && !(o.reason ?? "").trim()) return { ok: false, error: "A reason is required to reject" };
+  // Recognising experience is a judgement: the verifier records what they relied on.
+  if (action === "verify" && o.basis && o.basis !== "accreditation" && (o.reason ?? "").trim().length < 10) return { ok: false, error: "Record the basis for recognising this experience (what you relied on)" };
   return { ok: true, status: action === "verify" ? "verified" : "rejected" };
 }
 
