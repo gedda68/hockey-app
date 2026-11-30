@@ -26,19 +26,20 @@ export default function ClubHealthPage() {
 
   if (error) return <div className="p-6 text-sm font-bold text-red-600">{error}</div>;
   if (!data) return <div className="p-6"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>;
-  const problems = data.checks.filter((c) => c.count > 0);
+  const ORDER = { high: 0, medium: 1, low: 2 } as const;
+  const problems = data.checks.filter((c) => c.count > 0).sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <PageHeader
-        eyebrow="Data quality"
+        eyebrow="Compliance and data quality"
         title="Club health"
         subtitle={<>{data.totals.activeMembers} active members · {data.totals.teams} teams · checked {new Date(data.checkedAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</>}
         aside={<div className="text-right"><div className="text-4xl font-black">{data.score}</div><div className="text-xs font-black uppercase opacity-80">out of 100</div></div>}
       />
 
       {problems.length === 0 ? (
-        <p className="rounded-2xl border-2 border-emerald-100 bg-emerald-50 p-6 text-center text-sm font-bold text-emerald-700">Nothing to fix. Your club's data looks healthy.</p>
+        <p className="rounded-2xl border-2 border-emerald-100 bg-emerald-50 p-6 text-center text-sm font-bold text-emerald-700">Nothing to fix. Your club's compliance and data look healthy.</p>
       ) : (
         <ul className="space-y-3">
           {problems.map((c) => (
@@ -46,7 +47,7 @@ export default function ClubHealthPage() {
               <button className="flex w-full items-start justify-between gap-3 text-left" onClick={() => setOpen(open === c.id ? null : c.id)}>
                 <div>
                   <div className="font-black text-slate-800">{c.title}</div>
-                  <div className="text-xs font-semibold text-slate-500">{c.why}</div>
+                  <div className="text-xs font-semibold text-slate-500">{c.why}{c.id === "breach-open" && <> <Link className="underline" href="/admin/privacy-incidents">Open the register</Link></>}{c.id === "privacy-overdue" && <> <Link className="underline" href="/admin/privacy-requests">Open the requests</Link></>}</div>
                 </div>
                 <span className={`rounded-full px-2 py-1 text-xs font-black ${TONE[c.severity]}`}>{c.count}</span>
               </button>

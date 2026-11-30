@@ -10,7 +10,8 @@ type Doc = Record<string, any>;
 export type Severity = "high" | "medium" | "low";
 export type CheckId =
   | "missing-dob" | "missing-contact" | "missing-emergency" | "minor-no-guardian" | "blue-card"
-  | "duplicates" | "expired-membership" | "empty-team" | "team-staff" | "open-incidents";
+  | "duplicates" | "expired-membership" | "empty-team" | "team-staff" | "open-incidents"
+  | "staff-child-safety" | "credential-expiry" | "credential-pending" | "child-consent" | "privacy-overdue" | "breach-open";
 
 export interface Issue { check: CheckId; memberId?: string; teamId?: string; name: string; detail: string }
 export interface CheckResult { id: CheckId; title: string; severity: Severity; why: string; count: number; issues: Issue[] }
@@ -50,10 +51,10 @@ export function teamStaffing(team: Doc, holdings: Doc[], now: Date): { coach: bo
   return { coach, manager };
 }
 
-export function assessClub(input: { members: Doc[]; teams: Doc[]; openIncidents?: number; now?: Date; /** Coach/manager holdings at the club; leave out to skip the staffing check. */ staffHoldings?: Doc[] }): ClubHealth {
+export function assessClub(input: { members: Doc[]; teams: Doc[]; openIncidents?: number; now?: Date; /** Coach/manager holdings at the club; leave out to skip the staffing check. */ staffHoldings?: Doc[]; /** Compliance checks from assessCompliance, shown alongside the data-quality ones. */ extra?: CheckResult[] }): ClubHealth {
   const now = input.now ?? new Date();
   const active = input.members.filter(isActive);
-  const buckets: Record<CheckId, Issue[]> = {
+  const buckets: Record<string, Issue[]> = {
     "missing-dob": [], "missing-contact": [], "missing-emergency": [], "minor-no-guardian": [], "blue-card": [],
     duplicates: [], "expired-membership": [], "empty-team": [], "team-staff": [], "open-incidents": [],
   };
@@ -111,12 +112,12 @@ export function assessClub(input: { members: Doc[]; teams: Doc[]; openIncidents?
     { id: "team-staff", title: "Teams without a coach or manager", severity: "medium", why: "Every team needs someone running training and match day." },
     { id: "empty-team", title: "Teams with no players", severity: "low", why: "Archive them or add players." },
   ];
-  const checks = defs.map((d) => ({ ...d, count: buckets[d.id].length, issues: buckets[d.id].slice(0, MAX_LISTED) }));
+  const checks = [...input.extra ?? [], ...defs.map((d) => ({ ...d, count: buckets[d.id].length, issues: buckets[d.id].slice(0, MAX_LISTED) }))];
 
   // 100 when nothing is wrong; each affected record costs a little, weighted by severity, as a share of the club.
   const weight = { high: 3, medium: 2, low: 1 } as const;
   const base = Math.max(active.length, 1);
-  const penalty = checks.reduce((n, c) => n + (c.id === "open-incidents" || c.id === "empty-team" || c.id === "team-staff" ? Math.min(c.count, 5) * weight[c.severity] : (c.count / base) * 100 * weight[c.severity] * 0.25), 0);
+  const penalty = checks.reduce((n, c) => n + (["open-incidents", "empty-team", "team-staff", "staff-child-safety", "credential-expiry", "credential-pending", "child-consent", "privacy-overdue", "breach-open"].includes(c.id) ? Math.min(c.count, 5) * weight[c.severity] : (c.count / base) * 100 * weight[c.severity] * 0.25), 0);
   return {
     checkedAt: now.toISOString(),
     totals: { members: input.members.length, activeMembers: active.length, teams: input.teams.length },
