@@ -1047,6 +1047,14 @@ export const menuConfig: MenuItem[] = [
     section: "personal",
   },
   {
+    label: "Concerns and Cases",
+    href: "/admin/integrity-cases",
+    icon: "⚖️",
+    description: "Concerns you've raised, and cases you manage, investigate or sit on",
+    color: "from-slate-600 to-slate-700",
+    section: "personal",
+  },
+  {
     label: "My Children",
     href: "/admin/my-children",
     icon: "👨‍👩‍👧",
