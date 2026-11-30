@@ -43,7 +43,7 @@ export function fakeDb(data: Record<string, Doc[]>) {
   const col = (name: string) => {
     const rows = (data[name] ??= []);
     return {
-      find: (f: Doc = {}) => { let out = rows.filter((d) => matches(d, f)); const c: any = { limit: (n: number) => { out = out.slice(0, n); return c; }, toArray: async () => out.map((d) => structuredClone(d)) }; return c; },
+      find: (f: Doc = {}) => { let out = rows.filter((d) => matches(d, f)); const c: any = { project: () => c, sort: () => c, limit: (n: number) => { out = out.slice(0, n); return c; }, toArray: async () => out.map((d) => structuredClone(d)) }; return c; },
       findOne: async (f: Doc) => { const d = rows.find((x) => matches(x, f)); return d ? structuredClone(d) : null; },
       countDocuments: async (f: Doc = {}) => rows.filter((d) => matches(d, f)).length,
       insertOne: async (d: Doc) => { rows.push(structuredClone(d)); return { insertedId: rows.length }; },

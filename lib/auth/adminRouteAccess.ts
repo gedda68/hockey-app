@@ -190,6 +190,8 @@ const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/profile(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/my-profile(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/my-privacy(\/|$)/, allowedRoles: SELF_SERVICE },
+  { pattern: /^\/admin\/my-draft(\/|$)/, allowedRoles: SELF_SERVICE },
+  { pattern: /^\/admin\/draft(\/|$)/, allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-registrar", "assoc-competition", "club-admin", "registrar"] },
   { pattern: /^\/admin\/member-protection(\/|$)/, allowedRoles: ["super-admin", "association-admin"] },
   { pattern: /^\/admin\/privacy-incidents(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin", "registrar", "assoc-registrar"] },
   { pattern: /^\/admin\/privacy-requests(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin", "registrar"] },
@@ -240,6 +242,13 @@ const ROUTE_RULES: RouteRule[] = [
       "club-admin",
       "club-committee",
     ],
+  },
+
+  /** A club's side of the player draft: club management. */
+  {
+    pattern: /^\/admin\/clubs\/[^/]+\/draft(\/|$)/,
+    allowedRoles: ["club-admin", "registrar", "super-admin"],
+    scopeCheck: true,
   },
 
   /** Match rosters: whoever picks teams for a club's matches, not only club management. */

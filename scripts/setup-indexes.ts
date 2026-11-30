@@ -535,6 +535,40 @@ async function main() {
     await idx(consents, { memberId: 1, grantedAt: -1 }, {}, "memberId + grantedAt");
     await idx(consents, { guardianMemberId: 1 }, {}, "guardianMemberId");
 
+    const cases = db.collection("integrity_cases");
+    console.log("\nintegrity_cases:");
+    await idx(cases, { caseId: 1 }, { unique: true }, "unique caseId");
+    await idx(cases, { level: 1, clubId: 1, associationId: 1 }, {}, "level + clubId + associationId");
+    await idx(cases, { complainantId: 1 }, {}, "complainantId");
+    await idx(cases, { respondentId: 1 }, {}, "respondentId");
+
+    const orders = db.collection("protection_orders");
+    console.log("\nprotection_orders:");
+    await idx(orders, { orderId: 1 }, { unique: true }, "unique orderId");
+    await idx(orders, { status: 1, protectedMemberId: 1, restrainedMemberId: 1 }, {}, "status + protectedMemberId + restrainedMemberId");
+
+    const drafts = db.collection("drafts");
+    console.log("\ndrafts:");
+    await idx(drafts, { draftId: 1 }, { unique: true }, "unique draftId");
+    await idx(drafts, { associationId: 1, season: 1 }, { unique: true }, "one draft per association and season");
+
+    const draftEntries = db.collection("draft_entries");
+    console.log("\ndraft_entries:");
+    await idx(draftEntries, { entryId: 1 }, { unique: true }, "unique entryId");
+    await idx(draftEntries, { draftId: 1, memberId: 1 }, {}, "draftId + memberId");
+    await idx(draftEntries, { associationId: 1, memberId: 1, season: 1 }, {}, "associationId + memberId + season");
+
+    const draftContracts = db.collection("draft_contracts");
+    console.log("\ndraft_contracts:");
+    await idx(draftContracts, { contractId: 1 }, { unique: true }, "unique contractId");
+    await idx(draftContracts, { memberId: 1, associationId: 1, status: 1 }, {}, "memberId + associationId + status");
+    await idx(draftContracts, { clubId: 1, status: 1 }, {}, "clubId + status");
+
+    const draftTrades = db.collection("draft_trades");
+    console.log("\ndraft_trades:");
+    await idx(draftTrades, { tradeId: 1 }, { unique: true }, "unique tradeId");
+    await idx(draftTrades, { draftId: 1, status: 1 }, {}, "draftId + status");
+
     console.log("\n🎉  Index setup complete.\n");
   } catch (err) {
     console.error("❌  Fatal error:", err);

@@ -220,6 +220,13 @@ export default async function AssociationDetailPage({
                   Finals
                 </Link>
                 <Link
+                  href={`/admin/associations/${associationId}/draft`}
+                  className="inline-flex items-center gap-2 px-4 py-2 border-2 border-indigo-600 text-indigo-900 rounded-xl font-black hover:bg-indigo-50 transition-all text-sm"
+                >
+                  <Calendar size={18} />
+                  Player draft
+                </Link>
+                <Link
                   href={`/admin/associations/${associationId}/season-rollover`}
                   className="inline-flex items-center gap-2 px-4 py-2 border-2 border-emerald-600 text-emerald-900 rounded-xl font-black hover:bg-emerald-50 transition-all text-sm"
                 >

@@ -11,6 +11,7 @@
 import { suspensionsInForce } from "@/lib/suspensions/store";
 import { dbName } from "@/lib/dbName";
 import { blockIfKeptApart } from "@/lib/protection/server";
+import { blockAnyUndrafted, noteSeasonPlayed } from "@/lib/draft/server";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError, z } from "zod";
 import clientPromise from "@/lib/mongodb";
@@ -237,6 +238,12 @@ export async function PUT(request: NextRequest, { params }: Params) {
       if (kept) return kept;
     }
 
+    {
+      // Top-division players new to the association must have been drafted (or be exempt) for this club.
+      const undrafted = await blockAnyUndrafted(db, body.players.map((x) => x.memberId), team);
+      if (undrafted) return undrafted;
+    }
+
     const now = new Date().toISOString();
     const lineup = {
       lineupId: (before?.lineupId as string) ?? `lu-${p.fixtureId}-${p.teamId}`,
@@ -252,6 +259,11 @@ export async function PUT(request: NextRequest, { params }: Params) {
     await db
       .collection(FIXTURE_LINEUPS_COLLECTION)
       .replaceOne({ fixtureId: p.fixtureId, teamId: p.teamId }, lineup, { upsert: true });
+
+    try {
+      // Counts the season towards a drafted player's contract with this club.
+      await noteSeasonPlayed(db, body.players.map((x) => x.memberId), String(team.clubId), String(team.season ?? fixture.season ?? ""));
+    } catch { /* the lineup is saved either way */ }
 
     await logPlatformAudit({
       userId: user.userId,
