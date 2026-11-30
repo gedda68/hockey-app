@@ -11,6 +11,7 @@ import { getSession } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/middleware";
 import { summarise, squadProblems, type PanelMember, type ScoreRow, type SquadPick } from "@/lib/selection/panel";
 import { loadWindow, panelSeat } from "@/lib/selection/panelAccess";
+import { summarise as summariseAttendance, type SelEvent } from "@/lib/selection/events";
 import { conflictBetween } from "@/lib/selection/conflictFacts";
 import { evaluateEligibility } from "@/lib/nominations/evaluateEligibility";
 import { loadEligibilityFacts } from "@/lib/nominations/eligibilityFacts";
@@ -66,7 +67,11 @@ async function POST_handler(request: NextRequest, { params }: Params) {
     await db.collection("rep_nominations").updateOne({ windowId, nominationId: s.nominationId }, { $set: { squadOrder: s.order, isShadow: !!s.isShadow, isReserve: !!s.isReserve, updatedAt: now } });
   }
   await db.collection("selection_panels").updateOne({ windowId }, { $set: { squad, finalisedAt: now, finalisedBy: session.userId, summaries } });
-  return NextResponse.json({ ok: true, squad, summaries });
+  // Attendance is advice, not a gate: tell the chair who missed a compulsory session without being excused.
+  const evs = (await db.collection("selection_events").find({ windowId }).toArray()) as unknown as SelEvent[];
+  const attendance = summariseAttendance(squad.map((s) => s.nominationId), evs);
+  const attendanceWarnings = attendance.filter((a) => a.concern).map((a) => `${noms.find((n) => String(n.nominationId) === a.nominationId)?.nomineeName ?? a.nominationId} missed ${a.missedCompulsory} compulsory session(s) without being excused`);
+  return NextResponse.json({ ok: true, squad, summaries, attendanceWarnings });
 }
 
 export const POST = auditedRoute(POST_handler);
