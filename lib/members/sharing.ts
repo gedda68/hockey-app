@@ -8,6 +8,7 @@
 // Owners always see their own data. Super-admins keep access so records can be maintained.
 
 import { isContactPrivate, redactPrivateContact } from "@/lib/members/privacy";
+import { redactProtected } from "@/lib/members/protection";
 
 type Doc = Record<string, any>;
 
@@ -90,7 +91,7 @@ export function redactSensitive<T extends Doc>(member: T, viewer?: Viewer | null
 /** Everything another person is allowed to see of this member: privacy + need-to-know. */
 export function protectMember<T extends Doc>(member: T, viewer?: Viewer | null): T {
   const ids = [viewer?.memberId];
-  return redactSensitive(redactPrivateContact(member, ids), viewer);
+  return redactSensitive(redactPrivateContact(redactProtected(member, viewer), ids), viewer);
 }
 
 /**

@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 import ChildConsentPanel from "@/components/privacy/ChildConsentPanel";
+import ProtectionPanel from "@/components/privacy/ProtectionPanel";
 import { TYPE_HELP, TYPE_LABEL, type RequestType } from "@/lib/privacy/rules";
 
 interface Row { requestId: string; type: RequestType; status: string; receivedAt: string; dueAt: string; completedAt?: string; liftedAt?: string; refusal?: { ground: string; reason: string }; details?: string }
@@ -98,6 +99,7 @@ export default function MyPrivacyPage() {
         ))}
       </section>
 
+      <ProtectionPanel />
       <ChildConsentPanel />
 
       <p className="text-xs text-slate-500">Read how we handle personal information on the <a className="underline" href="/privacy">privacy page</a>.</p>

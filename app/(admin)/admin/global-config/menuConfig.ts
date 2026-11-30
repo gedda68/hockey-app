@@ -633,6 +633,16 @@ export const menuConfig: MenuItem[] = [
     areas: ["usersRoles"],
   },
   {
+    label: "Safety Protections",
+    href: "/admin/member-protection",
+    icon: "🛡️",
+    description: "Confirm members' safety protections and decide requests to switch them off",
+    color: "from-red-600 to-red-700",
+    section: "governance",
+    allowedRoles: ["super-admin", "association-admin"],
+    areas: ["usersRoles"],
+  },
+  {
     label: "Data Breach Register",
     href: "/admin/privacy-incidents",
     icon: "🚨",
