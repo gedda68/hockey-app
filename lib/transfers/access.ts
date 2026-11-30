@@ -14,21 +14,25 @@ export async function clubByRef(db: Db, ref: string): Promise<Doc | null> {
   return (await db.collection("clubs").findOne({ $or: [{ id: ref }, { clubId: ref }, { slug: ref }] })) as Doc | null;
 }
 
-export async function actorFor(db: Db, s: SessionData, t: Pick<Transfer, "memberId" | "fromClubId" | "toClubId" | "associationId" | "requestedBy">): Promise<Actor> {
+export async function actorFor(db: Db, s: SessionData, t: Pick<Transfer, "memberId" | "fromClubId" | "toClubId" | "associationId" | "fromAssociationId" | "requestedBy" | "clearanceAssociations">): Promise<Actor> {
   const me = await resolveSessionMemberId(db, s);
   const staff = (list: readonly string[]) => list.includes(s.role);
-  const [isSource, isDestination, isAssociation] = await Promise.all([
+  const involved = [...new Set([t.associationId, t.fromAssociationId].filter((x): x is string => !!x))];
+  const [isSource, isDestination, assocAccess] = await Promise.all([
     staff(CLUB_STAFF) ? userCanAccessClubResource(s, t.fromClubId) : false,
     staff(CLUB_STAFF) ? userCanAccessClubResource(s, t.toClubId) : false,
-    staff(ASSOC_STAFF) && t.associationId ? userCanAccessAssociationResource(s, t.associationId) : staff(["super-admin"]),
+    Promise.all(involved.map(async (id) => (staff(ASSOC_STAFF) ? ((await userCanAccessAssociationResource(s, id)) ? id : null) : null))),
   ]);
+  const mineAssocs = assocAccess.filter((x): x is string => !!x);
+  const isAssociation = mineAssocs.length > 0 || (s.role === "super-admin" && involved.length === 0);
+  const clearsFor = s.role === "super-admin" ? [...(t.clearanceAssociations ?? [])] : mineAssocs;
   const subject = !!me && me === t.memberId;
   let isRequester = t.requestedBy === s.userId || subject;
   if (!isRequester && me) {
     const kids = (await childrenOf(db, me)).map((k: Doc) => String(k.memberId));
     isRequester = kids.includes(t.memberId);
   }
-  return { userId: s.userId, name: s.name, isRequester, isDestination, isSource, isAssociation, isSubject: subject };
+  return { userId: s.userId, name: s.name, isRequester, isDestination, isSource, isAssociation, isSubject: subject, clearsFor };
 }
 
 /** May this person ask for a transfer for this player? The player, a parent or guardian, or staff of either club. */

@@ -8,7 +8,8 @@ import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { actorFor, clubByRef, mayRequest } from "@/lib/transfers/access";
-import { message, newTransferId, releaseDue, validateNew, windowProblem, type Transfer } from "@/lib/transfers/rules";
+import { isOpen, message, newTransferId, releaseDue, validateNew, windowProblem, type Transfer } from "@/lib/transfers/rules";
+import { playerOwing } from "@/lib/transfers/fees";
 import { notifyMember } from "@/lib/exemptions/notify";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -28,7 +29,8 @@ export async function GET(request: NextRequest) {
   for (const t of rows) {
     const a = await actorFor(db, session, t);
     if (!(a.isRequester || a.isSource || a.isDestination || a.isAssociation)) continue;
-    out.push({ ...t, you: { requester: a.isRequester, source: a.isSource, destination: a.isDestination, association: a.isAssociation }, releaseDue: releaseDue(t) });
+    const owing = isOpen(t.status) ? await playerOwing(db, t.memberId, [t.fromClubId, t.fromAssociationId ?? "", t.associationId ?? ""]) : { cents: 0, to: [] };
+    out.push({ ...t, owingCents: owing.cents, you: { requester: a.isRequester, source: a.isSource, destination: a.isDestination, association: a.isAssociation }, releaseDue: releaseDue(t) });
   }
   return NextResponse.json({ transfers: out });
 }
@@ -50,16 +52,21 @@ async function POST_handler(request: NextRequest) {
   if (!(await mayRequest(db, session, member, from!.id, to.id))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   if (await db.collection(TRANSFERS).findOne({ memberId, status: { $in: ["requested", "awaiting_release", "awaiting_clearance"] } })) return NextResponse.json({ error: "This player already has a transfer in progress" }, { status: 409 });
 
-  const assoc = to.parentAssociationId ? ((await db.collection("associations").findOne({ associationId: to.parentAssociationId })) as Doc | null) : null;
-  const st = (assoc?.settings ?? {}) as Doc;
-  const wp = windowProblem({ transferOpen: st.transferRegistrationOpenDate, transferClose: st.transferRegistrationCloseDate, regOpen: st.registrationOpenDate, regClose: st.registrationCloseDate });
-  if (wp) return NextResponse.json({ error: wp }, { status: 409 });
+  const fromAssocId = from!.parentAssociationId as string | undefined;
+  const assocIds = [...new Set([to.parentAssociationId, fromAssocId].filter((x): x is string => !!x))];
+  const assocs = (await db.collection("associations").find({ associationId: { $in: assocIds } }).toArray()) as Doc[];
+  for (const a of assocs) {
+    const st = (a.settings ?? {}) as Doc;
+    const wp = windowProblem({ transferOpen: st.transferRegistrationOpenDate, transferClose: st.transferRegistrationCloseDate, regOpen: st.registrationOpenDate, regClose: st.registrationCloseDate }, new Date(), assocs.length > 1 ? `${a.name ?? "An association"}'s` : "The");
+    if (wp) return NextResponse.json({ error: wp }, { status: 409 });
+  }
+  const clearanceAssociations = assocs.filter((a) => (a.settings as Doc | undefined)?.requiresClearance === true).map((a) => String(a.associationId));
 
   const now = new Date().toISOString();
   const t: Transfer = {
     transferId: newTransferId(), memberId, memberName: `${member.personalInfo?.firstName ?? ""} ${member.personalInfo?.lastName ?? ""}`.trim(),
     fromClubId: from!.id, fromClubName: from!.name, toClubId: to.id, toClubName: to.name, ...(to.parentAssociationId ? { associationId: to.parentAssociationId } : {}),
-    requiresClearance: st.requiresClearance === true, status: "requested", requestedBy: session.userId, ...(session.name ? { requestedByName: session.name } : {}),
+    fromAssociationId: fromAssocId && fromAssocId !== to.parentAssociationId ? fromAssocId : undefined, requiresClearance: clearanceAssociations.length > 0, clearanceAssociations, clearedBy: [], status: "requested", requestedBy: session.userId, ...(session.name ? { requestedByName: session.name } : {}),
     ...(b.reason ? { reason: String(b.reason).slice(0, 500) } : {}), steps: [{ action: "requested", by: session.userId, at: now }], createdAt: now, updatedAt: now,
   };
   await db.collection(TRANSFERS).insertOne({ ...t });

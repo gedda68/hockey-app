@@ -18,21 +18,24 @@ export type Action = "accept" | "decline" | "release" | "refuse_release" | "over
 export interface Step { action: string; by: string; byName?: string; at: string; note?: string }
 export interface Transfer {
   transferId: string; memberId: string; memberName?: string; fromClubId: string; fromClubName?: string; toClubId: string; toClubName?: string;
-  associationId?: string; requiresClearance: boolean; seasonYear?: string; reason?: string; status: Status;
+  /** The new club's association. */
+  associationId?: string; /** The old club's association, when different. */ fromAssociationId?: string;
+  requiresClearance: boolean; /** Associations that must each clear it (those with the setting on), and those that have. */ clearanceAssociations?: string[]; clearedBy?: string[];
+  removedFromTeams?: string[]; seasonYear?: string; reason?: string; status: Status;
   requestedBy: string; requestedByName?: string; releaseWaitingSince?: string; refusal?: { ground: RefusalGround; detail: string };
   steps: Step[]; createdAt: string; updatedAt: string; completedAt?: string;
 }
 
 /** Which side of the transfer the person acting is on. A person can be on none (then they can only watch). */
-export interface Actor { userId: string; name?: string; isRequester: boolean; isDestination: boolean; isSource: boolean; isAssociation: boolean; isSubject: boolean }
+export interface Actor { userId: string; name?: string; isRequester: boolean; isDestination: boolean; isSource: boolean; isAssociation: boolean; isSubject: boolean; /** Associations this person can clear for. */ clearsFor?: string[] }
 
 export interface WindowSettings { transferOpen?: string; transferClose?: string; regOpen?: string; regClose?: string }
 /** Why a transfer can't be requested right now; null when it can. Falls back to the registration dates; no dates means no limit. */
-export function windowProblem(s: WindowSettings, now = new Date()): string | null {
+export function windowProblem(s: WindowSettings, now = new Date(), who = "The"): string | null {
   const open = s.transferOpen || s.transferClose ? s.transferOpen : s.regOpen;
   const close = s.transferOpen || s.transferClose ? s.transferClose : s.regClose;
-  if (open && now < new Date(open)) return `The transfer window opens on ${new Date(open).toLocaleDateString("en-AU")}`;
-  if (close && now > new Date(close)) return `The transfer window closed on ${new Date(close).toLocaleDateString("en-AU")}`;
+  if (open && now < new Date(open)) return `${who} transfer window opens on ${new Date(open).toLocaleDateString("en-AU")}`;
+  if (close && now > new Date(close)) return `${who} transfer window closed on ${new Date(close).toLocaleDateString("en-AU")}`;
   return null;
 }
 
@@ -49,7 +52,14 @@ export function validateNew(i: NewInput, fromClubId: string | undefined): string
 export const releaseDue = (t: Pick<Transfer, "status" | "releaseWaitingSince">, now = new Date()) =>
   t.status === "awaiting_release" && !!t.releaseWaitingSince && now.getTime() - Date.parse(t.releaseWaitingSince) >= RELEASE_DAYS * 86_400_000;
 
-export interface Input { note?: string; ground?: string }
+export interface Input { note?: string; ground?: string; /** Unpaid fees the player owes (cents) and to whom; any amount blocks approval. */ owingCents?: number; owingTo?: string }
+
+/** Money owed must be settled before the old club releases, the association overrules or clears, or the move is made. */
+export const APPROVALS: Action[] = ["release", "override_release", "deem_release", "clear"];
+const dollars = (c: number) => `$${(c / 100).toFixed(2)}`;
+
+/** Associations that still have to clear this transfer. */
+export const pendingClearances = (t: Pick<Transfer, "clearanceAssociations" | "clearedBy">) => (t.clearanceAssociations ?? []).filter((a) => !(t.clearedBy ?? []).includes(a));
 export type Applied =
   | { ok: true; patch: Partial<Transfer>; step: Step; notify: string; effect?: "move" }
   | { ok: false; status: number; error: string };
@@ -61,11 +71,12 @@ export function applyAction(t: Transfer, action: Action, a: Actor, input: Input 
   const step = (n?: string): Step => ({ action, by: a.userId, ...(a.name ? { byName: a.name } : {}), at, ...(n ? { note: n.slice(0, 500) } : {}) });
   if (!isOpen(t.status)) return bad("This transfer is already finished", 409);
   if (a.isSubject && !a.isRequester) return bad("You can't act on your own transfer", 403);
+  if (APPROVALS.includes(action) && (input.owingCents ?? 0) > 0) return bad(`${dollars(input.owingCents!)} in fees${input.owingTo ? ` owing to ${input.owingTo}` : " is owing"} must be paid or waived before this transfer can be approved`, 409);
 
   // After the last approval the move is made straight away.
   const done = (patch: Partial<Transfer>, notify: string, n?: string): Applied => ({ ok: true, patch: { ...patch, status: "completed", completedAt: at }, step: step(n), notify, effect: "move" });
   const afterRelease = (patch: Partial<Transfer>, n?: string): Applied =>
-    t.requiresClearance ? { ok: true, patch: { ...patch, status: "awaiting_clearance" }, step: step(n), notify: "released" } : done(patch, "completed", n);
+    t.requiresClearance && pendingClearances(t).length ? { ok: true, patch: { ...patch, status: "awaiting_clearance" }, step: step(n), notify: "released" } : done(patch, "completed", n);
 
   switch (action) {
     case "withdraw":
@@ -106,8 +117,13 @@ export function applyAction(t: Transfer, action: Action, a: Actor, input: Input 
 
     case "clear":
       if (t.status !== "awaiting_clearance") return bad("This transfer isn't waiting for clearance", 409);
-      if (!a.isAssociation) return bad("Only the association can clear a transfer", 403);
-      return done({}, "completed", note);
+      {
+        const mine = pendingClearances(t).filter((x) => (a.clearsFor ?? []).includes(x));
+        if (!mine.length) return bad(pendingClearances(t).length ? "Only an association that still has to clear this transfer can do so" : "This transfer has been cleared", 403);
+        const clearedBy = [...(t.clearedBy ?? []), ...mine];
+        const left = pendingClearances({ clearanceAssociations: t.clearanceAssociations, clearedBy });
+        return left.length ? { ok: true, patch: { clearedBy }, step: step(note), notify: "cleared_one" } : done({ clearedBy }, "completed", note);
+      }
     case "refuse_clearance":
       if (t.status !== "awaiting_clearance") return bad("This transfer isn't waiting for clearance", 409);
       if (!a.isAssociation) return bad("Only the association can refuse clearance", 403);
@@ -126,6 +142,7 @@ export function message(kind: string, t: Pick<Transfer, "fromClubName" | "toClub
     case "released": return { title: "Released by your club", message: `${from} released you. The association now has to clear the transfer.` };
     case "release_refused": return { title: "Release refused", message: `${from} hasn't released you. ${note ?? ""} The association can review this.`.trim() };
     case "clearance_refused": return { title: "Clearance refused", message: `The association did not clear the transfer. ${note ?? ""}`.trim() };
+    case "cleared_one": return { title: "Cleared by one association", message: "One association has cleared the transfer. The other still has to." };
     case "completed": return { title: "Transfer complete", message: `You are now registered with ${to}.` };
     default: return { title: "Transfer withdrawn", message: "The transfer request was withdrawn." };
   }
