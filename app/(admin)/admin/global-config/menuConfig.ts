@@ -368,13 +368,6 @@ export const menuConfig: MenuItem[] = [
           "assoc-coach",
         ],
       },
-      {
-        label: "Rep Fees",
-        href: "/admin/fees",
-        icon: "💵",
-        description: "Representative nomination fees and payment tracking",
-        allowedRoles: FINANCE_ROLES,
-      },
     ],
   },
 
@@ -402,13 +395,6 @@ export const menuConfig: MenuItem[] = [
         icon: "👤",
         description: "Create a new player profile",
         allowedRoles: REGISTRATION_ROLES,
-      },
-      {
-        label: "Rep Nominations",
-        href: "/admin/nominations",
-        icon: "✋",
-        description: "Rep team nominations and selections",
-        allowedRoles: SELECTION_ROLES,
       },
       // Future: /admin/players/history, /admin/players/stats
     ],
@@ -574,7 +560,7 @@ export const menuConfig: MenuItem[] = [
     href: "/admin/fees",
     areas: ["financeFees", "financeFeesLevies"],
     icon: "💵",
-    description: "Fee management for your scope",
+    description: "Fee management for your scope, including representative nomination fees",
     color: "from-green-500 to-green-600",
     section: "finance",
     allowedRoles: FINANCE_ROLES,

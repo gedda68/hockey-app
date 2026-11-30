@@ -9,20 +9,18 @@ import { randomUUID } from "crypto";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import type { Db } from "mongodb";
+import { guardianIdsFor } from "@/lib/access/guardians";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { POLICY_VERSION, activePurposes, needsGuardianConsent, validateGrant, withdraw, type Consent, type Purpose } from "@/lib/privacy/consent";
 
 const COL = "guardian_consents";
 
-/** Is the signed-in member recorded as a guardian of the child? */
+/** Is this member recorded as a parent or guardian of the child (related people, or the family's primary contact)? */
 async function isGuardian(db: Db, guardianId: string, childId: string) {
-  const g = await db.collection("members").findOne({ memberId: guardianId }, { projection: { guardianOf: 1, children: 1, dependents: 1 } });
-  const c = await db.collection("members").findOne({ memberId: childId }, { projection: { guardians: 1, "contact.guardians": 1, "personalInfo.dateOfBirth": 1, "address.country": 1, country: 1 } });
-  const listed = (v: unknown) => (Array.isArray(v) ? v.map((x) => (typeof x === "string" ? x : (x as { memberId?: string })?.memberId)) : []);
-  const gd = g as Record<string, unknown> | null;
-  const cd = c as Record<string, unknown> | null;
-  const ok = !!gd && !!cd && (listed(gd.guardianOf).includes(childId) || listed(gd.children).includes(childId) || listed(gd.dependents).includes(childId) || listed(cd.guardians).includes(guardianId) || listed((cd.contact as Record<string, unknown> | undefined)?.guardians).includes(guardianId));
-  return { ok, child: cd };
+  const child = (await db.collection("members").findOne({ memberId: childId })) as Record<string, unknown> | null;
+  if (!child) return { ok: false, child: null };
+  const ids = await guardianIdsFor(db, child);
+  return { ok: ids.includes(guardianId), child };
 }
 
 export async function GET(request: NextRequest) {
