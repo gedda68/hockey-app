@@ -213,6 +213,13 @@ export default async function AssociationDetailPage({
                   Draw generator
                 </Link>
                 <Link
+                  href={`/admin/associations/${associationId}/finals`}
+                  className="inline-flex items-center gap-2 px-4 py-2 border-2 border-amber-600 text-amber-900 rounded-xl font-black hover:bg-amber-50 transition-all text-sm"
+                >
+                  <Calendar size={18} />
+                  Finals
+                </Link>
+                <Link
                   href={`/admin/associations/${associationId}/match-events`}
                   className="inline-flex items-center gap-2 px-4 py-2 border-2 border-slate-400 text-slate-800 rounded-xl font-black hover:bg-slate-50 transition-all text-sm"
                 >

@@ -39,6 +39,7 @@ type Params = {
   params: Promise<{ seasonCompetitionId: string; fixtureId: string }>;
 };
 
+import { teamLabel } from "@/lib/draw/finalsFill";
 export async function PATCH(request: NextRequest, { params }: Params) {
   // A scorer / umpire appointed to specific matches may only change those matches.
   const { fixtureId: scopedFixtureId } = await params;
@@ -339,8 +340,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
             ? db.collection("teams").findOne({ teamId: awayTeamId })
             : null,
         ]);
-        const homeName = String(home?.name ?? homeTeamId);
-        const awayName = String(away?.name ?? awayTeamId);
+        const homeName = String(home?.name ?? teamLabel(homeTeamId, () => undefined));
+        const awayName = String(away?.name ?? teamLabel(awayTeamId, () => undefined));
         const label = String(
           (sc as { displayName?: string }).displayName ??
             (sc as { competitionName?: string }).competitionName ??

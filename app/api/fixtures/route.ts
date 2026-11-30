@@ -13,6 +13,11 @@ const PUBLIC_SC_STATUSES = new Set([
   "completed",
 ]);
 
+import { parseSlotId } from "@/lib/draw/finalsFill";
+import { slotText } from "@/lib/draw/finals";
+/** A finals game that is still waiting for its team reads "Winner of game 1", not blank. */
+const placeholderText = (id: unknown): string | null => { const sl = typeof id === "string" ? parseSlotId(id) : null; return sl ? slotText(sl) : null; };
+
 export async function GET(request: NextRequest) {
   try {
     const seasonCompetitionId =
@@ -111,8 +116,8 @@ export async function GET(request: NextRequest) {
       round: f.round,
       homeTeamId: f.homeTeamId,
       awayTeamId: f.awayTeamId,
-      homeTeamName: nameById.get(f.homeTeamId as string) ?? null,
-      awayTeamName: nameById.get(f.awayTeamId as string) ?? null,
+      homeTeamName: nameById.get(f.homeTeamId as string) ?? placeholderText(f.homeTeamId),
+      awayTeamName: nameById.get(f.awayTeamId as string) ?? placeholderText(f.awayTeamId),
       status: f.status,
       venueName: f.venueName ?? null,
       addressLine: f.addressLine ?? null,
