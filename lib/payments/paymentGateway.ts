@@ -4,6 +4,8 @@
  * @see docs/platform/PAYMENTS.md
  */
 
+import { isTrainingMode } from "@/lib/dbName";
+
 export type PaymentGatewayMode = "simulate" | "stripe" | "none";
 
 /**
@@ -15,6 +17,8 @@ export type PaymentGatewayMode = "simulate" | "stripe" | "none";
  * Default: `simulate` in development, `none` in production (fail closed for dummy payments).
  */
 export function getPaymentGatewayMode(): PaymentGatewayMode {
+  // A training site only ever uses the pretend card flow, whatever else is configured.
+  if (isTrainingMode()) return "simulate";
   const raw = process.env.PAYMENT_GATEWAY_MODE?.trim().toLowerCase();
   if (raw === "stripe") return "stripe";
   if (raw === "simulate") return "simulate";

@@ -7,6 +7,8 @@ import type { Db } from "mongodb";
 import { allows, CHANNELS, type Channel, type NotificationPrefs } from "@/lib/notifications/prefs";
 import { logDelivery } from "@/lib/notifications/deliveryLog";
 import type { Candidate } from "@/lib/notifications/candidates";
+import { isTrainingMode } from "@/lib/dbName";
+import { captureOutbound } from "@/lib/training/outbox";
 import { emailConfigured, sendNotificationEmail } from "@/lib/notifications/senders/email";
 import { smsConfigured, sendNotificationSms } from "@/lib/notifications/senders/sms";
 import { pushConfigured, sendNotificationPush } from "@/lib/notifications/senders/push";
@@ -21,6 +23,8 @@ export const SENDERS: Partial<Record<Exclude<Channel, "inApp">, ChannelSender>> 
 /** The sender for a channel, or undefined when it isn't set up (no API keys). Social is WhatsApp. */
 export function senderFor(ch: Exclude<Channel, "inApp">): ChannelSender | undefined {
   if (SENDERS[ch]) return SENDERS[ch];
+  // Training site: every channel "works", and nothing leaves the building.
+  if (isTrainingMode()) return async (n, to, db) => captureOutbound(db, { channel: ch, to: (ch === "email" ? to.email : to.mobile) ?? to.memberId, subject: n.title, body: n.message, link: n.link });
   if (ch === "email" && emailConfigured()) return sendNotificationEmail;
   if (ch === "sms" && smsConfigured()) return sendNotificationSms;
   if (ch === "social" && whatsappConfigured()) return sendNotificationWhatsApp;
