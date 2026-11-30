@@ -5,6 +5,7 @@
 
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
+import { blockIfKeptApart } from "@/lib/protection/server";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -40,6 +41,10 @@ async function POST_handler(request: NextRequest, { params }: Params) {
   const noms = (await db.collection("rep_nominations").find({ windowId, nominationId: { $in: squad.map((s) => s.nominationId) } }).toArray()) as Doc[];
   const scores = (await db.collection("selection_scores").find({ windowId }).toArray()) as unknown as (ScoreRow & Doc)[];
   const conflicts = new Set<string>(scores.filter((s) => s.declaredConflict).map((s) => `${s.panelMemberId}:${s.nominationId}`));
+  {
+    const kept = await blockIfKeptApart(db, noms.map((n) => String(n.memberId ?? n.nomineeId ?? "")), { place: "rep_squad", resourceId: windowId, userId: session.userId });
+    if (kept) return kept;
+  }
   const problems: string[] = [];
   for (const n of noms) {
     const nomineeId = String(n.memberId ?? n.nomineeId ?? "");

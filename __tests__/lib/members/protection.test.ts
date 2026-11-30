@@ -14,8 +14,11 @@ describe("who sees a protected member", () => {
     expect(canSeeProtected(m(), { role: "assoc-registrar", associationId: "a1" })).toBe(true);
     expect(canSeeProtected(m(), { role: "super-admin" })).toBe(true);
   });
-  it("other members, other clubs' registrars, coaches, club admins and the public do not", () => {
-    for (const v of [null, { memberId: "m2" }, { role: "registrar", clubId: "c2" }, { role: "assoc-registrar", associationId: "a2" }, { role: "coach", clubId: "c1" }, { role: "club-admin", clubId: "c1" }]) expect(canSeeProtected(m(), v)).toBe(false);
+  it("so do the club's and association's team management roles", () => {
+    for (const v of [{ role: "coach", clubId: "c1" }, { role: "club-admin", clubId: "c1" }, { role: "team-selector", clubId: "c1" }, { role: "assoc-selector", associationId: "a1" }, { role: "association-admin", associationId: "a1" }]) expect(canSeeProtected(m(), v)).toBe(true);
+  });
+  it("other members, other clubs and associations, ordinary roles and the public do not", () => {
+    for (const v of [null, { memberId: "m2" }, { role: "registrar", clubId: "c2" }, { role: "coach", clubId: "c2" }, { role: "assoc-registrar", associationId: "a2" }, { role: "association-admin", associationId: "a2" }, { role: "player", clubId: "c1" }]) expect(canSeeProtected(m(), v)).toBe(false);
   });
 });
 
@@ -33,7 +36,7 @@ describe("redaction", () => {
     expect(isProtected(open)).toBe(false);
   });
   it("goes through protectMember, so every member list is covered", () => {
-    expect((protectMember(m(), { role: "coach", clubId: "c1", memberId: "m9" }) as ReturnType<typeof m>).personalInfo.dateOfBirth).toBeNull();
+    expect((protectMember(m(), { role: "player", clubId: "c1", memberId: "m9" }) as ReturnType<typeof m>).personalInfo.dateOfBirth).toBeNull();
     expect((protectMember(m(), { role: "registrar", clubId: "c1", memberId: "m9" }) as ReturnType<typeof m>).personalInfo.dateOfBirth).toBe("2010-05-01");
   });
   it("public photos are withheld even with photo consent", () => {
