@@ -4,7 +4,7 @@
 
 import { CATEGORIES } from "@/lib/notifications/prefs";
 
-export const EXTRA_CHANNELS = ["email", "sms", "social"] as const;
+export const EXTRA_CHANNELS = ["email", "sms", "social", "push"] as const;
 
 export function membersWithExtraChannelsFilter(): Record<string, unknown> {
   return {

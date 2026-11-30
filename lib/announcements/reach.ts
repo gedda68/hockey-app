@@ -45,7 +45,7 @@ export function estimateReach(opts: {
     }
   }
 
-  const byChannel: Record<Channel, number> = { inApp: 0, email: 0, sms: 0, social: 0 };
+  const byChannel: Record<Channel, number> = { inApp: 0, email: 0, sms: 0, social: 0, push: 0 };
   let silenced = 0;
   for (const m of reached.values()) {
     const prefs = mergePrefs(m.prefs);

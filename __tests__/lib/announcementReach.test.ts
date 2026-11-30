@@ -30,7 +30,7 @@ describe("estimateReach", () => {
     const email = applyPrefsPatch(defaultPrefs(), { categories: { announcements: { email: true } } });
     const off = applyPrefsPatch(defaultPrefs(), { categories: { announcements: { inApp: false } } });
     const r = estimateReach({ level: "club", scope: [m("A", "1990-01-01", email), m("B", "1990-01-01", off), m("C", "1990-01-01")], now: NOW });
-    expect(r.byChannel).toEqual({ inApp: 2, email: 1, sms: 0, social: 0 });
+    expect(r.byChannel).toEqual({ inApp: 2, email: 1, sms: 0, social: 0, push: 0 });
     expect(r.silenced).toBe(1);
   });
   it("respects a level switched off", () => {

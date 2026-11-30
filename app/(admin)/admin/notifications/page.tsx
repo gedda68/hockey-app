@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Loader2, X } from "lucide-react";
 import type { InboxNotification } from "@/app/api/member/notifications/route";
 import PageHeader from "@/components/admin/PageHeader";
+import DevicePushCard from "@/components/pwa/DevicePushCard";
 import {
   CATEGORIES, CATEGORY_LABELS, CHANNELS, CHANNEL_LABELS, LEVELS, LEVEL_LABELS,
   type Channel, type Level, type NotificationPrefs,
@@ -124,6 +125,8 @@ export default function NotificationsPage() {
             </div>
             <Switch label="All notifications" on={prefs.enabled} onChange={(v) => patch({ enabled: v })} />
           </div>
+
+          <DevicePushCard pushLive={live.includes("push")} onEnabled={() => patch({ categories: { matches: { push: true }, nominations: { push: true }, approvals: { push: true }, announcements: { push: true }, availability: { push: true } } })} />
 
           <div className="space-y-2 rounded-2xl border-2 border-slate-100 bg-white p-5 shadow-sm">
             <p className="text-xs font-black uppercase tracking-widest text-slate-400">Where from</p>
