@@ -15,6 +15,7 @@ type Params = {
   params: Promise<{ seasonCompetitionId: string; fixtureId: string }>;
 };
 
+import { shootersPerSide } from "@/lib/competitions/shootoutRules";
 import { teamLabel } from "@/lib/draw/finalsFill";
 export async function GET(request: NextRequest, { params }: Params) {
   const areaDenied = await areaGuard("fixtures", "GET");
@@ -92,6 +93,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       homeRoster: home,
       awayRoster: away,
       matchEvents: fixture.matchEvents ?? [],
+      finals: fixture.matchLevel === "finals" ? { tiebreak: fixture.finals?.tiebreak ?? "shootout", discipline: fixture.finals?.discipline ?? "field", shooters: shootersPerSide(fixture.finals?.discipline) } : null,
     });
   } catch (error: unknown) {
     console.error("GET match-events-context error:", error);

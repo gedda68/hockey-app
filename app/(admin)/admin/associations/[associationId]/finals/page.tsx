@@ -7,7 +7,7 @@ import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 
 type Comp = { seasonCompetitionId: string; competitionName?: string; season?: string };
-interface Game { fixtureId: string; finals?: { game: number; name: string; week: number; grandFinal: boolean }; homeLabel: string; awayLabel: string; scheduledStart?: string | null; venueName?: string | null; placeholder: boolean; result?: unknown }
+interface Game { fixtureId: string; finals?: { game: number; name: string; week: number; grandFinal: boolean; tiebreak?: "ladder" | "shootout"; discipline?: "field" | "indoor" }; homeLabel: string; awayLabel: string; scheduledStart?: string | null; venueName?: string | null; placeholder: boolean; result?: unknown }
 interface Proposal { fixtureId: string; game: number; gameName: string; side: "home" | "away"; fromLabel: string; toLabel: string; because: string }
 interface Data { teamCount: number; regularSeasonDone: boolean; games: Game[]; proposals: Proposal[]; blocked: { fixtureId: string; message: string }[]; waitingFor: string }
 
@@ -21,6 +21,8 @@ export default function FinalsPage({ params }: { params: Promise<{ associationId
   const [scId, setScId] = useState("");
   const [data, setData] = useState<Data | null>(null);
   const [gf, setGf] = useState("");
+  const [tiebreak, setTiebreak] = useState<"ladder" | "shootout">("shootout");
+  const [discipline, setDiscipline] = useState<"field" | "indoor">("field");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
@@ -43,6 +45,24 @@ export default function FinalsPage({ params }: { params: Promise<{ associationId
     setMsg(done); load(scId);
   }
 
+
+  const rulesUi = (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <label className="block text-xs font-black uppercase text-slate-500">If a final is drawn
+        <select className={inp + " mt-1 block w-full"} value={tiebreak} onChange={(e) => setTiebreak(e.target.value as "ladder" | "shootout")}>
+          <option value="shootout">Shootout</option>
+          <option value="ladder">Better regular-season ladder position goes through</option>
+        </select>
+      </label>
+      <label className="block text-xs font-black uppercase text-slate-500">Hockey
+        <select className={inp + " mt-1 block w-full"} value={discipline} onChange={(e) => setDiscipline(e.target.value as "field" | "indoor")} disabled={tiebreak === "ladder"}>
+          <option value="field">Field (5 shooters a side)</option>
+          <option value="indoor">Indoor (3 shooters a side)</option>
+        </select>
+      </label>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
       <PageHeader eyebrow="Competitions" title="Finals" subtitle="Every finals game is on the draw from the start. Teams fill in as results land, once you confirm." />
@@ -58,13 +78,21 @@ export default function FinalsPage({ params }: { params: Promise<{ associationId
         {data && data.games.length === 0 && (
           <div className="space-y-2 rounded-2xl bg-white p-4 shadow">
             <p className="text-sm font-bold text-slate-700">{data.teamCount} teams in the regular season. Finals are created for the top {data.teamCount >= 10 ? 5 : 4}.</p>
+            {rulesUi}
             <label className="block text-xs font-black uppercase text-slate-500">Grand final date<input type="date" className={inp + " mt-1 block"} value={gf} onChange={(e) => setGf(e.target.value)} /></label>
-            <button className={btn} disabled={!gf} onClick={() => post({ action: "create", grandFinalDate: gf }, "Finals created. They stay unpublished until you publish them.")}>Create finals games</button>
+            <button className={btn} disabled={!gf} onClick={() => post({ action: "create", grandFinalDate: gf, tiebreak, discipline }, "Finals created. They stay unpublished until you publish them.")}>Create finals games</button>
           </div>
         )}
 
         {data && data.games.length > 0 && (
           <>
+            {!data.games.some((g) => g.result) && (
+              <div className="space-y-2 rounded-2xl bg-white p-4 shadow">
+                {rulesUi}
+                <button className={btn} onClick={() => post({ action: "rules", tiebreak, discipline }, "Draw rule saved for the games not yet played.")}>Save draw rule</button>
+                <p className="text-xs font-semibold text-slate-500">Now: {data.games[0].finals?.tiebreak === "ladder" ? "settled by ladder position" : `shootout, ${data.games[0].finals?.discipline === "indoor" ? "3" : "5"} shooters a side`}.</p>
+              </div>
+            )}
             {data.proposals.length > 0 && (
               <div className="space-y-2 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
                 <p className="font-black text-amber-900">Ready to confirm</p>

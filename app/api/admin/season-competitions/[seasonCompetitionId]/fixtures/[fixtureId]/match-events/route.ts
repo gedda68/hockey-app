@@ -1,3 +1,4 @@
+import { evaluateShootout } from "@/lib/competitions/shootoutRules";
 // PATCH .../fixtures/[fixtureId]/match-events
 // Replace fixture.matchEvents (player-level events, E6).
 
@@ -83,6 +84,19 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           { error: "assistMemberId cannot match scorer memberId" },
           { status: 400 },
         );
+      }
+    }
+
+    // Finals: a shootout only applies when the game's draw rule is a shootout, and it must follow the shootout rules.
+    const fin = fixture.matchLevel === "finals" ? (fixture.finals as { tiebreak?: string; discipline?: string } | undefined) : undefined;
+    if (fin) {
+      const shots = normalized.filter((e) => e.kind === "shootout_goal" || e.kind === "shootout_miss").map((e) => ({ teamId: e.teamId, shooterId: String(e.memberId ?? ""), scored: e.kind === "shootout_goal" }));
+      if (shots.length && fin.tiebreak === "ladder") {
+        return NextResponse.json({ error: "This final is settled by ladder position, so no shootout is played" }, { status: 400 });
+      }
+      if (shots.length) {
+        const st = evaluateShootout(shots, home, away, fin.discipline);
+        if (st.issues.length) return NextResponse.json({ error: st.issues[0] }, { status: 400 });
       }
     }
 

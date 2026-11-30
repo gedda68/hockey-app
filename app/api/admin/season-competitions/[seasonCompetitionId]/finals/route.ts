@@ -1,6 +1,7 @@
 // /api/admin/season-competitions/[seasonCompetitionId]/finals
 //   GET   the finals games, what would fill the next ones, and whether the regular season is finished
 //   POST  { action: "create", grandFinalDate, startTime?, endTime?, matchMinutes?, pitchIds? }  create every finals game with placeholder teams
+//         { action: "rules", tiebreak: "ladder"|"shootout", discipline: "field"|"indoor" } change how drawn games are settled (games not yet played)
 //         { action: "confirm", fixtureIds?: string[] }                                         apply the proposed fills (all, or just those games)
 //         { action: "remove" }                                                                   delete the finals games, if none has been played
 // Fills are always recomputed on the server from the ladder and results; the client only says which to confirm.
@@ -14,6 +15,7 @@ import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { computeSeasonCompetitionStandings } from "@/lib/competitions/standings";
 import { finalsPlan, placeFinals } from "@/lib/draw/finals";
 import type { DrawPitch } from "@/lib/draw/generate";
+import { shootersPerSide } from "@/lib/competitions/shootoutRules";
 import { finalsFixtureDocs, isPlaceholder, proposeFills, teamLabel } from "@/lib/draw/finalsFill";
 
 type Params = { params: Promise<{ seasonCompetitionId: string }> };
@@ -84,10 +86,17 @@ export async function POST(request: NextRequest, { params }: Params) {
     const { placed, unplaced } = placeFinals([{ id: seasonCompetitionId, teamCount: s.teamCount, grandFinalDate: b.grandFinalDate, startTime: isTime(b.startTime) ? b.startTime : "09:00", endTime: isTime(b.endTime) ? b.endTime : "17:00" }],
       { pitches: wanted, matchMinutes: Number(b.matchMinutes) > 0 ? Number(b.matchMinutes) : 90, gapMinutes: 15 });
     const baseRound = Math.max(0, ...s.regular.map((f) => Number(f.round) || 0));
-    const docs = finalsFixtureDocs({ seasonCompetitionId, competitionId: String(sc.competitionId ?? ""), owningAssociationId: String(sc.owningAssociationId) }, plan.games, baseRound, placed.map((p) => ({ ...p, game: p.game })), user.userId, now);
+    const docs = finalsFixtureDocs({ seasonCompetitionId, competitionId: String(sc.competitionId ?? ""), owningAssociationId: String(sc.owningAssociationId) }, plan.games, baseRound, placed.map((p) => ({ ...p, game: p.game })), user.userId, now, { tiebreak: b.tiebreak === "ladder" ? "ladder" : "shootout", discipline: b.discipline === "indoor" ? "indoor" : "field" });
     await db.collection(FX).insertMany(docs);
     await logPlatformAudit({ userId: user.userId, userEmail: user.email, category: "fixture", action: "finals-create", resourceType: "season_competition", resourceId: seasonCompetitionId, summary: `Created ${docs.length} finals games`, after: { games: docs.length, unplaced: unplaced.length } });
     return NextResponse.json({ ok: true, created: docs.length, unplaced: unplaced.length }, { status: 201 });
+  }
+
+  if (b.action === "rules") {
+    if (!["ladder", "shootout"].includes(b.tiebreak) || !["field", "indoor"].includes(b.discipline)) return NextResponse.json({ error: "Choose how a draw is settled and field or indoor" }, { status: 400 });
+    const r = await db.collection(FX).updateMany({ seasonCompetitionId, matchLevel: "finals", result: null }, { $set: { "finals.tiebreak": b.tiebreak, "finals.discipline": b.discipline, updatedAt: now, updatedBy: user.userId } });
+    await logPlatformAudit({ userId: user.userId, userEmail: user.email, category: "fixture", action: "finals-rules", resourceType: "season_competition", resourceId: seasonCompetitionId, summary: `Finals draws settled by ${b.tiebreak}${b.tiebreak === "shootout" ? ` (${shootersPerSide(b.discipline)} shooters a side, ${b.discipline})` : ""}`, after: { tiebreak: b.tiebreak, discipline: b.discipline, games: r.modifiedCount } });
+    return NextResponse.json({ ok: true, updated: r.modifiedCount });
   }
 
   if (b.action === "confirm") {
