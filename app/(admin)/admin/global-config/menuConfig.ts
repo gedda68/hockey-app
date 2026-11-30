@@ -289,6 +289,13 @@ export const menuConfig: MenuItem[] = [
         allowedRoles: SELECTION_ROLES,
       },
       {
+        label: "Exemptions",
+        href: "/admin/exemptions",
+        icon: "🩺",
+        description: "Requests to be excused from trials or selection, with private evidence",
+        allowedRoles: SELECTION_ROLES,
+      },
+      {
         label: "Nomination Windows",
         href: "/admin/nomination-windows",
         icon: "🗓️",
