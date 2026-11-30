@@ -35,7 +35,7 @@ export function resolveRequirement(rules: RequirementRule[], ctx: SlotContext, l
   return { minRank: level?.rank ?? 0, rule: best };
 }
 
-export type SuitabilityCode = "LEVEL_TOO_LOW" | "CREDENTIAL_EXPIRED" | "NO_VERIFIED_LEVEL" | "BLUE_CARD_MISSING";
+export type SuitabilityCode = "SUSPENDED" | "LEVEL_TOO_LOW" | "CREDENTIAL_EXPIRED" | "NO_VERIFIED_LEVEL" | "BLUE_CARD_MISSING";
 export interface SuitabilityIssue { code: SuitabilityCode; severity: "block" | "warn"; message: string }
 export type Verdict = "suitable" | "warning" | "blocked";
 
@@ -47,6 +47,8 @@ export interface SuitabilityFacts {
   /** The member document, for the blue card rule. */
   member?: Record<string, unknown> | null;
   /** Only matters for technical officials too; umpires are always non-players. */
+  /** A suspension covering officiating is in force on the match day. */
+  suspended?: boolean;
   now?: Date;
 }
 
@@ -54,6 +56,8 @@ export function evaluateSuitability(f: SuitabilityFacts): { verdict: Verdict; is
   const now = f.now ?? new Date();
   const issues: SuitabilityIssue[] = [];
   const umpireCreds = f.credentials.filter((c) => c.kind === "umpire");
+
+  if (f.suspended) issues.push({ code: "SUSPENDED", severity: "block", message: "Suspended from officiating" });
 
   if (f.minRank > 0) {
     const held = highestRank(umpireCreds, "umpire", now);

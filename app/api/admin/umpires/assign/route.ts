@@ -197,7 +197,7 @@ async function POST_handler(request: NextRequest) {
     seasonCompetitionId: body.seasonCompetitionId,
     matchLevel: typeof fixture.matchLevel === "string" ? fixture.matchLevel : undefined,
     umpireType: body.umpireType,
-  });
+  }, new Date(), fixture.scheduledStart ? new Date(String(fixture.scheduledStart)) : new Date());
   let suitabilityOverridden = false;
   if (!body.isStandby && suit.verdict === "blocked") {
     if (!(body.suitabilityOverride && overrideReasonOk(body.suitabilityOverrideReason))) {

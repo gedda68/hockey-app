@@ -8,6 +8,7 @@
 //  - Association admins may correct a roster later, but must give a reason; the
 //    change is audited.
 
+import { suspensionsInForce } from "@/lib/suspensions/store";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError, z } from "zod";
@@ -215,6 +216,17 @@ export async function PUT(request: NextRequest, { params }: Params) {
         { error: "Some people do not belong to this team's club", memberIds: missing },
         { status: 400 },
       );
+    }
+
+    // Nobody suspended on match day can be named: players from playing, staff from coaching.
+    const matchDay = fixture.scheduledStart ? new Date(String(fixture.scheduledStart)) : new Date();
+    const [barredPlayers, barredStaff] = await Promise.all([
+      suspensionsInForce(db, body.players.map((x) => x.memberId), "playing", matchDay),
+      suspensionsInForce(db, body.staff.map((x) => x.memberId), "coaching", matchDay),
+    ]);
+    const barred = [...new Set([...barredPlayers.keys(), ...barredStaff.keys()])];
+    if (barred.length) {
+      return NextResponse.json({ error: "Some people are suspended on match day and can't be named", memberIds: barred }, { status: 409 });
     }
 
     const now = new Date().toISOString();

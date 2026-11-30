@@ -289,6 +289,13 @@ export const menuConfig: MenuItem[] = [
         allowedRoles: SELECTION_ROLES,
       },
       {
+        label: "Suspensions",
+        href: "/admin/suspensions",
+        icon: "🚫",
+        description: "Suspensions and tribunal outcomes that block nomination, selection and fixtures",
+        allowedRoles: SELECTION_ROLES,
+      },
+      {
         label: "Credentials",
         href: "/admin/credentials",
         icon: "🎓",
