@@ -779,7 +779,7 @@ export const menuConfig: MenuItem[] = [
     href: "/admin/club-health",
     areas: ["reportsExports"],
     icon: "🩺",
-    description: "Missing details, blue cards, duplicates and other data problems",
+    description: "Compliance and data-quality checks: safety credentials, guardian consent, privacy requests, breaches, missing details",
     color: "from-emerald-500 to-emerald-600",
     section: "reporting",
     allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "registrar"],
