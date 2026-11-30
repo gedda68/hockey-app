@@ -24,6 +24,7 @@ import type { RoleAssignment, ScopeType } from "@/lib/types/roles";
 import { ROLE_DEFINITIONS } from "@/lib/types/roles";
 import { evaluateEligibility } from "@/lib/nominations/evaluateEligibility";
 import { loadEligibilityFacts } from "@/lib/nominations/eligibilityFacts";
+import { conflictBetween } from "@/lib/selection/conflictFacts";
 import { guardNominationDecision } from "@/lib/nominations/decisionScope";
 
 type Params = { params: Promise<{ id: string }> };
@@ -68,7 +69,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const win = nom.windowId
       ? await db.collection("nomination_windows").findOne({ windowId: nom.windowId }) as NominationWindow | null
       : null;
-    const decide = () => guardNominationDecision(session, nom, win);
+    // Nobody decides on their own child, relative or household member (club-mates are fine here: clubs decide their own).
+    const decide = async () => {
+      const denied = await guardNominationDecision(session, nom, win);
+      if (denied) return denied;
+      const why = await conflictBetween(db, session.memberId ?? "", String(nom.memberId ?? nom.nomineeId ?? ""), { clubMates: false });
+      if (why.length) return NextResponse.json({ error: `You have a conflict of interest with this nominee (${why.join(", ")}). Ask another selector or administrator.`, conflict: why }, { status: 403 });
+      return null;
+    };
 
     // ── Field-patch path: no action, no status — update squad fields directly ──
     if (!action && body.status === undefined) {
