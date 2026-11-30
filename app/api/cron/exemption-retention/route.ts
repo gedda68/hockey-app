@@ -23,5 +23,15 @@ export async function GET(request: NextRequest) {
     }
     await logPlatformAudit({ userId: "system", category: "deletion", action: "exemption.evidence.purge", resourceType: "exemption_evidence", resourceId: "retention", summary: `Deleted ${due.length} evidence file(s) past retention` });
   }
-  return NextResponse.json({ purged: due.length });
+
+  // Credential evidence: same rule, separate store.
+  const dueCreds = await db.collection("credential_evidence").find({ retainUntil: { $lte: now } }, { projection: { evidenceId: 1, credentialId: 1 } }).toArray();
+  if (dueCreds.length) {
+    await db.collection("credential_evidence").deleteMany({ evidenceId: { $in: dueCreds.map((d) => d.evidenceId) } });
+    for (const cId of new Set(dueCreds.map((d) => String(d.credentialId)))) {
+      await db.collection("member_credentials").updateOne({ credentialId: cId }, { $set: { evidence: [], evidencePurgedAt: now } });
+    }
+    await logPlatformAudit({ userId: "system", category: "deletion", action: "credential.evidence.purge", resourceType: "credential_evidence", resourceId: "retention", summary: `Deleted ${dueCreds.length} credential evidence file(s) past retention` });
+  }
+  return NextResponse.json({ purged: due.length, purgedCredentialFiles: dueCreds.length });
 }

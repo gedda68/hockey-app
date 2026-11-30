@@ -289,6 +289,13 @@ export const menuConfig: MenuItem[] = [
         allowedRoles: SELECTION_ROLES,
       },
       {
+        label: "Credentials",
+        href: "/admin/credentials",
+        icon: "🎓",
+        description: "Coach accreditation, umpire level and safety requirements, verified by the association",
+        allowedRoles: SELECTION_ROLES,
+      },
+      {
         label: "Selection Panel",
         href: "/admin/selection-panel",
         icon: "⚖️",
