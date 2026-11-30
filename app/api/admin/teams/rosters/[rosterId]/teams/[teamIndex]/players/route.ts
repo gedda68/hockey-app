@@ -5,6 +5,7 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { grantRelease } from "@/lib/members/sharing";
+import { blockIfKeptApart } from "@/lib/protection/server";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import clientPromise from "@/lib/mongodb";
@@ -111,6 +112,12 @@ async function POST_handler(
         },
         { status: 403 },
       );
+    }
+
+    {
+      const mates = ((roster.teams[teamIndex].players ?? []) as { memberId?: string; playerId?: string; id?: string }[]).map((x) => String(x.memberId ?? x.playerId ?? x.id ?? ""));
+      const kept = await blockIfKeptApart(db, [String(member.memberId), ...mates], { place: "team_roster", resourceId: `${rosterId}:${teamIndex}` });
+      if (kept) return kept;
     }
 
     const pi  = member.personalInfo ?? {};

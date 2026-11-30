@@ -5,6 +5,7 @@ import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 
 export type PlatformAuditCategory =
+  | "protection"
   | "competition"
   | "season_competition"
   | "tournament"

@@ -10,6 +10,7 @@
 
 import { suspensionsInForce } from "@/lib/suspensions/store";
 import { dbName } from "@/lib/dbName";
+import { blockIfKeptApart } from "@/lib/protection/server";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError, z } from "zod";
 import clientPromise from "@/lib/mongodb";
@@ -227,6 +228,13 @@ export async function PUT(request: NextRequest, { params }: Params) {
     const barred = [...new Set([...barredPlayers.keys(), ...barredStaff.keys()])];
     if (barred.length) {
       return NextResponse.json({ error: "Some people are suspended on match day and can't be named", memberIds: barred }, { status: 409 });
+    }
+
+    {
+      const others = (await db.collection(FIXTURE_LINEUPS_COLLECTION).find({ fixtureId: p.fixtureId, teamId: { $ne: p.teamId } }).project({ players: 1, staff: 1 }).toArray()) as unknown as { players?: { memberId: string }[]; staff?: { memberId: string }[] }[];
+      const otherIds = others.flatMap((l) => [...(l.players ?? []), ...(l.staff ?? [])].map((x) => x.memberId));
+      const kept = await blockIfKeptApart(db, [...ids, ...otherIds], { place: "fixture_lineup", resourceId: `${p.fixtureId}:${p.teamId}` });
+      if (kept) return kept;
     }
 
     const now = new Date().toISOString();

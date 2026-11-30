@@ -3,6 +3,7 @@
 
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
+import { blockIfKeptApart } from "@/lib/protection/server";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import {
@@ -151,6 +152,13 @@ async function PUT_handler(
             },
           } as unknown as import("mongodb").UpdateFilter<import("mongodb").Document>,
         );
+      }
+    }
+
+    if (Array.isArray((body as { teams?: unknown }).teams)) {
+      for (const t of (body as { teams: { players?: { memberId?: string; playerId?: string; id?: string }[] }[] }).teams) {
+        const kept = await blockIfKeptApart(db, (t.players ?? []).map((x) => String(x.memberId ?? x.playerId ?? x.id ?? "")), { place: "team_roster", resourceId: rosterId });
+        if (kept) return kept;
       }
     }
 

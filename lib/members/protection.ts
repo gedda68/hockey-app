@@ -17,6 +17,10 @@ export const isProtected = (m: Doc | null | undefined): boolean => m?.privacy?.p
 
 export interface ProtectionViewer { role?: string | null; memberId?: string | null; clubId?: string | null; clubSlug?: string | null; associationId?: string | null }
 
+/** Club and association roles that manage teams, and so still see a protected member's real details. */
+export const CLUB_TEAM_ROLES = ["registrar", "club-admin", "club-committee", "coach", "manager", "team-selector"];
+export const ASSOC_TEAM_ROLES = ["assoc-registrar", "association-admin", "assoc-committee", "assoc-coach", "assoc-selector", "assoc-competition"];
+
 /** Who still sees the real details of a protected member. */
 export function canSeeProtected(m: Doc, v?: ProtectionViewer | null): boolean {
   if (!v) return false;
@@ -24,8 +28,8 @@ export function canSeeProtected(m: Doc, v?: ProtectionViewer | null): boolean {
   if (id && (id === String(m.memberId) || (m._id != null && id === String(m._id)))) return true;
   if (v.role === "super-admin") return true;
   const club = String(m.membership?.clubId ?? m.clubId ?? "");
-  if (v.role === "registrar") return !!club && [v.clubId, v.clubSlug].filter(Boolean).map(String).includes(club);
-  if (v.role === "assoc-registrar") {
+  if (v.role && CLUB_TEAM_ROLES.includes(v.role)) return !!club && [v.clubId, v.clubSlug].filter(Boolean).map(String).includes(club);
+  if (v.role && ASSOC_TEAM_ROLES.includes(v.role)) {
     const assoc = String(m.membership?.associationId ?? m.associationId ?? "");
     return !assoc || String(v.associationId ?? "") === assoc;
   }
