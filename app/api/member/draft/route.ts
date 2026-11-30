@@ -10,8 +10,8 @@ import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { childrenOf, guardianIdsFor } from "@/lib/access/guardians";
-import { CONTRACTS, DRAFTS, ENTRIES, activeContract, audit, establishedIn, newId, nowIso, relativeClubs, rerankDraft, settingsFor, tellPlayer } from "@/lib/draft/server";
-import { ageOn, declineOpen, mayEnter, windowState } from "@/lib/draft/rules";
+import { CONTRACTS, DRAFTS, ENTRIES, activeContract, audit, arrivalFor, newId, nowIso, relativeClubs, rerankDraft, settingsFor, tellPlayer } from "@/lib/draft/server";
+import { ageOn, declineOpen, mayEnter, underAge, windowState } from "@/lib/draft/rules";
 import type { Db } from "mongodb";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -30,17 +30,20 @@ async function describe(db: Db, m: Doc, self: boolean) {
   const settings = await settingsFor(db, associationId);
   if (!settings.enabled) return { ...base, draft: null };
   const draft = (((await db.collection(DRAFTS).find({ associationId }).sort({ season: -1 }).limit(1).toArray()) as Doc[])[0]) ?? null;
-  const [contract, entry, established, family] = await Promise.all([
+  const [contract, entry, arrival, family] = await Promise.all([
     activeContract(db, base.memberId, associationId),
     draft ? (db.collection(ENTRIES).findOne({ draftId: draft.draftId, memberId: base.memberId, status: { $in: ["entered", "drafted", "declined", "exempt", "undrafted"] } }) as Promise<Doc | null>) : Promise.resolve(null),
-    establishedIn(db, base.memberId, associationId, draft ? String(draft.nextSeason) : String(new Date().getFullYear())),
+    arrivalFor(db, base.memberId, associationId, draft ? Number(draft.nextSeason) : new Date().getFullYear(), settings.startSeason),
     relativeClubs(db, m),
   ]);
   const clubs = new Map(((await db.collection("clubs").find({ parentAssociationId: associationId }).project({ id: 1, name: 1 }).toArray()) as Doc[]).map((c) => [String(c.id), String(c.name ?? c.id)]));
+  const under15 = underAge(m.personalInfo?.dateOfBirth, draft ? Number(draft.nextSeason) : new Date().getFullYear());
   return {
     ...base,
     draft: draft ? { season: draft.season, nextSeason: draft.nextSeason, status: draft.status, window: draft.window, windowState: windowState(new Date(), draft.window), declineDays: settings.declineDays, tiersCovered: settings.tiersCovered } : null,
-    mustDraft: !contract && !established && family.length === 0,
+    mustDraft: !contract && arrival.status === "new" && family.length === 0 && !under15,
+    barredUntil: arrival.status === "barred_lower" ? arrival.barUntil : null,
+    underFifteen: under15,
     exemptClubs: family.map((c) => clubs.get(c) ?? c),
     entry: entry ? { status: entry.status, tier: entry.tier ?? 1, rank: entry.rank ?? null, late: Boolean(entry.late), clubName: entry.clubId ? clubs.get(String(entry.clubId)) : null, draftedAt: entry.draftedAt ?? null, exemption: entry.exemption ? { status: entry.exemption.status, reason: entry.exemption.reason } : null, canDecline: entry.status === "drafted" && !!entry.draftedAt && declineOpen(String(entry.draftedAt), new Date(), settings.declineDays) } : null,
     contract: contract ? { clubName: clubs.get(contract.clubId) ?? contract.clubId, seasonsPlayed: contract.seasonsPlayed.length, seasonsRequired: contract.seasonsRequired } : null,
@@ -91,7 +94,10 @@ async function POST_handler(request: NextRequest) {
       if (state === "before") return bad(`The draft opens on ${draft.window.opens}`, 409);
       if (draft.status === "complete" && state !== "closed") return bad("This draft is complete", 409);
       if (await activeContract(db, targetId, associationId)) return bad("This player is contracted to a club, so doesn't go through the draft", 409);
-      if (await establishedIn(db, targetId, associationId, String(draft.nextSeason))) return bad("This player has played here before, so doesn't need to be drafted", 409);
+      if (underAge(target.personalInfo?.dateOfBirth, Number(draft.nextSeason))) return bad("Players under 15 don't go through the draft", 409);
+      const arrival = await arrivalFor(db, targetId, associationId, Number(draft.nextSeason), settings.startSeason);
+      if (arrival.status === "established") return bad("This player has played here before, so doesn't need to be drafted", 409);
+      if (arrival.status === "barred_lower") return bad(`This player joined in a lower division, so can't play the top divisions until the ${arrival.barUntil} season`, 409);
       const family = await relativeClubs(db, target);
       if (family.length) return bad("A parent, child or sibling is already at a club here, so this player can join that club without the draft", 409);
       if (await mine(["entered", "drafted", "exempt"])) return bad("Already entered", 409);

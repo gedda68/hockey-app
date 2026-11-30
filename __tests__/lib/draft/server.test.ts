@@ -37,3 +37,22 @@ describe("blockIfUndrafted", () => {
     expect((await blockIfUndrafted(drafted as never, "m1", { ...team, clubId: "B" }))?.status).toBe(409);
   });
 });
+
+describe("lower-division arrivals and juniors at the gate", () => {
+  const sc = { seasonCompetitionId: "sc1", owningAssociationId: "as", season: "2028", divisions: [{ divisionId: "d1" }, { divisionId: "d2" }, { divisionId: "d3" }] };
+  const team = { seasonCompetitionId: "sc1", competitionDivisionId: "d1", clubId: "A" };
+  const db = (dob?: string) => makeFakeDb({
+    season_competitions: [sc], members: [{ memberId: "m1", personalInfo: dob ? { dateOfBirth: dob } : {} }],
+    draft_settings: [{ associationId: "as", enabled: true, startSeason: 2027 }], clubs: [{ id: "A", parentAssociationId: "as" }],
+    teamRosters: [{ clubId: "A", season: "2027", teams: [{ players: [{ memberId: "m1" }] }] }],
+  });
+  it("bars a player who arrived in 2027 and never nominated, naming the year they can come up", async () => {
+    const r = await blockIfUndrafted(db() as never, "m1", team);
+    expect(r?.status).toBe(409);
+    const body = (await r!.json()) as { code: string; error: string };
+    expect(body.code).toBe("DRAFT_NEW_LOWER_BAR"); expect(body.error).toContain("2030");
+  });
+  it("lets an under-15 through without the draft", async () => {
+    expect(await blockIfUndrafted(db("2015-03-01") as never, "m1", team)).toBeNull();
+  });
+});

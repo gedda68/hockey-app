@@ -2,7 +2,7 @@
 import type { Db } from "mongodb";
 import { NextResponse } from "next/server";
 import { childrenOf, guardianIdsFor } from "@/lib/access/guardians";
-import { DEFAULTS, cleanSettings, rankEntries, familyClubs, onTheClock, recordSeasonPlayed, topTwoEligibility, validatePick, type Contract, type DraftPick, type DraftSettings, type Relative } from "@/lib/draft/rules";
+import { DEFAULTS, arrivalStatus, cleanSettings, rankEntries, underAge, type Arrival, familyClubs, onTheClock, recordSeasonPlayed, topTwoEligibility, validatePick, type Contract, type DraftPick, type DraftSettings, type Relative } from "@/lib/draft/rules";
 import { blockIfKeptApart } from "@/lib/protection/server";
 import { notifyMember } from "@/lib/exemptions/notify";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
@@ -25,13 +25,16 @@ export async function clubIdsOf(db: Db, associationId: string): Promise<string[]
   return (await db.collection("clubs").find({ parentAssociationId: associationId }).project({ id: 1 }).toArray()).map((c) => String(c.id));
 }
 
-/** Has this person played in the association before this season, or held a contract here? Then they are not "new". */
-export async function establishedIn(db: Db, memberId: string, associationId: string, season: string): Promise<boolean> {
-  if (await db.collection(CONTRACTS).findOne({ memberId, associationId })) return true;
+/** Where this person stands with the draft in this association (see arrivalStatus). */
+export async function arrivalFor(db: Db, memberId: string, associationId: string, season: number, startSeason: number): Promise<{ status: Arrival; barUntil?: number }> {
+  const [completed, nominated] = await Promise.all([
+    db.collection(CONTRACTS).findOne({ memberId, associationId, status: "completed" }),
+    db.collection(ENTRIES).findOne({ memberId, associationId, status: { $in: ["entered", "drafted", "declined", "undrafted", "exempt"] } }),
+  ]);
   const clubs = await clubIdsOf(db, associationId);
-  if (!clubs.length) return false;
-  const rows = (await db.collection("teamRosters").find({ clubId: { $in: clubs }, "teams.players.memberId": memberId }).project({ season: 1 }).toArray()) as Doc[];
-  return rows.some((r) => String(r.season ?? "") && String(r.season) < season);
+  const rows = clubs.length ? ((await db.collection("teamRosters").find({ clubId: { $in: clubs }, "teams.players.memberId": memberId }).project({ season: 1 }).toArray()) as Doc[]) : [];
+  const seasons = rows.map((r) => Number(r.season)).filter((n) => Number.isFinite(n));
+  return arrivalStatus({ firstSeason: seasons.length ? Math.min(...seasons) : null, startSeason, season, everNominated: Boolean(nominated), completedContract: Boolean(completed) });
 }
 
 /** The clubs where this person's parents, children or siblings are members. */
@@ -79,15 +82,15 @@ export async function blockIfUndrafted(db: Db, memberId: string, team: Doc, now:
   const clubId = String(team.clubId);
   const member = (await db.collection("members").findOne({ memberId })) as Doc | null;
   if (!member) return null;
-  const [contract, entry, established, family, exemption] = await Promise.all([
+  const [contract, entry, arrival, family, exemption] = await Promise.all([
     activeContract(db, memberId, associationId),
     entryFor(db, memberId, associationId, season),
-    establishedIn(db, memberId, associationId, season),
+    arrivalFor(db, memberId, associationId, Number(season), settings.startSeason),
     relativeClubs(db, member),
     db.collection(ENTRIES).findOne({ memberId, associationId, season, "exemption.status": "approved" }) as Promise<Doc | null>,
   ]);
   const v = topTwoEligibility({
-    tier, tiersCovered: settings.tiersCovered, clubId, establishedInAssociation: established,
+    tier, tiersCovered: settings.tiersCovered, clubId, arrival: arrival.status, barUntil: arrival.barUntil ?? null, underFifteen: underAge(member.personalInfo?.dateOfBirth, Number(season)),
     activeContractClubId: contract?.clubId ?? null,
     draftedClubId: entry?.status === "drafted" ? String(entry.clubId) : null,
     enteredDraft: entry?.status === "entered",

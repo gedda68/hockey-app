@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyTrade, buildOrder, buildPicks, cleanSettings, familyClubs, mayEnter, nextOffer, onTheClock, panelScore, rankEntries,
-  recordSeasonPlayed, releaseContract, worstFirstClubs, seasonsLeft, topTwoEligibility, validatePick, validateTrade, windowFor, windowState, ageOn, declineOpen,
+  recordSeasonPlayed, releaseContract, worstFirstClubs, arrivalStatus, underAge, seasonsLeft, topTwoEligibility, validatePick, validateTrade, windowFor, windowState, ageOn, declineOpen,
   type Contract, type EligibilityInput,
 } from "@/lib/draft/rules";
 
@@ -22,7 +22,7 @@ describe("window", () => {
   });
 });
 
-const base: EligibilityInput = { tier: 1, tiersCovered: 2, clubId: "A", establishedInAssociation: false };
+const base: EligibilityInput = { tier: 1, tiersCovered: 2, clubId: "A", arrival: "new" };
 
 describe("who must be drafted", () => {
   it("leaves lower divisions alone", () => expect(topTwoEligibility({ ...base, tier: 3 }).ok).toBe(true));
@@ -31,14 +31,14 @@ describe("who must be drafted", () => {
     expect(r.ok).toBe(false); expect(r.code).toBe("MUST_DRAFT");
     expect(topTwoEligibility({ ...base, tier: 2 }).ok).toBe(false);
   });
-  it("lets established players move up", () => expect(topTwoEligibility({ ...base, establishedInAssociation: true }).ok).toBe(true));
+  it("lets established players move up", () => expect(topTwoEligibility({ ...base, arrival: "established" }).ok).toBe(true));
   it("a player in the pool can't be placed until picked", () => expect(topTwoEligibility({ ...base, enteredDraft: true }).code).toBe("ENTERED_NOT_DRAFTED"));
   it("a drafted player plays for the club that picked them only", () => {
     expect(topTwoEligibility({ ...base, draftedClubId: "A" }).ok).toBe(true);
     expect(topTwoEligibility({ ...base, draftedClubId: "B" }).code).toBe("DRAFTED_ELSEWHERE");
   });
   it("a contract holds to its club even for an established player", () => {
-    expect(topTwoEligibility({ ...base, establishedInAssociation: true, activeContractClubId: "B" }).code).toBe("CONTRACTED_ELSEWHERE");
+    expect(topTwoEligibility({ ...base, arrival: "established", activeContractClubId: "B" }).code).toBe("CONTRACTED_ELSEWHERE");
     expect(topTwoEligibility({ ...base, activeContractClubId: "A" }).ok).toBe(true);
   });
   it("family at a club exempt the player to that club only", () => {
@@ -50,7 +50,7 @@ describe("who must be drafted", () => {
     expect(topTwoEligibility({ ...base, exemptClubIds: "any" }).ok).toBe(true);
     expect(topTwoEligibility({ ...base, clubId: "B", exemptClubIds: ["A"] }).ok).toBe(false);
   });
-  it("a player who declined sits out", () => expect(topTwoEligibility({ ...base, establishedInAssociation: true, declinedThisSeason: true }).code).toBe("SAT_OUT"));
+  it("a player who declined sits out", () => expect(topTwoEligibility({ ...base, arrival: "established", declinedThisSeason: true }).code).toBe("SAT_OUT"));
   it("family clubs come from parents, children and siblings", () => {
     expect(familyClubs([
       { memberId: "p", relation: "parent", clubId: "A", playsTopTwo: true },
@@ -218,5 +218,32 @@ describe("ladder to order", () => {
       { clubId: "C", tier: 2, pos: 1 }, { clubId: "D", tier: 2, pos: 1 }, { clubId: "E", tier: 2, pos: 2 }, { clubId: "A", tier: 2, pos: 3 },
     ];
     expect(worstFirstClubs(rows)).toEqual(["E", "D", "C", "B", "A"]);
+  });
+});
+
+describe("arrivals and juniors", () => {
+  const a = { startSeason: 2027, season: 2028, everNominated: false, completedContract: false };
+  it("grandfathers players registered before the draft began", () => expect(arrivalStatus({ ...a, firstSeason: 2025 }).status).toBe("established"));
+  it("treats someone never rostered as new", () => expect(arrivalStatus({ ...a, firstSeason: null }).status).toBe("new"));
+  it("bars a lower-division arrival who didn't nominate for three seasons from arrival", () => {
+    expect(arrivalStatus({ ...a, firstSeason: 2027, season: 2027 }).status).toBe("new");
+    expect(arrivalStatus({ ...a, firstSeason: 2027, season: 2028 })).toEqual({ status: "barred_lower", barUntil: 2030 });
+    expect(arrivalStatus({ ...a, firstSeason: 2027, season: 2029 }).status).toBe("barred_lower");
+    expect(arrivalStatus({ ...a, firstSeason: 2027, season: 2030 }).status).toBe("established");
+  });
+  it("keeps a nominated player new until drafted, and frees a completed contract", () => {
+    expect(arrivalStatus({ ...a, firstSeason: 2027, season: 2030, everNominated: true }).status).toBe("new");
+    expect(arrivalStatus({ ...a, firstSeason: 2027, season: 2031, everNominated: true, completedContract: true }).status).toBe("established");
+  });
+  it("blocks a barred player from the top divisions with the year they can come up", () => {
+    const r = topTwoEligibility({ tier: 1, tiersCovered: 2, clubId: "A", arrival: "barred_lower", barUntil: 2030 });
+    expect(r.code).toBe("NEW_LOWER_BAR"); expect(r.reason).toContain("2030");
+    expect(topTwoEligibility({ tier: 3, tiersCovered: 2, clubId: "A", arrival: "barred_lower", barUntil: 2030 }).ok).toBe(true);
+  });
+  it("exempts under-15s, by age on 1 January", () => {
+    expect(underAge("2013-06-01", 2028)).toBe(true);   // 14
+    expect(underAge("2013-01-01", 2028)).toBe(false);  // 15
+    expect(underAge(undefined, 2028)).toBe(false);
+    expect(topTwoEligibility({ tier: 1, tiersCovered: 2, clubId: "A", arrival: "new", underFifteen: true }).ok).toBe(true);
   });
 });

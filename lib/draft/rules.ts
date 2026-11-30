@@ -18,6 +18,8 @@ export const DEFAULTS = {
   pickClockSeconds: 180,
   maxPicksPerClub: 3,
   declineDays: 7,
+  underAge: 15,
+  lowerArrivalBarSeasons: 3,
 } as const;
 
 export interface DraftSettings {
@@ -32,6 +34,8 @@ export interface DraftSettings {
   pickClockSeconds: number;
   maxPicksPerClub: number;
   declineDays: number;
+  /** Players first registered in this association from this season are covered; earlier ones are grandfathered. */
+  startSeason: number;
 }
 
 export function cleanSettings(raw: Doc | null | undefined): DraftSettings {
@@ -49,6 +53,7 @@ export function cleanSettings(raw: Doc | null | undefined): DraftSettings {
     pickClockSeconds: n(raw?.pickClockSeconds, DEFAULTS.pickClockSeconds, 30, 3600),
     maxPicksPerClub: n(raw?.maxPicksPerClub, DEFAULTS.maxPicksPerClub, 1, 50),
     declineDays: n(raw?.declineDays, DEFAULTS.declineDays, 1, 60),
+    startSeason: n(raw?.startSeason, new Date().getFullYear(), 2000, 2100),
   };
 }
 
@@ -109,14 +114,41 @@ export function releaseContract(c: Contract): { contract: Contract; reenters: bo
   return c.status === "active" ? { contract: { ...c, status: "released" }, reenters: true } : { contract: c, reenters: false };
 }
 
-export type Code = "OK" | "MUST_DRAFT" | "CONTRACTED_ELSEWHERE" | "DRAFTED_ELSEWHERE" | "ENTERED_NOT_DRAFTED" | "SAT_OUT";
+export type Code = "OK" | "NEW_LOWER_BAR" | "MUST_DRAFT" | "CONTRACTED_ELSEWHERE" | "DRAFTED_ELSEWHERE" | "ENTERED_NOT_DRAFTED" | "SAT_OUT";
 export interface Eligibility { ok: boolean; code: Code; reason?: string }
+
+export type Arrival = "established" | "new" | "barred_lower";
+
+/**
+ * Where a player stands with the draft.
+ *  - established: registered here before the draft began, or has served a full contract, or has outlasted the lower-division bar
+ *  - new: has to be drafted to play the top divisions
+ *  - barred_lower: arrived and didn't nominate for the top divisions, so is ineligible for them for the bar's seasons from arrival
+ * Anyone who has nominated (and so been drafted, passed over or released) stays "new" until they are drafted.
+ */
+export function arrivalStatus(i: { firstSeason: number | null; startSeason: number; season: number; everNominated: boolean; completedContract: boolean }, barSeasons: number = DEFAULTS.lowerArrivalBarSeasons): { status: Arrival; barUntil?: number } {
+  if (i.completedContract) return { status: "established" };
+  if (i.firstSeason === null) return { status: "new" };
+  if (i.firstSeason < i.startSeason) return { status: "established" };
+  if (i.everNominated) return { status: "new" };
+  if (i.season <= i.firstSeason) return { status: "new" };
+  if (i.season < i.firstSeason + barSeasons) return { status: "barred_lower", barUntil: i.firstSeason + barSeasons };
+  return { status: "established" };
+}
+
+/** Under-15s don't go through the draft. Age is taken on 1 January of the season. */
+export function underAge(dob: string | undefined, season: number, limit: number = DEFAULTS.underAge): boolean {
+  const a = ageOn(dob, new Date(Date.UTC(season, 0, 1)));
+  return a !== null && a < limit;
+}
 
 export interface EligibilityInput {
   tier: number;                 // 1 = top division. Null/0 for unknown → not covered.
   tiersCovered: number;
   clubId: string;
-  establishedInAssociation: boolean;  // played here in an earlier season (or held a contract here)
+  arrival: Arrival;
+  barUntil?: number | null;            // first season a lower-division arrival may play the top divisions
+  underFifteen?: boolean;
   activeContractClubId?: string | null;
   draftedClubId?: string | null;      // drafted by this club in the current cycle
   enteredDraft?: boolean;             // in the pool and not yet picked
@@ -135,7 +167,9 @@ export function topTwoEligibility(i: EligibilityInput): Eligibility {
   if (i.draftedClubId) return i.draftedClubId === i.clubId ? { ok: true, code: "OK" } : { ok: false, code: "DRAFTED_ELSEWHERE", reason: "This player was drafted by another club" };
   if ((i.familyClubIds ?? []).includes(i.clubId)) return { ok: true, code: "OK" };
   if (i.exemptClubIds === "any" || (i.exemptClubIds ?? []).includes(i.clubId)) return { ok: true, code: "OK" };
-  if (i.establishedInAssociation) return { ok: true, code: "OK" };
+  if (i.underFifteen) return { ok: true, code: "OK" };
+  if (i.arrival === "barred_lower") return { ok: false, code: "NEW_LOWER_BAR", reason: `This player joined in a lower division, so can't play the top divisions until the ${i.barUntil ?? "later"} season` };
+  if (i.arrival === "established") return { ok: true, code: "OK" };
   if (i.enteredDraft) return { ok: false, code: "ENTERED_NOT_DRAFTED", reason: "This player is in the draft and has not been picked yet" };
   return { ok: false, code: "MUST_DRAFT", reason: "New players must go through the draft before playing in the top divisions" };
 }
