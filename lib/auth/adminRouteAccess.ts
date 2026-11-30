@@ -189,6 +189,8 @@ const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/dashboard(\/|$)/, allowedRoles: [...ANY_ADMIN, "member", "player", "parent"] },
   { pattern: /^\/admin\/profile(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/my-profile(\/|$)/, allowedRoles: SELF_SERVICE },
+  { pattern: /^\/admin\/my-privacy(\/|$)/, allowedRoles: SELF_SERVICE },
+  { pattern: /^\/admin\/privacy-requests(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin", "registrar"] },
   { pattern: /^\/admin\/nominate(\/|$)/, allowedRoles: SELF_SERVICE },
   // Who may appoint which role is decided by the matrix in the API; the page just needs to open.
   { pattern: /^\/admin\/role-appointments(\/|$)/, allowedRoles: ANY_ADMIN },
