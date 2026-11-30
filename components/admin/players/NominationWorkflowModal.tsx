@@ -26,6 +26,7 @@ import {
   Lock,
 } from "lucide-react";
 import { calcAgeForSeason } from "@/types/nominations";
+import { meetsOpportunity } from "@/lib/nominations/evaluateEligibility";
 import type { OpenOpportunity } from "@/types/tournaments";
 import { getErrorMessage } from "@/lib/utils/errors";
 
@@ -179,14 +180,8 @@ export default function NominationWorkflowModal({
   const playerAge = player.dateOfBirth ? calcAgeForSeason(player.dateOfBirth, seasonYear) : null;
   const fee = opportunity.nominationFee ?? 0;
 
-  // Check gender eligibility
-  const tg = opportunity.tournamentGender;
-  const pg = (player.gender ?? "").toLowerCase();
-  const genderOk =
-    tg === "mixed" ||
-    pg.includes(tg) ||
-    (tg === "male" && (pg === "male" || pg === "m")) ||
-    (tg === "female" && (pg === "female" || pg === "f"));
+  // Gender check uses the same rule as the server
+  const genderOk = meetsOpportunity({ dateOfBirth: "2000-01-01", gender: player.gender }, { season: opportunity.season, eligibilityRange: { minAge: -999, maxAge: null }, tournamentGender: opportunity.tournamentGender });
 
   // Emergency contact helpers
   function addEmergencyContact() {

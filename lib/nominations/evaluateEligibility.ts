@@ -5,6 +5,7 @@
 // is written once and cannot drift between them.
 
 import type { NominationWindow, EligibilitySnapshot } from "@/types/nominations";
+import { ageInRange, calcAgeForSeason } from "@/types/nominations";
 import { blueCardStatus, requiresBlueCard, type BlueCardStatus } from "@/lib/members/blueCard";
 
 export type IssueCode =
@@ -106,4 +107,20 @@ export function evaluateEligibility(win: NominationWindow, facts: EligibilityFac
       noPositionConflict: !warnings.some((w) => w.code === "POSITION_CLASH"),
     },
   };
+}
+
+/**
+ * Is this player eligible for an open nomination opportunity (age group + tournament gender)? Used by every
+ * list and form that shows "what can this player be nominated for", so they can't disagree with the server.
+ */
+export function meetsOpportunity(
+  player: { dateOfBirth?: string | null; gender?: string | null },
+  opp: { season: string | number; eligibilityRange: { minAge: number; maxAge: number | null }; tournamentGender: string },
+): boolean {
+  if (!player.dateOfBirth) return false;
+  const born = new Date(player.dateOfBirth);
+  if (Number.isNaN(born.getTime())) return false;
+  if (!ageInRange(calcAgeForSeason(player.dateOfBirth, parseInt(String(opp.season), 10)), opp.eligibilityRange)) return false;
+  if (opp.tournamentGender === "mixed" || opp.tournamentGender === "open") return true;
+  return normaliseGender(player.gender) === opp.tournamentGender;
 }

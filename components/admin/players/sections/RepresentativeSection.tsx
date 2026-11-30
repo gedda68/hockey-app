@@ -18,6 +18,7 @@ import {
   Info,
 } from "lucide-react";
 import { calcAgeForSeason } from "@/types/nominations";
+import { meetsOpportunity } from "@/lib/nominations/evaluateEligibility";
 import type { OpenOpportunity } from "@/types/tournaments";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { BaseSectionProps, RepOfficialNomination } from "@/types/player.types";
@@ -115,16 +116,7 @@ export default function RepresentativeSection({ formData }: BaseSectionProps) {
   }, [playerId, season]);
 
   // ── Derived: eligible as player ────────────────────────────────────────────
-  const playerEligible = opportunities.filter((opp) => {
-    if (!dateOfBirth) return false;
-    const age = calcAgeForSeason(dateOfBirth, parseInt(opp.season, 10));
-    const range = opp.eligibilityRange;
-    const ageOk = age >= range.minAge && (range.maxAge === null || age <= range.maxAge);
-    if (!ageOk) return false;
-    if (opp.tournamentGender === "mixed") return true;
-    const pg = (gender ?? "").toLowerCase();
-    return pg.includes(opp.tournamentGender) || pg === opp.tournamentGender[0];
-  });
+  const playerEligible = opportunities.filter((opp) => meetsOpportunity({ dateOfBirth, gender }, opp));
 
   // ── Derived: eligible as official ─────────────────────────────────────────
   const officialEligible = playerAge !== null

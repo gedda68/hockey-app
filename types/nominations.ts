@@ -392,10 +392,13 @@ export function isEligibleForAgeGroup(
 ): boolean {
   const range = getEligibilityRange(ageGroup);
   if (!range) return false;
-  const age = calcAgeForSeason(dateOfBirth, seasonYear);
+  return ageInRange(calcAgeForSeason(dateOfBirth, seasonYear), range);
+}
+
+/** The one age test: inside the group's range for the season. */
+export function ageInRange(age: number, range: { minAge: number; maxAge: number | null }): boolean {
   if (age < range.minAge) return false;
-  if (range.maxAge !== null && age > range.maxAge) return false;
-  return true;
+  return range.maxAge === null || age <= range.maxAge;
 }
 
 /**
