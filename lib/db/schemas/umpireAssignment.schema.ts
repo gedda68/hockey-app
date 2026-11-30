@@ -98,6 +98,9 @@ export const PostUmpireAssignBodySchema = z
      * Default false — check is always run unless this flag + coiOverride both set.
      */
     skipCoiCheck: z.boolean().optional().default(false),
+    /** Coordinator override of a level/credential block, with a reason (logged). */
+    suitabilityOverride: z.boolean().optional(),
+    suitabilityOverrideReason: z.string().min(15).max(1000).optional(),
   })
   .refine(
     (d) => !d.coiOverride || (d.coiOverrideReason !== undefined && d.coiOverrideReason !== null),

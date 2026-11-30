@@ -58,3 +58,34 @@ describe("meetsOpportunity (forms and lists)", () => {
     expect(meetsOpportunity({ dateOfBirth: "2012-03-01" }, opp("female"))).toBe(false);
   });
 });
+
+describe("accreditation and safety requirements on a window", () => {
+  const positionWin = (extra: Record<string, unknown> = {}) => win({
+    category: "club-position", positionRole: "coach", minBirthYear: undefined, maxBirthYear: undefined,
+    requiredAccreditation: { minLevelKey: "level-2", minRank: 3, label: "Level 2" }, ...extra,
+  } as unknown as Partial<NominationWindow>);
+  const level = (rank: number, o: Record<string, unknown> = {}) => ({ status: "verified", kind: "coach", levelRank: rank, expiresOn: "2099-01-01", ...o }) as never;
+  const adult = { personalInfo: { dateOfBirth: "1980-01-01" }, roles: [], blueCard: { cardNumber: "1", status: "Valid", expiryDate: "2099-01-01" } };
+
+  it("warns when nominating and blocks at decision when the level isn't held", () => {
+    const facts = { member: adult, credentials: [level(2)] };
+    const n = evaluateEligibility(positionWin(), facts, "nominate");
+    expect(n.eligible).toBe(true);
+    expect(n.warnings.map((w) => w.code)).toContain("ACCREDITATION");
+    expect(evaluateEligibility(positionWin(), facts, "decide").blocks.map((b) => b.code)).toContain("ACCREDITATION");
+  });
+  it("passes with a verified, in-date credential at or above the level", () => {
+    expect(evaluateEligibility(positionWin(), { member: adult, credentials: [level(3)] }, "decide").eligible).toBe(true);
+    expect(evaluateEligibility(positionWin(), { member: adult, credentials: [level(5, { expiresOn: "2020-01-01" })] }, "decide").eligible).toBe(false);
+    expect(evaluateEligibility(positionWin(), { member: adult, credentials: [level(5, { status: "pending" })] }, "decide").eligible).toBe(false);
+  });
+  it("an approved exemption covers it", () => {
+    expect(evaluateEligibility(positionWin(), { member: adult, credentials: [], accreditationExempt: true }, "decide").eligible).toBe(true);
+  });
+  it("checks safety requirements", () => {
+    const w = positionWin({ requiredAccreditation: undefined, requiredSafety: ["first-aid"] });
+    expect(evaluateEligibility(w, { member: adult, credentials: [] }, "decide").blocks.map((b) => b.code)).toContain("SAFETY_MISSING");
+    const held = [{ status: "verified", kind: "safety", scheme: "first-aid", expiresOn: "2099-01-01" }] as never;
+    expect(evaluateEligibility(w, { member: adult, credentials: held }, "decide").eligible).toBe(true);
+  });
+});

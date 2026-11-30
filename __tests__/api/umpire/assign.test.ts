@@ -95,6 +95,11 @@ vi.mock("@/lib/email/templates/umpireAssignment", () => ({
 // Mock evaluateFixtureUmpireAssignments — default: no blocking issues
 const mockEvaluate = vi.fn().mockResolvedValue({ slots: [{ index: 0, umpireId: "mem-u1", blockingIssues: [], warnings: [] }] });
 
+// Suitability (level, credential expiry, blue card) has its own tests; here every official is suitable.
+vi.mock("@/lib/officiating/suitabilityFacts", () => ({
+  suitabilityForSlot: vi.fn(async () => ({ verdict: "suitable", issues: [], minRank: 0 })),
+}));
+
 vi.mock("@/lib/officiating/umpireCoiAndAvailability", () => ({
   evaluateFixtureUmpireAssignments: (...args: unknown[]) => mockEvaluate(...args),
   slotHasValidCoiOverride: vi.fn().mockReturnValue(false),

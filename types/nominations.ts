@@ -97,6 +97,11 @@ export interface NominationWindow {
   requiresFinancialMembership: boolean;
   requiresStatement: boolean;
 
+  /** Position windows: minimum coach accreditation (rank resolved from the association's ladder when set). */
+  requiredAccreditation?: { minLevelKey: string; minRank: number; label: string };
+  /** Position windows: safety requirements that must be held (keys from SAFETY_SCHEMES). */
+  requiredSafety?: string[];
+
   // Ballot config (ballot workflow only)
   /** Who can vote: "committee" (default) | "all-members" */
   electorateType?: "committee" | "all-members";
