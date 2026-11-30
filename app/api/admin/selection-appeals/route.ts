@@ -11,6 +11,7 @@ import { adminGuard, loadWindow } from "@/lib/selection/panelAccess";
 import { childrenOf, guardianIdsFor } from "@/lib/access/guardians";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { appealProblem, deadline, newAppealId, validateLodge, type Appeal, type Ground } from "@/lib/selection/appeals";
+import { settingsOf } from "@/lib/selection/feedback";
 import { notifyMember } from "@/lib/exemptions/notify";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -43,7 +44,8 @@ export async function GET(request: NextRequest) {
     const win = await loadWindow(db, String(n.windowId));
     if (!win || win.category !== "rep-team") continue;
     const mine = appeals.filter((a) => a.nominationId === n.nominationId);
-    if (appealProblem(win as never, n as never, mine) === null) eligible.push({ nominationId: n.nominationId, nomineeName: n.nomineeName, windowTitle: win.title, closes: deadline(String(win.publishedAt ?? win.updatedAt ?? new Date().toISOString())) });
+    const pnl = (await db.collection("selection_panels").findOne({ windowId: win.windowId })) as Doc | null;
+    if (appealProblem(win as never, n as never, mine, new Date(), settingsOf(pnl).appealsEnabled) === null) eligible.push({ nominationId: n.nominationId, nomineeName: n.nomineeName, windowTitle: win.title, closes: deadline(String(win.publishedAt ?? win.updatedAt ?? new Date().toISOString())) });
   }
   return NextResponse.json({ appeals, eligible });
 }
@@ -65,7 +67,8 @@ async function POST_handler(request: NextRequest) {
   const win = await loadWindow(db, String(nom.windowId));
   if (!win) return NextResponse.json({ error: "Window not found" }, { status: 404 });
   const existing = (await db.collection(APPEALS).find({ nominationId: nom.nominationId }).toArray()) as unknown as Appeal[];
-  const problem = appealProblem(win as never, nom as never, existing);
+  const pnl = (await db.collection("selection_panels").findOne({ windowId: win.windowId })) as Doc | null;
+  const problem = appealProblem(win as never, nom as never, existing, new Date(), settingsOf(pnl).appealsEnabled);
   if (problem) return NextResponse.json({ error: problem }, { status: 409 });
   const now = new Date().toISOString();
   const appeal: Appeal = {

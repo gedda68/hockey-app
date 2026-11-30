@@ -19,7 +19,7 @@ interface Nominee {
 interface PanelData {
   window: { windowId: string; title: string; status: string };
   panel: { members: { memberId: string; name?: string; role: string }[]; quorum: number } | null;
-  seat: { memberId: string; role: string } | null; nominees: Nominee[];
+  seat: { memberId: string; role: string } | null; nominees: Nominee[]; settings?: { appealsEnabled: boolean; feedbackEnabled: boolean };
 }
 
 const input = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
@@ -31,6 +31,7 @@ export default function SelectionPanelPage() {
   const [data, setData] = useState<PanelData | null>(null);
   const [error, setError] = useState("");
   const [memberIds, setMemberIds] = useState("");
+  const [fb, setFb] = useState<Record<string, string>>({});
   const [chairId, setChairId] = useState("");
   const [quorum, setQuorum] = useState(2);
   const [pick, setPick] = useState<Record<string, { in: boolean; shadow: boolean; reserve: boolean }>>({});
@@ -126,6 +127,21 @@ export default function SelectionPanelPage() {
                     <input type="checkbox" checked={!!pick[n.nominationId]?.shadow} onChange={(e) => setFlag(n.nominationId, "shadow", e.target.checked)} /> Shadow
                   </label>
                 )}
+              </div>
+            ))}
+            {data.seat?.role === "chair" && data.settings && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm font-bold text-slate-700">
+                <p className="mb-2 font-black text-slate-800">Chair&apos;s options for this squad</p>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={data.settings.appealsEnabled} onChange={(e) => call(`/api/admin/selection-panels/${windowId}/settings`, "PATCH", { appealsEnabled: e.target.checked })} /> Players can appeal the decision (for 14 days after publication)</label>
+                <label className="mt-1 flex items-center gap-2"><input type="checkbox" checked={data.settings.feedbackEnabled} onChange={(e) => call(`/api/admin/selection-panels/${windowId}/settings`, "PATCH", { feedbackEnabled: e.target.checked })} /> Players who weren&apos;t selected receive written feedback</label>
+                <p className="mt-1 text-xs font-semibold text-slate-500">Switching appeals off stops new appeals; ones already lodged are still decided.</p>
+              </div>
+            )}
+            {data.settings?.feedbackEnabled && data.seat && ["finalised", "ratified", "published"].includes(data.window.status) && data.nominees.filter((n) => !n.squadOrder).map((n) => (
+              <div key={`fb-${n.nominationId}`} className="rounded-2xl bg-white p-4 shadow">
+                <p className="text-sm font-black text-slate-800">Feedback for {n.name}</p>
+                <textarea className={input + " mt-1 w-full"} rows={3} aria-label={`Feedback for ${n.name}`} placeholder="Constructive feedback the player will see once the squad is published (at least 20 characters)" value={fb[n.nominationId] ?? ""} onChange={(e) => setFb({ ...fb, [n.nominationId]: e.target.value })} />
+                <button className={btn + " mt-1"} onClick={async () => { const res = await fetch("/api/admin/selection-feedback", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ windowId, nominationId: n.nominationId, text: fb[n.nominationId] }) }); const d = await res.json().catch(() => ({})); setError(res.ok ? "" : d.error ?? "Could not save"); }}>Save feedback</button>
               </div>
             ))}
             {closed && data.seat?.role === "chair" && <button className={btn} onClick={finalise}>Finalise squad</button>}

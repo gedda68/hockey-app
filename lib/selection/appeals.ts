@@ -35,7 +35,8 @@ export interface WindowLite { status: string; publishedAt?: string; category?: s
 export interface NominationLite { nominationId: string; status: string; squadOrder?: number | null }
 
 /** Why this nomination can't be appealed; null when it can. */
-export function appealProblem(win: WindowLite, nom: NominationLite, existing: Pick<Appeal, "status">[], now = new Date()): string | null {
+export function appealProblem(win: WindowLite, nom: NominationLite, existing: Pick<Appeal, "status">[], now = new Date(), appealsEnabled = true): string | null {
+  if (!appealsEnabled) return "The chair of the selection panel hasn't opened appeals for this squad";
   if (win.status !== "published") return "Appeals open once the squad has been published";
   const pub = win.publishedAt ? Date.parse(win.publishedAt) : NaN;
   if (Number.isFinite(pub) && now.getTime() > pub + APPEAL_DAYS * DAY) return `The ${APPEAL_DAYS}-day appeal period has ended`;

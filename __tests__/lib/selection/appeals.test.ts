@@ -42,3 +42,31 @@ describe("reviewerProblem", () => {
     expect(reviewerProblem({ userId: "u-x" }, a, { ...inv, conflicted: true })).toMatch(/conflict/);
   });
 });
+
+import { feedbackWriteProblem, settingsOf, validateFeedback, visibleToPlayer } from "@/lib/selection/feedback";
+describe("chair's switches", () => {
+  it("appeals default on, feedback default off", () => {
+    expect(settingsOf(null)).toEqual({ appealsEnabled: true, feedbackEnabled: false });
+    expect(settingsOf({ appealsEnabled: false, feedbackEnabled: true })).toEqual({ appealsEnabled: false, feedbackEnabled: true });
+  });
+  it("an appeal can't be lodged when the chair has switched appeals off", () => {
+    expect(appealProblem(win, nom, [], NOW, false)).toMatch(/chair/);
+    expect(appealProblem(win, nom, [], NOW, true)).toBeNull();
+  });
+  it("feedback is written only when on, after finalising, for unselected players", () => {
+    const on = { appealsEnabled: true, feedbackEnabled: true };
+    expect(feedbackWriteProblem({ ...on, feedbackEnabled: false }, { status: "published" }, nom)).toMatch(/switched/);
+    expect(feedbackWriteProblem(on, { status: "closed" }, nom)).toMatch(/finalised/);
+    expect(feedbackWriteProblem(on, { status: "published" }, { status: "accepted", squadOrder: 2 })).toMatch(/selected/);
+    expect(feedbackWriteProblem(on, { status: "finalised" }, nom)).toBeNull();
+  });
+  it("players see feedback only once published and switched on", () => {
+    expect(visibleToPlayer({ appealsEnabled: true, feedbackEnabled: true }, { status: "ratified" })).toBe(false);
+    expect(visibleToPlayer({ appealsEnabled: true, feedbackEnabled: true }, { status: "published" })).toBe(true);
+    expect(visibleToPlayer({ appealsEnabled: true, feedbackEnabled: false }, { status: "published" })).toBe(false);
+  });
+  it("feedback needs real content", () => {
+    expect(validateFeedback("too short")).toMatch(/at least/);
+    expect(validateFeedback("x".repeat(30))).toBeNull();
+  });
+});
