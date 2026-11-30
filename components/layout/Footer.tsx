@@ -25,12 +25,12 @@ export default function Footer() {
   const lightBg = useMemo(() => luminance(primary) > 0.55, [primary]);
   const partners = tenant?.partners ?? [];
 
-  const navTitle = lightBg ? "text-slate-500" : "text-white/50";
+  const navTitle = lightBg ? "text-slate-700" : "text-white";
   const linkClass = lightBg
     ? "link link-hover text-slate-700 hover:text-slate-900"
     : "link link-hover text-indigo-100/90 hover:text-white";
   const borderColor = lightBg ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.18)";
-  const stripHeading = lightBg ? "text-slate-500" : "text-white/60";
+  const stripHeading = lightBg ? "text-slate-500" : "text-white/80";
 
   return (
     <footer
@@ -90,10 +90,10 @@ export default function Footer() {
         </nav>
         <nav>
           <h6 className={`footer-title ${navTitle}`}>Members</h6>
-          <Link href="/login" className={linkClass}>
+          <Link href="/login" className={`${linkClass} underline`}>
             Portal login
           </Link>
-          <span className={`mt-2 block text-xs ${lightBg ? "text-slate-500" : "text-indigo-100/60"}`}>
+          <span className={`mt-2 block text-xs ${lightBg ? "text-slate-500" : "text-indigo-100/80"}`}>
             Coach, umpire, and volunteer requests live under{" "}
             <strong className={lightBg ? "text-slate-700" : "text-white/90"}>My registrations</strong>{" "}
             after sign-in.
