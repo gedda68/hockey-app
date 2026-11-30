@@ -317,6 +317,13 @@ export const menuConfig: MenuItem[] = [
         allowedRoles: SELECTION_ROLES,
       },
       {
+        label: "Selection Events",
+        href: "/admin/selection-events",
+        icon: "📋",
+        description: "Schedule trials, training and camps and record who attended",
+        allowedRoles: SELECTION_ROLES,
+      },
+      {
         label: "Exemptions",
         href: "/admin/exemptions",
         icon: "🩺",
