@@ -28,6 +28,8 @@ export interface EligibilityFacts {
   credentials?: CredentialLike[];
   /** An approved exemption covers the accreditation requirement for this window. */
   accreditationExempt?: boolean;
+  /** Current rank of the window's required level (the ladder may have changed since the window was made). */
+  accreditationMinRank?: number;
   now?: Date;
 }
 
@@ -103,7 +105,7 @@ export function evaluateEligibility(win: NominationWindow, facts: EligibilityFac
     const creds = facts.credentials ?? [];
     const now = facts.now ?? new Date();
     const push = (issue: Issue) => (stage === "decide" ? blocks : warnings).push(issue);
-    if (win.requiredAccreditation && !facts.accreditationExempt && !meetsLevel(creds, "coach", win.requiredAccreditation.minRank, now)) {
+    if (win.requiredAccreditation && !facts.accreditationExempt && !meetsLevel(creds, "coach", facts.accreditationMinRank ?? win.requiredAccreditation.minRank, now)) {
       push({ code: "ACCREDITATION", message: `Needs coach accreditation ${win.requiredAccreditation.label} or above, verified and in date` });
     }
     for (const key of win.requiredSafety ?? []) {

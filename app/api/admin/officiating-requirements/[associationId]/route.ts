@@ -22,7 +22,13 @@ async function GET_handler(request: NextRequest, { params }: Params) {
   const { associationId } = await params;
   const db = (await clientPromise).db(dbName());
   const doc = await db.collection("officiating_requirements").findOne({ associationId });
-  return NextResponse.json({ associationId, rules: doc?.rules ?? [], ladder: await loadLadder(db, associationId, "umpire") });
+  // Match levels are the association's own codes (from its umpire payment schedule); default to the common two.
+  const sched = await db.collection("association_umpire_payment_schedules").findOne({ associationId });
+  const labels = (sched?.matchLevelLabels ?? {}) as Record<string, string>;
+  const fromRates = ((sched?.rates ?? []) as { matchLevel?: string }[]).map((r) => String(r.matchLevel ?? "")).filter(Boolean);
+  const keys = [...new Set([...Object.keys(labels), ...fromRates])];
+  const matchLevels = (keys.length ? keys : ["league", "finals"]).map((k) => ({ key: k, label: labels[k] ?? k }));
+  return NextResponse.json({ associationId, rules: doc?.rules ?? [], ladder: await loadLadder(db, associationId, "umpire"), matchLevels });
 }
 
 async function PUT_handler(request: NextRequest, { params }: Params) {

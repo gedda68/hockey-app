@@ -6,7 +6,7 @@ import { SAFETY_SCHEMES } from "@/lib/credentials/rules";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 /** The association whose coach ladder applies: the window's own, or the club's parent association. */
-async function associationFor(db: Db, scopeType: string, scopeId: string): Promise<string> {
+export async function associationFor(db: Db, scopeType: string, scopeId: string): Promise<string> {
   if (scopeType === "association") return scopeId;
   const club = await db.collection("clubs").findOne({ $or: [{ id: scopeId }, { slug: scopeId }] });
   return String(club?.parentAssociationId ?? "");
