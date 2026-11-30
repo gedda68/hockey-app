@@ -55,7 +55,11 @@ export const PRIVATE_LOCKED_PREFIXES = ["contact.", "address."];
  * anyone but the owner keeps the stored contact/address/privacy values so a save can neither wipe nor change them.
  */
 export function preservePrivateFields<T extends Doc>(existing: Doc, update: T, isOwner: boolean): T {
-  if (isOwner || !isContactPrivate(existing)) return update;
+  if (isOwner) return update;
+  // Safety protection is only changed through its own review process, never through an ordinary save.
+  if ("protection" in update) (update as Doc).protection = existing.protection;
+  if (update.privacy && typeof update.privacy === "object") (update as Doc).privacy = { ...(update.privacy as Doc), protected: existing.privacy?.protected === true };
+  if (!isContactPrivate(existing)) return update;
   const out: Doc = { ...update };
   for (const k of ["contact", "address", "privacy"]) {
     if (k in out) out[k] = existing[k];

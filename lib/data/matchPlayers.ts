@@ -29,7 +29,7 @@ type Doc = Record<string, any>;
 
 /** Photos are public only with recorded consent (registration or admin consent form). */
 export function memberPhotoIfConsented(member: Doc | null | undefined): string | null {
-  if (!member) return null;
+  if (!member || member.privacy?.protected === true) return null;
   const url = member.personalInfo?.photoUrl;
   const consent = member.consents?.photoConsent === true || member.preferences?.photoConsent === true;
   return consent && typeof url === "string" && url.trim() ? url.trim() : null;

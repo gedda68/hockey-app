@@ -2,6 +2,7 @@
 // Public endpoint — find a player by first name + last name + date of birth.
 // Returns only the fields needed for a public nomination flow (no sensitive admin data).
 
+import { canSeeProtected } from "@/lib/members/protection";
 import { dbName } from "@/lib/dbName";
 import { isContactPrivate } from "@/lib/members/privacy";
 import { canSeeSensitive, isOwner } from "@/lib/members/sharing";
@@ -64,14 +65,14 @@ export async function GET(request: NextRequest) {
         firstName:      pi.firstName ?? null,
         lastName:       pi.lastName ?? null,
         preferredName:  pi.preferredName ?? null,
-        dateOfBirth:    pi.dateOfBirth ?? null,
+        dateOfBirth:    (member.privacy?.protected === true && !canSeeProtected(member, viewer)) ? null : (pi.dateOfBirth ?? null),
         gender:         pi.gender ?? null,
         email:          ct.primaryEmail ?? null,
         phone:          ct.primaryPhone ?? null,
         clubId:         member.membership?.clubId ?? null,
         clubName:       member.membership?.clubName ?? null,
         linkedMemberId: member.memberId,
-        photo:          pi.photo ?? null,
+        photo:          (member.privacy?.protected === true && !canSeeProtected(member, viewer)) ? null : (pi.photo ?? null),
         status:         member.membership?.status?.toLowerCase() ?? "active",
         emergencyContacts: (sensitiveOk ? (member.emergencyContacts ?? []) : []).map((c: Record<string, any>) => ({
           id:           c.id ?? "",
