@@ -80,6 +80,7 @@ function isPublicPath(path: string): boolean {
     "/",
     "/contact",
     "/privacy",
+    "/report-concern",
     "/about",
     "/competitions",
     "/associations",
