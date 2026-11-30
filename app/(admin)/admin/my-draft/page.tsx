@@ -13,6 +13,7 @@ export default function MyDraftPage() {
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [reason, setReason] = useState<Record<string, string>>({});
+  const [tier, setTier] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     const res = await fetch("/api/member/draft");
@@ -47,10 +48,12 @@ export default function MyDraftPage() {
               p.exemptClubs.length > 0 ? <p className="mt-2 text-sm font-semibold text-slate-700">A family member plays at {p.exemptClubs.join(" or ")}, so you can join that club without the draft.</p>
               : !p.mustDraft ? <p className="mt-2 text-sm font-semibold text-slate-700">You&apos;ve played here before, so you don&apos;t need to be drafted.</p>
               : p.draft.windowState === "before" ? <p className="mt-2 text-sm font-semibold text-slate-700">The window opens on {p.draft.window.opens}.</p>
-              : <div className="mt-2"><p className="text-sm font-semibold text-slate-700">To play in the top two divisions you need to be in the draft. {p.draft.windowState === "closed" ? "The window has closed, so you'll be offered to clubs one at a time." : ""}</p><button className={btn + " mt-2"} onClick={() => act({ action: "enter", memberId: p.memberId }, "Entered the draft")}>Enter the draft</button></div>)}
+              : <div className="mt-2"><p className="text-sm font-semibold text-slate-700">To play in the top two divisions you need to be in the draft. {p.draft.windowState === "closed" ? "The window has closed, so you'll be offered to clubs one at a time." : ""}</p><label className="mt-2 block text-xs font-black uppercase text-slate-500" htmlFor={`t-${p.memberId}`}>Division you are nominating for</label>
+                <select id={`t-${p.memberId}`} className="mt-1 rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold" value={tier[p.memberId] ?? 1} onChange={(e) => setTier({ ...tier, [p.memberId]: Number(e.target.value) })}>{Array.from({ length: p.draft.tiersCovered ?? 2 }, (_, i) => <option key={i + 1} value={i + 1}>{i === 0 ? "Top division" : `Division ${i + 1}`}</option>)}</select>
+                <button className={btn + " ml-2"} onClick={() => act({ action: "enter", memberId: p.memberId, tier: tier[p.memberId] ?? 1 }, "Entered the draft")}>Enter the draft</button></div>)}
             {p.entry && (
               <div className="mt-2 space-y-2 text-sm font-semibold text-slate-700">
-                {p.entry.status === "entered" && <p>In the pool{p.entry.rank ? `, ranked ${p.entry.rank}` : ", not yet ranked"}{p.entry.late ? " (late arrival)" : ""}.</p>}
+                {p.entry.status === "entered" && <p>In the pool, ranked {p.entry.rank ?? "–"} among players nominating for {p.entry.tier === 1 ? "the top division" : `division ${p.entry.tier}`}{p.entry.late ? " (late arrival)" : ""}.</p>}
                 {p.entry.status === "drafted" && <p>Drafted by <b>{p.entry.clubName}</b>.{p.entry.canDecline ? ` You can decline within ${p.draft.declineDays} days; you'd then sit out the top two divisions this season and go back into the next draft.` : ""}</p>}
                 {p.entry.status === "declined" && <p>You declined your pick, so you sit out the top two divisions this season and go back into the next draft.</p>}
                 {p.entry.status === "undrafted" && <p>You weren&apos;t picked this time. You can still play below the top two divisions, and enter the next draft.</p>}

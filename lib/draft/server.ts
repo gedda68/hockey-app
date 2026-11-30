@@ -2,7 +2,7 @@
 import type { Db } from "mongodb";
 import { NextResponse } from "next/server";
 import { childrenOf, guardianIdsFor } from "@/lib/access/guardians";
-import { DEFAULTS, cleanSettings, familyClubs, onTheClock, recordSeasonPlayed, topTwoEligibility, validatePick, type Contract, type DraftPick, type DraftSettings, type Relative } from "@/lib/draft/rules";
+import { DEFAULTS, cleanSettings, rankEntries, familyClubs, onTheClock, recordSeasonPlayed, topTwoEligibility, validatePick, type Contract, type DraftPick, type DraftSettings, type Relative } from "@/lib/draft/rules";
 import { blockIfKeptApart } from "@/lib/protection/server";
 import { notifyMember } from "@/lib/exemptions/notify";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
@@ -180,4 +180,17 @@ export async function noteSeasonPlayed(db: Db, memberIds: string[], clubId: stri
       await db.collection(CONTRACTS).updateOne({ contractId: c.contractId }, { $set: { seasonsPlayed: next.seasonsPlayed, status: next.status, ...(next.status === "completed" ? { completedAt: nowIso() } : {}) } });
     }
   }
+}
+
+/** Re-rank everyone in a draft 1 to N within the division they nominated for. */
+export async function rerankDraft(db: Db, draftId: string): Promise<void> {
+  const rows = (await db.collection(ENTRIES).find({ draftId, status: { $in: ["entered", "drafted", "declined", "undrafted"] } }).toArray()) as Doc[];
+  const ranked = rankEntries(rows.map((r) => ({ memberId: String(r.memberId), score: typeof r.score === "number" ? r.score : null, enteredAt: String(r.enteredAt), tier: Number(r.tier ?? 1) })));
+  for (const r of ranked) await db.collection(ENTRIES).updateOne({ draftId, memberId: r.memberId }, { $set: { rank: r.rank } });
+}
+
+/** The division a player nominated last time, for released players coming back. */
+export async function lastTier(db: Db, memberId: string, associationId: string): Promise<number> {
+  const e = (await db.collection(ENTRIES).findOne({ memberId, associationId, tier: { $exists: true } })) as Doc | null;
+  return Number(e?.tier ?? 1);
 }
