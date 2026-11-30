@@ -14,6 +14,8 @@ vi.mock("@/lib/auth/middleware", () => ({
     user: { userId: "u1", email: "u@x", permissions: h.perms },
   })),
 }));
+// Suspensions have their own tests; here nobody is suspended.
+vi.mock("@/lib/suspensions/store", () => ({ suspensionsInForce: vi.fn(async () => new Map()) }));
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn(async () => ({})) }));
 vi.mock("@/lib/auth/resourceAccessDb", () => ({
   userCanAccessAssociationResource: vi.fn(async () => h.assocOk),

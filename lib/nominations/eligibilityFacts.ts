@@ -5,6 +5,7 @@
 import type { Db } from "mongodb";
 import type { NominationWindow } from "@/types/nominations";
 import type { CredentialLike } from "@/lib/credentials/rules";
+import { suspensionsInForce } from "@/lib/suspensions/store";
 import type { EligibilityFacts } from "@/lib/nominations/evaluateEligibility";
 
 type Doc = Record<string, any>;
@@ -46,13 +47,20 @@ export async function loadEligibilityFacts(db: Db, win: NominationWindow, nomine
     accreditationExempt = !!(await db.collection("selection_exemptions").findOne({ memberId: nomineeId, windowId: win.windowId, covers: "accreditation", status: { $in: ["approved", "appeal-upheld"] } }));
   }
 
+  // A recorded suspension (tribunal outcome) in force today for what this window is about.
+  let suspendedByRecord = false;
+  if (nomineeType === "member") {
+    const playing = win.category === "rep-team" || win.category === "grade-pref";
+    suspendedByRecord = (await suspensionsInForce(db, [nomineeId], playing ? "playing" : "coaching")).has(nomineeId);
+  }
+
   const status = String(nominee.membership?.status ?? nominee.status?.state ?? "").toLowerCase();
   return {
     nominee,
     facts: {
       dateOfBirth, gender, financial,
       banned: nominee.status?.banned === true,
-      suspended: status === "suspended" || nominee.status?.suspended === true,
+      suspended: suspendedByRecord || status === "suspended" || nominee.status?.suspended === true,
       member: nomineeType === "member" ? nominee : null,
       holdsSameRoleElsewhere,
       credentials,
