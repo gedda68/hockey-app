@@ -1,0 +1,69 @@
+// /api/admin/transfers
+//   GET   transfers I am part of: my own and my children's, or any involving a club or association I look after
+//   POST  { memberId?, toClubId, reason? }  ask to move a player to another club
+import { auditedRoute } from "@/lib/audit/auditedRoute";
+import { dbName } from "@/lib/dbName";
+import { NextRequest, NextResponse } from "next/server";
+import clientPromise from "@/lib/mongodb";
+import { getSession } from "@/lib/auth/session";
+import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
+import { actorFor, clubByRef, mayRequest } from "@/lib/transfers/access";
+import { message, newTransferId, releaseDue, validateNew, windowProblem, type Transfer } from "@/lib/transfers/rules";
+import { notifyMember } from "@/lib/exemptions/notify";
+
+type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export const TRANSFERS = "transfers";
+const strip = (d: Doc) => { const { _id, ...rest } = d; void _id; return rest; };
+
+export async function GET(request: NextRequest) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  const db = (await clientPromise).db(dbName());
+  if (new URL(request.url).searchParams.get("view") === "clubs") {
+    const clubs = await db.collection("clubs").find({}, { projection: { id: 1, name: 1 } }).sort({ name: 1 }).limit(1000).toArray();
+    return NextResponse.json({ clubs: clubs.map((c) => ({ id: c.id, name: c.name })).filter((c) => c.id && c.name) });
+  }
+  const rows = (await db.collection(TRANSFERS).find({}).sort({ createdAt: -1 }).limit(300).toArray()).map(strip) as unknown as Transfer[];
+  const out = [];
+  for (const t of rows) {
+    const a = await actorFor(db, session, t);
+    if (!(a.isRequester || a.isSource || a.isDestination || a.isAssociation)) continue;
+    out.push({ ...t, you: { requester: a.isRequester, source: a.isSource, destination: a.isDestination, association: a.isAssociation }, releaseDue: releaseDue(t) });
+  }
+  return NextResponse.json({ transfers: out });
+}
+
+async function POST_handler(request: NextRequest) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  const b = (await request.json().catch(() => ({}))) as Doc;
+  const db = (await clientPromise).db(dbName());
+  const memberId = String(b.memberId || (await resolveSessionMemberId(db, session)) || "");
+  const member = memberId ? ((await db.collection("members").findOne({ memberId })) as Doc | null) : null;
+  if (!member) return NextResponse.json({ error: "Player not found" }, { status: 404 });
+  const fromRef = String(member.membership?.clubId ?? member.clubId ?? "");
+  const from = fromRef ? await clubByRef(db, fromRef) : null;
+  const to = b.toClubId ? await clubByRef(db, String(b.toClubId)) : null;
+  const problems = validateNew({ memberId, toClubId: to?.id ?? (b.toClubId ? "?" : undefined) }, from?.id);
+  if (problems.length) return NextResponse.json({ error: problems[0], problems }, { status: 400 });
+  if (!to) return NextResponse.json({ error: "Club not found" }, { status: 404 });
+  if (!(await mayRequest(db, session, member, from!.id, to.id))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (await db.collection(TRANSFERS).findOne({ memberId, status: { $in: ["requested", "awaiting_release", "awaiting_clearance"] } })) return NextResponse.json({ error: "This player already has a transfer in progress" }, { status: 409 });
+
+  const assoc = to.parentAssociationId ? ((await db.collection("associations").findOne({ associationId: to.parentAssociationId })) as Doc | null) : null;
+  const st = (assoc?.settings ?? {}) as Doc;
+  const wp = windowProblem({ transferOpen: st.transferRegistrationOpenDate, transferClose: st.transferRegistrationCloseDate, regOpen: st.registrationOpenDate, regClose: st.registrationCloseDate });
+  if (wp) return NextResponse.json({ error: wp }, { status: 409 });
+
+  const now = new Date().toISOString();
+  const t: Transfer = {
+    transferId: newTransferId(), memberId, memberName: `${member.personalInfo?.firstName ?? ""} ${member.personalInfo?.lastName ?? ""}`.trim(),
+    fromClubId: from!.id, fromClubName: from!.name, toClubId: to.id, toClubName: to.name, ...(to.parentAssociationId ? { associationId: to.parentAssociationId } : {}),
+    requiresClearance: st.requiresClearance === true, status: "requested", requestedBy: session.userId, ...(session.name ? { requestedByName: session.name } : {}),
+    ...(b.reason ? { reason: String(b.reason).slice(0, 500) } : {}), steps: [{ action: "requested", by: session.userId, at: now }], createdAt: now, updatedAt: now,
+  };
+  await db.collection(TRANSFERS).insertOne({ ...t });
+  await notifyMember(db, memberId, { key: `${t.transferId}:requested`, type: "transfer", link: "/admin/transfers", clubId: from!.id, ...message("requested", t) });
+  return NextResponse.json({ transfer: t }, { status: 201 });
+}
+export const POST = auditedRoute(POST_handler);

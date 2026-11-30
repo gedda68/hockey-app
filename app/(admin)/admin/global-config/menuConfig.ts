@@ -880,6 +880,14 @@ export const menuConfig: MenuItem[] = [
     section: "personal",
   },
   {
+    label: "Transfers",
+    href: "/admin/transfers",
+    icon: "🔁",
+    description: "Move to another club, or accept, release and clear transfers for your club or association",
+    color: "from-sky-400 to-sky-500",
+    section: "personal",
+  },
+  {
     label: "Selection Appeals",
     href: "/admin/selection-appeals",
     icon: "⚖️",

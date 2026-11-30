@@ -1,0 +1,133 @@
+// lib/transfers/rules.ts
+// Moving a player between clubs: the new club accepts, the old club releases (or refuses on a stated ground,
+// which the association can overrule), and where the association requires it the association clears the
+// transfer. A release nobody answers within RELEASE_DAYS is deemed given. Pure: no database.
+
+export type Status = "requested" | "awaiting_release" | "awaiting_clearance" | "completed" | "refused" | "withdrawn";
+export const isOpen = (s: Status) => s === "requested" || s === "awaiting_release" || s === "awaiting_clearance";
+
+export const RELEASE_DAYS = 14;
+export const MIN_DETAIL = 20;
+export const MIN_OVERRIDE = 30;
+export const REFUSAL_GROUNDS = ["unpaid_fees", "equipment", "disciplinary", "other"] as const;
+export type RefusalGround = (typeof REFUSAL_GROUNDS)[number];
+export const GROUND_LABEL: Record<RefusalGround, string> = { unpaid_fees: "Fees are still owing", equipment: "Club equipment hasn't been returned", disciplinary: "A disciplinary matter is open", other: "Another reason" };
+
+export type Action = "accept" | "decline" | "release" | "refuse_release" | "override_release" | "deem_release" | "clear" | "refuse_clearance" | "withdraw";
+
+export interface Step { action: string; by: string; byName?: string; at: string; note?: string }
+export interface Transfer {
+  transferId: string; memberId: string; memberName?: string; fromClubId: string; fromClubName?: string; toClubId: string; toClubName?: string;
+  associationId?: string; requiresClearance: boolean; seasonYear?: string; reason?: string; status: Status;
+  requestedBy: string; requestedByName?: string; releaseWaitingSince?: string; refusal?: { ground: RefusalGround; detail: string };
+  steps: Step[]; createdAt: string; updatedAt: string; completedAt?: string;
+}
+
+/** Which side of the transfer the person acting is on. A person can be on none (then they can only watch). */
+export interface Actor { userId: string; name?: string; isRequester: boolean; isDestination: boolean; isSource: boolean; isAssociation: boolean; isSubject: boolean }
+
+export interface WindowSettings { transferOpen?: string; transferClose?: string; regOpen?: string; regClose?: string }
+/** Why a transfer can't be requested right now; null when it can. Falls back to the registration dates; no dates means no limit. */
+export function windowProblem(s: WindowSettings, now = new Date()): string | null {
+  const open = s.transferOpen || s.transferClose ? s.transferOpen : s.regOpen;
+  const close = s.transferOpen || s.transferClose ? s.transferClose : s.regClose;
+  if (open && now < new Date(open)) return `The transfer window opens on ${new Date(open).toLocaleDateString("en-AU")}`;
+  if (close && now > new Date(close)) return `The transfer window closed on ${new Date(close).toLocaleDateString("en-AU")}`;
+  return null;
+}
+
+export interface NewInput { memberId?: string; toClubId?: string; reason?: string }
+export function validateNew(i: NewInput, fromClubId: string | undefined): string[] {
+  const p: string[] = [];
+  if (!i.memberId) p.push("Choose the player");
+  if (!i.toClubId) p.push("Choose the club they are moving to");
+  if (!fromClubId) p.push("This player isn't currently registered with a club");
+  else if (i.toClubId && i.toClubId === fromClubId) p.push("They are already registered with that club");
+  return p;
+}
+
+export const releaseDue = (t: Pick<Transfer, "status" | "releaseWaitingSince">, now = new Date()) =>
+  t.status === "awaiting_release" && !!t.releaseWaitingSince && now.getTime() - Date.parse(t.releaseWaitingSince) >= RELEASE_DAYS * 86_400_000;
+
+export interface Input { note?: string; ground?: string }
+export type Applied =
+  | { ok: true; patch: Partial<Transfer>; step: Step; notify: string; effect?: "move" }
+  | { ok: false; status: number; error: string };
+const bad = (error: string, status = 400): Applied => ({ ok: false, status, error });
+
+export function applyAction(t: Transfer, action: Action, a: Actor, input: Input = {}, now = new Date()): Applied {
+  const at = now.toISOString();
+  const note = (input.note ?? "").trim();
+  const step = (n?: string): Step => ({ action, by: a.userId, ...(a.name ? { byName: a.name } : {}), at, ...(n ? { note: n.slice(0, 500) } : {}) });
+  if (!isOpen(t.status)) return bad("This transfer is already finished", 409);
+  if (a.isSubject && !a.isRequester) return bad("You can't act on your own transfer", 403);
+
+  // After the last approval the move is made straight away.
+  const done = (patch: Partial<Transfer>, notify: string, n?: string): Applied => ({ ok: true, patch: { ...patch, status: "completed", completedAt: at }, step: step(n), notify, effect: "move" });
+  const afterRelease = (patch: Partial<Transfer>, n?: string): Applied =>
+    t.requiresClearance ? { ok: true, patch: { ...patch, status: "awaiting_clearance" }, step: step(n), notify: "released" } : done(patch, "completed", n);
+
+  switch (action) {
+    case "withdraw":
+      if (!a.isRequester) return bad("Only the person who asked for the transfer can withdraw it", 403);
+      return { ok: true, patch: { status: "withdrawn" }, step: step(note), notify: "withdrawn" };
+
+    case "accept":
+      if (t.status !== "requested") return bad("The new club has already answered", 409);
+      if (!a.isDestination) return bad("Only the new club can accept", 403);
+      return { ok: true, patch: { status: "awaiting_release", releaseWaitingSince: at }, step: step(note), notify: "accepted" };
+    case "decline":
+      if (t.status !== "requested") return bad("The new club has already answered", 409);
+      if (!a.isDestination) return bad("Only the new club can decline", 403);
+      if (note.length < MIN_DETAIL) return bad(`Give a reason (at least ${MIN_DETAIL} characters)`);
+      return { ok: true, patch: { status: "refused" }, step: step(note), notify: "declined" };
+
+    case "release":
+      if (t.status !== "awaiting_release") return bad("This transfer isn't waiting for the old club", 409);
+      if (!a.isSource) return bad("Only the player's current club can release them", 403);
+      return afterRelease({}, note);
+    case "refuse_release": {
+      if (t.status !== "awaiting_release") return bad("This transfer isn't waiting for the old club", 409);
+      if (!a.isSource) return bad("Only the player's current club can refuse", 403);
+      if (!(REFUSAL_GROUNDS as readonly string[]).includes(String(input.ground))) return bad("Choose a ground for refusing");
+      if (note.length < MIN_DETAIL) return bad(`Explain the ground (at least ${MIN_DETAIL} characters)`);
+      return { ok: true, patch: { refusal: { ground: input.ground as RefusalGround, detail: note.slice(0, 500) } }, step: step(`${input.ground}: ${note}`), notify: "release_refused" };
+    }
+    case "override_release":
+      if (t.status !== "awaiting_release" || !t.refusal) return bad("There is no refusal to overrule", 409);
+      if (!a.isAssociation) return bad("Only the association can overrule a refusal", 403);
+      if (note.length < MIN_OVERRIDE) return bad(`Give your reasons (at least ${MIN_OVERRIDE} characters)`);
+      return afterRelease({}, `Overruled: ${note}`);
+    case "deem_release":
+      if (!releaseDue(t, now)) return bad(`The old club has ${RELEASE_DAYS} days to answer`, 409);
+      if (t.refusal) return bad("The old club refused, so the association must decide", 409);
+      if (!a.isAssociation && !a.isDestination) return bad("Only the new club or the association can do this", 403);
+      return afterRelease({}, `No reply from the old club within ${RELEASE_DAYS} days`);
+
+    case "clear":
+      if (t.status !== "awaiting_clearance") return bad("This transfer isn't waiting for clearance", 409);
+      if (!a.isAssociation) return bad("Only the association can clear a transfer", 403);
+      return done({}, "completed", note);
+    case "refuse_clearance":
+      if (t.status !== "awaiting_clearance") return bad("This transfer isn't waiting for clearance", 409);
+      if (!a.isAssociation) return bad("Only the association can refuse clearance", 403);
+      if (note.length < MIN_OVERRIDE) return bad(`Give your reasons (at least ${MIN_OVERRIDE} characters)`);
+      return { ok: true, patch: { status: "refused" }, step: step(note), notify: "clearance_refused" };
+  }
+  return bad("Unknown action");
+}
+
+export function message(kind: string, t: Pick<Transfer, "fromClubName" | "toClubName">, note?: string): { title: string; message: string } {
+  const to = t.toClubName ?? "the new club", from = t.fromClubName ?? "your current club";
+  switch (kind) {
+    case "requested": return { title: "Transfer requested", message: `Your transfer to ${to} has been requested. ${to} answers first, then ${from} releases you.` };
+    case "accepted": return { title: "New club accepted", message: `${to} accepted. ${from} now has ${RELEASE_DAYS} days to release you.` };
+    case "declined": return { title: "Transfer declined", message: `${to} declined. ${note ?? ""}`.trim() };
+    case "released": return { title: "Released by your club", message: `${from} released you. The association now has to clear the transfer.` };
+    case "release_refused": return { title: "Release refused", message: `${from} hasn't released you. ${note ?? ""} The association can review this.`.trim() };
+    case "clearance_refused": return { title: "Clearance refused", message: `The association did not clear the transfer. ${note ?? ""}`.trim() };
+    case "completed": return { title: "Transfer complete", message: `You are now registered with ${to}.` };
+    default: return { title: "Transfer withdrawn", message: "The transfer request was withdrawn." };
+  }
+}
+export const newTransferId = () => `trf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
