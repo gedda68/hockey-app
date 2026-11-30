@@ -880,6 +880,14 @@ export const menuConfig: MenuItem[] = [
     section: "personal",
   },
   {
+    label: "Selection Appeals",
+    href: "/admin/selection-appeals",
+    icon: "⚖️",
+    description: "Appeal a selection decision, or decide appeals as someone not involved in the selection",
+    color: "from-sky-400 to-sky-500",
+    section: "personal",
+  },
+  {
     label: "Nominations",
     href: "/admin/nominate",
     icon: "🙋",
