@@ -7,13 +7,13 @@
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
-import { Binary } from "mongodb";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/middleware";
 import { assertScopeMatch } from "@/lib/auth/scopeGuard";
 import { DECIDER_ROLES } from "@/lib/nominations/decisionScope";
-import { ALLOWED_MIME, MAX_FILE_BYTES, REASON_RULES, sniffMime, validateRequest, type Reason } from "@/lib/exemptions/rules";
+import { REASON_RULES, validateRequest, type Reason } from "@/lib/exemptions/rules";
+import { prepareEvidence, isPrepared } from "@/lib/evidence/files";
 import { reviewerGuard, isRequester } from "@/lib/exemptions/access";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -62,18 +62,9 @@ async function POST_handler(request: NextRequest) {
   // Evidence: check what the file really is, not what the browser said.
   const exemptionId = `ex-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const now = new Date();
-  const evidence: Doc[] = [];
-  const blobs: Doc[] = [];
-  for (const f of files) {
-    if (f.size > MAX_FILE_BYTES) return NextResponse.json({ error: `${f.name} is over ${MAX_FILE_BYTES / 1048576} MB` }, { status: 422 });
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    const mime = sniffMime(bytes);
-    if (!mime || !(ALLOWED_MIME as readonly string[]).includes(mime)) return NextResponse.json({ error: `${f.name} must be a JPEG, PNG, WebP or PDF` }, { status: 422 });
-    const evidenceId = `ev-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const name = f.name.replace(/[^\w.\- ]+/g, "_").slice(0, 80);
-    evidence.push({ evidenceId, name, mime, size: bytes.length, uploadedAt: now.toISOString() });
-    blobs.push({ evidenceId, exemptionId, name, mime, size: bytes.length, data: new Binary(Buffer.from(bytes)), uploadedBy: session.userId, uploadedAt: now.toISOString(), views: [] });
-  }
+  const prepared = await prepareEvidence(files, { exemptionId }, session.userId, now);
+  if (!isPrepared(prepared)) return NextResponse.json({ error: prepared.error }, { status: 422 });
+  const { meta: evidence, blobs } = prepared;
 
   const rule = REASON_RULES[reason as Reason];
   const doc = {

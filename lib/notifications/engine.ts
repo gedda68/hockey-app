@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import type { Db } from "mongodb";
 import { isTargeted, type Subject } from "@/lib/announcements/targeting";
 import { dayInZone } from "@/lib/member/availability";
+import { reminderFor } from "@/lib/credentials/rules";
 import { childrenOf } from "@/lib/access/guardians";
 import { getMatrixRole } from "@/lib/access/matrix";
 import { allows, mergePrefs, type NotificationPrefs } from "@/lib/notifications/prefs";
@@ -209,6 +210,14 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
   }
 
   const contact = (member.contact ?? {}) as Record<string, unknown>;
+  // Credentials about to lapse (coach accreditation, umpire level, safety): reminders at 90, 30 and 7 days, then expired.
+  const creds = await db.collection("member_credentials").find({ memberId, status: "verified", expiresOn: { $exists: true } }, { projection: { credentialId: 1, label: 1, expiresOn: 1, clubId: 1 } }).limit(50).toArray();
+  for (const c of creds) {
+    const r = reminderFor({ credentialId: String(c.credentialId), expiresOn: c.expiresOn as string, label: String(c.label) }, now);
+    if (!r) continue;
+    out.push({ dedupeKey: `credential:${r.key}`, level: "personal", category: "membership", type: "credential-expiry", title: r.title, message: r.message, link: "/admin/credentials", eventAt: String(c.expiresOn), expiresAt: new Date(now.getTime() + 14 * DAY).toISOString(), clubId: c.clubId as string | undefined });
+  }
+
   return { candidates: out, recipient: { email: (contact.primaryEmail ?? contact.email ?? null) as string | null, mobile: (contact.mobile ?? contact.phone ?? null) as string | null } };
 }
 
