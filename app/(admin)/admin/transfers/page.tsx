@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 import { GROUND_LABEL, REFUSAL_GROUNDS, RELEASE_DAYS, type Transfer } from "@/lib/transfers/rules";
 
-type Row = Transfer & { you: { requester: boolean; source: boolean; destination: boolean; association: boolean }; releaseDue: boolean };
+type Row = Transfer & { owingCents?: number; you: { requester: boolean; source: boolean; destination: boolean; association: boolean }; releaseDue: boolean };
 
 const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[#06054e] text-white disabled:opacity-40";
@@ -66,6 +66,8 @@ export default function TransfersPage() {
           <div key={t.transferId} className="rounded-2xl bg-white p-4 shadow">
             <p className="font-black text-slate-900">{t.memberName} <span className="font-semibold text-slate-500">{t.fromClubName} → {t.toClubName}</span></p>
             <p className="text-xs font-bold uppercase text-slate-500">{LABEL[t.status]}{t.requiresClearance ? " · association clearance required" : ""}</p>
+            {!!t.owingCents && <p className="mt-1 text-xs font-bold text-red-700">Fees owing: ${(t.owingCents / 100).toFixed(2)}. They must be paid or waived before this transfer can be approved.</p>}
+            {t.removedFromTeams?.length ? <p className="mt-1 text-xs font-bold text-slate-600">Removed from {t.removedFromTeams.length} team(s) at the old club. The new club&apos;s registrar places them in a team.</p> : null}
             {t.refusal && <p className="mt-1 text-xs font-bold text-amber-700">Release refused: {GROUND_LABEL[t.refusal.ground]}. {t.refusal.detail}</p>}
             {["requested", "awaiting_release", "awaiting_clearance"].includes(t.status) && (
               <div className="mt-2 space-y-2">

@@ -7,7 +7,8 @@ import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { actorFor } from "@/lib/transfers/access";
-import { applyAction, message, type Action, type Transfer } from "@/lib/transfers/rules";
+import { APPROVALS, applyAction, message, type Action, type Transfer } from "@/lib/transfers/rules";
+import { playerOwing } from "@/lib/transfers/fees";
 import { notifyMember } from "@/lib/exemptions/notify";
 import { TRANSFERS } from "../route";
 
@@ -24,17 +25,25 @@ async function PATCH_handler(request: NextRequest, { params }: { params: Promise
   const t = (await db.collection(TRANSFERS).findOne({ transferId: id })) as unknown as Transfer | null;
   if (!t) return NextResponse.json({ error: "Transfer not found" }, { status: 404 });
   const actor = await actorFor(db, session, t);
-  const applied = applyAction(t, b.action, actor, { note: b.note, ground: b.ground });
+  const owing = APPROVALS.includes(b.action) ? await playerOwing(db, t.memberId, [t.fromClubId, t.fromAssociationId ?? "", t.associationId ?? ""]) : { cents: 0, to: [] };
+  const owedNames = owing.to.length ? [...(t.fromClubId && owing.to.includes(t.fromClubId) ? [t.fromClubName ?? "the old club"] : []), ...(owing.to.some((x) => x !== t.fromClubId) ? ["an association"] : [])].join(" and ") : undefined;
+  const applied = applyAction(t, b.action, actor, { note: b.note, ground: b.ground, owingCents: owing.cents, owingTo: owedNames });
   if (!applied.ok) return NextResponse.json({ error: applied.error }, { status: applied.status });
 
   const now = new Date().toISOString();
   const set: Doc = { ...applied.patch, updatedAt: now };
   // A refusal is overruled by clearing it; a fresh release waits from now.
-  const unset: Doc = applied.patch.status === "awaiting_clearance" || applied.patch.status === "completed" ? { refusal: "" } : {};
+  const unset: Doc = ["awaiting_clearance", "completed"].includes(String(applied.patch.status)) ? { refusal: "" } : {};
   const res = await db.collection(TRANSFERS).updateOne({ transferId: id, status: t.status }, { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}), $push: { steps: applied.step } } as never);
   if (!res.modifiedCount) return NextResponse.json({ error: "The transfer changed while you were working. Reload and try again." }, { status: 409 });
 
   if (applied.effect === "move") {
+    // Old-club team places end with the move; the new club's registrar places the player in a new team.
+    const old = (await db.collection("teams").find({ clubId: t.fromClubId, "roster.memberId": t.memberId }, { projection: { teamId: 1 } }).toArray()) as Doc[];
+    if (old.length) {
+      await db.collection("teams").updateMany({ clubId: t.fromClubId, "roster.memberId": t.memberId }, { $pull: { roster: { memberId: t.memberId } } } as never);
+      await db.collection(TRANSFERS).updateOne({ transferId: id }, { $set: { removedFromTeams: old.map((x) => String(x.teamId)) } });
+    }
     const m = (await db.collection("members").findOne({ memberId: t.memberId })) as Doc | null;
     if (m) {
       await db.collection("members").updateOne({ memberId: t.memberId }, {
