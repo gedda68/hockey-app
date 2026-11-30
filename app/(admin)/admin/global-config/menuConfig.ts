@@ -221,6 +221,15 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: SELECTION_POLICY_ROLES,
   },
   {
+    label: "Draft management",
+    href: "/admin/draft",
+    icon: "🏑",
+    description: "Player draft: rules, ranking, order, picks, trades and contracts",
+    color: "from-indigo-500 to-violet-600",
+    section: "competition",
+    allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-registrar", "assoc-competition", "club-admin", "registrar"],
+  },
+  {
     label: "League setup",
     href: "/admin/associations",
     icon: "🛠️",
@@ -1054,6 +1063,14 @@ export const menuConfig: MenuItem[] = [
     icon: "🗓️",
     description: "Tell your club when you can't make it",
     color: "from-sky-400 to-sky-500",
+    section: "personal",
+  },
+  {
+    label: "Player Draft",
+    href: "/admin/my-draft",
+    icon: "🏑",
+    description: "Enter the draft, see your rank, and manage your pick or contract",
+    color: "from-indigo-400 to-indigo-500",
     section: "personal",
   },
   {
