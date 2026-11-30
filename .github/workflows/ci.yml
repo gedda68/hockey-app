@@ -116,7 +116,8 @@ jobs:
   # sideways scrolling on a phone, or a missing viewport tag. Add pages in e2e/a11y/public-pages.spec.ts.
   a11y:
     name: Accessibility
-    runs-on: ubuntu-latest
+    # Pinned: Playwright does not yet support the browser install on ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
     env:
       SESSION_SECRET: ci-test-secret-at-least-32-chars-long
       NEXTAUTH_SECRET: ci-test-secret-at-least-32-chars-long
