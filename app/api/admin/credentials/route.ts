@@ -12,7 +12,7 @@ import { getSession } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/middleware";
 import { assertScopeMatch } from "@/lib/auth/scopeGuard";
 import { DECIDER_ROLES } from "@/lib/nominations/decisionScope";
-import { KIND_LABEL, SAFETY_SCHEMES, VERIFIER_ROLES, effectiveStatus, levelOf, validateLodge, type Kind } from "@/lib/credentials/rules";
+import { BASIS_LABEL, KIND_LABEL, type Basis, SAFETY_SCHEMES, VERIFIER_ROLES, effectiveStatus, levelOf, validateLodge, type Kind } from "@/lib/credentials/rules";
 import { loadLadder, isOwner } from "@/lib/credentials/access";
 import { prepareEvidence, isPrepared } from "@/lib/evidence/files";
 
@@ -52,7 +52,7 @@ async function POST_handler(request: NextRequest) {
 
   const kind = str("kind") as Kind;
   const ladder = await loadLadder(db, associationId, kind);
-  const input = { kind, levelKey: str("levelKey"), scheme: str("scheme"), issuedOn: str("issuedOn"), expiresOn: str("expiresOn") || undefined, evidenceCount: files.length };
+  const input = { kind, levelKey: str("levelKey"), scheme: str("scheme"), issuedOn: str("issuedOn"), expiresOn: str("expiresOn") || undefined, evidenceCount: files.length, basis: str("basis") || "accreditation", statement: str("statement"), origin: str("origin") };
   const problems = validateLodge(input, ladder);
   if (problems.length) return NextResponse.json({ error: problems.join(". "), problems }, { status: 422 });
 
@@ -68,7 +68,8 @@ async function POST_handler(request: NextRequest) {
     clubId, associationId, kind,
     ...(level ? { levelKey: level.key, levelLabel: level.label, levelRank: level.rank } : {}),
     ...(scheme ? { scheme: scheme.key, schemeLabel: scheme.label } : {}),
-    label: scheme ? scheme.label : `${KIND_LABEL[kind]}: ${level?.label}`,
+    basis: input.basis, ...(input.basis !== "accreditation" ? { statement: input.statement.trim(), ...(input.origin ? { origin: input.origin } : {}), claimedLevelKey: level?.key } : {}),
+    label: scheme ? scheme.label : `${KIND_LABEL[kind]}: ${level?.label}${input.basis !== "accreditation" ? ` (${BASIS_LABEL[input.basis as Basis].toLowerCase()})` : ""}`,
     issuedOn: input.issuedOn, ...(input.expiresOn ? { expiresOn: input.expiresOn } : {}),
     evidence: prepared.meta, status: "pending",
     steps: [{ action: "lodge", by: session.userId, byName: session.name, at: now.toISOString() }],

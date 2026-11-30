@@ -6,11 +6,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
-import { DEFAULT_LADDER, KIND_LABEL, SAFETY_SCHEMES, type Kind } from "@/lib/credentials/rules";
+import { BASES, BASIS_LABEL, DEFAULT_LADDER, KIND_LABEL, SAFETY_SCHEMES, type Basis, type Kind } from "@/lib/credentials/rules";
 
 interface Cred {
   credentialId: string; memberName: string; kind: Kind; label: string; status: string; effectiveStatus?: string;
-  issuedOn?: string; expiresOn?: string; evidence?: { evidenceId: string; name: string }[];
+  basis?: string; origin?: string; statement?: string; kindKey?: string; issuedOn?: string; expiresOn?: string; evidence?: { evidenceId: string; name: string }[];
   steps?: { action: string; byName?: string; at: string; reason?: string }[];
 }
 
@@ -24,6 +24,8 @@ export default function CredentialsPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [kind, setKind] = useState<Kind>("coach");
+  const [basis, setBasis] = useState<Basis>("accreditation");
+  const [grant, setGrant] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<File[]>([]);
   const [note, setNote] = useState<Record<string, string>>({});
 
@@ -47,12 +49,12 @@ export default function CredentialsPage() {
     const d = await res.json();
     setBusy(false);
     if (!res.ok) { setError(d.error ?? "Failed to send"); return; }
-    setFiles([]); (e.target as HTMLFormElement).reset(); setKind("coach"); load();
+    setFiles([]); (e.target as HTMLFormElement).reset(); setKind("coach"); setBasis("accreditation"); load();
   }
 
   async function act(id: string, action: string) {
     setError("");
-    const res = await fetch(`/api/admin/credentials/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, reason: note[id] ?? "" }) });
+    const res = await fetch(`/api/admin/credentials/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, reason: note[id] ?? "", ...(action === "verify" && grant[id] ? { grantLevelKey: grant[id] } : {}) }) });
     const d = await res.json();
     if (!res.ok) { setError(d.error ?? "Failed"); return; }
     setNote((n) => ({ ...n, [id]: "" })); load();
@@ -84,6 +86,24 @@ export default function CredentialsPage() {
           <label className="text-xs font-bold text-slate-600">Issued<input type="date" name="issuedOn" required className={input} /></label>
           <label className="text-xs font-bold text-slate-600">Expires <span className="font-normal">(if it does)</span><input type="date" name="expiresOn" className={input} /></label>
         </div>
+        {kind !== "safety" && (
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-600">How is this level held?
+              <select name="basis" value={basis} onChange={(e) => setBasis(e.target.value as Basis)} className={input}>
+                {BASES.map((b) => <option key={b} value={b}>{BASIS_LABEL[b]}</option>)}
+              </select>
+            </label>
+            {basis !== "accreditation" && (
+              <>
+                {basis === "overseas" && <label className="block text-xs font-bold text-slate-600">Country and issuing body<input name="origin" className={input} placeholder="e.g. England Hockey" /></label>}
+                <label className="block text-xs font-bold text-slate-600">Your experience
+                  <textarea name="statement" rows={3} minLength={20} className={input} placeholder="Years officiating, competitions and levels, and who can confirm it" />
+                </label>
+                <p className="text-xs font-semibold text-amber-700">The verifying office decides which level to recognise; it may differ from the one you ask for.</p>
+              </>
+            )}
+          </div>
+        )}
         <div className="text-xs font-bold text-slate-600">
           Proof (image or PDF)
           <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple className={input} onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 5))} />
@@ -101,6 +121,7 @@ export default function CredentialsPage() {
                 <p className="font-black text-slate-800">{c.memberName} · {c.label}</p>
                 <span className={`rounded-full px-3 py-1 text-xs font-black ${BADGE[st] ?? BADGE.pending}`}>{st}</span>
               </div>
+              {c.basis && c.basis !== "accreditation" && <p className="mt-1 text-xs font-semibold text-slate-600">{BASIS_LABEL[c.basis as Basis]}{c.origin ? ` · ${c.origin}` : ""}{c.statement ? ` · “${c.statement}”` : ""}</p>}
               {c.issuedOn && <p className="text-xs font-semibold text-slate-500">Issued {day(c.issuedOn)} · expires {day(c.expiresOn)}</p>}
               {!!c.evidence?.length && (
                 <p className="mt-2 text-xs font-bold text-slate-600">Proof: {c.evidence.map((ev) => (
@@ -112,7 +133,13 @@ export default function CredentialsPage() {
               )}
               {c.status === "pending" && c.steps && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <input className={`${input} max-w-xs`} placeholder="Reason (needed to reject)" value={note[c.credentialId] ?? ""} onChange={(e) => setNote((n) => ({ ...n, [c.credentialId]: e.target.value }))} />
+                  <input className={`${input} max-w-xs`} placeholder="Reason (to reject, or the basis for recognising experience)" value={note[c.credentialId] ?? ""} onChange={(e) => setNote((n) => ({ ...n, [c.credentialId]: e.target.value }))} />
+                  {c.kind !== "safety" && (
+                    <select className={`${input} max-w-[10rem]`} value={grant[c.credentialId] ?? ""} onChange={(e) => setGrant((g) => ({ ...g, [c.credentialId]: e.target.value }))} aria-label="Recognise level">
+                      <option value="">Level as claimed</option>
+                      {DEFAULT_LADDER.map((l) => <option key={l.key} value={l.key}>Recognise {l.label}</option>)}
+                    </select>
+                  )}
                   <button onClick={() => act(c.credentialId, "verify")} className={`${btn} bg-emerald-100 text-emerald-800`}>Verify</button>
                   <button onClick={() => act(c.credentialId, "reject")} className={`${btn} bg-amber-100 text-amber-800`}>Reject</button>
                   <button onClick={() => act(c.credentialId, "withdraw")} className={`${btn} bg-slate-100 text-slate-700`}>Withdraw</button>

@@ -76,3 +76,25 @@ describe("reminders", () => {
     expect(reminderFor({ credentialId: "c", expiresOn: null, label: "x" }, now)).toBeNull();
   });
 });
+
+describe("recognised experience and overseas accreditation", () => {
+  const exp = { ...ok, basis: "experience", statement: "Twelve years umpiring first-grade, referee Sam Lee can confirm" };
+  it("is accepted with a written case and proof", () => {
+    expect(validateLodge(exp)).toEqual([]);
+    expect(validateLodge({ ...exp, basis: "overseas", origin: "England Hockey" })).toEqual([]);
+  });
+  it("needs the statement, proof and (overseas) the issuing body", () => {
+    expect(validateLodge({ ...exp, statement: "lots" }).join()).toMatch(/Describe the experience/);
+    expect(validateLodge({ ...exp, evidenceCount: 0 }).join()).toMatch(/proof/i);
+    expect(validateLodge({ ...exp, basis: "overseas" }).join()).toMatch(/country/);
+    expect(validateLodge({ ...exp, basis: "nope" }).join()).toMatch(/Unknown basis/);
+  });
+  it("can't replace a safety certificate", () => {
+    expect(validateLodge({ kind: "safety", scheme: "first-aid", issuedOn: "2027-01-01", evidenceCount: 1, basis: "experience", statement: "I have done first aid for many years now" }).join()).toMatch(/can't replace/);
+  });
+  it("verifying experience needs the verifier's recorded basis", () => {
+    expect(transition("pending", "verify", { isOwner: false, isVerifier: true, basis: "experience" })).toMatchObject({ ok: false });
+    expect(transition("pending", "verify", { isOwner: false, isVerifier: true, basis: "experience", reason: "Confirmed with the association's umpire panel" })).toEqual({ ok: true, status: "verified" });
+    expect(transition("pending", "verify", { isOwner: false, isVerifier: true, basis: "accreditation" })).toEqual({ ok: true, status: "verified" });
+  });
+});
