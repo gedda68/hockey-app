@@ -26,10 +26,12 @@ export function teamLabel(teamId: string, nameOf: (id: string) => string | undef
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-export interface FinalsMeta { game: number; week: number; name: string; home: Slot; away: Slot; grandFinal: boolean }
+/** How a drawn finals game is settled: the better regular-season ladder position goes through, or a shootout is played. */
+export type FinalsTiebreak = "ladder" | "shootout";
+export interface FinalsMeta { game: number; week: number; name: string; home: Slot; away: Slot; grandFinal: boolean; tiebreak?: FinalsTiebreak; discipline?: "field" | "indoor" }
 
 /** Who won and lost a played game, or null when there is no clear winner yet. */
-export function winnerLoser(f: Doc, requiresApproval: boolean): { winner: string; loser: string } | null {
+export function winnerLoser(f: Doc, requiresApproval: boolean, ladder: string[] = []): { winner: string; loser: string } | null {
   const r = f.result;
   if (!r || isPlaceholder(f.homeTeamId) || isPlaceholder(f.awayTeamId)) return null;
   if (requiresApproval ? f.resultStatus !== "approved" : f.status !== "completed") return null;
@@ -39,6 +41,11 @@ export function winnerLoser(f: Doc, requiresApproval: boolean): { winner: string
   const h = r.homeScore, a = r.awayScore;
   if (typeof h !== "number" || typeof a !== "number") return null;
   if (h !== a) return h > a ? { winner: home, loser: away } : { winner: away, loser: home };
+  if ((f.finals as FinalsMeta | undefined)?.tiebreak === "ladder") {
+    const hp = ladder.indexOf(home), ap = ladder.indexOf(away);
+    if (hp < 0 || ap < 0 || hp === ap) return null;
+    return hp < ap ? { winner: home, loser: away } : { winner: away, loser: home };
+  }
   const sh = r.shootoutHomeScore, sa = r.shootoutAwayScore;
   if (typeof sh === "number" && typeof sa === "number" && sh !== sa) return sh > sa ? { winner: home, loser: away } : { winner: away, loser: home };
   return null; // a drawn final needs a shootout or the result correcting
@@ -54,7 +61,7 @@ export interface FillResult { proposals: Proposal[]; blocked: { fixtureId: strin
  */
 export function proposeFills(finals: Doc[], ladder: string[], regularSeasonDone: boolean, requiresApproval: boolean): FillResult {
   const results: Record<number, { winner: string; loser: string } | undefined> = {};
-  for (const f of finals) { const g = (f.finals as FinalsMeta | undefined)?.game; if (g) results[g] = winnerLoser(f, requiresApproval) ?? undefined; }
+  for (const f of finals) { const g = (f.finals as FinalsMeta | undefined)?.game; if (g) results[g] = winnerLoser(f, requiresApproval, ladder) ?? undefined; }
   const proposals: Proposal[] = [], blocked: FillResult["blocked"] = [];
   for (const f of finals) {
     const meta = f.finals as FinalsMeta | undefined;
@@ -81,6 +88,7 @@ export function finalsFixtureDocs(
   games: FinalsGame[], baseRound: number,
   placed: { game: FinalsGame; start: string; end: string; pitchId: string; venueId: string; venueName: string }[],
   userId: string, now = new Date().toISOString(),
+  rules: { tiebreak?: FinalsTiebreak; discipline?: "field" | "indoor" } = {},
 ): Doc[] {
   return games.map((g) => {
     const p = placed.find((x) => x.game.game === g.game);
@@ -91,7 +99,7 @@ export function finalsFixtureDocs(
       scheduledStart: p?.start ?? null, scheduledEnd: p?.end ?? null, timezone: "Australia/Brisbane", published: false, publishedAt: null,
       result: null, resultStatus: null, resultSubmittedAt: null, resultSubmittedBy: null, resultApprovedAt: null, resultApprovedBy: null, legacyMatchId: null,
       umpires: null, matchEvents: null, matchLevel: "finals",
-      finals: { game: g.game, week: g.week, name: g.name, home: g.home, away: g.away, grandFinal: g.grandFinal } satisfies FinalsMeta,
+      finals: { game: g.game, week: g.week, name: g.name, home: g.home, away: g.away, grandFinal: g.grandFinal, tiebreak: rules.tiebreak ?? "shootout", discipline: rules.discipline ?? "field" } satisfies FinalsMeta,
       createdAt: now, createdBy: userId,
     };
   });

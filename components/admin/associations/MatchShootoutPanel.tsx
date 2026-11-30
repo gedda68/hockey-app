@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, Plus, Trash2, X } from "lucide-react";
+import { evaluateShootout } from "@/lib/competitions/shootoutRules";
 import {
   attemptNumber, draftsFromEvents, mergeShootoutEvents, shootoutTotals, type ShootoutDraft,
 } from "@/lib/competitions/shootout";
@@ -11,6 +12,7 @@ interface RosterOpt { memberId: string; displayName: string; isPlayer?: boolean 
 interface Ctx {
   homeTeamId: string; awayTeamId: string; homeTeamName: string; awayTeamName: string;
   homeRoster: RosterOpt[]; awayRoster: RosterOpt[]; matchEvents: Array<Record<string, unknown>>;
+  finals?: { tiebreak: "ladder" | "shootout"; discipline: "field" | "indoor"; shooters: number } | null;
 }
 
 const sel = "w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm";
@@ -42,6 +44,9 @@ export default function MatchShootoutPanel({
 
   if (!ctx) return msg ? <p className="text-sm text-red-600">{msg.text}</p> : <p className="text-sm text-slate-400">Loading…</p>;
 
+  if (ctx.finals?.tiebreak === "ladder") {
+    return <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600">This final is settled by regular-season ladder position if it is drawn, so there is no shootout.</p>;
+  }
   const show = opened || drafts.length > 0 || recordedHome !== "" || recordedAway !== "";
   if (!show) {
     return (
@@ -65,9 +70,11 @@ export default function MatchShootoutPanel({
 
   const add = (teamId: string) => setDrafts((d) => [...d, { teamId, shooterId: "", goalkeeperId: "", scored: true }]);
   const patch = (i: number, p: Partial<ShootoutDraft>) => setDrafts((d) => d.map((x, n) => (n === i ? { ...x, ...p } : x)));
-  const nextTeam = drafts.length === 0 ? ctx.homeTeamId : other(drafts[drafts.length - 1].teamId);
+  const rules = ctx.finals ? evaluateShootout(drafts, ctx.homeTeamId, ctx.awayTeamId, ctx.finals.discipline) : null;
+  const nextTeam = rules?.nextTeamId ?? (drafts.length === 0 ? ctx.homeTeamId : other(drafts[drafts.length - 1].teamId));
 
   const save = async () => {
+    if (rules?.issues.length) { setMsg({ ok: false, text: rules.issues[0] }); return; }
     if (drafts.some((d) => !d.shooterId)) { setMsg({ ok: false, text: "Pick a shooter for every attempt." }); return; }
     setBusy(true); setMsg(null);
     try {
@@ -100,6 +107,14 @@ export default function MatchShootoutPanel({
         <span className="text-2xl font-black tabular-nums">{totals.home} – {totals.away}</span>
         <span className="text-sm font-bold">{ctx.awayTeamName}</span>
       </div>
+
+      {rules && (
+        <p role="status" className={`rounded-lg px-3 py-2 text-xs font-semibold ${rules.issues.length ? "bg-red-50 text-red-700" : rules.complete ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>
+          {rules.issues.length ? rules.issues[0]
+            : rules.complete ? `${nameOf(rules.winnerTeamId as string)} win the shootout.`
+            : `${ctx.finals?.shooters} shooters a side (${ctx.finals?.discipline}). ${rules.stage === "set1" ? "First set" : rules.stage === "sudden_set2" ? "Sudden death set, the other team shoots first" : "Sudden death with players who haven't shot yet"}. Next: ${nameOf(nextTeam)}.`}
+        </p>
+      )}
 
       {drafts.length > 0 && !matches && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
@@ -136,8 +151,8 @@ export default function MatchShootoutPanel({
       </ol>
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => add(nextTeam)} className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-200"><Plus size={14} /> Add {nameOf(nextTeam)} attempt</button>
-        <button type="button" onClick={() => add(other(nextTeam))} className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-200"><Plus size={14} /> Add {nameOf(other(nextTeam))} attempt</button>
+        <button type="button" disabled={rules?.complete} onClick={() => add(nextTeam)} className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-200"><Plus size={14} /> Add {nameOf(nextTeam)} attempt</button>
+        {!rules && <button type="button" onClick={() => add(other(nextTeam))} className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-200"><Plus size={14} /> Add {nameOf(other(nextTeam))} attempt</button>}
         <button type="button" disabled={busy} onClick={save} className="ml-auto rounded-xl bg-[#06054e] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Save shootout</button>
       </div>
       {msg && <p role="status" className={`text-sm font-semibold ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.text}</p>}

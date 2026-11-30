@@ -71,3 +71,19 @@ describe("proposeFills", () => {
     expect(r.proposals.some((p) => p.game === 3)).toBe(false);
   });
 });
+
+describe("a drawn final", () => {
+  const drawn = (tiebreak?: "ladder" | "shootout") => ({ homeTeamId: "C", awayTeamId: "A", status: "completed", finals: { tiebreak }, result: { resultType: "normal", homeScore: 1, awayScore: 1 } });
+  it("goes to the better ladder position when settled by ladder", () => {
+    expect(winnerLoser(drawn("ladder"), false, LADDER)).toEqual({ winner: "A", loser: "C" });
+    expect(winnerLoser(drawn("ladder"), false, [])).toBeNull();
+  });
+  it("waits for a shootout otherwise", () => {
+    expect(winnerLoser(drawn("shootout"), false, LADDER)).toBeNull();
+    expect(winnerLoser({ ...drawn("shootout"), result: { resultType: "normal", homeScore: 1, awayScore: 1, shootoutHomeScore: 4, shootoutAwayScore: 3 } }, false, LADDER)).toEqual({ winner: "C", loser: "A" });
+  });
+  it("new finals carry the rule", () => {
+    const d = finalsFixtureDocs({ seasonCompetitionId: "sc", competitionId: "c", owningAssociationId: "as" }, finalsPlan(8).games, 20, [], "u", undefined, { tiebreak: "ladder", discipline: "indoor" });
+    expect(d[0].finals).toMatchObject({ tiebreak: "ladder", discipline: "indoor" });
+  });
+});
