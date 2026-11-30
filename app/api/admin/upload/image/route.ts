@@ -8,6 +8,7 @@ import {
   requireRole,
 } from "@/lib/auth/middleware";
 import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
+import { safeCategory, safeStem, sniffPublicFile, extensionFor, type PublicImageType } from "@/lib/uploads/safeUpload";
 import { adminHomeGallerySegment } from "@/lib/tenant/homeGalleryScope";
 
 const HOME_GALLERY_PREFIX = "home-gallery/";
@@ -21,11 +22,16 @@ async function POST_handler(request: NextRequest) {
   try {
     const formData = await request.formData();
     const file = formData.get("file") as File;
-    const category = (formData.get("category") as string) || "clubs";
+    const rawCategory = (formData.get("category") as string) || "clubs";
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
+    const segments = safeCategory(rawCategory);
+    if (!segments) {
+      return NextResponse.json({ error: "Invalid category" }, { status: 400 });
+    }
+    const category = segments.join("/");
 
     if (isHomeGalleryCategory(category)) {
       const { user, response } = await requireRole(
@@ -92,26 +98,7 @@ async function POST_handler(request: NextRequest) {
       if (response) return response;
     }
 
-    // 1. Validate file type
-    const validTypes = [
-      "image/jpeg",
-      "image/jpg",
-      "image/png",
-      "image/gif",
-      "image/webp",
-      "image/svg+xml",
-    ];
-    if (!validTypes.includes(file.type)) {
-      return NextResponse.json(
-        {
-          error:
-            "Invalid file type. Only JPEG, PNG, GIF, WebP, and SVG are allowed.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // 2. Validate file size (max 5MB)
+    // 1. Validate file size (max 5MB)
     const maxSize = 5 * 1024 * 1024;
     if (file.size > maxSize) {
       return NextResponse.json(
@@ -120,17 +107,22 @@ async function POST_handler(request: NextRequest) {
       );
     }
 
-    // 3. Prepare file data
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    // 2. Check the real type from the file's own bytes. SVG is not accepted (it can carry script).
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const real = sniffPublicFile(buffer);
+    if (!real || real === "application/pdf") {
+      return NextResponse.json(
+        { error: "Invalid file type. Only JPEG, PNG, GIF and WebP images are allowed." },
+        { status: 400 }
+      );
+    }
+    const type: PublicImageType = real;
 
-    // 4. Generate safe unique filename
-    const timestamp = Date.now();
-    const originalName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const filename = `${timestamp}-${originalName}`;
+    // 3. Safe unique filename: our own extension from the real type, never the one the browser sent
+    const filename = `${Date.now()}-${safeStem(file.name)}.${extensionFor(type)}`;
 
     // 5. Define local storage path (category may be nested e.g. home-gallery/platform)
-    const uploadDir = path.join(process.cwd(), "public", "icons", ...category.split("/"));
+    const uploadDir = path.join(process.cwd(), "public", "icons", ...segments);
     const filepath = path.join(uploadDir, filename);
 
     // 6. Ensure directory exists
@@ -153,7 +145,7 @@ async function POST_handler(request: NextRequest) {
       url: publicUrl,
       filename,
       size: file.size,
-      type: file.type,
+      type,
     });
   } catch (error: unknown) {
     console.error("❌ Upload error:", error);
@@ -172,14 +164,11 @@ async function POST_handler(request: NextRequest) {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const category = searchParams.get("category") || "clubs";
+    const segments = safeCategory(searchParams.get("category"));
+    if (!segments) return NextResponse.json({ images: [] });
+    const category = segments.join("/");
 
-    const uploadDir = path.join(
-      process.cwd(),
-      "public",
-      "icons",
-      ...category.split("/").filter(Boolean),
-    );
+    const uploadDir = path.join(process.cwd(), "public", "icons", ...segments);
 
     try {
       const files = await readdir(uploadDir);

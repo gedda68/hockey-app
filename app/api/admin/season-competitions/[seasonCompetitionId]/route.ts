@@ -1,6 +1,7 @@
 // app/api/admin/season-competitions/[seasonCompetitionId]/route.ts
 // Manage a SeasonCompetition lifecycle + configuration (divisions/eligibility source-of-truth).
 
+import { firstDuplicateName } from "@/lib/competitions/duplicates";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -134,7 +135,13 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       updatedBy: user.userId,
     };
 
-    if (validated.divisions !== undefined) update.divisions = validated.divisions;
+    if (validated.divisions !== undefined) {
+      const dup = firstDuplicateName(validated.divisions.map((d) => d.name));
+      if (dup) return NextResponse.json({ error: `Two divisions are called "${dup}"` }, { status: 400 });
+      const ids = validated.divisions.map((d) => d.divisionId);
+      if (new Set(ids).size !== ids.length) return NextResponse.json({ error: "Two divisions share the same id" }, { status: 400 });
+      update.divisions = validated.divisions;
+    }
     if (validated.resultApprovalRequired !== undefined)
       update.resultApprovalRequired = validated.resultApprovalRequired;
     if (validated.ladderRules !== undefined) update.ladderRules = validated.ladderRules;

@@ -1057,7 +1057,7 @@ export default function AssociationForm({
               {brandingUpload === "logo" ? "Uploading…" : "Upload file"}
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
+                accept="image/jpeg,image/png,image/gif,image/webp"
                 className="hidden"
                 disabled={!associationId || brandingUpload !== null}
                 onChange={(e) => {
@@ -1115,7 +1115,7 @@ export default function AssociationForm({
               {brandingUpload === "banner" ? "Uploading…" : "Upload"}
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
+                accept="image/jpeg,image/png,image/gif,image/webp"
                 className="hidden"
                 disabled={!associationId || brandingUpload !== null}
                 onChange={(e) => {
@@ -1341,7 +1341,7 @@ export default function AssociationForm({
                   {partnerUploadIndex === idx ? "Uploading…" : "Upload logo"}
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
+                    accept="image/jpeg,image/png,image/gif,image/webp"
                     className="hidden"
                     disabled={!associationId || partnerUploadIndex !== null}
                     onChange={(e) => {

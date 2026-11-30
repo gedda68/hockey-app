@@ -152,7 +152,7 @@ export default function ClubPartnersEditor({
               {uploadingIndex === idx ? "Uploading…" : "Upload logo"}
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
+                accept="image/jpeg,image/png,image/gif,image/webp"
                 className="hidden"
                 disabled={!isEdit || !clubId || uploadingIndex !== null}
                 onChange={(e) => {

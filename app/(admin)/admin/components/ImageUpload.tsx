@@ -36,11 +36,10 @@ export default function ImageUpload({
       "image/png",
       "image/gif",
       "image/webp",
-      "image/svg+xml",
     ];
     if (!validTypes.includes(file.type)) {
       setError(
-        "Invalid file type. Only JPEG, PNG, GIF, WebP, and SVG are allowed."
+        "Invalid file type. Only JPEG, PNG, GIF and WebP are allowed."
       );
       return;
     }
@@ -181,7 +180,7 @@ export default function ImageUpload({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp,image/svg+xml"
+        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
         onChange={handleFileChange}
         className="hidden"
       />

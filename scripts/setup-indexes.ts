@@ -499,6 +499,24 @@ async function main() {
       "compound coachMemberId + seasonYear + updatedAt (sparse)",
     );
 
+    // ── platform_audit_log (change history, per organisation and per record) ──
+    const audit = db.collection("platform_audit_log");
+    console.log("\nplatform_audit_log:");
+    await idx(audit, { timestamp: -1 }, {}, "timestamp desc");
+    await idx(audit, { "scope.clubId": 1, timestamp: -1 }, {}, "scope.clubId + timestamp");
+    await idx(audit, { "scope.associationId": 1, timestamp: -1 }, {}, "scope.associationId + timestamp");
+    await idx(audit, { "actorScope.clubId": 1, timestamp: -1 }, {}, "actorScope.clubId + timestamp");
+    await idx(audit, { "actorScope.associationId": 1, timestamp: -1 }, {}, "actorScope.associationId + timestamp");
+    await idx(audit, { resourceType: 1, resourceId: 1, timestamp: -1 }, {}, "resourceType + resourceId + timestamp");
+    await idx(audit, { userId: 1, timestamp: -1 }, {}, "userId + timestamp");
+
+    // ── privacy_requests (access, correction and erasure requests) ────────
+    const privacy = db.collection("privacy_requests");
+    console.log("\nprivacy_requests:");
+    await idx(privacy, { requestId: 1 }, { unique: true }, "unique requestId");
+    await idx(privacy, { status: 1, dueAt: 1 }, {}, "status + dueAt");
+    await idx(privacy, { subjectMemberId: 1, createdAt: -1 }, {}, "subjectMemberId + createdAt");
+
     console.log("\n🎉  Index setup complete.\n");
   } catch (err) {
     console.error("❌  Fatal error:", err);

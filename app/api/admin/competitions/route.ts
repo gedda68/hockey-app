@@ -16,6 +16,7 @@ import {
   type SeasonCompetition,
 } from "@/lib/db/schemas/competition.schema";
 import { ZodError } from "zod";
+import { firstDuplicateName, looksLikeId, nameExists } from "@/lib/competitions/duplicates";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import {
   adminTelemetryFromRequestLike,
@@ -179,6 +180,14 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      if (looksLikeId(req.name)) {
+        return NextResponse.json({ error: "Give the competition a readable name, not an id" }, { status: 400 });
+      }
+      const sameOwner = await db.collection("competitions").find({ owningAssociationId: req.owningAssociationId }, { projection: { name: 1 } }).toArray();
+      if (nameExists(req.name, sameOwner.map((c) => c.name))) {
+        return NextResponse.json({ error: `A competition called "${String(req.name).trim()}" already exists for this association` }, { status: 409 });
+      }
+
       const now = new Date();
       const competition: Competition = CompetitionSchema.parse({
         competitionId: newId("comp"),
@@ -293,6 +302,11 @@ export async function POST(request: NextRequest) {
           },
           { status: 400 },
         );
+      }
+
+      const dupDivision = firstDuplicateName((req.divisions ?? []).map((d) => d.name));
+      if (dupDivision) {
+        return NextResponse.json({ error: `Two divisions are called "${dupDivision}"` }, { status: 400 });
       }
 
       const now = new Date();

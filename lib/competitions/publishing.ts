@@ -22,3 +22,19 @@ export function summariseRounds(fixtures: { round?: unknown; published?: unknown
   }
   return [...by.values()].sort((a, b) => a.round - b.round);
 }
+
+export const MIN_OVERRIDE_REASON = 15;
+
+/**
+ * Clashes that stop a publish: only "block" severity, and only those touching a match about to go live
+ * (every match, or the ones in the chosen round).
+ */
+export function blockingClashes<T extends { severity: string; fixtureIds: string[] }>(clashes: T[], inScope?: Set<string> | null): T[] {
+  return clashes.filter((c) => c.severity === "block" && (!inScope || c.fixtureIds.some((id) => inScope.has(id))));
+}
+
+/** A publish override needs a written reason, so the decision to put clashing matches live is on record. */
+export function cleanOverrideReason(raw: unknown): string | null {
+  const t = typeof raw === "string" ? raw.trim() : "";
+  return t.length >= MIN_OVERRIDE_REASON ? t.slice(0, 500) : null;
+}

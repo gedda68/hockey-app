@@ -32,6 +32,21 @@ export function entityTypeOf(pattern: string): string {
   return rest.find((s) => !s.startsWith("[")) ?? "unknown";
 }
 
+const ORG_ID = /^[\w.:-]{1,80}$/;
+const text = (v: unknown): string | undefined => (typeof v === "string" && ORG_ID.test(v.trim()) ? v.trim() : undefined);
+
+/**
+ * The organisation a change belongs to. Taken from the route first, then from the request body and
+ * query string, so routes that don't carry the club or association in their address are still filed
+ * under the right organisation in the change history.
+ */
+export function owningOrg(params: Record<string, string | string[]>, body: unknown, query: URLSearchParams): { clubId?: string; associationId?: string } {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+  const clubId = text(params.clubId) ?? text(b.clubId) ?? text(query.get("clubId"));
+  const associationId = text(params.associationId) ?? text(b.associationId) ?? text(b.owningAssociationId) ?? text(query.get("associationId"));
+  return { ...(clubId ? { clubId } : {}), ...(associationId ? { associationId } : {}) };
+}
+
 function sentFields(body: unknown): string[] {
   if (!body || typeof body !== "object" || Array.isArray(body)) return [];
   return Object.keys(body as object).slice(0, 40);
@@ -65,8 +80,7 @@ export function auditedRoute<A extends unknown[], R extends Response | undefined
       const idKey = Object.keys(params).reverse().find((k) => ID_PARAM_HINT.test(k)) ?? Object.keys(params).pop();
       const idVal = idKey ? params[idKey] : undefined;
       const session = await getSession().catch(() => null);
-      const clubId = typeof params.clubId === "string" ? params.clubId : undefined;
-      const associationId = typeof params.associationId === "string" ? params.associationId : undefined;
+      const org = owningOrg(params, body, new URL(req.url).searchParams);
       const action = actionOf(body);
       await logPlatformAudit({
         userId: session?.userId ?? "anonymous",
@@ -77,7 +91,7 @@ export function auditedRoute<A extends unknown[], R extends Response | undefined
         resourceId: Array.isArray(idVal) ? idVal.join("/") : (idVal ?? ""),
         summary: `${req.method} ${pattern}${action ? ` (${action})` : ""} by ${session?.email ?? "unknown"}`,
         metadata: { status: res.status, fields: sentFields(body), path: pathname },
-        ...(clubId || associationId ? { scope: { ...(clubId ? { clubId } : {}), ...(associationId ? { associationId } : {}) } } : {}),
+        ...(org.clubId || org.associationId ? { scope: org } : {}),
         ...(session
           ? { actorScope: { role: session.role, ...(session.clubId ? { clubId: session.clubId } : {}), ...(session.associationId ? { associationId: session.associationId } : {}) } }
           : {}),
