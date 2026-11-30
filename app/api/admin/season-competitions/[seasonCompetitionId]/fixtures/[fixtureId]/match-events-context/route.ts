@@ -15,6 +15,7 @@ type Params = {
   params: Promise<{ seasonCompetitionId: string; fixtureId: string }>;
 };
 
+import { teamLabel } from "@/lib/draw/finalsFill";
 export async function GET(request: NextRequest, { params }: Params) {
   const areaDenied = await areaGuard("fixtures", "GET");
   if (areaDenied) return areaDenied;
@@ -86,8 +87,8 @@ export async function GET(request: NextRequest, { params }: Params) {
       round: fixture.round ?? null,
       homeTeamId,
       awayTeamId,
-      homeTeamName: nameByTeam.get(homeTeamId) ?? homeTeamId,
-      awayTeamName: nameByTeam.get(awayTeamId) ?? awayTeamId,
+      homeTeamName: teamLabel(homeTeamId, (x) => nameByTeam.get(x)),
+      awayTeamName: teamLabel(awayTeamId, (x) => nameByTeam.get(x)),
       homeRoster: home,
       awayRoster: away,
       matchEvents: fixture.matchEvents ?? [],
