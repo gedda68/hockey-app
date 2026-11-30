@@ -5,6 +5,8 @@
 import type { Db } from "mongodb";
 import type { NominationWindow } from "@/types/nominations";
 import type { CredentialLike } from "@/lib/credentials/rules";
+import { loadLadder } from "@/lib/credentials/access";
+import { associationFor } from "@/lib/credentials/windowRequirements";
 import { suspensionsInForce } from "@/lib/suspensions/store";
 import type { EligibilityFacts } from "@/lib/nominations/evaluateEligibility";
 
@@ -42,8 +44,13 @@ export async function loadEligibilityFacts(db: Db, win: NominationWindow, nomine
 
   let credentials: CredentialLike[] | undefined;
   let accreditationExempt = false;
+  let accreditationMinRank: number | undefined;
   if (nomineeType === "member" && (win.requiredAccreditation || win.requiredSafety?.length)) {
     credentials = (await db.collection("member_credentials").find({ memberId: nomineeId }).toArray()) as unknown as CredentialLike[];
+    if (win.requiredAccreditation) {
+      const ladder = await loadLadder(db, await associationFor(db, win.scopeType, win.scopeId), "coach");
+      accreditationMinRank = ladder.find((l) => l.key === win.requiredAccreditation?.minLevelKey)?.rank;
+    }
     accreditationExempt = !!(await db.collection("selection_exemptions").findOne({ memberId: nomineeId, windowId: win.windowId, covers: "accreditation", status: { $in: ["approved", "appeal-upheld"] } }));
   }
 
@@ -65,6 +72,7 @@ export async function loadEligibilityFacts(db: Db, win: NominationWindow, nomine
       holdsSameRoleElsewhere,
       credentials,
       accreditationExempt,
+      accreditationMinRank,
     },
   };
 }

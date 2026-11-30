@@ -30,8 +30,10 @@ async function PUT_handler(request: NextRequest, { params }: Params) {
   if (auth.response) return auth.response;
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
-  if (!["super-admin", "association-admin"].includes(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const { associationId } = await params;
+  const bodyKind = ((await request.clone().json().catch(() => ({}))) as { kind?: string }).kind;
+  const allowed = bodyKind === "umpire" ? ["super-admin", "association-admin", "assoc-competition"] : ["super-admin", "association-admin"];
+  if (!allowed.includes(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   if (session.role !== "super-admin") {
     const g = await assertScopeMatch(session, "association", associationId);
     if (g) return g;
@@ -44,7 +46,30 @@ async function PUT_handler(request: NextRequest, { params }: Params) {
   if (new Set(levels.map((l) => l.key)).size !== levels.length) return NextResponse.json({ error: "Two levels have the same name" }, { status: 422 });
 
   const db = (await clientPromise).db(dbName());
+
+  // A level that something depends on can't be removed.
+  const before = await loadLadder(db, associationId, body.kind as Kind);
+  const keys = new Set(levels.map((l) => l.key));
+  const removed = before.map((l) => l.key).filter((k) => !keys.has(k));
+  if (removed.length) {
+    if (body.kind === "umpire") {
+      const req = await db.collection("officiating_requirements").findOne({ associationId });
+      const used = ((req?.rules ?? []) as { minLevelKey: string }[]).find((r) => removed.includes(r.minLevelKey));
+      if (used) return NextResponse.json({ error: `The level "${used.minLevelKey}" is used by a minimum-level rule. Change the rule first.` }, { status: 422 });
+    } else {
+      const win = await db.collection("nomination_windows").findOne({ "requiredAccreditation.minLevelKey": { $in: removed }, status: { $in: ["draft", "open", "closed"] } });
+      if (win) return NextResponse.json({ error: `The level "${win.requiredAccreditation.minLevelKey}" is required by the window "${win.title}". Change the window first.` }, { status: 422 });
+    }
+  }
+
   await db.collection("credential_ladders").updateOne({ associationId, kind: body.kind }, { $set: { associationId, kind: body.kind, levels, updatedBy: session.userId, updatedAt: new Date().toISOString() } }, { upsert: true });
+
+  // Credentials hold a copy of their level's rank; keep it in step with the new order. A level that was removed
+  // stops counting (rank 0) until it is put back.
+  for (const l of levels) {
+    await db.collection("member_credentials").updateMany({ associationId, kind: body.kind, levelKey: l.key }, { $set: { levelRank: l.rank, levelLabel: l.label } });
+  }
+  if (removed.length) await db.collection("member_credentials").updateMany({ associationId, kind: body.kind, levelKey: { $in: removed } }, { $set: { levelRank: 0 } });
   return NextResponse.json({ associationId, kind: body.kind, levels });
 }
 

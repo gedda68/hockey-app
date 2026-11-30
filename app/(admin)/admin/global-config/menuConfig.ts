@@ -289,6 +289,13 @@ export const menuConfig: MenuItem[] = [
         allowedRoles: SELECTION_ROLES,
       },
       {
+        label: "Credential Settings",
+        href: "/admin/credential-settings",
+        icon: "🪜",
+        description: "Coach and umpire level ladders, and minimum umpire levels by division and match type",
+        allowedRoles: ["super-admin", "association-admin", "assoc-competition"],
+      },
+      {
         label: "Suspensions",
         href: "/admin/suspensions",
         icon: "🚫",

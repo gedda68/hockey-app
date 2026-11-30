@@ -301,6 +301,7 @@ const ROUTE_RULES: RouteRule[] = [
   // Anyone signed in may ask for an exemption; the API limits what each person can see and decide.
   // Panel members may hold any role; the API only lets panel members and organisation administrators in.
   { pattern: /^\/admin\/selection-panel(\/|$)/, allowedRoles: SELF_SERVICE },
+  { pattern: /^\/admin\/credential-settings(\/|$)/, allowedRoles: ["super-admin", "association-admin", "assoc-competition"] },
   { pattern: /^\/admin\/suspensions(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/credentials(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/exemptions(\/|$)/, allowedRoles: SELF_SERVICE },

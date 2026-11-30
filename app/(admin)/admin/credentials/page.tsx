@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { BASES, BASIS_LABEL, DEFAULT_LADDER, KIND_LABEL, SAFETY_SCHEMES, type Basis, type Kind } from "@/lib/credentials/rules";
 
 interface Cred {
@@ -25,9 +26,19 @@ export default function CredentialsPage() {
   const [busy, setBusy] = useState(false);
   const [kind, setKind] = useState<Kind>("coach");
   const [basis, setBasis] = useState<Basis>("accreditation");
+  const { user } = useAuth();
+  const [ladders, setLadders] = useState<Record<string, { key: string; label: string }[]>>({});
   const [grant, setGrant] = useState<Record<string, string>>({});
   const [files, setFiles] = useState<File[]>([]);
   const [note, setNote] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!user?.associationId) return;
+    for (const k of ["coach", "umpire"]) {
+      fetch(`/api/admin/credential-ladders/${user.associationId}?kind=${k}`).then((r) => r.json()).then((d) => d.levels && setLadders((l) => ({ ...l, [k]: d.levels }))).catch(() => undefined);
+    }
+  }, [user?.associationId]);
+  const ladderFor = (k: string) => ladders[k] ?? DEFAULT_LADDER;
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/credentials");
@@ -79,7 +90,7 @@ export default function CredentialsPage() {
             </label>
           ) : (
             <label className="text-xs font-bold text-slate-600">Level
-              <select name="levelKey" className={input}>{DEFAULT_LADDER.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select>
+              <select name="levelKey" className={input}>{ladderFor(kind).map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select>
             </label>
           )}
           <label className="text-xs font-bold text-slate-600">Member ID <span className="font-normal">(blank for yourself)</span><input name="memberId" className={input} /></label>
@@ -137,7 +148,7 @@ export default function CredentialsPage() {
                   {c.kind !== "safety" && (
                     <select className={`${input} max-w-[10rem]`} value={grant[c.credentialId] ?? ""} onChange={(e) => setGrant((g) => ({ ...g, [c.credentialId]: e.target.value }))} aria-label="Recognise level">
                       <option value="">Level as claimed</option>
-                      {DEFAULT_LADDER.map((l) => <option key={l.key} value={l.key}>Recognise {l.label}</option>)}
+                      {ladderFor(c.kind).map((l) => <option key={l.key} value={l.key}>Recognise {l.label}</option>)}
                     </select>
                   )}
                   <button onClick={() => act(c.credentialId, "verify")} className={`${btn} bg-emerald-100 text-emerald-800`}>Verify</button>
