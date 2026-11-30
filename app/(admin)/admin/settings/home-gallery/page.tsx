@@ -224,7 +224,7 @@ export default function HomeGalleryAdminPage() {
         <input
           type="file"
           multiple
-          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp,image/svg+xml"
+          accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
           onChange={(ev) => void onUpload(ev)}
           disabled={uploading}
           className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-xl file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:font-bold file:text-white hover:file:bg-indigo-700 disabled:opacity-50"

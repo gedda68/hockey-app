@@ -12,6 +12,9 @@ import {
   requirePermission,
   requireResourceAccess,
 } from "@/lib/auth/middleware";
+import { getSession } from "@/lib/auth/session";
+import { userCanAccessClubResource } from "@/lib/auth/resourceAccessDb";
+import { onlyAccessibleClubs } from "@/lib/nominations/listScope";
 import { evaluateEligibility } from "@/lib/nominations/evaluateEligibility";
 import { pickNominationWindow, type ClubLike } from "@/lib/nominations/windowLookup";
 import type { NominationWindow } from "@/types/nominations";
@@ -58,11 +61,20 @@ export async function GET(request: NextRequest) {
     if (playerId) query.playerId = playerId;
     if (memberId) query.memberId = memberId;
 
-    const nominations = await db
+    let nominations = await db
       .collection("rep_nominations")
       .find(query)
       .sort({ ageGroup: 1, clubName: 1, memberName: 1 })
       .toArray();
+
+    // No club named: only return the clubs this person may see (platform admins see all).
+    if (!clubId) {
+      const session = await getSession();
+      if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+      if (session.role !== "super-admin") {
+        nominations = await onlyAccessibleClubs(nominations, (id) => userCanAccessClubResource(session, id));
+      }
+    }
 
     // Dates the nominees have marked themselves unavailable (next ~4 months), so selectors see it up front.
     const away = await upcomingUnavailability(

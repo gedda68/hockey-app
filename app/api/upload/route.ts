@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { requireAuth } from "@/lib/auth/middleware";
+import { safeStem, sniffPublicFile, extensionFor } from "@/lib/uploads/safeUpload";
 
 export async function POST(request: NextRequest) {
   // Uploads are only for signed-in users.
@@ -28,21 +29,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate file type
-    const allowedTypes = [
-      "image/jpeg",
-      "image/jpg",
-      "image/png",
-      "image/gif",
-      "image/webp",
-      "application/pdf",
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
+    // Check the real type from the file's own bytes (not the browser's claim or the file name)
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const real = sniffPublicFile(buffer);
+    if (!real) {
       return NextResponse.json(
-        {
-          error: "Invalid file type. Only images and PDFs allowed.",
-        },
+        { error: "Invalid file type. Only JPEG, PNG, GIF, WebP images and PDFs allowed." },
         { status: 400 },
       );
     }
@@ -51,32 +43,18 @@ export async function POST(request: NextRequest) {
     const uploadsDir = join(process.cwd(), "public", "uploads", "players");
     await mkdir(uploadsDir, { recursive: true });
 
-    // Generate unique filename
-    const timestamp = Date.now();
+    // Unique filename with our own extension from the real type
     const randomString = Math.random().toString(36).substring(2, 11);
-    const extension = file.name.split(".").pop()?.toLowerCase() || "bin";
-    const safeFilename = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const filename = `${timestamp}-${randomString}-${safeFilename}`;
+    const filename = `${Date.now()}-${randomString}-${safeStem(file.name)}.${extensionFor(real)}`;
+    await writeFile(join(uploadsDir, filename), buffer);
 
-    // Convert file to buffer and save
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const filepath = join(uploadsDir, filename);
-
-    await writeFile(filepath, buffer);
-
-    console.log(
-      `✅ File uploaded: ${filename} (${(file.size / 1024).toFixed(2)} KB)`,
-    );
-
-    // Return public URL
     const url = `/uploads/players/${filename}`;
 
     return NextResponse.json({
       url,
       filename: file.name,
       size: file.size,
-      type: file.type,
+      type: real,
     });
   } catch (error: unknown) {
     console.error("❌ Upload error:", error);

@@ -11,6 +11,7 @@
  * DELETE /api/admin/nominations/[id]  — remove (draft / pending only)
  */
 
+import { assertScopeMatch } from "@/lib/auth/scopeGuard";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { grantRelease } from "@/lib/members/sharing";
@@ -270,6 +271,9 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const nom = await db.collection("rep_nominations").findOne(nominationFilter(id)) as Nomination | null;
     if (!nom) return NextResponse.json({ error: "Nomination not found" }, { status: 404 });
 
+    const scopeDenied = await assertScopeMatch(session, "club", String((nom as { clubId?: string }).clubId ?? ""));
+    if (scopeDenied) return scopeDenied;
+
     if (!["pending", "pending-acceptance", "withdrawn"].includes(nom.status)) {
       return NextResponse.json(
         { error: `Cannot delete a nomination with status "${nom.status}"` },
@@ -277,7 +281,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
       );
     }
 
-    await archiveDelete(db.collection("rep_nominations"), nominationFilter(id));
+    await archiveDelete(db.collection("rep_nominations"), nominationFilter(id), { reason: "Nomination removed", scope: { type: "club", id: String((nom as { clubId?: string }).clubId ?? "") } });
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
     console.error("DELETE /api/admin/nominations/[id] error:", error);
