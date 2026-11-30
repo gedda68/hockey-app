@@ -160,7 +160,7 @@ function ForgotPasswordForm() {
                       className="w-full pl-11 pr-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors disabled:opacity-60 placeholder:font-normal"
                     />
                   </div>
-                  <p className="text-[11px] text-slate-400 font-semibold mt-1.5 ml-1">
+                  <p className="text-[11px] text-slate-500 font-semibold mt-1.5 ml-1">
                     Use the email address registered on your account.
                   </p>
                 </div>
@@ -186,7 +186,7 @@ function ForgotPasswordForm() {
 
                 {/* Footer */}
                 <div className="pt-2 border-t border-slate-100 text-center">
-                  <p className="text-xs text-slate-400 font-semibold">
+                  <p className="text-xs text-slate-500 font-semibold">
                     Remember your password?{" "}
                     <Link
                       href="/login"

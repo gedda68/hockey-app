@@ -79,6 +79,7 @@ function isPublicPath(path: string): boolean {
     "/login",
     "/",
     "/contact",
+    "/privacy",
     "/about",
     "/competitions",
     "/associations",

@@ -320,14 +320,14 @@ function LoginFormInner() {
               >
                 Continue with organisation account
               </a>
-              <p className="text-center text-[11px] text-slate-400 font-semibold mt-2">
+              <p className="text-center text-[11px] text-slate-500 font-semibold mt-2">
                 Single sign-on (Microsoft, Google, or your identity provider)
               </p>
               <div className="relative my-6">
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-slate-200" />
                 </div>
-                <div className="relative flex justify-center text-xs font-black uppercase text-slate-400">
+                <div className="relative flex justify-center text-xs font-black uppercase text-slate-500">
                   <span className="bg-white px-3">Or use username</span>
                 </div>
               </div>
@@ -352,7 +352,7 @@ function LoginFormInner() {
                   autoComplete="username"
                 />
               </div>
-              <p className="text-[11px] text-slate-400 font-semibold mt-1.5 ml-1">
+              <p className="text-[11px] text-slate-500 font-semibold mt-1.5 ml-1">
                 Format: first initial + last name + number (e.g. <code className="font-mono">sjohnson001</code>)
               </p>
             </div>
@@ -408,7 +408,7 @@ function LoginFormInner() {
               Forgot your password?
             </a>
 
-            <p className="text-xs text-slate-400 font-semibold">
+            <p className="text-xs text-slate-500 font-semibold">
               Forgotten your username? Contact your club administrator.
             </p>
             <div className="pt-1">

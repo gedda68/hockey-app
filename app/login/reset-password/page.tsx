@@ -199,7 +199,7 @@ function ResetPasswordForm() {
               <div className="text-center">
                 <Link
                   href="/login"
-                  className="text-xs text-slate-400 hover:text-slate-600 font-semibold transition-colors"
+                  className="text-xs text-slate-500 hover:text-slate-600 font-semibold transition-colors"
                 >
                   ← Back to Sign In
                 </Link>
@@ -390,7 +390,7 @@ function ResetPasswordForm() {
                 <div className="pt-2 border-t border-slate-100 text-center">
                   <Link
                     href="/login"
-                    className="text-xs text-slate-400 hover:text-slate-600 font-semibold transition-colors"
+                    className="text-xs text-slate-500 hover:text-slate-600 font-semibold transition-colors"
                   >
                     ← Back to Sign In
                   </Link>
