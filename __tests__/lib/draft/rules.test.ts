@@ -94,14 +94,25 @@ describe("ranking", () => {
     expect(panelScore([s("a", 10, 10, 10, ["X"]), s("b", 6)], ["X"])).toBeNull();
   });
   it("weights skill most", () => expect(panelScore([s("a", 10, 0, 0), s("b", 10, 0, 0)])).toBe(6));
-  it("ranks by score, unscored last, ties by entry time", () => {
+  it("ranks everyone 1 to N: scored first, unscored after, ties by entry time", () => {
     const r = rankEntries([
       { memberId: "c", score: null, enteredAt: "2026-10-01" },
       { memberId: "b", score: 7, enteredAt: "2026-10-03" },
       { memberId: "a", score: 7, enteredAt: "2026-10-02" },
       { memberId: "d", score: 9, enteredAt: "2026-10-09" },
     ]);
-    expect(r.map((x) => `${x.memberId}:${x.rank}`)).toEqual(["d:1", "a:2", "b:3", "c:null"]);
+    expect(r.map((x) => `${x.memberId}:${x.rank}`)).toEqual(["d:1", "a:2", "b:3", "c:4"]);
+  });
+  it("ranks within the division each player nominated for", () => {
+    const r = rankEntries([
+      { memberId: "a", score: 5, enteredAt: "1", tier: 2 },
+      { memberId: "b", score: 9, enteredAt: "2", tier: 1 },
+      { memberId: "c", score: 8, enteredAt: "3", tier: 2 },
+      { memberId: "d", score: null, enteredAt: "4", tier: 1 },
+    ]);
+    const by = Object.fromEntries(r.map((x) => [x.memberId, x.rank]));
+    expect(by).toEqual({ b: 1, d: 2, c: 1, a: 2 });
+    expect(r.length).toBe(4);
   });
 });
 

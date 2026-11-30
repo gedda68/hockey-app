@@ -24,6 +24,7 @@ export default function DraftPage({ params }: { params: Promise<{ associationId:
   const [scores, setScores] = useState<Record<string, { skill: string; history: string; other: string }>>({});
   const [pickMember, setPickMember] = useState("");
   const [addId, setAddId] = useState("");
+  const [addTier, setAddTier] = useState(1);
 
   const load = useCallback(async (id?: string, ladder = false) => {
     const res = await fetch(`${base}?${id ? `draftId=${id}&` : ""}${ladder ? "ladder=1" : ""}`);
@@ -61,6 +62,7 @@ export default function DraftPage({ params }: { params: Promise<{ associationId:
         <section className={card} aria-labelledby="rules">
           <h2 id="rules" className="text-lg font-black text-slate-900">Draft rules</h2>
           <label className="mt-2 flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={Boolean(form.enabled)} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} /> Run a player draft for this association</label>
+          <p className="mt-1 text-xs font-semibold text-slate-500">Switch this off and the draft stops applying: no new entries, and new players can be placed in any division. Existing drafts, entries and contracts are kept, and apply again if you switch it back on.</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             {([["tiersCovered", "Divisions covered (from the top)"], ["closesWeeksBeforeSeason", "Window closes (weeks before season)"], ["contractSeasons", "Contract (seasons played)"], ["rounds", "Rounds"], ["lotteryClubs", "Clubs in the lottery (from the bottom)"], ["lotteryPicks", "Picks decided by lottery"], ["maxPicksPerClub", "Most picks per club"], ["pickClockSeconds", "Pick clock (seconds)"], ["declineDays", "Days a player may decline"]] as const).map(([k, label]) => (
               <label key={k} className="block text-xs font-black uppercase text-slate-500">{label}
@@ -122,16 +124,17 @@ export default function DraftPage({ params }: { params: Promise<{ associationId:
 
             <section className={card} aria-labelledby="pool">
               <h2 id="pool" className="text-lg font-black text-slate-900">Pool and ranking</h2>
-              <p className="text-xs font-semibold text-slate-500">At least two panel members score each player out of 10. Anyone linked to the player&apos;s last club, or related to them, is left out of the score.</p>
+              <p className="text-xs font-semibold text-slate-500">Each player is ranked 1 to N among those nominating for the same division. At least two panel members score each player out of 10. Anyone linked to the player&apos;s last club, or related to them, is left out of the score.</p>
               <div className="mt-2 overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead><tr className="text-xs font-black uppercase text-slate-500"><th className="py-1">Rank</th><th>Player</th><th>Score</th><th>Status</th><th>Your score (skill, history, other)</th></tr></thead>
+                  <thead><tr className="text-xs font-black uppercase text-slate-500"><th className="py-1">Rank</th><th>Division</th><th>Player</th><th>Score</th><th>Status</th><th>Your score (skill, history, other)</th></tr></thead>
                   <tbody>
                     {(d.entries as Doc[]).map((e) => {
                       const sc = scores[e.entryId] ?? { skill: "", history: "", other: "" };
                       return (
                         <tr key={e.entryId} className="border-t border-slate-100 align-top">
                           <td className="py-1 font-black">{e.rank ?? "–"}</td>
+                          <td>{e.tier ?? 1}</td>
                           <td className="font-bold">{e.name}{e.late ? <span className="ml-1 rounded bg-amber-100 px-1 text-[10px] font-black uppercase text-amber-800">late</span> : null}{e.source === "release" ? <span className="ml-1 rounded bg-slate-100 px-1 text-[10px] font-black uppercase text-slate-600">released</span> : null}</td>
                           <td>{e.score ?? `${e.scorers}/2 scorers`}</td>
                           <td>{e.status}{e.clubName ? ` · ${e.clubName}` : ""}
@@ -155,7 +158,7 @@ export default function DraftPage({ params }: { params: Promise<{ associationId:
                 </table>
                 {!(d.entries as Doc[]).length && <p className="py-2 text-sm font-semibold text-slate-500">Nobody has entered yet.</p>}
               </div>
-              <div className="mt-3 flex gap-2"><input className={inp} placeholder="Member ID to enter on their behalf" value={addId} onChange={(e) => setAddId(e.target.value)} /><button className={ghost} onClick={() => act({ action: "add", draftId, memberId: addId }, "Player entered").then((ok) => ok && setAddId(""))}>Enter player</button></div>
+              <div className="mt-3 flex gap-2"><input className={inp} placeholder="Member ID to enter on their behalf" value={addId} onChange={(e) => setAddId(e.target.value)} /><select className={inp} aria-label="Division nominated" value={addTier} onChange={(e) => setAddTier(Number(e.target.value))}>{Array.from({ length: d.settings.tiersCovered }, (_, i) => <option key={i + 1} value={i + 1}>{`Division ${i + 1}`}</option>)}</select><button className={ghost} onClick={() => act({ action: "add", draftId, memberId: addId, tier: addTier }, "Player entered").then((ok) => ok && setAddId(""))}>Enter player</button></div>
             </section>
 
             {(draft.picks as Doc[]).length > 0 && (

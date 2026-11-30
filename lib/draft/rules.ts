@@ -169,11 +169,19 @@ export function panelScore(scores: Score[], playerClubIds: string[] = [], relati
   return Math.round((per.reduce((a, b) => a + b, 0) / per.length) * 100) / 100;
 }
 
-export interface Rankable { memberId: string; score: number | null; enteredAt: string }
-/** Best score first; unscored players last; ties go to whoever entered first. */
-export function rankEntries<T extends Rankable>(entries: T[]): (T & { rank: number | null })[] {
-  const sorted = [...entries].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.enteredAt.localeCompare(b.enteredAt) || a.memberId.localeCompare(b.memberId));
-  return sorted.map((e, i) => ({ ...e, rank: e.score === null ? null : i + 1 }));
+export interface Rankable { memberId: string; score: number | null; enteredAt: string; tier?: number }
+/**
+ * Every player gets a place: 1 to N among the players nominating for the same division (tier). Best score first,
+ * unscored players after the scored ones, ties to whoever entered first. 30 new players in division 1 are ranked 1 to 30.
+ */
+export function rankEntries<T extends Rankable>(entries: T[]): (T & { rank: number })[] {
+  const out: (T & { rank: number })[] = [];
+  const tiers = [...new Set(entries.map((e) => e.tier ?? 1))].sort((a, b) => a - b);
+  for (const t of tiers) {
+    const group = entries.filter((e) => (e.tier ?? 1) === t);
+    [...group].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.enteredAt.localeCompare(b.enteredAt) || a.memberId.localeCompare(b.memberId)).forEach((e, i) => out.push({ ...e, rank: i + 1 }));
+  }
+  return out;
 }
 
 // ── Order and lottery ──────────────────────────────────────────────────────────────────────────────────────────────

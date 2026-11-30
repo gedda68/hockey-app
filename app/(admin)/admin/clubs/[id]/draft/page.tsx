@@ -66,7 +66,7 @@ export default function ClubDraftPage({ params }: { params: Promise<{ id: string
           <section className="rounded-2xl border-2 border-indigo-300 bg-indigo-50 p-4" aria-label="Your pick">
             <h2 className="text-lg font-black text-indigo-950">Pick {clock!.pickNo}: you&apos;re on the clock</h2>
             <div className="mt-2 flex flex-wrap gap-2">
-              <select className={inp} aria-label="Player to pick" value={pickMember} onChange={(e) => setPickMember(e.target.value)}><option value="">Choose a player…</option>{pool.map((p) => <option key={p.memberId} value={p.memberId}>{`${p.rank ?? "–"}. ${p.name}`}</option>)}</select>
+              <select className={inp} aria-label="Player to pick" value={pickMember} onChange={(e) => setPickMember(e.target.value)}><option value="">Choose a player…</option>{pool.map((p) => <option key={p.memberId} value={p.memberId}>{`Div ${p.tier} #${p.rank ?? "–"} ${p.name}`}</option>)}</select>
               <button className={btn} disabled={!pickMember} onClick={() => act({ action: "pick", pickNo: clock!.pickNo, memberId: pickMember }, "Pick made").then(() => setPickMember(""))}>Make pick</button>
               <button className={ghost} onClick={() => act({ action: "pass", pickNo: clock!.pickNo }, "Passed. Your pick comes back at the end of the round.")}>Pass</button>
             </div>
@@ -80,8 +80,9 @@ export default function ClubDraftPage({ params }: { params: Promise<{ id: string
 
         <section className={card} aria-labelledby="pool">
           <h2 id="pool" className="text-lg font-black text-slate-900">Ranked pool</h2>
+          <p className="text-xs font-semibold text-slate-500">Ranked 1 to N among the players nominating for each division.</p>
           <ol className="mt-2 space-y-1 text-sm">
-            {pool.map((p) => <li key={p.entryId} className="flex gap-2"><span className="w-8 font-black text-slate-400">{p.rank ?? "–"}</span><span className="font-bold">{p.name}</span>{p.minor && <span className="text-xs font-semibold text-slate-500">junior</span>}{p.late && <span className="text-xs font-black uppercase text-amber-700">late</span>}{p.score !== null && <span className="text-slate-500">{p.score}</span>}</li>)}
+            {pool.map((p) => <li key={p.entryId} className="flex gap-2"><span className="w-14 font-black text-slate-400">D{p.tier} #{p.rank ?? "–"}</span><span className="font-bold">{p.name}</span>{p.minor && <span className="text-xs font-semibold text-slate-500">junior</span>}{p.late && <span className="text-xs font-black uppercase text-amber-700">late</span>}{p.score !== null && <span className="text-slate-500">{p.score}</span>}</li>)}
             {!pool.length && <li className="font-semibold text-slate-500">Nobody waiting in the pool.</li>}
           </ol>
         </section>

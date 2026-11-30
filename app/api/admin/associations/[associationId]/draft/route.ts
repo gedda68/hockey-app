@@ -11,7 +11,7 @@
 //         { action: "trade", tradeId, decision: "approved"|"rejected" }
 //         { action: "offer", draftId, entryId }                              offer a late arrival to the next club in turn
 //         { action: "release", contractId, reason? }                         release a contract; the player re-enters the next draft
-//         { action: "add", draftId, memberId }                               enter a player on their behalf
+//         { action: "add", draftId, memberId, tier }                             enter a player on their behalf
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
@@ -20,7 +20,7 @@ import { randomInt } from "node:crypto";
 import clientPromise from "@/lib/mongodb";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { computeSeasonCompetitionStandings } from "@/lib/competitions/standings";
-import { CONTRACTS, DRAFTS, ENTRIES, SETTINGS, TRADES, audit, clubIdsOf, makePick, newId, nowIso, settingsFor, strip, tellPlayer } from "@/lib/draft/server";
+import { CONTRACTS, DRAFTS, ENTRIES, SETTINGS, TRADES, audit, clubIdsOf, lastTier, makePick, newId, nowIso, rerankDraft, settingsFor, strip, tellPlayer } from "@/lib/draft/server";
 import { applyTrade, buildOrder, buildPicks, cleanScore, cleanSettings, nextOffer, onTheClock, panelScore, rankEntries, releaseContract, validateTrade, windowFor, windowState, worstFirstClubs, type Contract, type DraftPick, type Trade } from "@/lib/draft/rules";
 import type { Db } from "mongodb";
 
@@ -70,7 +70,7 @@ async function view(db: Db, associationId: string, draftId?: string) {
   if (draft) {
     const rows = (await db.collection(ENTRIES).find({ draftId: draft.draftId }).toArray()) as Doc[];
     const members = new Map(((await db.collection("members").find({ memberId: { $in: rows.map((r) => r.memberId) } }).project({ memberId: 1, personalInfo: 1 }).toArray()) as Doc[]).map((m) => [String(m.memberId), m]));
-    entries = rankEntries(rows.map((r) => ({ ...strip(r)!, score: typeof r.score === "number" ? r.score : null, memberId: String(r.memberId), enteredAt: String(r.enteredAt) }))).map((e) => ({ ...e, name: display(members.get(e.memberId)), clubName: (e as Doc).clubId ? clubName[String((e as Doc).clubId)] : undefined, scorers: ((e as Doc).scores ?? []).length }));
+    entries = rankEntries(rows.map((r) => ({ ...strip(r)!, score: typeof r.score === "number" ? r.score : null, memberId: String(r.memberId), enteredAt: String(r.enteredAt), tier: Number(r.tier ?? 1) }))).map((e) => ({ ...e, name: display(members.get(e.memberId)), clubName: (e as Doc).clubId ? clubName[String((e as Doc).clubId)] : undefined, scorers: ((e as Doc).scores ?? []).length }));
     trades = ((await db.collection(TRADES).find({ draftId: draft.draftId }).sort({ createdAt: -1 }).toArray()) as Doc[]).map((t) => strip(t)!);
   }
   const contracts = ((await db.collection(CONTRACTS).find({ associationId, status: "active" }).sort({ startedSeason: -1 }).limit(300).toArray()) as Doc[]);
@@ -97,12 +97,6 @@ export async function GET(request: NextRequest, { params }: Params) {
 
 async function loadDraft(db: Db, associationId: string, draftId: unknown): Promise<Doc | null> {
   return typeof draftId === "string" ? ((await db.collection(DRAFTS).findOne({ draftId, associationId })) as Doc | null) : null;
-}
-
-async function rerank(db: Db, draftId: string) {
-  const rows = (await db.collection(ENTRIES).find({ draftId, status: { $in: ["entered", "drafted", "declined", "undrafted"] } }).toArray()) as Doc[];
-  const ranked = rankEntries(rows.map((r) => ({ memberId: String(r.memberId), score: typeof r.score === "number" ? r.score : null, enteredAt: String(r.enteredAt) })));
-  for (const r of ranked) await db.collection(ENTRIES).updateOne({ draftId, memberId: r.memberId }, { $set: { rank: r.rank } });
 }
 
 async function POST_handler(request: NextRequest, { params }: Params) {
@@ -136,9 +130,10 @@ async function POST_handler(request: NextRequest, { params }: Params) {
       // Released players come back into this draft.
       const back = (await db.collection(CONTRACTS).find({ associationId, status: "released", needsReentry: true }).toArray()) as Doc[];
       for (const c of back) {
-        await db.collection(ENTRIES).insertOne({ entryId: newId("de"), draftId: draft.draftId, associationId, season, memberId: c.memberId, status: "entered", source: "release", enteredAt: at, enteredBy: user.userId, scores: [], score: null, rank: null });
+        await db.collection(ENTRIES).insertOne({ entryId: newId("de"), draftId: draft.draftId, associationId, season, memberId: c.memberId, status: "entered", source: "release", tier: await lastTier(db, String(c.memberId), associationId), enteredAt: at, enteredBy: user.userId, scores: [], score: null, rank: null });
         await db.collection(CONTRACTS).updateOne({ contractId: c.contractId }, { $set: { needsReentry: false } });
       }
+      if (back.length) await rerankDraft(db, draft.draftId);
       await audit(user, "create", draft.draftId, `Draft set up for ${season}`, { window: w.window }, associationId);
       return NextResponse.json({ draftId: draft.draftId, window: w.window, reentered: back.length }, { status: 201 });
     }
@@ -164,7 +159,10 @@ async function POST_handler(request: NextRequest, { params }: Params) {
       if (!(await db.collection("members").findOne({ memberId }))) return bad("Member not found", 404);
       if (await db.collection(ENTRIES).findOne({ draftId: draft.draftId, memberId, status: { $in: ["entered", "drafted"] } })) return bad("Already entered", 409);
       const late = windowState(new Date(), draft.window) === "closed";
-      await db.collection(ENTRIES).insertOne({ entryId: newId("de"), draftId: draft.draftId, associationId, season: draft.season, memberId, status: "entered", source: "admin", late, enteredAt: at, enteredBy: user.userId, scores: [], score: null, rank: null });
+      const tier = Math.floor(Number(b.tier));
+      if (!(tier >= 1 && tier <= settings.tiersCovered)) return bad(`Choose the division they are nominating for (1 to ${settings.tiersCovered})`);
+      await db.collection(ENTRIES).insertOne({ entryId: newId("de"), draftId: draft.draftId, associationId, season: draft.season, memberId, status: "entered", source: "admin", late, tier, enteredAt: at, enteredBy: user.userId, scores: [], score: null, rank: null });
+      await rerankDraft(db, draft.draftId);
       return NextResponse.json({ ok: true, late }, { status: 201 });
     }
     case "score": {
@@ -180,7 +178,7 @@ async function POST_handler(request: NextRequest, { params }: Params) {
       if (member?.membership?.clubId) playerClubs.push(String(member.membership.clubId));
       const total = panelScore(scores as never, playerClubs);
       await db.collection(ENTRIES).updateOne({ entryId: entry.entryId }, { $set: { scores, score: total } });
-      await rerank(db, String(draft.draftId));
+      await rerankDraft(db, String(draft.draftId));
       return NextResponse.json({ score: total, scorers: scores.length });
     }
     case "exempt": {

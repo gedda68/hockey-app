@@ -57,8 +57,8 @@ export async function GET(_request: NextRequest, { params }: Params) {
   const rows = (await db.collection(ENTRIES).find({ draftId: draft.draftId, status: { $in: ["entered", "drafted"] } }).toArray()) as Doc[];
   const members = new Map(((await db.collection("members").find({ memberId: { $in: rows.map((r) => r.memberId) } }).project({ memberId: 1, personalInfo: 1 }).toArray()) as Doc[]).map((m) => [String(m.memberId), m]));
   const pool = rows
-    .map((e) => ({ entryId: e.entryId, memberId: e.memberId, name: display(members.get(String(e.memberId))), minor: isMinor(members.get(String(e.memberId))?.personalInfo?.dateOfBirth), rank: e.rank ?? null, score: e.score ?? null, status: e.status, late: Boolean(e.late), clubName: e.clubId ? name[String(e.clubId)] : undefined, offeredToMe: e.offer?.clubId === clubId }))
-    .sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
+    .map((e) => ({ entryId: e.entryId, memberId: e.memberId, name: display(members.get(String(e.memberId))), minor: isMinor(members.get(String(e.memberId))?.personalInfo?.dateOfBirth), tier: e.tier ?? 1, rank: e.rank ?? null, score: e.score ?? null, status: e.status, late: Boolean(e.late), clubName: e.clubId ? name[String(e.clubId)] : undefined, offeredToMe: e.offer?.clubId === clubId }))
+    .sort((a, b) => a.tier - b.tier || (a.rank ?? 1e9) - (b.rank ?? 1e9));
   const trades = ((await db.collection(TRADES).find({ draftId: draft.draftId, $or: [{ fromClubId: clubId }, { toClubId: clubId }] }).sort({ createdAt: -1 }).toArray()) as Doc[]).map((t) => strip(t)!);
   const contracts = (await db.collection(CONTRACTS).find({ clubId, status: "active" }).toArray()) as Doc[];
   const cm = new Map(((await db.collection("members").find({ memberId: { $in: contracts.map((x) => x.memberId) } }).project({ memberId: 1, personalInfo: 1 }).toArray()) as Doc[]).map((m) => [String(m.memberId), m]));

@@ -10,7 +10,7 @@ import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { childrenOf, guardianIdsFor } from "@/lib/access/guardians";
-import { CONTRACTS, DRAFTS, ENTRIES, activeContract, audit, establishedIn, newId, nowIso, relativeClubs, settingsFor, tellPlayer } from "@/lib/draft/server";
+import { CONTRACTS, DRAFTS, ENTRIES, activeContract, audit, establishedIn, newId, nowIso, relativeClubs, rerankDraft, settingsFor, tellPlayer } from "@/lib/draft/server";
 import { ageOn, declineOpen, mayEnter, windowState } from "@/lib/draft/rules";
 import type { Db } from "mongodb";
 
@@ -39,10 +39,10 @@ async function describe(db: Db, m: Doc, self: boolean) {
   const clubs = new Map(((await db.collection("clubs").find({ parentAssociationId: associationId }).project({ id: 1, name: 1 }).toArray()) as Doc[]).map((c) => [String(c.id), String(c.name ?? c.id)]));
   return {
     ...base,
-    draft: draft ? { season: draft.season, nextSeason: draft.nextSeason, status: draft.status, window: draft.window, windowState: windowState(new Date(), draft.window), declineDays: settings.declineDays } : null,
+    draft: draft ? { season: draft.season, nextSeason: draft.nextSeason, status: draft.status, window: draft.window, windowState: windowState(new Date(), draft.window), declineDays: settings.declineDays, tiersCovered: settings.tiersCovered } : null,
     mustDraft: !contract && !established && family.length === 0,
     exemptClubs: family.map((c) => clubs.get(c) ?? c),
-    entry: entry ? { status: entry.status, rank: entry.rank ?? null, late: Boolean(entry.late), clubName: entry.clubId ? clubs.get(String(entry.clubId)) : null, draftedAt: entry.draftedAt ?? null, exemption: entry.exemption ? { status: entry.exemption.status, reason: entry.exemption.reason } : null, canDecline: entry.status === "drafted" && !!entry.draftedAt && declineOpen(String(entry.draftedAt), new Date(), settings.declineDays) } : null,
+    entry: entry ? { status: entry.status, tier: entry.tier ?? 1, rank: entry.rank ?? null, late: Boolean(entry.late), clubName: entry.clubId ? clubs.get(String(entry.clubId)) : null, draftedAt: entry.draftedAt ?? null, exemption: entry.exemption ? { status: entry.exemption.status, reason: entry.exemption.reason } : null, canDecline: entry.status === "drafted" && !!entry.draftedAt && declineOpen(String(entry.draftedAt), new Date(), settings.declineDays) } : null,
     contract: contract ? { clubName: clubs.get(contract.clubId) ?? contract.clubId, seasonsPlayed: contract.seasonsPlayed.length, seasonsRequired: contract.seasonsRequired } : null,
   };
 }
@@ -67,7 +67,7 @@ async function POST_handler(request: NextRequest) {
   const db = (await clientPromise).db(dbName());
   const me = await resolveSessionMemberId(db, session);
   if (!me) return NextResponse.json({ error: "No member record is linked to this login" }, { status: 400 });
-  const b = (await request.json().catch(() => ({}))) as { action?: string; memberId?: string; reason?: string };
+  const b = (await request.json().catch(() => ({}))) as { action?: string; memberId?: string; reason?: string; tier?: number };
   const targetId = b.memberId && b.memberId !== me ? b.memberId : me;
   const target = (await db.collection("members").findOne({ memberId: targetId })) as Doc | null;
   if (!target) return NextResponse.json({ error: "Member not found" }, { status: 404 });
@@ -95,7 +95,10 @@ async function POST_handler(request: NextRequest) {
       const family = await relativeClubs(db, target);
       if (family.length) return bad("A parent, child or sibling is already at a club here, so this player can join that club without the draft", 409);
       if (await mine(["entered", "drafted", "exempt"])) return bad("Already entered", 409);
-      await db.collection(ENTRIES).insertOne({ entryId: newId("de"), draftId: draft.draftId, associationId, season: draft.season, memberId: targetId, status: "entered", source: targetId === me ? "self" : "guardian", late: state === "closed", enteredAt: at, enteredBy: session.userId, lastClubId: target.membership?.clubId ?? null, scores: [], score: null, rank: null });
+      const tier = Math.floor(Number(b.tier));
+      if (!(tier >= 1 && tier <= settings.tiersCovered)) return bad(`Choose the division you are nominating for (1 to ${settings.tiersCovered})`);
+      await db.collection(ENTRIES).insertOne({ entryId: newId("de"), draftId: draft.draftId, associationId, season: draft.season, memberId: targetId, tier, status: "entered", source: targetId === me ? "self" : "guardian", late: state === "closed", enteredAt: at, enteredBy: session.userId, lastClubId: target.membership?.clubId ?? null, scores: [], score: null, rank: null });
+      await rerankDraft(db, draft.draftId);
       await tellPlayer(db, targetId, "You're in the draft", state === "closed" ? "You entered after the window closed, so clubs will be offered you one at a time." : `The draft is held on ${draft.window.draftDate}.`);
       await audit(user, "enter", targetId, "Player entered the draft", { late: state === "closed" }, associationId);
       return NextResponse.json({ ok: true, late: state === "closed" }, { status: 201 });
@@ -104,6 +107,7 @@ async function POST_handler(request: NextRequest) {
       const e = await mine(["entered"]);
       if (!e) return bad("You're not waiting in the pool", 404);
       await db.collection(ENTRIES).updateOne({ entryId: e.entryId }, { $set: { status: "withdrawn", withdrawnAt: at } });
+      await rerankDraft(db, draft.draftId);
       return NextResponse.json({ ok: true });
     }
     case "hardship": {
