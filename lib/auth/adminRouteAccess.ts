@@ -280,6 +280,7 @@ const ROUTE_RULES: RouteRule[] = [
   /** Club directory + club profile edit — club management roles, not only club-admin. */
   { pattern: /^\/admin\/clubs(\/|$)/, allowedRoles: CLUB_MANAGEMENT, scopeCheck: true },
   { pattern: /^\/admin\/fees(\/|$)/, allowedRoles: FINANCE_ROLES, scopeCheck: true },
+  { pattern: /^\/admin\/books(\/|$)/, allowedRoles: FINANCE_ROLES },
 
   { pattern: /^\/admin\/members(\/|$)/, allowedRoles: CLUB_MANAGEMENT, scopeCheck: true },
   { pattern: /^\/admin\/club-registrations(\/|$)/, allowedRoles: CLUB_MANAGEMENT, scopeCheck: true },

@@ -606,6 +606,16 @@ export const menuConfig: MenuItem[] = [
     ],
   },
   {
+    label: "Books, budget and GST",
+    href: "/admin/books",
+    areas: ["financeFees", "financeFeesLevies"],
+    icon: "📒",
+    description: "Profit and loss against budget, BAS figures, manual income and expenses, and a file for Xero",
+    color: "from-emerald-500 to-emerald-600",
+    section: "finance",
+    allowedRoles: FINANCE_ROLES,
+  },
+  {
     label: "Team Tournament Fees",
     href: "/admin/team-tournaments",
     icon: "🏆",
