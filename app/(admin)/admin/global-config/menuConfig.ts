@@ -230,6 +230,15 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-registrar", "assoc-competition", "club-admin", "registrar"],
   },
   {
+    label: "Set up an organisation",
+    href: "/admin/onboarding",
+    icon: "🚀",
+    description: "Create an association or club with its branding, web address, first administrator and starting positions",
+    color: "from-emerald-500 to-teal-600",
+    section: "competition",
+    allowedRoles: ["super-admin", "association-admin"],
+  },
+  {
     label: "League setup",
     href: "/admin/associations",
     icon: "🛠️",

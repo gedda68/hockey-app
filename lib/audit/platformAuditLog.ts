@@ -7,6 +7,7 @@ import clientPromise from "@/lib/mongodb";
 export type PlatformAuditCategory =
   | "protection"
   | "draft"
+  | "onboarding"
   | "competition"
   | "season_competition"
   | "tournament"
