@@ -305,6 +305,7 @@ const ROUTE_RULES: RouteRule[] = [
   // Panel members may hold any role; the API only lets panel members and organisation administrators in.
   { pattern: /^\/admin\/selection-panel(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/selection-events(\/|$)/, allowedRoles: SELF_SERVICE },
+  { pattern: /^\/admin\/selection-appeals(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/credential-settings(\/|$)/, allowedRoles: ["super-admin", "association-admin", "assoc-competition"] },
   { pattern: /^\/admin\/suspensions(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/credentials(\/|$)/, allowedRoles: SELF_SERVICE },
