@@ -1,4 +1,4 @@
-// /api/admin/clubs/[clubId]/draft  — the club's side of its association's player draft.
+// /api/admin/clubs/[id]/draft  — the club's side of its association's player draft.
 //   GET   the draft, the ranked pool, the club's picks, trades, offers and contracts
 //   POST  { action: "pick", pickNo, memberId } | { action: "pass", pickNo }
 //         { action: "propose", toClubId, fromGives: number[], toGives: number[], note? }   offer a pick trade (no cash)
@@ -19,7 +19,7 @@ import { nextOffer, onTheClock, releaseContract, validateTrade, type Contract, t
 import type { Db } from "mongodb";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-type Params = { params: Promise<{ clubId: string }> };
+type Params = { params: Promise<{ id: string }> };
 
 async function ctx(clubRef: string) {
   const session = await getSession();
@@ -43,7 +43,7 @@ async function currentDraft(db: Db, associationId: string): Promise<Doc | null> 
 }
 
 export async function GET(_request: NextRequest, { params }: Params) {
-  const { clubId: ref } = await params;
+  const { id: ref } = await params;
   const denied = await areaGuard("teams", "GET");
   if (denied) return denied;
   const c = await ctx(ref);
@@ -71,7 +71,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
 }
 
 async function POST_handler(request: NextRequest, { params }: Params) {
-  const { clubId: ref } = await params;
+  const { id: ref } = await params;
   const denied = await areaGuard("teams", "POST");
   if (denied) return denied;
   const c = await ctx(ref);
