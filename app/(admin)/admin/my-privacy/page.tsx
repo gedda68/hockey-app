@@ -5,9 +5,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
+import ChildConsentPanel from "@/components/privacy/ChildConsentPanel";
 import { TYPE_HELP, TYPE_LABEL, type RequestType } from "@/lib/privacy/rules";
 
-interface Row { requestId: string; type: RequestType; status: string; receivedAt: string; dueAt: string; completedAt?: string; refusal?: { ground: string; reason: string }; details?: string }
+interface Row { requestId: string; type: RequestType; status: string; receivedAt: string; dueAt: string; completedAt?: string; liftedAt?: string; refusal?: { ground: string; reason: string }; details?: string }
 
 const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
 const btn = "rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wide";
@@ -37,6 +38,12 @@ export default function MyPrivacyPage() {
     setMsg({ ok: true, text: type === "objection" ? "Done. Marketing and optional messages are switched off." : "Sent. We will reply within 30 days, and you'll see updates here." });
     setDetails((x) => ({ ...x, [type]: "" }));
     load();
+  }
+
+  async function lift(id: string) {
+    const res = await fetch(`/api/member/privacy/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "lift_restriction" }) });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok) { setMsg({ ok: true, text: "Your information can be used normally again." }); load(); } else setMsg({ ok: false, text: d.error ?? "Could not lift" });
   }
 
   async function withdraw(id: string) {
@@ -85,10 +92,13 @@ export default function MyPrivacyPage() {
             </div>
             <p className="text-xs font-semibold text-slate-500">Received {day(r.receivedAt)}{open(r.status) ? ` · we will reply by ${day(r.dueAt)}` : r.completedAt ? ` · closed ${day(r.completedAt)}` : ""}</p>
             {r.refusal && <p className="mt-2 text-sm text-slate-700">{r.refusal.reason} If you are not satisfied you can complain to us, or to the Office of the Australian Information Commissioner (oaic.gov.au), or your local data protection authority.</p>}
+            {r.type === "restriction" && r.status === "completed" && !r.liftedAt && <button onClick={() => lift(r.requestId)} className={`${btn} mt-2 bg-emerald-100 text-emerald-800`}>Lift this pause</button>}
             {open(r.status) && <button onClick={() => withdraw(r.requestId)} className={`${btn} mt-2 bg-slate-100 text-slate-700`}>Withdraw</button>}
           </div>
         ))}
       </section>
+
+      <ChildConsentPanel />
 
       <p className="text-xs text-slate-500">Read how we handle personal information on the <a className="underline" href="/privacy">privacy page</a>.</p>
     </div>

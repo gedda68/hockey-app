@@ -51,12 +51,14 @@ export async function GET() {
         memberId: String(k.memberId),
         name: `${p.firstName ?? ""} ${p.lastName ?? ""}`.trim() || String(k.memberId),
         age: ageOf(p.dateOfBirth),
+        dateOfBirth: p.dateOfBirth ?? null,
         isMinor: isMinor(p.dateOfBirth),
         clubName: clubName.get(clubId) ?? null,
         status: k.membership?.status ?? null,
         roles: ((k.roleHoldings ?? []) as any[])
           .filter((h) => holdingState(h) === "active")
           .map((h) => getMatrixRole(h.roleKey)?.name ?? h.roleKey),
+        country: k.address?.country ?? k.country ?? null,
         waitingForMe: waiting.get(String(k.memberId)) ?? 0,
       };
     });

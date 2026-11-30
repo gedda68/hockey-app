@@ -13,7 +13,7 @@ interface PlanLine { collection: string; label: string; count: number; action: s
 interface Plan { lines: PlanLine[]; blockers: string[]; reviews: string[] }
 interface Row {
   requestId: string; type: RequestType; status: string; subjectMemberId: string; subjectName?: string; requesterRelation: string; channel: string;
-  details?: string; receivedAt: string; dueAt: string; identityVerified?: boolean; extended?: boolean; preparedBy?: string; plan?: Plan;
+  details?: string; receivedAt: string; dueAt: string; identityVerified?: boolean; extended?: boolean; preparedBy?: string; plan?: Plan; liftedAt?: string;
   clock: { state: string; days: number }; steps?: { action: string; byName?: string; at: string; note?: string }[]; refusal?: { reason: string };
 }
 interface Cand { memberId: string; name: string; lastPeriodEnd: string; blockers: string[]; openRequest: boolean }
@@ -148,6 +148,12 @@ export default function PrivacyRequestsPage() {
                       </div>
                     )}
                     {detail.identityVerified && detail.type === "access" && <button className={`${btn} bg-[#06054e] text-white`} onClick={() => window.location.assign(`/api/admin/privacy-requests/${r.requestId}/export`)}>Download their information</button>}
+                    {detail.type === "restriction" && detail.status === "completed" && !detail.liftedAt && (
+                      <>
+                        <input className={input} placeholder="Why is the restriction being lifted? The person is told." value={f.lift ?? ""} onChange={(e) => setF({ ...f, lift: e.target.value })} />
+                        <button className={`${btn} bg-emerald-100 text-emerald-800`} onClick={() => act(r.requestId, "lift_restriction", { note: f.lift })}>Lift restriction</button>
+                      </>
+                    )}
                     {detail.identityVerified && detail.type === "erasure" && detail.status === "in_progress" && <button className={`${btn} bg-amber-100 text-amber-900`} onClick={() => act(r.requestId, "prepare_erasure")}>Prepare erasure for a second administrator</button>}
                     {detail.type === "erasure" && detail.status === "awaiting_approval" && canApprove && <button className={`${btn} bg-red-100 text-red-800`} onClick={() => { if (confirm("This permanently erases or de-identifies the person's information. Continue?")) act(r.requestId, "approve_erasure", { note: f.apnote }); }}>Approve and erase</button>}
                     {detail.identityVerified && detail.type !== "erasure" && (

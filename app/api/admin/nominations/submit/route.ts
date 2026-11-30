@@ -15,6 +15,7 @@
  *   notes             — optional
  */
 
+import { createNominationFee, notifyFeeDue } from "@/lib/nominations/feeStore";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -171,10 +172,16 @@ async function POST_handler(request: NextRequest) {
       updatedAt: now,
     };
 
-    await db.collection("rep_nominations").insertOne(nomination);
+    // A window fee is billed to the nominee now; approval waits until it is paid or waived.
+    const feeDoc = win.fee
+      ? await createNominationFee(db, { fee: win.fee, memberId: nomineeId, nominationId: nomination.nominationId, windowId, windowTitle: win.title, seasonYear: win.seasonYear, scopeType: win.scopeType, scopeId: win.scopeId, by: session.userId })
+      : null;
+    await db.collection("rep_nominations").insertOne({ ...nomination, ...(feeDoc ? { fee: feeDoc } : {}) });
+
+    if (feeDoc) await notifyFeeDue(db, nomineeId, feeDoc, win.title, win.scopeName, win.scopeType === "club" ? win.scopeId : undefined);
 
     return NextResponse.json(
-      { ...nomination, _id: undefined },
+      { ...nomination, ...(feeDoc ? { fee: feeDoc } : {}), _id: undefined },
       { status: 201 }
     );
 

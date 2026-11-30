@@ -517,6 +517,18 @@ async function main() {
     await idx(privacy, { status: 1, dueAt: 1 }, {}, "status + dueAt");
     await idx(privacy, { subjectMemberId: 1, createdAt: -1 }, {}, "subjectMemberId + createdAt");
 
+    const incidents = db.collection("privacy_incidents");
+    console.log("\nprivacy_incidents:");
+    await idx(incidents, { incidentId: 1 }, { unique: true }, "unique incidentId");
+    await idx(incidents, { status: 1, becameAwareAt: -1 }, {}, "status + becameAwareAt");
+    await idx(incidents, { associationId: 1, clubId: 1 }, {}, "associationId + clubId");
+
+    const consents = db.collection("guardian_consents");
+    console.log("\nguardian_consents:");
+    await idx(consents, { consentId: 1 }, { unique: true }, "unique consentId");
+    await idx(consents, { memberId: 1, grantedAt: -1 }, {}, "memberId + grantedAt");
+    await idx(consents, { guardianMemberId: 1 }, {}, "guardianMemberId");
+
     console.log("\n🎉  Index setup complete.\n");
   } catch (err) {
     console.error("❌  Fatal error:", err);

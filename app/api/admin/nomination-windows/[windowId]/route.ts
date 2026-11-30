@@ -14,6 +14,7 @@
  *   ratified  → published  (squad announced; congratulations emails sent)
  */
 
+import { cleanFee } from "@/lib/nominations/fee";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -111,6 +112,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const now = new Date().toISOString();
   const updatable: Partial<NominationWindow> = { updatedAt: now };
   let reqUnset: string[] = [];
+  let feeUnset = false;
 
   // Allow updating editable fields (date changes before open, or while draft)
   const editableInDraft = ["title", "description", "openDate", "closeDate",
@@ -130,6 +132,13 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       if (!reqs.ok) return NextResponse.json({ error: reqs.error }, { status: 422 });
       Object.assign(updatable, reqs.set);
       reqUnset = reqs.unset;
+    }
+    // Fee: set, change or clear (null). Nominations already made keep the fee they were billed.
+    if ((body as { fee?: unknown }).fee !== undefined) {
+      const f = cleanFee((body as { fee?: unknown }).fee);
+      if (!f.ok) return NextResponse.json({ error: f.error }, { status: 400 });
+      if (f.fee) (updatable as { fee?: unknown }).fee = f.fee;
+      else feeUnset = true;
     }
     // Allow closeDate update even when open (admin override)
     if (body.closeDate) updatable.closeDate = body.closeDate;
@@ -152,7 +161,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   await db.collection("nomination_windows").updateOne(
     { windowId },
-    { $set: updatable, ...(reqUnset.length ? { $unset: Object.fromEntries(reqUnset.map((k) => [k, ""])) } : {}) }
+    { $set: updatable, ...(reqUnset.length || feeUnset ? { $unset: Object.fromEntries([...reqUnset, ...(feeUnset ? ["fee"] : [])].map((k) => [k, ""])) } : {}) }
   );
 
   // ── Send congratulations emails when squad is published ────────────────────

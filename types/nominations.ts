@@ -1,3 +1,4 @@
+import type { WindowFee, NominationFee } from "@/lib/nominations/fee";
 // types/nominations.ts
 // Types for the full nomination system:
 //   - Rep team player nominations (existing, extended)
@@ -97,6 +98,9 @@ export interface NominationWindow {
   requiresFinancialMembership: boolean;
   requiresStatement: boolean;
 
+  /** A fee charged to the nominee when they are nominated (see lib/nominations/fee.ts). */
+  fee?: WindowFee;
+
   /** Position windows: minimum coach accreditation (rank resolved from the association's ladder when set). */
   requiredAccreditation?: { minLevelKey: string; minRank: number; label: string };
   /** Position windows: safety requirements that must be held (keys from SAFETY_SCHEMES). */
@@ -134,6 +138,8 @@ export interface EligibilitySnapshot {
 export interface Nomination {
   _id?: string;
   nominationId: string;
+  /** The fee this nomination owes, with the payment it is billed on. */
+  fee?: NominationFee;
 
   windowId: string;
 

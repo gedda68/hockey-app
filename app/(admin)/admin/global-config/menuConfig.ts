@@ -368,13 +368,6 @@ export const menuConfig: MenuItem[] = [
           "assoc-coach",
         ],
       },
-      {
-        label: "Rep Fees",
-        href: "/admin/fees",
-        icon: "💵",
-        description: "Representative nomination fees and payment tracking",
-        allowedRoles: FINANCE_ROLES,
-      },
     ],
   },
 
@@ -402,13 +395,6 @@ export const menuConfig: MenuItem[] = [
         icon: "👤",
         description: "Create a new player profile",
         allowedRoles: REGISTRATION_ROLES,
-      },
-      {
-        label: "Rep Nominations",
-        href: "/admin/nominations",
-        icon: "✋",
-        description: "Rep team nominations and selections",
-        allowedRoles: SELECTION_ROLES,
       },
       // Future: /admin/players/history, /admin/players/stats
     ],
@@ -574,7 +560,7 @@ export const menuConfig: MenuItem[] = [
     href: "/admin/fees",
     areas: ["financeFees", "financeFeesLevies"],
     icon: "💵",
-    description: "Fee management for your scope",
+    description: "Fee management for your scope, including representative nomination fees",
     color: "from-green-500 to-green-600",
     section: "finance",
     allowedRoles: FINANCE_ROLES,
@@ -637,6 +623,16 @@ export const menuConfig: MenuItem[] = [
     color: "from-slate-600 to-slate-700",
     section: "governance",
     allowedRoles: ["super-admin", "association-admin", "club-admin", "registrar"],
+    areas: ["usersRoles"],
+  },
+  {
+    label: "Data Breach Register",
+    href: "/admin/privacy-incidents",
+    icon: "🚨",
+    description: "Record and manage a data breach, with the 30-day assessment and 72-hour notice clocks",
+    color: "from-red-600 to-red-700",
+    section: "governance",
+    allowedRoles: ["super-admin", "association-admin", "club-admin", "registrar", "assoc-registrar"],
     areas: ["usersRoles"],
   },
   {
