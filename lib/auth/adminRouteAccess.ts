@@ -191,6 +191,7 @@ const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/my-profile(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/my-privacy(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/my-draft(\/|$)/, allowedRoles: SELF_SERVICE },
+  { pattern: /^\/admin\/training-outbox(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/onboarding(\/|$)/, allowedRoles: ["super-admin", "association-admin"] },
   { pattern: /^\/admin\/draft(\/|$)/, allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-registrar", "assoc-competition", "club-admin", "registrar"] },
   { pattern: /^\/admin\/member-protection(\/|$)/, allowedRoles: ["super-admin", "association-admin"] },

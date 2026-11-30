@@ -10,6 +10,7 @@
  *   NEXT_PUBLIC_APP_URL — base URL for links in emails (default: http://localhost:3000)
  */
 
+import { isTrainingMode } from "@/lib/dbName";
 import { Resend } from "resend";
 import { alignLocalOriginPort, localDevOrigin } from "@/lib/utils/devServerOrigin";
 
@@ -47,6 +48,13 @@ export async function sendEmail(options: {
     contentType?: string;
   }>;
 }): Promise<{ success: boolean; error?: string }> {
+  if (isTrainingMode()) {
+    // Training site: keep the message for the trainees to read, send nothing.
+    const { getDatabase } = await import("@/lib/mongodb");
+    const { captureOutbound, plain } = await import("@/lib/training/outbox");
+    await captureOutbound(await getDatabase(), { channel: "email", to: ([] as string[]).concat(options.to).join(", "), subject: options.subject, body: options.text || plain(options.html) });
+    return { success: true };
+  }
   if (!resend) {
     console.warn("Email not sent — RESEND_API_KEY is not configured.");
     return { success: false, error: "Email service not configured" };

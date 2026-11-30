@@ -1,6 +1,8 @@
 // app/layout.tsx
 // Root layout with proper padding for fixed header
 
+import TrainingBanner from "@/components/training/TrainingBanner";
+import { isTrainingMode } from "@/lib/dbName";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
@@ -104,8 +106,10 @@ export default async function RootLayout({
     <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <ThemeScript />
+        {isTrainingMode() && <meta name="robots" content="noindex,nofollow" />}
       </head>
       <body className={inter.className}>
+        <TrainingBanner />
         <ThemeController />
         <AuthProvider>
           <PublicTenantProvider initialTenant={initialTenant}>
