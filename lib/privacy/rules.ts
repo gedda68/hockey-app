@@ -85,6 +85,8 @@ export interface Req {
   identityVerified?: boolean; identityMethod?: IdentityMethod;
   preparedBy?: string; plan?: unknown; refusal?: { ground: Ground; reason: string; partial?: boolean };
   steps: Step[]; createdAt: string; updatedAt: string; completedAt?: string; selfService?: boolean;
+  /** Restriction requests: when the pause was lifted. */
+  liftedAt?: string;
 }
 
 const addDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * 86_400_000).toISOString();
@@ -124,12 +126,12 @@ export function needsManualIdentityCheck(relation: Relation): boolean {
 }
 
 export type Action =
-  | "verify_identity" | "extend" | "prepare_erasure" | "approve_erasure" | "complete" | "refuse" | "withdraw";
+  | "verify_identity" | "extend" | "prepare_erasure" | "approve_erasure" | "complete" | "refuse" | "withdraw" | "lift_restriction";
 
 export interface Actor { userId: string; name?: string; role: string; memberId?: string | null }
 export interface ActionInput { method?: string; note?: string; reason?: string; ground?: string; partial?: boolean }
 
-export type Applied = { ok: true; patch: Partial<Req>; step: Step; notify?: "extended" | "completed" | "refused" | "withdrawn" | "awaiting"; execute?: "erasure" } | { ok: false; status: number; error: string };
+export type Applied = { ok: true; patch: Partial<Req>; step: Step; notify?: "extended" | "completed" | "refused" | "withdrawn" | "awaiting" | "lifted"; execute?: "erasure" | "lift" } | { ok: false; status: number; error: string };
 
 const bad = (error: string, status = 400): Applied => ({ ok: false, status, error });
 const isHandler = (a: Actor) => (HANDLER_ROLES as readonly string[]).includes(a.role);
@@ -142,6 +144,16 @@ export function applyAction(r: Req, action: Action, a: Actor, input: ActionInput
   const step = (note?: string): Step => ({ action, by: a.userId, ...(a.name ? { byName: a.name } : {}), at, ...(note ? { note: note.slice(0, 500) } : {}) });
   const note = (input.note ?? "").trim();
   const reason = (input.reason ?? "").trim();
+
+  // Lifting a restriction happens after the request is done. The person it protects can lift it themselves;
+  // an administrator can too, and the person is told first (GDPR Art 18(3)).
+  if (action === "lift_restriction") {
+    if (r.type !== "restriction" || r.status !== "completed") return bad("Only a completed restriction can be lifted", 409);
+    if (r.liftedAt) return bad("This restriction has already been lifted", 409);
+    if (!isHandler(a) && !isSubject(a, r)) return bad("Only the person or an administrator can lift this", 403);
+    if (isHandler(a) && !isSubject(a, r) && note.length < MIN_DETAIL) return bad("Say why the restriction is being lifted. The person is told.");
+    return { ok: true, patch: { liftedAt: at }, step: step(note || "Lifted by the person"), notify: "lifted", execute: "lift" };
+  }
 
   if (action === "withdraw") {
     if (!isOpen(r.status)) return bad("This request is already closed", 409);
@@ -205,6 +217,7 @@ export function messageFor(kind: NonNullable<Extract<Applied, { ok: true }>["not
     case "awaiting": return { title: "Your request is being checked", message: `Your request (${what}) is with a second administrator for approval.` };
     case "completed": return { title: "Your privacy request is done", message: `Your request (${what}) has been completed. Open My privacy to see the outcome.` };
     case "refused": return { title: "We could not fully meet your request", message: `${r.refusal ? GROUNDS[r.refusal.ground] + " " : ""}${r.refusal?.reason ?? ""} ${COMPLAINT_NOTICE}`.trim() };
+    case "lifted": return { title: "Your information is being used normally again", message: `The pause on how your information is used (${what}) has been lifted. You can ask for it again any time from My privacy.` };
     case "withdrawn": return { title: "Privacy request withdrawn", message: `Your request (${what}) was withdrawn.` };
   }
 }

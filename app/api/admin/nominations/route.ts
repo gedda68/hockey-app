@@ -2,6 +2,7 @@
 // GET  - list nominations (filter by season, ageGroup, clubId, status)
 // POST - create a new nomination
 
+import { createNominationFee, notifyFeeDue } from "@/lib/nominations/feeStore";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { upcomingUnavailability } from "@/lib/member/availabilityLookup";
@@ -297,7 +298,12 @@ async function POST_handler(request: NextRequest) {
     if (resolvedMemberId) nomination.memberId = resolvedMemberId;
     if (playerId) nomination.playerId = playerId;
 
+    if (window?.fee && resolvedMemberId) {
+      const session = await getSession();
+      nomination.fee = await createNominationFee(db, { fee: window.fee, memberId: resolvedMemberId, nominationId: nomination.nominationId, windowId: window.windowId, windowTitle: window.title, seasonYear: window.seasonYear, scopeType: window.scopeType, scopeId: window.scopeId, by: session?.userId ?? "system" });
+    }
     const result = await db.collection("rep_nominations").insertOne(nomination);
+    if (window?.fee && nomination.fee && resolvedMemberId) await notifyFeeDue(db, resolvedMemberId, nomination.fee, window.title, window.scopeName, window.scopeType === "club" ? window.scopeId : undefined);
 
     return NextResponse.json(
       { ...nomination, _id: result.insertedId.toString() },

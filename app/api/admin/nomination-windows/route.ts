@@ -3,6 +3,7 @@
  * POST /api/admin/nomination-windows  — create a new window
  */
 
+import { cleanFee } from "@/lib/nominations/fee";
 import { resolveRequirements } from "@/lib/credentials/windowRequirements";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
@@ -112,6 +113,9 @@ async function POST_handler(req: NextRequest) {
     }
   }
 
+  const feeIn = cleanFee((body as { fee?: unknown }).fee);
+  if (!feeIn.ok) return NextResponse.json({ error: feeIn.error }, { status: 400 });
+
   const reqs = await resolveRequirements(db, scopeType, scopeId, { requiredAccreditation, requiredSafety });
   if (!reqs.ok) return NextResponse.json({ error: reqs.error }, { status: 422 });
 
@@ -141,6 +145,7 @@ async function POST_handler(req: NextRequest) {
     requiresFinancialMembership,
     requiresStatement,
     ...reqs.set,
+    ...(feeIn.fee ? { fee: feeIn.fee } : {}),
     electorateType,
     status: "draft",
     createdBy: user.userId,

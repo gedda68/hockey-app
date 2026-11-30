@@ -11,6 +11,8 @@
  * DELETE /api/admin/nominations/[id]  — remove (draft / pending only)
  */
 
+import { feeBlock, onWithdraw } from "@/lib/nominations/fee";
+import { currentFee } from "@/lib/nominations/feeStore";
 import { assertScopeMatch } from "@/lib/auth/scopeGuard";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
@@ -112,6 +114,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (action === "accept") {
       const denied = await decide();
       if (denied) return denied;
+
+      // A nomination fee has to be paid (or waived) before approval.
+      const fee = await currentFee(db, (nom as { fee?: import("@/lib/nominations/fee").NominationFee }).fee);
+      const feeProblem = feeBlock(fee);
+      if (feeProblem) return NextResponse.json({ error: feeProblem, fee }, { status: 409 });
 
       // Re-check at decision time: facts change between nomination and approval (card expired, suspension, fee).
       if (win && nom.nomineeId && (nom.nomineeType === "user" || nom.nomineeType === "member")) {
@@ -226,6 +233,16 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     else {
       return NextResponse.json({ error: `Unknown action: ${action}` }, { status: 400 });
+    }
+
+    // A withdrawn nomination stops owing its fee, and a paid refundable one is flagged for refund.
+    if ((action === "withdraw" || action === "decline-third-party") && (nom as { fee?: unknown }).fee) {
+      const f = await currentFee(db, (nom as { fee?: import("@/lib/nominations/fee").NominationFee }).fee);
+      const change = onWithdraw(f, win?.closeDate);
+      if (f && change) {
+        update.fee = { ...f, status: change.status, ...(change.status === "refund_due" ? { refundDueAt: now } : {}) };
+        if (change.status === "cancelled") await db.collection("payments").updateOne({ paymentId: f.paymentId, status: "pending" }, { $set: { status: "cancelled", updatedAt: new Date() } });
+      } else if (f && f !== (nom as { fee?: unknown }).fee) update.fee = f;
     }
 
     await db.collection("rep_nominations").updateOne(nominationFilter(id), { $set: update });

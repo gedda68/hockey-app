@@ -50,6 +50,10 @@ interface CreateForm {
   requiresFinancialMembership: boolean;
   requiresStatement: boolean;
   electorateType: "committee" | "all-members";
+  feeDollars: string;
+  feeLabel: string;
+  feeGst: boolean;
+  feeRefund: "until_close" | "never";
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -111,6 +115,10 @@ const EMPTY_FORM: CreateForm = {
   requiresFinancialMembership: true,
   requiresStatement:           false,
   electorateType:              "committee",
+  feeDollars:                  "",
+  feeLabel:                    "",
+  feeGst:                      true,
+  feeRefund:                   "until_close",
 };
 
 function fmtDate(iso: string) {
@@ -394,6 +402,11 @@ function CreateModal({ onClose, onCreated }: CreateModalProps) {
       requiresStatement:           form.requiresStatement,
       electorateType:              form.electorateType,
     };
+    if (form.feeDollars.trim()) {
+      const cents = Math.round(parseFloat(form.feeDollars) * 100);
+      if (!Number.isFinite(cents) || cents <= 0) { setError("Enter the fee as a dollar amount, or leave it blank for no fee"); return; }
+      body.fee = { amountCents: cents, label: form.feeLabel.trim() || "Nomination fee", gstIncluded: form.feeGst, refund: form.feeRefund };
+    }
     if (form.description.trim())  body.description  = form.description.trim();
     if (form.ageGroup.trim())     body.ageGroup     = form.ageGroup.trim();
     if (form.gender)              body.gender       = form.gender;
@@ -634,6 +647,31 @@ function CreateModal({ onClose, onCreated }: CreateModalProps) {
               />
               <span className="text-sm font-semibold text-slate-700">Requires nomination statement</span>
             </label>
+          </div>
+
+          {/* Nomination fee */}
+          <div className="rounded-xl border border-slate-200 p-3 space-y-3">
+            <p className="text-xs font-black uppercase text-slate-500">Nomination fee (optional)</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Amount (AUD)</label>
+                <input type="number" min="0" step="0.01" value={form.feeDollars} onChange={(e) => set("feeDollars", e.target.value)} placeholder="e.g. 55.00" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Shown on the bill as</label>
+                <input type="text" value={form.feeLabel} onChange={(e) => set("feeLabel", e.target.value)} placeholder="Nomination fee" className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </div>
+            {form.feeDollars.trim() !== "" && (
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={form.feeGst} onChange={(e) => set("feeGst", e.target.checked)} className="rounded text-[#06054e]" /> Includes GST</label>
+                <select value={form.feeRefund} onChange={(e) => set("feeRefund", e.target.value as "until_close" | "never")} className="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                  <option value="until_close">Refundable if withdrawn before it closes</option>
+                  <option value="never">Not refundable</option>
+                </select>
+              </div>
+            )}
+            <p className="text-xs text-slate-500">The nominee is billed when nominated. The nomination can&apos;t be approved until the fee is paid or waived by an administrator.</p>
           </div>
 
           {/* Electorate (ballot only) */}

@@ -13,7 +13,7 @@ import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { guardHandler } from "@/lib/privacy/access";
-import { applyObjection, applyRestriction } from "@/lib/privacy/effects";
+import { applyObjection, applyRestriction, liftRestriction } from "@/lib/privacy/effects";
 import { executeErasure, planErasure } from "@/lib/privacy/service";
 import { notifySubject, REQUESTS } from "@/lib/privacy/store";
 import { applyAction, clock, type Action, type Req } from "@/lib/privacy/rules";
@@ -21,7 +21,7 @@ import { removePublicFile } from "@/lib/uploads/removeFile";
 import { sendEmail } from "@/lib/email/client";
 
 type Ctx = { params: Promise<{ id: string }> };
-const ACTIONS: Action[] = ["verify_identity", "extend", "prepare_erasure", "approve_erasure", "complete", "refuse", "withdraw"];
+const ACTIONS: Action[] = ["lift_restriction", "verify_identity", "extend", "prepare_erasure", "approve_erasure", "complete", "refuse", "withdraw"];
 
 export async function GET(_request: NextRequest, { params }: Ctx) {
   const session = await getSession();
@@ -53,7 +53,7 @@ async function PATCH_handler(request: NextRequest, { params }: Ctx) {
   const myMemberId = await resolveSessionMemberId(db, session);
   const isSubject = !!myMemberId && myMemberId === req.subjectMemberId;
   // People may withdraw their own request. Everything else is for administrators of the person's organisation, and never about themselves.
-  if (!(action === "withdraw" && (isSubject || req.requesterUserId === session.userId))) {
+  if (!((action === "withdraw" || action === "lift_restriction") && (isSubject || req.requesterUserId === session.userId))) {
     const denied = await guardHandler(session, { clubId: req.clubId });
     if (denied) return denied;
     if (isSubject && action !== "withdraw") return NextResponse.json({ error: "You can't work on a request about your own information. Ask another administrator." }, { status: 403 });
@@ -82,6 +82,7 @@ async function PATCH_handler(request: NextRequest, { params }: Ctx) {
 
   await col.updateOne({ requestId: id }, { $set: set, $push: { steps: applied.step } } as never);
 
+  if (applied.execute === "lift") await liftRestriction(db, req.subjectMemberId);
   if (action === "complete") {
     if (req.type === "objection") await applyObjection(db, req.subjectMemberId, req.requestId);
     if (req.type === "restriction") await applyRestriction(db, req.subjectMemberId, req.requestId);

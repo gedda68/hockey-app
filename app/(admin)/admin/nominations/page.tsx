@@ -608,6 +608,27 @@ export default function NominationsPage() {
     else alert((await res.json().catch(() => null))?.error ?? "Failed to update status");
   }
 
+  // ── Nomination fee: record payment, waive, or mark a refund as paid ──────
+  async function handleFee(nom: Nomination, action: "mark_paid" | "waive" | "mark_refunded") {
+    let extra: Record<string, string> = {};
+    if (action === "waive") {
+      const reason = window.prompt("Why is this fee being waived? (at least 15 characters; this is recorded)");
+      if (!reason) return;
+      extra = { reason };
+    } else if (action === "mark_paid") {
+      const method = window.prompt("How was it paid? cash, bank_transfer, card_in_person or other", "bank_transfer");
+      if (!method) return;
+      extra = { method };
+    }
+    const res = await fetch(`/api/admin/nominations/${nom._id ?? nom.nominationId}/fee`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, ...extra }),
+    });
+    if (res.ok) fetchNominations();
+    else alert((await res.json().catch(() => null))?.error ?? "Failed to update the fee");
+  }
+
   // ── Confirm reject with notes ────────────────────────────────────────────
   async function handleConfirmReject() {
     if (!rejectTarget) return;
@@ -1327,6 +1348,21 @@ export default function NominationsPage() {
                                 <p className="text-[10px] text-slate-400 mt-0.5">
                                   Nominated {nom.nominatedAt ? new Date(nom.nominatedAt).toLocaleDateString("en-AU") : "—"}
                                 </p>
+                                {nom.fee && (
+                                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] font-black uppercase">
+                                    <span className={`rounded-full border px-2 py-0.5 ${nom.fee.status === "paid" || nom.fee.status === "waived" ? "border-green-200 bg-green-100 text-green-700" : nom.fee.status === "refund_due" ? "border-amber-300 bg-amber-100 text-amber-800" : "border-red-200 bg-red-100 text-red-700"}`}>
+                                      {nom.fee.label} ${(nom.fee.amountCents / 100).toFixed(2)} · {nom.fee.status.replace("_", " ")}
+                                    </span>
+                                    {nom.fee.status === "pending" && (
+                                      <>
+                                        <button onClick={() => handleFee(nom, "mark_paid")} className="rounded-lg border border-slate-200 px-2 py-0.5 text-slate-600 hover:bg-slate-50">Record payment</button>
+                                        <button onClick={() => handleFee(nom, "waive")} className="rounded-lg border border-slate-200 px-2 py-0.5 text-slate-600 hover:bg-slate-50">Waive</button>
+                                      </>
+                                    )}
+                                    {nom.fee.status === "refund_due" && <button onClick={() => handleFee(nom, "mark_refunded")} className="rounded-lg border border-amber-300 px-2 py-0.5 text-amber-800 hover:bg-amber-50">Mark refunded</button>}
+                                    {nom.fee.waived && <span className="text-slate-500 normal-case">Waived: {nom.fee.waived.reason}</span>}
+                                  </div>
+                                )}
                               </div>
                             </div>
 

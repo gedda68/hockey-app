@@ -640,6 +640,16 @@ export const menuConfig: MenuItem[] = [
     areas: ["usersRoles"],
   },
   {
+    label: "Data Breach Register",
+    href: "/admin/privacy-incidents",
+    icon: "🚨",
+    description: "Record and manage a data breach, with the 30-day assessment and 72-hour notice clocks",
+    color: "from-red-600 to-red-700",
+    section: "governance",
+    allowedRoles: ["super-admin", "association-admin", "club-admin", "registrar", "assoc-registrar"],
+    areas: ["usersRoles"],
+  },
+  {
     label: "Change History",
     href: "/admin/audit",
     icon: "🕑",
