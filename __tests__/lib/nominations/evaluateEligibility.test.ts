@@ -41,3 +41,20 @@ describe("evaluateEligibility", () => {
     expect(normaliseGender("x")).toBeNull();
   });
 });
+
+import { meetsOpportunity } from "@/lib/nominations/evaluateEligibility";
+
+describe("meetsOpportunity (forms and lists)", () => {
+  const opp = (tournamentGender: string) => ({ season: "2027", tournamentGender, eligibilityRange: { minAge: 14, maxAge: 16 } });
+  it("checks age against the group's range", () => {
+    expect(meetsOpportunity({ dateOfBirth: "2012-03-01", gender: "male" }, opp("mixed"))).toBe(true); // 15
+    expect(meetsOpportunity({ dateOfBirth: "2005-03-01", gender: "male" }, opp("mixed"))).toBe(false);
+    expect(meetsOpportunity({ gender: "male" }, opp("mixed"))).toBe(false);
+  });
+  it("a female player is not eligible for a male tournament (female contains 'male')", () => {
+    expect(meetsOpportunity({ dateOfBirth: "2012-03-01", gender: "Female" }, opp("male"))).toBe(false);
+    expect(meetsOpportunity({ dateOfBirth: "2012-03-01", gender: "Female" }, opp("female"))).toBe(true);
+    expect(meetsOpportunity({ dateOfBirth: "2012-03-01", gender: "M" }, opp("male"))).toBe(true);
+    expect(meetsOpportunity({ dateOfBirth: "2012-03-01" }, opp("female"))).toBe(false);
+  });
+});

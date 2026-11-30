@@ -22,6 +22,7 @@ import NominationWorkflowModal from "./NominationWorkflowModal";
 import type { OpenOpportunity } from "@/types/tournaments";
 import ExportButton from "@/components/admin/ExportButton";
 import type { ExportColumn } from "@/lib/export";
+import { meetsOpportunity } from "@/lib/nominations/evaluateEligibility";
 
 interface Player {
   playerId: string;
@@ -73,10 +74,6 @@ interface Club {
 }
 
 const CURRENT_SEASON = new Date().getFullYear().toString();
-
-function calcAgeForSeason(dob: string, year: number) {
-  return year - new Date(dob).getFullYear();
-}
 
 const CLUB_SCOPED_ROLES = [
   "club-admin",
@@ -453,23 +450,7 @@ export default function PlayersList() {
 
               // Compute which open opportunities this player is eligible for
               const eligibleOpportunities = player.dateOfBirth
-                ? openOpportunities.filter((opp) => {
-                    const age = calcAgeForSeason(
-                      player.dateOfBirth!,
-                      parseInt(opp.season),
-                    );
-                    const range = opp.eligibilityRange;
-                    const ageOk =
-                      age >= range.minAge &&
-                      (range.maxAge === null || age <= range.maxAge);
-                    if (!ageOk) return false;
-                    if (opp.tournamentGender === "mixed") return true;
-                    const pg = (player.gender || "").toLowerCase();
-                    return (
-                      pg.includes(opp.tournamentGender) ||
-                      pg === opp.tournamentGender[0]
-                    );
-                  })
+                ? openOpportunities.filter((opp) => meetsOpportunity({ dateOfBirth: player.dateOfBirth, gender: player.gender }, opp))
                 : [];
 
               return (

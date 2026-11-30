@@ -21,7 +21,7 @@ import {
   LogIn,
   KeyRound,
 } from "lucide-react";
-import { calcAgeForSeason } from "@/types/nominations";
+import { meetsOpportunity } from "@/lib/nominations/evaluateEligibility";
 import type { OpenOpportunity } from "@/types/tournaments";
 import ClubPositionOptions from "@/components/nominations/ClubPositionOptions";
 import NominationOptions from "@/components/nominations/NominationOptions";
@@ -223,16 +223,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
       if (!playerData.player) { setLookupState("not_found"); return; }
 
       const foundPlayer: FoundPlayer = playerData.player;
-      const eligible = (oppsData.opportunities as OpenOpportunity[]).filter((opp) => {
-        if (!foundPlayer.dateOfBirth) return false;
-        const age = calcAgeForSeason(foundPlayer.dateOfBirth, parseInt(opp.season));
-        const range = opp.eligibilityRange;
-        const ageOk = age >= range.minAge && (range.maxAge === null || age <= range.maxAge);
-        if (!ageOk) return false;
-        if (opp.tournamentGender === "mixed") return true;
-        const pg = (foundPlayer.gender || "").toLowerCase();
-        return pg.includes(opp.tournamentGender) || pg === opp.tournamentGender[0];
-      });
+      const eligible = (oppsData.opportunities as OpenOpportunity[]).filter((opp) => meetsOpportunity(foundPlayer, opp));
 
       const season = new Date().getFullYear();
       const nomsRes = await fetch(`/api/admin/nominations?season=${season}&playerId=${foundPlayer.playerId}`);
@@ -277,25 +268,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
       const foundPlayer: FoundPlayer = playerData.player;
 
       // Filter opportunities by age + gender eligibility
-      const eligible = (oppsData.opportunities as OpenOpportunity[]).filter(
-        (opp) => {
-          if (!foundPlayer.dateOfBirth) return false;
-          const age = calcAgeForSeason(
-            foundPlayer.dateOfBirth,
-            parseInt(opp.season),
-          );
-          const range = opp.eligibilityRange;
-          const ageOk =
-            age >= range.minAge &&
-            (range.maxAge === null || age <= range.maxAge);
-          if (!ageOk) return false;
-          if (opp.tournamentGender === "mixed") return true;
-          const pg = (foundPlayer.gender || "").toLowerCase();
-          return (
-            pg.includes(opp.tournamentGender) || pg === opp.tournamentGender[0]
-          );
-        },
-      );
+      const eligible = (oppsData.opportunities as OpenOpportunity[]).filter((opp) => meetsOpportunity(foundPlayer, opp));
 
       // Fetch existing nominations for this player to show already-nominated badge
       const season = new Date().getFullYear();
