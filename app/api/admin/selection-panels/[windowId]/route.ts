@@ -12,6 +12,7 @@ import { getSession } from "@/lib/auth/session";
 import { requirePermission } from "@/lib/auth/middleware";
 import { validatePanel, summarise, type PanelMember, type ScoreRow } from "@/lib/selection/panel";
 import { loadWindow, adminGuard, panelSeat } from "@/lib/selection/panelAccess";
+import { settingsOf } from "@/lib/selection/feedback";
 import { conflictBetween } from "@/lib/selection/conflictFacts";
 import { evaluateEligibility } from "@/lib/nominations/evaluateEligibility";
 import { loadEligibilityFacts } from "@/lib/nominations/eligibilityFacts";
@@ -110,7 +111,7 @@ async function GET_handler(request: NextRequest, { params }: Params) {
       squadOrder: n.squadOrder, isShadow: !!n.isShadow, isReserve: !!n.isReserve,
     });
   }
-  return NextResponse.json({ window: { windowId, title: win.title, status: win.status, finalisedBy: win.finalisedBy, ratifiedBy: win.ratifiedBy }, panel, seat: seat ?? null, nominees });
+  return NextResponse.json({ window: { windowId, title: win.title, status: win.status, finalisedBy: win.finalisedBy, ratifiedBy: win.ratifiedBy }, panel, settings: settingsOf(panel), seat: seat ?? null, nominees });
 }
 
 export const PUT = auditedRoute(PUT_handler);

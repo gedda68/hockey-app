@@ -16,6 +16,7 @@ const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide b
 const day = (s: string) => new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 
 export default function SelectionAppealsPage() {
+  const [feedback, setFeedback] = useState<{ windowTitle: string; text: string; updatedAt: string }[]>([]);
   const [mine, setMine] = useState<Appeal[]>([]);
   const [eligible, setEligible] = useState<Eligible[]>([]);
   const [wins, setWins] = useState<Win[]>([]);
@@ -34,6 +35,7 @@ export default function SelectionAppealsPage() {
   useEffect(() => {
     let live = true;
     fetch("/api/admin/selection-appeals?view=mine").then((r) => r.json()).then((d) => { if (live) { setMine(d.appeals ?? []); setEligible(d.eligible ?? []); } }).catch(() => undefined);
+    fetch("/api/admin/selection-feedback?view=mine").then((r) => r.json()).then((d) => { if (live) setFeedback(d.feedback ?? []); }).catch(() => undefined);
     fetch("/api/admin/nomination-windows?category=rep-team").then((r) => r.json()).then((d) => { if (live) setWins((d.windows ?? []).filter((w: Win) => w.status === "published")); }).catch(() => undefined);
     return () => { live = false; };
   }, []);
@@ -89,6 +91,13 @@ export default function SelectionAppealsPage() {
             </div>
           ))}
         </section>
+
+        {feedback.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-lg font-black text-slate-800">Feedback from the selection panel</h2>
+            {feedback.map((f2, i) => <div key={i} className="rounded-2xl bg-white p-4 shadow"><p className="text-xs font-black uppercase text-slate-500">{f2.windowTitle}</p><p className="mt-1 whitespace-pre-wrap text-sm font-semibold text-slate-700">{f2.text}</p></div>)}
+          </section>
+        )}
 
         {wins.length > 0 && (
           <section className="space-y-3">
