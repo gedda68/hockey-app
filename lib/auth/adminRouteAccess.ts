@@ -306,6 +306,7 @@ const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/selection-panel(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/selection-events(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/selection-appeals(\/|$)/, allowedRoles: SELF_SERVICE },
+  { pattern: /^\/admin\/transfers(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/credential-settings(\/|$)/, allowedRoles: ["super-admin", "association-admin", "assoc-competition"] },
   { pattern: /^\/admin\/suspensions(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/credentials(\/|$)/, allowedRoles: SELF_SERVICE },

@@ -1,0 +1,50 @@
+// PATCH /api/admin/transfers/[id]  { action, note?, ground? }
+//   accept | decline (new club) · release | refuse_release (old club) · override_release | deem_release | clear | refuse_clearance (association) · withdraw (player)
+// The last approval moves the player to the new club and records the move in their history.
+import { auditedRoute } from "@/lib/audit/auditedRoute";
+import { dbName } from "@/lib/dbName";
+import { NextRequest, NextResponse } from "next/server";
+import clientPromise from "@/lib/mongodb";
+import { getSession } from "@/lib/auth/session";
+import { actorFor } from "@/lib/transfers/access";
+import { applyAction, message, type Action, type Transfer } from "@/lib/transfers/rules";
+import { notifyMember } from "@/lib/exemptions/notify";
+import { TRANSFERS } from "../route";
+
+type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const ACTIONS: Action[] = ["accept", "decline", "release", "refuse_release", "override_release", "deem_release", "clear", "refuse_clearance", "withdraw"];
+
+async function PATCH_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  const { id } = await params;
+  const b = (await request.json().catch(() => ({}))) as Doc;
+  if (!ACTIONS.includes(b.action)) return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  const db = (await clientPromise).db(dbName());
+  const t = (await db.collection(TRANSFERS).findOne({ transferId: id })) as unknown as Transfer | null;
+  if (!t) return NextResponse.json({ error: "Transfer not found" }, { status: 404 });
+  const actor = await actorFor(db, session, t);
+  const applied = applyAction(t, b.action, actor, { note: b.note, ground: b.ground });
+  if (!applied.ok) return NextResponse.json({ error: applied.error }, { status: applied.status });
+
+  const now = new Date().toISOString();
+  const set: Doc = { ...applied.patch, updatedAt: now };
+  // A refusal is overruled by clearing it; a fresh release waits from now.
+  const unset: Doc = applied.patch.status === "awaiting_clearance" || applied.patch.status === "completed" ? { refusal: "" } : {};
+  const res = await db.collection(TRANSFERS).updateOne({ transferId: id, status: t.status }, { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}), $push: { steps: applied.step } } as never);
+  if (!res.modifiedCount) return NextResponse.json({ error: "The transfer changed while you were working. Reload and try again." }, { status: 409 });
+
+  if (applied.effect === "move") {
+    const m = (await db.collection("members").findOne({ memberId: t.memberId })) as Doc | null;
+    if (m) {
+      await db.collection("members").updateOne({ memberId: t.memberId }, {
+        $set: { "membership.clubId": t.toClubId, ...(m.clubId ? { clubId: t.toClubId } : {}), "membership.transferredAt": now, updatedAt: now },
+        $push: { "membership.clubHistory": { clubId: t.fromClubId, clubName: t.fromClubName, until: now, transferId: t.transferId } },
+      } as never);
+    }
+  }
+  const msg = message(applied.notify, t, applied.step.note);
+  await notifyMember(db, t.memberId, { key: `${id}:${applied.notify}`, type: "transfer", link: "/admin/transfers", clubId: t.fromClubId, ...msg });
+  return NextResponse.json({ ok: true, status: applied.patch.status ?? t.status });
+}
+export const PATCH = auditedRoute(PATCH_handler);

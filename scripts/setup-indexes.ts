@@ -517,6 +517,12 @@ async function main() {
     await idx(privacy, { status: 1, dueAt: 1 }, {}, "status + dueAt");
     await idx(privacy, { subjectMemberId: 1, createdAt: -1 }, {}, "subjectMemberId + createdAt");
 
+    const transfers = db.collection("transfers");
+    console.log("\ntransfers:");
+    await idx(transfers, { transferId: 1 }, { unique: true }, "unique transferId");
+    await idx(transfers, { memberId: 1, status: 1 }, {}, "memberId + status");
+    await idx(transfers, { fromClubId: 1, toClubId: 1 }, {}, "fromClubId + toClubId");
+
     const incidents = db.collection("privacy_incidents");
     console.log("\nprivacy_incidents:");
     await idx(incidents, { incidentId: 1 }, { unique: true }, "unique incidentId");
