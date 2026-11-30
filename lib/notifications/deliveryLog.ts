@@ -37,7 +37,7 @@ export function tally(rows: Pick<DeliveryRow, "memberId" | "channel" | "status" 
     const cur = latest.get(k);
     if (!cur || r.at >= cur.at) latest.set(k, r);
   }
-  const out: ChannelTally = { inApp: { sent: 0, failed: 0 }, email: { sent: 0, failed: 0 }, sms: { sent: 0, failed: 0 }, social: { sent: 0, failed: 0 } };
+  const out: ChannelTally = { inApp: { sent: 0, failed: 0 }, email: { sent: 0, failed: 0 }, sms: { sent: 0, failed: 0 }, social: { sent: 0, failed: 0 }, push: { sent: 0, failed: 0 } };
   for (const r of latest.values()) out[r.channel][r.status]++;
   return out;
 }

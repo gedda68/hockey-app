@@ -9,6 +9,7 @@ import { logDelivery } from "@/lib/notifications/deliveryLog";
 import type { Candidate } from "@/lib/notifications/candidates";
 import { emailConfigured, sendNotificationEmail } from "@/lib/notifications/senders/email";
 import { smsConfigured, sendNotificationSms } from "@/lib/notifications/senders/sms";
+import { pushConfigured, sendNotificationPush } from "@/lib/notifications/senders/push";
 import { whatsappConfigured, sendNotificationWhatsApp } from "@/lib/notifications/senders/whatsapp";
 
 export interface Recipient { memberId: string; email?: string | null; mobile?: string | null }
@@ -23,6 +24,7 @@ export function senderFor(ch: Exclude<Channel, "inApp">): ChannelSender | undefi
   if (ch === "email" && emailConfigured()) return sendNotificationEmail;
   if (ch === "sms" && smsConfigured()) return sendNotificationSms;
   if (ch === "social" && whatsappConfigured()) return sendNotificationWhatsApp;
+  if (ch === "push" && pushConfigured()) return sendNotificationPush;
   return undefined;
 }
 

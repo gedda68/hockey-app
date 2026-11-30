@@ -13,7 +13,7 @@ export type Level = (typeof LEVELS)[number];
 export const CATEGORIES = ["matches", "nominations", "events", "membership", "approvals", "announcements", "surveys", "availability", "volunteering", "fees", "awards"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const CHANNELS = ["inApp", "email", "sms", "social"] as const;
+export const CHANNELS = ["inApp", "email", "sms", "social", "push"] as const;
 export type Channel = (typeof CHANNELS)[number];
 
 /** Channels that deliver today. The rest are shown as "coming soon". */
@@ -40,7 +40,7 @@ export const CATEGORY_LABELS: Record<Category, { label: string; hint: string }> 
   awards: { label: "Awards & voting", hint: "Player-of-the-match votes, award nominations and winners" },
 };
 
-export const CHANNEL_LABELS: Record<Channel, string> = { inApp: "In the app", email: "Email", sms: "SMS", social: "WhatsApp" };
+export const CHANNEL_LABELS: Record<Channel, string> = { inApp: "In the app", email: "Email", sms: "SMS", social: "WhatsApp", push: "Push" };
 
 export interface NotificationPrefs {
   /** Master switch: off silences everything. */
@@ -54,7 +54,7 @@ export function defaultPrefs(): NotificationPrefs {
     enabled: true,
     levels: { global: true, association: true, club: true, personal: true },
     categories: Object.fromEntries(
-      CATEGORIES.map((c) => [c, { inApp: true, email: false, sms: false, social: false }]),
+      CATEGORIES.map((c) => [c, { inApp: true, email: false, sms: false, social: false, push: false }]),
     ) as NotificationPrefs["categories"],
   };
 }

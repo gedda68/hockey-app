@@ -13,14 +13,14 @@ describe("preferences", () => {
   it("default to in-app on and everything else off", () => {
     const p = defaultPrefs();
     expect(p.enabled).toBe(true);
-    for (const c of Object.values(p.categories)) expect(c).toEqual({ inApp: true, email: false, sms: false, social: false });
+    for (const c of Object.values(p.categories)) expect(c).toEqual({ inApp: true, email: false, sms: false, social: false, push: false });
   });
 
   it("merge stored values over the defaults and drop junk", () => {
     const p = mergePrefs({ enabled: false, levels: { club: false, bogus: true }, categories: { matches: { inApp: false, email: "yes" }, nope: { inApp: false } } });
     expect(p.enabled).toBe(false);
     expect(p.levels).toEqual({ global: true, association: true, club: false, personal: true });
-    expect(p.categories.matches).toEqual({ inApp: false, email: false, sms: false, social: false });
+    expect(p.categories.matches).toEqual({ inApp: false, email: false, sms: false, social: false, push: false });
     expect(p.categories).not.toHaveProperty("nope");
     expect(mergePrefs(null)).toEqual(defaultPrefs());
   });
