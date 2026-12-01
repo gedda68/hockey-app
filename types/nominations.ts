@@ -374,6 +374,22 @@ export function getEligibilityRange(ageGroup: string): AgeEligibilityRange | nul
   return null;
 }
 
+/** Range for an age group, replaced by the tournament's own age band when it sets one. */
+export function rangeWithBand(
+  ageGroup: string,
+  t?: { minAge?: number | null; maxAge?: number | null } | null,
+): AgeEligibilityRange | null {
+  const base = getEligibilityRange(ageGroup);
+  if (!base || !t || typeof t.minAge !== "number") return base;
+  const maxAge = typeof t.maxAge === "number" ? t.maxAge : null;
+  return {
+    ...base,
+    minAge: t.minAge,
+    maxAge,
+    description: maxAge === null ? `Age ${t.minAge} or older in the season year` : `Ages ${t.minAge}–${maxAge} in the season year`,
+  };
+}
+
 /** "Ages 16–18 by 31/12/2027. Born in 2011, 2010 & 2009" - the line the nominations banner shows under the heading. */
 export function eligibilityDetail(range: { minAge: number; maxAge: number | null }, seasonYear: number): string {
   const youngest = seasonYear - range.minAge;
@@ -417,8 +433,9 @@ export function isEligibleForAgeGroup(
   dateOfBirth: string,
   ageGroup: string,
   seasonYear: number,
+  band?: { minAge: number; maxAge: number | null } | null,
 ): boolean {
-  const range = getEligibilityRange(ageGroup);
+  const range = band ?? getEligibilityRange(ageGroup);
   if (!range) return false;
   return ageInRange(calcAgeForSeason(dateOfBirth, seasonYear), range);
 }

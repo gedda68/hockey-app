@@ -42,6 +42,9 @@ export interface Tournament {
   location: string;         // e.g. "Hockey World, Gold Coast"
   additionalInfo: string;   // Rich-text HTML
   nominationFee?: number;   // AUD dollars
+  /** Optional age band for THIS tournament (e.g. women's masters 35+ rather than the group default). maxAge null = no upper limit. */
+  minAge?: number | null;
+  maxAge?: number | null;
   /** D1: `association` → `hostId` is associationId; `club` → `hostId` is club `id`. */
   hostType?: TournamentHostType;
   hostId?: string | null;
@@ -82,6 +85,8 @@ export interface CreateTournamentRequest {
   location: string;
   additionalInfo?: string;
   nominationFee?: number;
+  minAge?: number | null;
+  maxAge?: number | null;
   hostType?: TournamentHostType;
   hostId?: string;
   /** Optional when host is association; defaults to hostId. Ignored for club host (must match parent). */

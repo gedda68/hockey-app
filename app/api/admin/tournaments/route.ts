@@ -154,6 +154,7 @@ async function POST_handler(request: NextRequest) {
       location,
       additionalInfo: additionalInfo ?? "",
       nominationFee: body.nominationFee ?? 0,
+      ...(typeof body.minAge === "number" ? { minAge: body.minAge, maxAge: typeof body.maxAge === "number" ? body.maxAge : null } : {}),
       hostType: hostNorm.hostType,
       hostId: hostNorm.hostId,
       brandingAssociationId: hostNorm.brandingAssociationId,

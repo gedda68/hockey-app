@@ -35,6 +35,8 @@ import type {
   TournamentHostType,
 } from "@/types/tournaments";
 import { friday8WeeksBefore, getPeriodStatus } from "@/types/tournaments";
+import { tournamentTitle } from "@/lib/tournaments/title";
+import { getEligibilityRange } from "@/types/nominations";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -134,6 +136,10 @@ function TournamentModal({
 }: TournamentModalProps) {
   const isEdit = !!initial;
 
+  // The title follows the house style until someone types their own
+  const [titleEdited, setTitleEdited] = useState(!!initial);
+  const [ageFrom, setAgeFrom] = useState(initial?.minAge != null ? String(initial.minAge) : "");
+  const [ageTo, setAgeTo] = useState(initial?.minAge != null && initial?.maxAge != null ? String(initial.maxAge) : "");
   const [form, setForm] = useState<TournamentFormState>({
     ageGroup: initial?.ageGroup ?? "",
     gender: initial?.gender ?? "mixed",
@@ -351,6 +357,21 @@ function TournamentModal({
     };
   }, [isEdit, tournamentApiId]);
 
+  // Choosing an age group fills its default age band (editable, e.g. women's masters 35+)
+  function chooseAgeGroup(g: string) {
+    const r = getEligibilityRange(g);
+    setAgeFrom(r ? String(r.minAge) : "");
+    setAgeTo(r && r.maxAge != null ? String(r.maxAge) : "");
+    setForm((f) => ({ ...f, ageGroup: g }));
+  }
+
+  // Keep the title in house style: [YEAR] [AGE] [GENDER] Championships - [LOCATION]
+  useEffect(() => {
+    if (titleEdited || !form.ageGroup) return;
+    const from = parseInt(ageFrom, 10);
+    setForm((f) => ({ ...f, title: tournamentTitle({ season, ageGroup: f.ageGroup, gender: f.gender, location: f.location, minAge: Number.isNaN(from) ? undefined : from }) }));
+  }, [titleEdited, season, form.ageGroup, form.gender, form.location, ageFrom]);
+
   // Auto-fill end date when start date changes (end = start + 4 days by default)
   const handleStartDateChange = (val: string) => {
     setForm((prev) => {
@@ -415,6 +436,7 @@ function TournamentModal({
         location: form.location,
         additionalInfo: form.additionalInfo,
         nominationFee: form.nominationFee,
+        ...(ageFrom.trim() && !Number.isNaN(parseInt(ageFrom, 10)) ? { minAge: parseInt(ageFrom, 10), maxAge: ageTo.trim() && !Number.isNaN(parseInt(ageTo, 10)) ? parseInt(ageTo, 10) : null } : {}),
         hostType: form.hostType,
         hostId: form.hostId.trim(),
         season,
@@ -825,7 +847,7 @@ function TournamentModal({
             </label>
             <select
               value={form.ageGroup}
-              onChange={(e) => setForm({ ...form, ageGroup: e.target.value })}
+              onChange={(e) => chooseAgeGroup(e.target.value)}
               className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-[#06054e] focus:border-[#06054e] focus:outline-none"
             >
               <option value="">Select age group…</option>
@@ -836,6 +858,23 @@ function TournamentModal({
               ))}
             </select>
           </div>
+
+          {/* Age band: defaults from the age group, editable per tournament */}
+          {form.ageGroup && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-black uppercase text-slate-500 mb-1">Age from (in {season})</label>
+                <input type="number" min={5} max={99} value={ageFrom} onChange={(e) => setAgeFrom(e.target.value)}
+                  className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none" />
+              </div>
+              <div>
+                <label className="block text-xs font-black uppercase text-slate-500 mb-1">Age to (blank = no upper limit)</label>
+                <input type="number" min={5} max={99} value={ageTo} onChange={(e) => setAgeTo(e.target.value)}
+                  className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none" />
+              </div>
+              <p className="col-span-2 -mt-2 text-[11px] text-slate-400">Women&apos;s and men&apos;s masters can use different bands; this tournament&apos;s band decides who can nominate.</p>
+            </div>
+          )}
 
           {/* Gender */}
           <div>
@@ -869,12 +908,15 @@ function TournamentModal({
           <div>
             <label className="block text-xs font-black uppercase text-slate-500 mb-1">
               Competition / Tournament Title <span className="text-red-500">*</span>
+              {titleEdited && form.ageGroup && (
+                <button type="button" onClick={() => setTitleEdited(false)} className="ml-3 normal-case font-bold text-[#06054e] underline">Use standard title</button>
+              )}
             </label>
             <input
               type="text"
               value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="e.g. 2026 Queensland Hockey Under 14 Championships"
+              onChange={(e) => { setTitleEdited(true); setForm({ ...form, title: e.target.value }); }}
+              placeholder="e.g. 2027 U14 Girls Championships - Townsville"
               className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
             />
           </div>

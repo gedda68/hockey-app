@@ -2,7 +2,7 @@
 // Shared by the admin "available" endpoint and the member nomination options.
 
 import type { Db } from "mongodb";
-import { getEligibilityRange } from "@/types/nominations";
+import { rangeWithBand } from "@/types/nominations";
 import type { OpenOpportunity, TournamentGender } from "@/types/tournaments";
 
 export async function loadOpenOpportunities(db: Db, season: string, now = new Date()): Promise<OpenOpportunity[]> {
@@ -31,7 +31,7 @@ export async function loadOpenOpportunities(db: Db, season: string, now = new Da
       nominationPeriodEnd: period.endDate,
       daysRemaining,
       nominationFee: tournament?.nominationFee ?? 0,
-      eligibilityRange: getEligibilityRange(period.ageGroup) ?? {
+      eligibilityRange: rangeWithBand(period.ageGroup, tournament as { minAge?: number | null; maxAge?: number | null } | null) ?? {
         minAge: 0, maxAge: null, divisionType: "opens", description: period.ageGroup,
       },
     });

@@ -77,6 +77,7 @@ export async function GET(request: NextRequest) {
           o.ageGroup,
           parseInt(o.season, 10),
           o.tournamentGender,
+          o.eligibilityRange,
         ) && !existing.some((e) => e.ageGroup === o.ageGroup);
       return {
         ageGroup: o.ageGroup,

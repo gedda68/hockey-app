@@ -11,9 +11,10 @@ export function playerEligible(
   ageGroup: string,
   season: number,
   tournamentGender: string,
+  band?: { minAge: number; maxAge: number | null } | null,
 ): boolean {
   if (!m.roles.some(isPlayerRole)) return false;
-  if (!m.dateOfBirth || !isEligibleForAgeGroup(String(m.dateOfBirth), ageGroup, season)) return false;
+  if (!m.dateOfBirth || !isEligibleForAgeGroup(String(m.dateOfBirth), ageGroup, season, band)) return false;
   if (tournamentGender === "male" || tournamentGender === "female") {
     const g = normaliseGender(m.gender);
     if (g && g !== tournamentGender) return false;

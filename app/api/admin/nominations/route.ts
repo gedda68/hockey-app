@@ -22,6 +22,7 @@ import type { NominationWindow } from "@/types/nominations";
 import {
   calcAgeForSeason,
   isEligibleForAgeGroup,
+  rangeWithBand,
   type CreateNominationRequest,
 } from "@/types/nominations";
 
@@ -223,7 +224,8 @@ async function POST_handler(request: NextRequest) {
     const seasonYear = parseInt(season, 10);
     // Skip age eligibility check for official role nominations (coach, manager, umpire etc.)
     if (nominationType !== "official") {
-      if (!isEligibleForAgeGroup(dob, ageGroup, seasonYear)) {
+      const tBand = await db.collection("rep_tournaments").findOne({ season, ageGroup }, { projection: { minAge: 1, maxAge: 1 } });
+      if (!isEligibleForAgeGroup(dob, ageGroup, seasonYear, rangeWithBand(ageGroup, tBand as { minAge?: number | null; maxAge?: number | null } | null))) {
         const age = calcAgeForSeason(dob, seasonYear);
         return NextResponse.json(
           {
