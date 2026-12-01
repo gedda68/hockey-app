@@ -421,6 +421,9 @@ export const menuConfig: MenuItem[] = [
         description: "Create a new player profile",
         allowedRoles: REGISTRATION_ROLES,
       },
+      { label: "Umpires", href: "/admin/umpires", icon: "🏑", description: "Active umpires and next appointments", allowedRoles: PLAYER_MGMT },
+      { label: "Technical Officials", href: "/admin/technical-officials", icon: "📋", description: "Active technical officials and next appointments", allowedRoles: PLAYER_MGMT },
+      { label: "Coaches", href: "/admin/coaches", icon: "🎓", description: "Active coaches", allowedRoles: PLAYER_MGMT },
       // Future: /admin/players/history, /admin/players/stats
     ],
   },

@@ -226,9 +226,9 @@ export default function DashboardPage() {
                 <StatCard label="Total Members"  value={totals?.totalMembers  ?? 0} icon="👤" href="/admin/members"  accent="bg-slate-100"  />
                 <StatCard label="Active Members" value={totals?.activeMembers ?? 0} icon="✅" accent="bg-green-100"  />
                 <StatCard label="Players"        value={totals?.players       ?? 0} icon="⭐" href="/admin/players"  accent="bg-yellow-100" />
-                <StatCard label="Umpires"        value={totals?.umpires       ?? 0} icon="🏑" accent="bg-orange-100" />
-                <StatCard label="Tech Officials" value={totals?.technicalOfficials ?? 0} icon="📋" accent="bg-red-100" />
-                <StatCard label="Coaches"        value={totals?.coaches       ?? 0} icon="🎓" accent="bg-teal-100"   />
+                <StatCard label="Umpires"        value={totals?.umpires       ?? 0} icon="🏑" href="/admin/umpires" accent="bg-orange-100" />
+                <StatCard label="Tech Officials" value={totals?.technicalOfficials ?? 0} icon="📋" href="/admin/technical-officials" accent="bg-red-100" />
+                <StatCard label="Coaches"        value={totals?.coaches       ?? 0} icon="🎓" href="/admin/coaches" accent="bg-teal-100" />
               </div>
             </div>
 

@@ -289,6 +289,8 @@ const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/association-registrations(\/|$)/, allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-registrar"], scopeCheck: true },
 
   { pattern: /^\/admin\/players(\/|$)/, allowedRoles: PLAYER_MANAGEMENT, scopeCheck: true },
+  // Dashboard card lists: active umpires, technical officials and coaches
+  { pattern: /^\/admin\/(umpires|technical-officials|coaches)\/?$/, allowedRoles: [...PLAYER_MANAGEMENT, ...ASSOC_OVERSIGHT], scopeCheck: true },
   { pattern: /^\/admin\/teams(\/|$)/, allowedRoles: TEAM_STAFF, scopeCheck: true },
 
   { pattern: /^\/admin\/nominations(\/|$)/, allowedRoles: NOMINATION_ACCESS, scopeCheck: true },
