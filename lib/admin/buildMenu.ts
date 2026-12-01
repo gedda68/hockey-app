@@ -4,6 +4,7 @@
 
 import { menuConfig, type MenuItem } from "@/app/(admin)/admin/global-config/menuConfig";
 import type { User } from "@/lib/auth/AuthContext";
+import { canOpenAdminPath } from "@/lib/auth/adminRouteAccess";
 
 // Roles that are scoped to a club
 const SIDEBAR_CLUB_ROLES = [
@@ -45,9 +46,11 @@ const MENU_SECTION_ORDER = [
   "directory",
   "finance",
   "governance",
+  "welfare",
   "content",
   "reporting",
   "personal",
+  "participation",
   "platform",
   "other",
 ] as const;
@@ -59,9 +62,11 @@ const MENU_SECTION_LABELS: Record<string, string> = {
   directory: "People & clubs",
   finance: "Finance",
   governance: "Access & roles",
+  welfare: "Safety & welfare",
   content: "Content",
   reporting: "Reporting & data",
   personal: "For you",
+  participation: "Get involved",
   platform: "Platform",
   other: "More",
 };
@@ -95,8 +100,19 @@ export function groupMenuBySection(items: MenuItem[]): { key: string; label: str
  *   2. If item.allowedRoles is absent/empty → visible to all admin-area users.
  *   3. Otherwise → user's role(s) must intersect allowedRoles.
  */
+/** Entries whose link is rewritten for the person's own organisation below, so the generic href is not the page they open. */
+const REWRITTEN_LABELS = new Set(["Fees", "Financials", "Team selection policy", "Match rosters", "Competition panel", "League setup", "Events", "All Events", "New Event"]);
+
+/** The menu never offers a page the route rules would refuse (a dead link). */
+function pageOpens(item: MenuItem, userRoles: string[]): boolean {
+  if (item.subItems?.length || REWRITTEN_LABELS.has(item.label)) return true;
+  if (!item.href || item.href === "#" || /^https?:/.test(item.href)) return true;
+  return canOpenAdminPath(item.href.split("?")[0], userRoles);
+}
+
 function canSeeItem(item: MenuItem, userRoles: string[], areas?: Record<string, string> | null): boolean {
   if (userRoles.includes("super-admin")) return true;
+  if (!pageOpens(item, userRoles)) return false;
   if (!item.allowedRoles || item.allowedRoles.length === 0) return true;
   if (!item.allowedRoles.some((r) => userRoles.includes(r))) return false;
   // Matrix role holders also need a non "—" code in at least one of the item's areas.
