@@ -203,6 +203,23 @@ export default function MemberRegistrationView({ memberId }: { memberId?: string
           </table>
         )}
       </Card>
+      {s.coaching && s.coaching.rows.length > 0 && (
+        <Card title="Coaching record" color={primary}>
+          <p className="mb-2 text-sm text-slate-600">
+            {s.coaching.totals.games > 0
+              ? `${s.coaching.totals.games} games coached: ${s.coaching.totals.wins} won, ${s.coaching.totals.draws} drawn, ${s.coaching.totals.losses} lost${s.coaching.totals.winPct != null ? ` (${s.coaching.totals.winPct}% wins)` : ""}, across ${s.coaching.totals.seasons} ${s.coaching.totals.seasons === 1 ? "season" : "seasons"}.`
+              : "Named as a coach; no games with a final result yet."}
+          </p>
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs uppercase text-slate-400"><tr><th className="py-1">Year</th><th>Team</th><th>Role</th><th className="text-right">P</th><th className="text-right">W</th><th className="text-right">D</th><th className="text-right">L</th><th className="text-right">For–Against</th></tr></thead>
+            <tbody>
+              {s.coaching.rows.map((c, i) => (
+                <tr key={i} className="border-t border-slate-100"><td className="py-1.5 font-bold">{c.year}</td><td>{c.team}</td><td>{c.roles.join(", ")}</td><td className="text-right">{c.games}</td><td className="text-right">{c.wins}</td><td className="text-right">{c.draws}</td><td className="text-right">{c.losses}</td><td className="text-right">{c.games ? `${c.goalsFor}–${c.goalsAgainst}` : "–"}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
     </div>
   );
 }

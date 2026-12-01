@@ -2,6 +2,7 @@
 // club/association admin view) are built from. It deliberately contains no contact details, address,
 // medical, emergency, family, blue-card or login information.
 
+import { buildCoachingHistory, type CoachingHistory } from "@/lib/coaching/history";
 import type { Db } from "mongodb";
 import { computePlayerStats, type PlayerStats } from "@/lib/members/playerStats";
 import { buildTeamHistory, type TeamHistoryRow } from "@/lib/members/teamHistory";
@@ -32,6 +33,7 @@ export interface RegistrationSummary {
   nominations: { nominationId: string; window: string; status: string; date?: string }[];
   stats: PlayerStats | null;
   history: TeamHistoryRow[];
+  coaching: CoachingHistory;
 }
 
 /** Drops repeated fee lines (same itemId, or same level + name + amount when ids are missing). */
@@ -181,12 +183,15 @@ export async function loadRegistrationSummary(db: Db, memberId: string): Promise
   // Stats + team history
   const lineups = await db.collection("fixture_lineups").find({ $or: [{ "players.memberId": memberId }, { "staff.memberId": memberId }] }, { projection: { fixtureId: 1, teamId: 1, players: 1, staff: 1 } }).limit(2000).toArray();
   const fixtures = lineups.length
-    ? await db.collection("league_fixtures").find({ fixtureId: { $in: lineups.map((l) => String(l.fixtureId)) } }, { projection: { fixtureId: 1, scheduledStart: 1, status: 1, matchEvents: 1 } }).toArray()
+    ? await db.collection("league_fixtures").find({ fixtureId: { $in: lineups.map((l) => String(l.fixtureId)) } }, { projection: { fixtureId: 1, scheduledStart: 1, status: 1, matchEvents: 1, homeTeamId: 1, awayTeamId: 1, result: 1, resultStatus: 1 } }).toArray()
     : [];
   const stats = computePlayerStats(memberId, lineups, fixtures, new Date(), m.playerInfo?.appearances, m.playerInfo?.goals);
   const lineupTeamIds = [...new Set(lineups.map((l) => String(l.teamId)).filter(Boolean))];
   const teamDocs = lineupTeamIds.length ? await db.collection("teams").find({ teamId: { $in: lineupTeamIds } }, { projection: { teamId: 1, name: 1, displayName: 1 } }).toArray() : [];
   const history = buildTeamHistory({ memberId, rosters, memberTeams: m.teams ?? [], lineups, fixtures, teamNames: new Map(teamDocs.map((t) => [String(t.teamId), String(t.displayName ?? t.name ?? t.teamId)])) });
+
+  const teamNames = new Map(teamDocs.map((t) => [String(t.teamId), String(t.displayName ?? t.name ?? t.teamId)]));
+  const coaching = buildCoachingHistory({ memberId, rosters, lineups, fixtures, teamNames });
 
   const pi = m.personalInfo ?? {};
   const dob = String(pi.dateOfBirth ?? "").slice(0, 10);
@@ -206,6 +211,7 @@ export async function loadRegistrationSummary(db: Db, memberId: string): Promise
     nominations,
     stats,
     history,
+    coaching,
   };
 }
 
