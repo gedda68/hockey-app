@@ -223,10 +223,29 @@ function SimulatePaymentModal({ items, onClose, onSuccess }: { items: PayItem[];
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState<{ paymentRef: string; paidAt: string; totalCents: number } | null>(null);
   const totalCents = items.reduce((s, i) => s + i.amountCents, 0);
+  const allPayments = items.every((i) => i.type === "payment");
+  const [methods, setMethods] = useState<{ id: string; label: string }[]>([]);
+  const [method, setMethod] = useState("");
+  const [manual, setManual] = useState<{ reference: string; instructions: string[] } | null>(null);
+  useEffect(() => {
+    if (!allPayments) return;
+    fetch(`/api/member/payments/checkout?ids=${items.map((i) => encodeURIComponent(i.sourceId)).join(",")}`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : { methods: [] }))
+      .then((d: { methods: { id: string; label: string }[] }) => { setMethods(d.methods); setMethod(d.methods[0]?.id ?? ""); })
+      .catch(() => undefined);
+  }, [allPayments, items]);
 
   async function handlePay() {
     setSubmitting(true);
     try {
+      if (allPayments && methods.length && method) {
+        const res = await fetch("/api/member/payments/checkout", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paymentIds: items.map((i) => i.sourceId), method }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error ?? "Payment failed");
+        if (data.kind === "redirect") { window.location.href = data.url; return; }
+        if (data.kind === "manual") { setManual({ reference: data.reference, instructions: data.instructions }); onSuccess(); return; }
+        toast.success("Payment recorded"); onSuccess(); onClose(); return;
+      }
       const res = await fetch("/api/member/payments/simulate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -255,7 +274,14 @@ function SimulatePaymentModal({ items, onClose, onSuccess }: { items: PayItem[];
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
         </div>
 
-        {receipt ? (
+        {manual ? (
+          <div className="p-5 space-y-3">
+            <p className="font-semibold text-gray-900">How to pay</p>
+            <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">{manual.instructions.map((t) => <li key={t}>{t}</li>)}</ul>
+            <p className="text-xs text-gray-500">Reference: <span className="font-mono font-medium">{manual.reference}</span>. This payment stays open until the treasurer confirms the money.</p>
+            <button onClick={onClose} className="w-full bg-indigo-600 text-white py-2.5 rounded-lg font-medium hover:bg-indigo-700 transition">Done</button>
+          </div>
+        ) : receipt ? (
           <div className="p-5 space-y-4">
             <div className="bg-green-50 border border-green-200 rounded-xl p-4 text-center">
               <CheckCircle2 className="w-10 h-10 text-green-600 mx-auto mb-2" />
@@ -289,9 +315,15 @@ function SimulatePaymentModal({ items, onClose, onSuccess }: { items: PayItem[];
               <span>Total</span>
               <span className="text-indigo-700">{formatCents(totalCents)}</span>
             </div>
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
-              <strong>Test / development mode</strong> — clicking the button below simulates a successful payment. No real money is processed.
-            </div>
+            {methods.length > 0 ? (
+              <fieldset className="space-y-1.5"><legend className="text-xs font-semibold uppercase text-gray-500">How would you like to pay?</legend>
+                {methods.map((m) => <label key={m.id} className="flex items-center gap-2 text-sm font-medium text-gray-800"><input type="radio" name="pay-method" value={m.id} checked={method === m.id} onChange={() => setMethod(m.id)} />{m.label}</label>)}
+              </fieldset>
+            ) : (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
+                <strong>Test / development mode</strong> — clicking the button below simulates a successful payment. No real money is processed.
+              </div>
+            )}
             <div className="flex gap-2 pt-1">
               <button onClick={onClose} disabled={submitting} className="flex-1 border border-gray-300 text-gray-700 py-2.5 rounded-lg font-medium hover:bg-gray-50 transition disabled:opacity-50">Cancel</button>
               <button onClick={handlePay} disabled={submitting} className="flex-1 bg-indigo-600 text-white py-2.5 rounded-lg font-medium hover:bg-indigo-700 transition disabled:opacity-50 flex items-center justify-center gap-2">

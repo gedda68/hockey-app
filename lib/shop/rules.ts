@@ -121,7 +121,7 @@ export interface PricedLine { productId: string; variantId: string; productName:
 export type Fulfilment = "pickup" | "ship";
 export interface Priced { lines: PricedLine[]; shippingCents: number; shippingGstCents: number; subtotalCents: number; totalCents: number; gstCents: number; payMode: PayMode }
 
-export function priceOrder(inputs: OrderLineInput[], products: Map<string, Product>, buyer: { isMember: boolean; signedIn: boolean }, fulfilment: Fulfilment, now: Date): Checked<Priced> {
+export function priceOrder(inputs: OrderLineInput[], products: Map<string, Product>, buyer: { isMember: boolean; signedIn?: boolean }, fulfilment: Fulfilment, now: Date): Checked<Priced> {
   if (!inputs.length) return { ok: false, error: "Your order is empty." };
   if (inputs.length > 30) return { ok: false, error: "That is too many different items for one order." };
   const today = todayBrisbane(now);
@@ -158,7 +158,7 @@ export function priceOrder(inputs: OrderLineInput[], products: Map<string, Produ
     shippingCents = dear.shippingCents; shippingGstCents = gstOf(shippingCents, dear.gstCode);
   } else if (used.some((p) => !p.pickup)) return { ok: false, error: "Something in your order can only be posted." };
   const subtotalCents = lines.reduce((s, l) => s + l.grossCents, 0);
-  const payMode: PayMode = buyer.signedIn && buyer.isMember && used.every((p) => p.payMode === "online") ? "online" : "on_pickup";
+  const payMode: PayMode = used.every((p) => p.payMode === "online") ? "online" : "on_pickup";
   return { ok: true, value: { lines, shippingCents, shippingGstCents, subtotalCents, totalCents: subtotalCents + shippingCents, gstCents: lines.reduce((s, l) => s + l.gstCents, 0) + shippingGstCents, payMode } };
 }
 

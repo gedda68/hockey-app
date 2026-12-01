@@ -107,7 +107,7 @@ function paymentCategory(type: string | undefined): string {
   return "inc-registration";
 }
 
-type PaymentLike = { paymentId?: string; status?: string; paidDate?: unknown; amount?: number; clubId?: string; owningAssociationId?: string; lineItems?: { type?: string; name?: string; amount?: number; gstIncluded?: boolean; associationId?: string; categoryId?: string }[]; description?: string };
+type PaymentLike = { paymentId?: string; status?: string; paidDate?: unknown; refundedAt?: unknown; refundAmountCents?: number; amount?: number; clubId?: string; owningAssociationId?: string; lineItems?: { type?: string; name?: string; amount?: number; gstIncluded?: boolean; associationId?: string; categoryId?: string }[]; description?: string };
 
 /**
  * Paid fee payments as income. A club's books get the lines that are the club's own; an association's books get the lines
@@ -116,16 +116,25 @@ type PaymentLike = { paymentId?: string; status?: string; paidDate?: unknown; am
 export function rowsFromPayments(payments: PaymentLike[], scope: { type: "club" | "association"; id: string }): Row[] {
   const out: Row[] = [];
   for (const p of payments) {
-    if (p.status !== "paid") continue;
+    if (p.status !== "paid" && p.status !== "refunded" && p.status !== "partially_refunded") continue;
     const date = dateOnly(p.paidDate);
     if (!date) continue;
+    const refundDate = dateOnly(p.refundedAt), refundCents = Math.round(p.refundAmountCents ?? 0);
+    const paymentTotal = Math.round((p.amount ?? 0) * 100);
     const lines = p.lineItems?.length ? p.lineItems : [{ type: "registration", name: p.description ?? "Payment", amount: p.amount ?? 0, gstIncluded: true }];
     lines.forEach((l, i) => {
       const toAssoc = l.type === "association";
       if (scope.type === "club" ? toAssoc || (p.clubId && p.clubId !== scope.id) : !(toAssoc && l.associationId === scope.id)) return;
       const grossCents = Math.round((l.amount ?? 0) * 100);
       if (grossCents <= 0) return;
-      out.push({ id: `pay-${p.paymentId ?? "x"}-${i}`, date, direction: "income", categoryId: categoryById(l.categoryId ?? "")?.direction === "income" ? (l.categoryId as string) : paymentCategory(l.type), description: l.name || "Fee payment", grossCents, gstCents: gstOf(grossCents, l.gstIncluded === false ? "FRE" : "GST"), source: "fee_payment", reference: p.paymentId });
+      const categoryId = categoryById(l.categoryId ?? "")?.direction === "income" ? (l.categoryId as string) : paymentCategory(l.type);
+      const code = l.gstIncluded === false ? "FRE" : "GST";
+      out.push({ id: `pay-${p.paymentId ?? "x"}-${i}`, date, direction: "income", categoryId, description: l.name || "Fee payment", grossCents, gstCents: gstOf(grossCents, code), source: "fee_payment", reference: p.paymentId });
+      // A refund is its own negative line on the day it was made, so a closed period isn't rewritten.
+      if (refundDate && refundCents > 0 && paymentTotal > 0) {
+        const back = Math.round((grossCents * Math.min(refundCents, paymentTotal)) / paymentTotal);
+        if (back > 0) out.push({ id: `ref-${p.paymentId ?? "x"}-${i}`, date: refundDate, direction: "income", categoryId, description: `Refund: ${l.name || "Fee payment"}`, grossCents: -back, gstCents: -gstOf(back, code), source: "fee_payment", reference: p.paymentId });
+      }
     });
   }
   return out;

@@ -9,7 +9,9 @@ import { Download, Loader2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { CATEGORIES, type BasQuarter, type Direction, type GstCode, type PlLine, type Report } from "@/lib/finance/books";
 
-type Tab = "report" | "entries" | "budget";
+type Tab = "report" | "entries" | "budget" | "payments" | "methods";
+interface Pay { paymentId: string; description: string; amountCents: number; status: string; method?: string; reference?: string; refundedCents: number }
+interface Settings { payid?: { id: string; name: string }; transfer?: { accountName: string; bsb: string; accountNumber: string }; cash?: { note: string } }
 interface TxRow { id: string; date: string; direction: Direction; categoryId: string; description: string; payee?: string; grossCents: number; gstCents: number; source: string }
 
 const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
@@ -45,6 +47,10 @@ function Books() {
   const [budget, setBudget] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ direction: "income" as Direction, date: new Date().toISOString().slice(0, 10), amount: "", gst: "GST" as GstCode, categoryId: "inc-sponsorship", description: "", payee: "" });
   const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState<Pay[]>([]);
+  const [recent, setRecent] = useState<Pay[]>([]);
+  const [ps, setPs] = useState({ payidId: "", payidName: "", accName: "", bsb: "", accNo: "", cash: false, cashNote: "" });
+  const [open, setOpen] = useState<string[]>([]);
 
   useEffect(() => {
     if (scope) return;
@@ -61,6 +67,10 @@ function Books() {
       setError("");
       const [r, e, b] = await Promise.all([call(`${base}/report?year=${year}`), call(`${base}/entries?year=${year}`), call(`${base}/budget?year=${year}`)]);
       setReport(r.report); setBas(r.bas); setLabel(r.label); setRows(e.rows);
+      const [pm, st] = await Promise.all([call(`${base}/payments`), call(`${base}/payment-settings`)]);
+      setWaiting(pm.waiting); setRecent(pm.recent); setOpen(st.open);
+      const x = st.settings as Settings;
+      setPs({ payidId: x.payid?.id ?? "", payidName: x.payid?.name ?? "", accName: x.transfer?.accountName ?? "", bsb: x.transfer?.bsb ?? "", accNo: x.transfer?.accountNumber ?? "", cash: !!x.cash, cashNote: x.cash?.note ?? "" });
       setBudget(Object.fromEntries((b.lines as { categoryId: string; amountCents: number }[]).map((l) => [l.categoryId, (l.amountCents / 100).toFixed(2)])));
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't load"); }
   }, [base, year]);
@@ -80,6 +90,18 @@ function Books() {
     try {
       const lines = Object.entries(budget).map(([categoryId, v]) => ({ categoryId, amountCents: Math.round(Number(v || 0) * 100) }));
       await call(`${base}/budget`, "PUT", { year, lines }); toast.success("Budget saved"); await load();
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Couldn't save"); } finally { setBusy(false); }
+  }
+
+  async function payAction(paymentId: string, action: "paid" | "refund", extra: Record<string, unknown> = {}) {
+    try { const r = await call(`${base}/payments`, "POST", { paymentId, action, ...extra }); toast.success(action === "paid" ? "Marked paid" : r.viaProvider ? "Refunded through the payment provider" : "Refund recorded. Pay the money back yourself."); await load(); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Couldn't do that"); }
+  }
+  async function saveMethods(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true);
+    try {
+      await call(`${base}/payment-settings`, "PUT", { payid: { id: ps.payidId, name: ps.payidName }, transfer: { accountName: ps.accName, bsb: ps.bsb, accountNumber: ps.accNo }, cash: { enabled: ps.cash, note: ps.cashNote } });
+      toast.success("Saved"); await load();
     } catch (err) { toast.error(err instanceof Error ? err.message : "Couldn't save"); } finally { setBusy(false); }
   }
 
@@ -109,7 +131,7 @@ function Books() {
         <div><label className={labelCls} htmlFor="bk-year">Financial year</label><select id="bk-year" className={inputCls} value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>{y - 1}/{String(y).slice(2)}</option>)}</select></div>
         <p className="pb-2 text-xs font-bold text-slate-500">{label}. Amounts exclude GST. Counted on the day paid.</p>
       </div>
-      <div role="tablist" className="flex gap-2">{(["report", "entries", "budget"] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-sm font-black ${tab === t ? "bg-[#06054e] text-white" : "bg-white text-slate-700 border-2 border-slate-200"}`}>{t === "report" ? "Profit and loss" : t === "entries" ? "Transactions" : "Budget"}</button>)}</div>
+      <div role="tablist" className="flex gap-2">{(["report", "entries", "budget", "payments", "methods"] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-sm font-black ${tab === t ? "bg-[#06054e] text-white" : "bg-white text-slate-700 border-2 border-slate-200"}`}>{t === "report" ? "Profit and loss" : t === "entries" ? "Transactions" : t === "budget" ? "Budget" : t === "payments" ? `Payments${waiting.length ? ` (${waiting.length} to confirm)` : ""}` : "Ways to pay"}</button>)}</div>
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
       {!report && !error && <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-label="Loading" />}
 
@@ -147,6 +169,33 @@ function Books() {
           <tbody>{rows.map((r) => <tr key={r.id} className="border-t border-slate-100"><td className="py-1.5">{dmy(r.date)}</td><td>{catLabel(r.categoryId)}</td><td>{r.description}{r.payee ? ` (${r.payee})` : ""}<span className="ml-2 text-xs font-bold text-slate-400">{r.source === "fee_payment" ? "fee payment" : r.source === "ledger" ? "ledger" : ""}</span></td><td className={`text-right font-bold ${r.direction === "income" ? "text-emerald-700" : "text-slate-800"}`}>{r.direction === "income" ? "" : "-"}{money(r.grossCents)}</td><td className="text-right">{money(r.gstCents)}</td><td className="text-right">{r.source === "manual" && <button type="button" onClick={() => voidEntry(r.id)} className="text-xs font-black uppercase text-red-700 underline">Void</button>}</td></tr>)}
             {rows.length === 0 && <tr><td colSpan={6} className="py-4 text-center font-semibold text-slate-500">Nothing recorded for this year yet.</td></tr>}</tbody></table></div>
       </>}
+
+      {tab === "payments" && <>
+        <div className={card}><h2 className="mb-2 text-sm font-black uppercase tracking-wide text-slate-700">Waiting for money (PayID, transfer, cash)</h2>
+          {waiting.length === 0 ? <p className="text-sm font-semibold text-slate-500">Nothing waiting.</p> : <table className="w-full text-sm"><thead><tr className="text-left text-xs font-black uppercase text-slate-500"><th scope="col">Payment</th><th scope="col">How</th><th scope="col">Reference</th><th scope="col" className="text-right">Amount</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
+            <tbody>{waiting.map((p) => <tr key={p.paymentId} className="border-t border-slate-100"><td className="py-1.5 font-semibold">{p.description}</td><td>{p.method}</td><td className="font-mono text-xs">{p.reference}</td><td className="text-right">{money(p.amountCents)}</td><td className="text-right"><button type="button" className="text-xs font-black uppercase text-emerald-700 underline" onClick={() => payAction(p.paymentId, "paid")}>Money received</button></td></tr>)}</tbody></table>}</div>
+        <div className={card}><h2 className="mb-2 text-sm font-black uppercase tracking-wide text-slate-700">Recent payments</h2>
+          <table className="w-full text-sm"><thead><tr className="text-left text-xs font-black uppercase text-slate-500"><th scope="col">Payment</th><th scope="col">Paid by</th><th scope="col">Status</th><th scope="col" className="text-right">Amount</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
+            <tbody>{recent.map((p) => <tr key={p.paymentId} className="border-t border-slate-100"><td className="py-1.5 font-semibold">{p.description}</td><td>{p.method}</td><td>{p.status.replace("_", " ")}{p.refundedCents ? ` (${money(p.refundedCents)} back)` : ""}</td><td className="text-right">{money(p.amountCents)}</td><td className="text-right">{p.status !== "refunded" && <button type="button" className="text-xs font-black uppercase text-red-700 underline" onClick={() => { const v = window.prompt("Refund how many dollars? Leave empty to refund everything left. Card and PayPal go back automatically; for cash, PayID or transfer you pay the person back yourself.", ""); if (v === null) return; const n = v.trim() === "" ? undefined : Math.round(Number(v) * 100); if (n !== undefined && !(n > 0)) { toast.error("Enter an amount"); return; } void payAction(p.paymentId, "refund", n === undefined ? {} : { amountCents: n }); }}>Refund</button>}</td></tr>)}
+              {recent.length === 0 && <tr><td colSpan={5} className="py-3 text-center font-semibold text-slate-500">No payments yet.</td></tr>}</tbody></table></div>
+      </>}
+
+      {tab === "methods" && (
+        <form onSubmit={saveMethods} className={`${card} space-y-4`}>
+          <p className="text-sm font-semibold text-slate-600">Card and PayPal are switched on for the whole platform. Add your own PayID, bank account or cash option here so people can pay you directly. Open to payers now: <b>{open.length ? open.join(", ") : "nothing yet"}</b>.</p>
+          <fieldset className="grid gap-3 sm:grid-cols-2"><legend className="mb-1 text-sm font-black uppercase text-slate-700">PayID</legend>
+            <div><label className={labelCls} htmlFor="pm-pid">PayID (email, mobile or ABN)</label><input id="pm-pid" className={inputCls} value={ps.payidId} onChange={(e) => setPs({ ...ps, payidId: e.target.value })} /></div>
+            <div><label className={labelCls} htmlFor="pm-pname">Name shown when paying</label><input id="pm-pname" className={inputCls} value={ps.payidName} onChange={(e) => setPs({ ...ps, payidName: e.target.value })} /></div></fieldset>
+          <fieldset className="grid gap-3 sm:grid-cols-3"><legend className="mb-1 text-sm font-black uppercase text-slate-700">Bank transfer</legend>
+            <div><label className={labelCls} htmlFor="pm-an">Account name</label><input id="pm-an" className={inputCls} value={ps.accName} onChange={(e) => setPs({ ...ps, accName: e.target.value })} /></div>
+            <div><label className={labelCls} htmlFor="pm-bsb">BSB</label><input id="pm-bsb" className={inputCls} value={ps.bsb} onChange={(e) => setPs({ ...ps, bsb: e.target.value })} /></div>
+            <div><label className={labelCls} htmlFor="pm-acc">Account number</label><input id="pm-acc" className={inputCls} value={ps.accNo} onChange={(e) => setPs({ ...ps, accNo: e.target.value })} /></div></fieldset>
+          <fieldset className="space-y-2"><legend className="mb-1 text-sm font-black uppercase text-slate-700">Cash</legend>
+            <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={ps.cash} onChange={(e) => setPs({ ...ps, cash: e.target.checked })} /> Accept cash</label>
+            {ps.cash && <div><label className={labelCls} htmlFor="pm-cn">Where to pay it</label><input id="pm-cn" className={inputCls} placeholder="e.g. at training, or to the treasurer" value={ps.cashNote} onChange={(e) => setPs({ ...ps, cashNote: e.target.value })} /></div>}</fieldset>
+          <button type="submit" disabled={busy} className="rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save</button>
+        </form>
+      )}
 
       {tab === "budget" && (
         <div className={card}>
