@@ -334,6 +334,9 @@ export function calcAgeForSeason(dateOfBirth: string, seasonYear: number): numbe
  *   "Open"     → age 16+, no upper bound
  *   "Masters X"→ ages (X-6) to (X-1)
  */
+/** The oldest masters category (54s): everyone this age and over. Younger categories span ten years. */
+export const MASTERS_TOP_AGE = 54;
+
 export function getEligibilityRange(ageGroup: string): AgeEligibilityRange | null {
   const juniorMatch = ageGroup.match(/^Under\s+(\d+)$/i);
   if (juniorMatch) {
@@ -355,15 +358,16 @@ export function getEligibilityRange(ageGroup: string): AgeEligibilityRange | nul
     };
   }
 
-  // Masters N: eligible in the year they turn N, same as opens.
-  const mastersMatch = ageGroup.match(/^Masters\s+(\d+)\+?$/i);
+  // Masters N (also "Men's Masters 44s"): ages N to N+9 in the season year; the oldest category is N and up.
+  const mastersMatch = ageGroup.match(/^(?:(?:men'?s|women'?s)\s+)?masters\s+(\d+)s?\+?$/i);
   if (mastersMatch) {
     const categoryAge = parseInt(mastersMatch[1], 10);
+    const top = categoryAge >= MASTERS_TOP_AGE;
     return {
       minAge:       categoryAge,
-      maxAge:       null,
+      maxAge:       top ? null : categoryAge + 9,
       divisionType: "masters",
-      description:  `Age ${categoryAge} or older in the season year`,
+      description:  top ? `Age ${categoryAge} or older in the season year` : `Ages ${categoryAge}–${categoryAge + 9} in the season year`,
     };
   }
 

@@ -117,7 +117,8 @@ export function evaluatePositions(
       return { ...base, allowed: true };
     }
 
-    if (!isPlayer && !hasAnyRole) return { ...base, allowed: false, reason: "You need a club role to nominate for this position" };
+    // Managers can be any member; coach, assistant coach and selector need a club role
+    if (position !== "manager" && !isPlayer && !hasAnyRole) return { ...base, allowed: false, reason: "You need a club role to nominate for this position" };
     if (min == null) return { ...base, allowed: false, reason: "Age rule not defined for this age group" };
     if (age == null) return { ...base, allowed: false, reason: "No date of birth on your record" };
     if (age < min) {
