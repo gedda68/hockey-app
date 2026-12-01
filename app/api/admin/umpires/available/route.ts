@@ -38,6 +38,8 @@ import {
   type ProposedUmpireSlot,
   type CoiIssue,
 } from "@/lib/officiating/umpireCoiAndAvailability";
+import { rankCandidates, workloadIssues, type Ranked, type WorkloadIssue } from "@/lib/officiating/allocation";
+import { suitabilityForSlot } from "@/lib/officiating/suitabilityFacts";
 
 const REGISTER_COL = "association_official_register";
 
@@ -53,6 +55,13 @@ export interface OfficialEntry {
   /** The id value as it should be stored on fixture slots (memberId preferred). */
   umpireId: string;
   issues: CoiIssue[];
+  /** Credential and level check for this match (never blocks the list; the assign step enforces it). */
+  suitability: "suitable" | "warning" | "blocked";
+  suitabilityIssues: string[];
+  workload: WorkloadIssue[];
+  gamesThisSeason: number;
+  score: number;
+  tier: Ranked["tier"];
 }
 
 export async function GET(request: NextRequest) {
@@ -149,6 +158,32 @@ export async function GET(request: NextRequest) {
     ]);
   }
 
+  // ── Workload: the other games each official already has around this one ───
+  const start = (fixture.scheduledStart as string | null | undefined) ?? null;
+  const ids = proposedUmpires.map((p) => p.umpireId);
+  const around = start
+    ? await db.collection("league_fixtures").find({
+        owningAssociationId: associationId,
+        fixtureId: { $ne: fixtureId },
+        "umpires.umpireId": { $in: ids },
+        scheduledStart: { $gte: new Date(new Date(start).getTime() - 7 * 86400000).toISOString(), $lte: new Date(new Date(start).getTime() + 7 * 86400000).toISOString() },
+      }).project({ scheduledStart: 1, umpires: 1 }).toArray()
+    : [];
+  const gamesBy = new Map<string, { start: string }[]>();
+  for (const f of around) for (const u of (f.umpires as { umpireId?: string }[] | undefined) ?? []) {
+    if (u.umpireId && f.scheduledStart) gamesBy.set(u.umpireId, [...(gamesBy.get(u.umpireId) ?? []), { start: String(f.scheduledStart) }]);
+  }
+  const seasonCounts = new Map<string, number>();
+  const seasonGames = await db.collection("league_fixtures").find({ seasonCompetitionId, "umpires.umpireId": { $in: ids } }).project({ umpires: 1 }).toArray();
+  for (const f of seasonGames) for (const u of (f.umpires as { umpireId?: string }[] | undefined) ?? []) if (u.umpireId) seasonCounts.set(u.umpireId, (seasonCounts.get(u.umpireId) ?? 0) + 1);
+
+  // ── Credentials for this match: level needed against level held ──────────
+  const ctx = { seasonCompetitionId, matchLevel: (fixture.matchLevel as string | undefined) ?? undefined, umpireType: "umpire" };
+  const suit = new Map<string, Awaited<ReturnType<typeof suitabilityForSlot>>>();
+  for (let i = 0; i < ids.length; i += 10) {
+    await Promise.all(ids.slice(i, i + 10).map(async (id) => { suit.set(id, await suitabilityForSlot(db, associationId, id, ctx, new Date(), start ? new Date(start) : new Date())); }));
+  }
+
   // ── Categorise officials ────────────────────────────────────────────────────
   const available: OfficialEntry[] = [];
   const hasWarnings: OfficialEntry[] = [];
@@ -178,7 +213,18 @@ export async function GET(request: NextRequest) {
           : "available",
       umpireId: proposed.umpireId,
       issues,
+      suitability: "suitable",
+      suitabilityIssues: [],
+      workload: [],
+      gamesThisSeason: 0,
+      score: 0,
+      tier: "possible",
     };
+    const su = suit.get(proposed.umpireId);
+    entry.suitability = su?.verdict ?? "suitable";
+    entry.suitabilityIssues = su?.issues.map((x) => x.message) ?? [];
+    entry.workload = workloadIssues(gamesBy.get(proposed.umpireId) ?? [], start);
+    entry.gamesThisSeason = seasonCounts.get(proposed.umpireId) ?? 0;
 
     const hasBlocking = issues.some((i) => i.severity === "block");
     const hasWarnOnly = !hasBlocking && issues.some((i) => i.severity === "warn");
@@ -192,6 +238,21 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  const all = [...available, ...hasWarnings, ...blocked];
+  const ranked = rankCandidates(all.map((e) => ({
+    id: e.umpireId,
+    blocked: e.issues.some((i) => i.severity === "block"),
+    coiWarnings: e.issues.filter((i) => i.severity === "warn").length,
+    suitability: e.suitability,
+    heldRank: suit.get(e.umpireId)?.heldRank ?? 0,
+    minRank: su_min(suit.get(e.umpireId)),
+    workload: e.workload,
+    gamesThisSeason: e.gamesThisSeason,
+    allocationAvailability: e.allocationAvailability,
+  })));
+  const byId = new Map(ranked.map((r) => [r.id, r]));
+  for (const e of all) { const r = byId.get(e.umpireId); if (r) { e.score = r.score; e.tier = r.tier; } }
+
   return NextResponse.json({
     fixtureId,
     seasonCompetitionId,
@@ -199,5 +260,9 @@ export async function GET(request: NextRequest) {
     available,
     hasWarnings,
     blocked,
+    /** Everyone, best first: who to try for this slot. */
+    suggested: ranked.map((r) => all.find((e) => e.umpireId === r.id)).filter(Boolean),
   });
 }
+
+const su_min = (s?: { minRank?: number }) => s?.minRank ?? 0;
