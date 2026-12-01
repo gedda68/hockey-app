@@ -199,7 +199,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🩹",
     description: "Injury register and return to play",
     color: "from-rose-400 to-rose-500",
-    section: "governance",
+    section: "welfare",
   },
   {
     label: "Incidents",
@@ -208,7 +208,7 @@ export const menuConfig: MenuItem[] = [
     icon: "⚠️",
     description: "Report and manage incidents",
     color: "from-amber-500 to-amber-600",
-    section: "governance",
+    section: "welfare",
   },
   {
     label: "Team selection policy",
@@ -235,7 +235,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🚀",
     description: "Create an association or club with its branding, web address, first administrator and starting positions",
     color: "from-emerald-500 to-teal-600",
-    section: "competition",
+    section: "directory",
     allowedRoles: ["super-admin", "association-admin"],
   },
   {
@@ -628,6 +628,7 @@ export const menuConfig: MenuItem[] = [
   {
     label: "Team Tournament Fees",
     href: "/admin/team-tournaments",
+    areas: ["financeFees", "financeFeesLevies"],
     icon: "🏆",
     description: "Manage team entries, cost breakdowns, and per-member allocations",
     color: "from-violet-500 to-violet-600",
@@ -676,7 +677,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🛡️",
     description: "Confirm members' safety protections and decide requests to switch them off",
     color: "from-red-600 to-red-700",
-    section: "governance",
+    section: "welfare",
     allowedRoles: ["super-admin", "association-admin"],
     areas: ["usersRoles"],
   },
@@ -933,7 +934,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🔁",
     description: "Move to another club, or accept, release and clear transfers for your club or association",
     color: "from-sky-400 to-sky-500",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "Selection Appeals",
@@ -941,7 +942,7 @@ export const menuConfig: MenuItem[] = [
     icon: "⚖️",
     description: "Appeal a selection decision, or decide appeals as someone not involved in the selection",
     color: "from-sky-400 to-sky-500",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "Nominations",
@@ -949,7 +950,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🙋",
     description: "What you've been nominated for, and nominate for teams and positions",
     color: "from-yellow-400 to-yellow-500",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "Role Requests",
@@ -957,7 +958,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🎫",
     description: "Apply for extra roles (coach, umpire, official…)",
     color: "from-amber-400 to-amber-500",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "Notifications",
@@ -973,7 +974,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🎖️",
     description: "The roles you hold, past roles and invitations to you",
     color: "from-teal-400 to-teal-500",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "My Duties",
@@ -981,7 +982,7 @@ export const menuConfig: MenuItem[] = [
     icon: "📋",
     description: "Matches you're appointed to, with accept and decline",
     color: "from-emerald-400 to-emerald-500",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "My Surveys",
@@ -989,7 +990,7 @@ export const menuConfig: MenuItem[] = [
     icon: "📝",
     description: "Surveys from your team, club or association waiting for your answer",
     color: "from-teal-400 to-teal-500",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "Squad availability",
@@ -1015,7 +1016,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🙌",
     description: "Sign up for canteen, scoring and set-up, and swap if you can't make it",
     color: "from-orange-300 to-orange-400",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "Sponsor reports",
@@ -1067,7 +1068,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🗳️",
     description: "Vote for your player of the match after each game",
     color: "from-amber-300 to-amber-400",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "Season Awards",
@@ -1075,11 +1076,12 @@ export const menuConfig: MenuItem[] = [
     icon: "🏆",
     description: "Nominate people for the club's end-of-season awards and see the winners",
     color: "from-amber-400 to-orange-400",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "Treasurer's summary",
     href: "/admin/finance-summary",
+    areas: ["financeFees", "financeFeesLevies"],
     icon: "💰",
     description: "Billed, collected and overdue fees, payment plans and family discounts",
     color: "from-emerald-500 to-emerald-600",
@@ -1092,7 +1094,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🗓️",
     description: "Tell your club when you can't make it",
     color: "from-sky-400 to-sky-500",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "Player Draft",
@@ -1100,7 +1102,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🏑",
     description: "Enter the draft, see your rank, and manage your pick or contract",
     color: "from-indigo-400 to-indigo-500",
-    section: "personal",
+    section: "participation",
   },
   {
     label: "Concerns and Cases",
@@ -1108,7 +1110,7 @@ export const menuConfig: MenuItem[] = [
     icon: "⚖️",
     description: "Concerns you've raised, and cases you manage, investigate or sit on",
     color: "from-slate-600 to-slate-700",
-    section: "personal",
+    section: "welfare",
   },
   {
     label: "My Children",
@@ -1133,6 +1135,16 @@ export const menuConfig: MenuItem[] = [
     description: "View outstanding and paid fees across all levels",
     color: "from-indigo-400 to-indigo-500",
     section: "personal",
+  },
+
+  {
+    label: "Training outbox",
+    href: "/admin/training-outbox",
+    icon: "📬",
+    description: "Emails, texts and notifications captured instead of sent while the app runs as the training site",
+    color: "from-amber-500 to-orange-500",
+    section: "platform",
+    allowedRoles: ["super-admin"],
   },
 
   // ── Users (super-admin only) ─────────────────────────────────────────────────
