@@ -7,6 +7,7 @@ import { countsRows, type CountsHistory } from "@/lib/insights/counts";
 import { FLAG_TEXT, type ClubRow } from "@/lib/insights/league";
 import type { MoneyReport } from "@/lib/insights/money";
 import type { SalesReport } from "@/lib/insights/sales";
+import type { CatchmentReport, EngagementReport, FamilyReport, SafetyReport } from "@/lib/insights/community";
 import type { CashForecast } from "@/lib/insights/cash";
 import type { Forecast } from "@/lib/insights/forecast";
 import type { OfficialsReport } from "@/lib/insights/officials";
@@ -72,6 +73,23 @@ export function officialsSheets(o: OfficialsReport): Sheet[] {
     { name: "Officials", rows: [["Registered coaches", c.coaches], ["With a verified accreditation", c.coachesAccredited], ["Registered umpires", c.umpires], ["With a verified level", c.umpiresWithLevel], ["Current first-aiders", c.firstAiders], ["Current child-safety inductions", c.childSafety], [], ["Kind", "Level", "People"], ...o.byLevel.map((l) => [l.kind, l.level, l.count])] },
     { name: "Credentials expiring", rows: [["Name", "Credential", "Expires", "Days left"], ...o.expiring.map((e) => [e.name, e.what, e.expiresOn, e.daysLeft]), [], ["Already expired"], ["Name", "Credential", "Expired", "Days ago"], ...o.expired.map((e) => [e.name, e.what, e.expiresOn, -e.daysLeft])] },
   ];
+}
+
+export function familySheets(f: FamilyReport): Sheet[] {
+  return [{ name: "Family groups", rows: [["Registered people", f.registered], ["Players", f.players], ["Family groups", f.familyGroups], ["People in a family group", f.peopleInFamilies], ["% of people in a family group", f.peopleInFamiliesPct], ["Families with 2 or more players", f.multiPlayerFamilies], ["Families with 3 or more players", f.threePlusPlayerFamilies], ["Most players in one family", f.mostPlayersInOneFamily], ["Junior players", f.juniorPlayers], ["Juniors with no family link", f.juniorsWithoutFamilyLink], ["% of juniors with no family link", f.juniorsWithoutFamilyLinkPct], ["Relatives linked but not registered", f.linkedNotRegistered], [], ["Family size (registered)", "Families"], ...f.sizes.map((x) => [x.size, x.families]), [], ...f.notes.map((n) => [n])] }];
+}
+
+export function catchmentSheets(c: CatchmentReport): Sheet[] {
+  return [{ name: "Where members live", rows: [["Members", c.total], ["With an address", c.withAddress], ["No address", c.noAddress], [], ["Postcode", "Suburb", "State", "Members", "Players", "Juniors", "Share %", "Season before", "Change %"], ...c.rows.map((r) => [r.postcode, r.suburb, r.state, r.members, r.players, r.juniors, r.sharePct, r.previous ?? "", r.changePct ?? ""]), ["Small areas (fewer than 3 people)", "", "", c.smallAreas.members], [], ["State", "Members"], ...c.byState.map((x) => [x.state, x.members]), [], ...c.notes.map((n) => [n])] }];
+}
+
+export function safetySheets(s: SafetyReport): Sheet[] {
+  const t = (l: { label: string; count: number }[]) => l.map((x) => [x.label, x.count]);
+  return [{ name: "Safety and injuries", rows: [[`${s.from} to ${s.to}`], ["Incident reports", s.incidents.total], ["Same period last year", s.incidents.previous], ["Still open", s.incidents.open], ["Open more than 30 days", s.incidents.openOver30Days], ["High severity and open", s.incidents.highOpen], ["Injuries", s.injuries.total], ["Same period last year", s.injuries.previous], ["Not yet cleared", s.injuries.active], ["Injuries per 100 players", s.injuries.per100Players ?? ""], [], ["Month", "Incidents", "Injuries"], ...s.months.map((m) => [m.month, m.incidents, m.injuries]), [], ["Incidents by category"], ...t(s.incidents.byCategory), [], ["Incidents by severity"], ...t(s.incidents.bySeverity), [], ["Incidents by status"], ...t(s.incidents.byStatus), [], ["Injuries by body part"], ...t(s.injuries.byBodyPart), [], ["Injuries by severity"], ...t(s.injuries.bySeverity), [], ...s.notes.map((n) => [n])] }];
+}
+
+export function engagementSheets(e: EngagementReport): Sheet[] {
+  return [{ name: "Engagement", rows: [[`Season ${e.season}`], ["Registered people", e.registered], ["First season", e.newcomers], ["First season %", e.newcomersPct], ["Returning", e.returning], ["Volunteers (non-player roles)", e.volunteers], ["Volunteers %", e.volunteersPct], ["Players who also help", e.playersWhoAlsoHelp], ["People with more than one role", e.multiRole], [], ["Training sessions", e.training.sessions], ["With attendance taken", e.training.withAttendance], ["Attendance %", e.training.attendancePct ?? ""], [], ["Month", "Sessions", "Attendance %"], ...e.training.byMonth.map((m) => [m.month, m.sessions, m.attendancePct ?? ""]), [], ["Availability requests sent", e.availability.invites], ["Answered", e.availability.answered], ["Response %", e.availability.responsePct ?? ""], ["Of those, in %", e.availability.inPct ?? ""], ["Maybe", e.availability.maybe], ["Out", e.availability.out], [], ...e.notes.map((n) => [n])] }];
 }
 
 export function toCsv(rows: Cell[][]): string {

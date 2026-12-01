@@ -166,6 +166,24 @@ describe("forward-looking reports", () => {
   });
 });
 
+describe("community reports", () => {
+  const get = async (kind: string) => (await report(req(url(kind, "year=2027&season=2026")), ctx("club", "c1", { kind }))).json();
+  it("families, catchment, safety and engagement load for a club", async () => {
+    current.data.members![0]!.address = { postcode: "4031", suburb: "Kedron", state: "QLD" };
+    current.data.club_incidents = [{ clubId: "c1", occurredAt: "2026-09-01T00:00:00Z", category: "property", severity: "low", status: "reported" }];
+    current.data.member_injuries = [{ clubId: "c1", occurredAt: "2026-09-02T00:00:00Z", bodyPart: "knee", severity: "minor", status: "active" }];
+    current.data.training_sessions = [{ clubId: "c1", startAt: "2026-09-03T08:00:00Z", status: "completed", attendance: [{ memberId: "m1", status: "present" }] }];
+    const f = await get("families"); expect(f.data.registered).toBe(2);
+    const c = await get("catchment"); expect(c.data.total).toBe(2); expect(c.data.noAddress).toBe(1);
+    const s = await get("safety"); expect(s.data.incidents.total).toBe(1); expect(s.data.injuries.total).toBe(1);
+    const e = await get("engagement"); expect(e.data.training).toMatchObject({ sessions: 1, attendancePct: 100 });
+  });
+  it("need report access, not finance", async () => {
+    perms = { finance: true, reports: false };
+    for (const k of ["families", "catchment", "safety", "engagement"]) expect((await report(req(url(k)), ctx("club", "c1", { kind: k }))).status).toBe(403);
+  });
+});
+
 describe("board pack", () => {
   it("puts every report the person may see in one workbook", async () => {
     const res = await pack(req("x/pack?year=2026&season=2026"), ctx("club", "c1"));
@@ -189,7 +207,7 @@ describe("archive", () => {
     const res = await saveArchive(req("x/archive", "POST", { label: "AGM 2026", year: 2026, season: "2026" }), ctx("club", "c1"));
     expect(res.status).toBe(201);
     const { saved, packId } = await res.json();
-    expect(saved.map((s: { kind: string }) => s.kind).sort()).toEqual(["cash", "counts", "forecast", "money", "officials", "sales", "squads", "targets"]);
+    expect(saved.map((s: { kind: string }) => s.kind).sort()).toEqual(["cash", "catchment", "counts", "engagement", "families", "forecast", "money", "officials", "safety", "sales", "squads", "targets"]);
     expect(packId).toMatch(/^pack-/);
     // the books change afterwards; the archive does not
     current.data.shop_orders![0]!.totalCents = 99999;
@@ -206,11 +224,11 @@ describe("archive", () => {
     await saveArchive(req("x/archive", "POST", { year: 2026 }), ctx("club", "c1"));
     await saveArchive(req("x/archive", "POST", { year: 2026 }), ctx("club", "c2"));
     const all = (await (await listArchive(req("x/archive"), ctx("club", "c1"))).json()).snapshots;
-    expect(all).toHaveLength(8);
+    expect(all).toHaveLength(12);
     expect(all[0].data).toBeUndefined();
     expect((await (await listArchive(req("x/archive?kind=money"), ctx("club", "c1"))).json()).snapshots).toHaveLength(1);
     perms = { finance: false, reports: true };
-    expect((await (await listArchive(req("x/archive"), ctx("club", "c1"))).json()).snapshots.map((s: { kind: string }) => s.kind).sort()).toEqual(["counts", "forecast", "officials", "squads", "targets"]);
+    expect((await (await listArchive(req("x/archive"), ctx("club", "c1"))).json()).snapshots.map((s: { kind: string }) => s.kind).sort()).toEqual(["catchment", "counts", "engagement", "families", "forecast", "officials", "safety", "squads", "targets"]);
   });
   it("refuses to save a report the person may not see, and to open another organisation's", async () => {
     perms = { finance: false, reports: true };
@@ -235,7 +253,7 @@ describe("monthly archive", () => {
     vi.stubEnv("CRON_SECRET", "s3cret");
     const first = await (await call("s3cret")).json();
     expect(first).toMatchObject({ failed: 0, organisationsProcessed: 3 });
-    expect(first.saved).toBe(3 * 8 + 1); // every report for two clubs and an association; plus the league table
+    expect(first.saved).toBe(3 * 12 + 1); // every report for two clubs and an association; plus the league table
     const again = await (await call("s3cret")).json();
     expect(again).toMatchObject({ saved: 0, organisationsProcessed: 0 });
     expect(current.data.report_snapshots!.every((s) => s.auto === true && s.createdBy === "system")).toBe(true);
