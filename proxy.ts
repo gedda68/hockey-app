@@ -96,6 +96,7 @@ function isPublicPath(path: string): boolean {
     "/rsvp",
     "/clubs",
     "/officials",
+    "/shop",
     "/news",
     "/search",
     "/api/auth/login",

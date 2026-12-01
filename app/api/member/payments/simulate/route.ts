@@ -34,6 +34,7 @@ import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
+import { settleShopOrders } from "@/lib/shop/server";
 import { isSimulatePaymentEndpointEnabled } from "@/lib/payments/paymentGateway";
 
 interface SimulatePaymentBody {
@@ -135,6 +136,7 @@ async function POST_handler(req: NextRequest) {
       );
 
       totalCents += amountCents;
+      await settleShopOrders(db, [item.sourceId]);
       receipts.push({ type: item.type, sourceId: item.sourceId, amountCents, status: "ok" });
 
     } else if (item.type === "role-request") {

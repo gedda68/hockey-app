@@ -616,6 +616,16 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: FINANCE_ROLES,
   },
   {
+    label: "Shop and events",
+    href: "/admin/shop",
+    areas: ["financeFees", "financeFeesLevies"],
+    icon: "🛍️",
+    description: "Sell merchandise and event tickets, with sizes, stock, early-bird and member prices",
+    color: "from-pink-500 to-rose-500",
+    section: "finance",
+    allowedRoles: FINANCE_ROLES,
+  },
+  {
     label: "Team Tournament Fees",
     href: "/admin/team-tournaments",
     icon: "🏆",

@@ -107,7 +107,7 @@ function paymentCategory(type: string | undefined): string {
   return "inc-registration";
 }
 
-type PaymentLike = { paymentId?: string; status?: string; paidDate?: unknown; amount?: number; clubId?: string; owningAssociationId?: string; lineItems?: { type?: string; name?: string; amount?: number; gstIncluded?: boolean; associationId?: string }[]; description?: string };
+type PaymentLike = { paymentId?: string; status?: string; paidDate?: unknown; amount?: number; clubId?: string; owningAssociationId?: string; lineItems?: { type?: string; name?: string; amount?: number; gstIncluded?: boolean; associationId?: string; categoryId?: string }[]; description?: string };
 
 /**
  * Paid fee payments as income. A club's books get the lines that are the club's own; an association's books get the lines
@@ -125,7 +125,7 @@ export function rowsFromPayments(payments: PaymentLike[], scope: { type: "club" 
       if (scope.type === "club" ? toAssoc || (p.clubId && p.clubId !== scope.id) : !(toAssoc && l.associationId === scope.id)) return;
       const grossCents = Math.round((l.amount ?? 0) * 100);
       if (grossCents <= 0) return;
-      out.push({ id: `pay-${p.paymentId ?? "x"}-${i}`, date, direction: "income", categoryId: paymentCategory(l.type), description: l.name || "Fee payment", grossCents, gstCents: gstOf(grossCents, l.gstIncluded === false ? "FRE" : "GST"), source: "fee_payment", reference: p.paymentId });
+      out.push({ id: `pay-${p.paymentId ?? "x"}-${i}`, date, direction: "income", categoryId: categoryById(l.categoryId ?? "")?.direction === "income" ? (l.categoryId as string) : paymentCategory(l.type), description: l.name || "Fee payment", grossCents, gstCents: gstOf(grossCents, l.gstIncluded === false ? "FRE" : "GST"), source: "fee_payment", reference: p.paymentId });
     });
   }
   return out;
