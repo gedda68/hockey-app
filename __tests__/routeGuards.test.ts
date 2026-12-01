@@ -52,6 +52,8 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "clubs/[clubId]/invites/[token]": "invite link, token is the credential",
   "public/rsvp/[token]": "RSVP link, token is the credential",
   "public/surveys/[token]": "survey link, token is the credential",
+  "public/shop/[scopeType]/[scopeId]": "published shop products and prices, no personal data",
+  "public/shop/[scopeType]/[scopeId]/orders": "anyone may order; rate-limited, validated and priced on the server, members pay through their own fees",
   "public/calendar/[token]": "calendar feed, token is the credential",
   "umpire/respond": "emailed response link, token is the credential",
   "public/clubs/[clubId]/volunteer-duty-interest": "public volunteer interest form",

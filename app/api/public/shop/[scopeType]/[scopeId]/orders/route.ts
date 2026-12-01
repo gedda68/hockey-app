@@ -1,0 +1,64 @@
+// POST /api/public/shop/{club|association}/{id}/orders
+// Body: { lines: [{ productId, variantId, qty, age? }], fulfilment: "pickup"|"ship", contact?, address?, note? }
+// Anyone can order. Members who are signed in pay through their fees; everyone else pays when they collect or at the door.
+import { NextRequest, NextResponse } from "next/server";
+import { rateLimitResponse } from "@/lib/rateLimit";
+import { priceOrder, stockNeeds, validAddress, validContact, type Fulfilment, type OrderLineInput } from "@/lib/shop/rules";
+import { dbOf, isMemberOf, loadProducts, newOrderId, ORDERS, paymentDoc, releaseStock, reserveStock, sessionOrNull, type Order, type Scope } from "@/lib/shop/server";
+import { sendEmail } from "@/lib/email/client";
+
+export async function POST(request: NextRequest, { params }: { params: Promise<{ scopeType: string; scopeId: string }> }) {
+  const limited = rateLimitResponse(request, "shop-order");
+  if (limited) return limited;
+  const { scopeType, scopeId } = await params;
+  if (scopeType !== "club" && scopeType !== "association") return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const scope: Scope = { type: scopeType, id: decodeURIComponent(scopeId) };
+  const body = (await request.json().catch(() => ({}))) as { lines?: OrderLineInput[]; fulfilment?: string; contact?: unknown; address?: unknown; note?: unknown };
+  const inputs = Array.isArray(body.lines) ? body.lines.map((l) => ({ productId: String(l?.productId ?? ""), variantId: String(l?.variantId ?? ""), qty: Number(l?.qty), ...(l?.age !== undefined && l?.age !== null && String(l.age) !== "" ? { age: Number(l.age) } : {}) })) : [];
+  const fulfilment: Fulfilment = body.fulfilment === "ship" ? "ship" : "pickup";
+
+  const db = await dbOf();
+  const session = await sessionOrNull();
+  const member = session?.memberId ? await db.collection("members").findOne({ memberId: session.memberId }, { projection: { personalInfo: 1, contact: 1, clubId: 1, membership: 1 } }) : null;
+  const isMember = await isMemberOf(db, session, scope);
+  const products = await loadProducts(db, scope, [...new Set(inputs.map((i) => i.productId))]);
+  const priced = priceOrder(inputs, products, { isMember, signedIn: !!session?.memberId }, fulfilment, new Date());
+  if (!priced.ok) return NextResponse.json({ error: priced.error }, { status: 400 });
+
+  const memberEmail = String(member?.contact?.primaryEmail ?? member?.contact?.email ?? "");
+  const memberName = member ? `${member.personalInfo?.firstName ?? ""} ${member.personalInfo?.lastName ?? ""}`.trim() : "";
+  const contact = validContact({ ...(body.contact as object), ...(!(body.contact as { name?: string } | undefined)?.name && memberName ? { name: memberName } : {}), ...(!(body.contact as { email?: string } | undefined)?.email && memberEmail ? { email: memberEmail } : {}) });
+  if (!contact.ok) return NextResponse.json({ error: contact.error }, { status: 400 });
+  let address;
+  if (fulfilment === "ship") { const a = validAddress(body.address); if (!a.ok) return NextResponse.json({ error: a.error }, { status: 400 }); address = a.value; }
+
+  const needs = stockNeeds(priced.value.lines);
+  const got = await reserveStock(db, needs);
+  if (!got.ok) { const l = priced.value.lines.find((x) => x.productId === got.productId && x.variantId === got.variantId); return NextResponse.json({ error: `${l?.productName ?? "An item"} ${l?.variantLabel ?? ""} has sold out or doesn't have enough left.`.replace("  ", " ") }, { status: 409 }); }
+
+  const order: Order = {
+    orderId: newOrderId(), scopeType: scope.type, scopeId: scope.id, status: "awaiting_payment", payMode: priced.value.payMode,
+    buyer: { ...contact.value, isMember, ...(session?.memberId ? { memberId: session.memberId } : {}), ...(session?.clubId ? { clubId: String(session.clubId) } : {}) },
+    lines: priced.value.lines, shippingCents: priced.value.shippingCents, subtotalCents: priced.value.subtotalCents, totalCents: priced.value.totalCents, gstCents: priced.value.gstCents,
+    fulfilment, ...(address ? { address } : {}), ...(body.note ? { note: String(body.note).slice(0, 300) } : {}), createdAt: new Date().toISOString(),
+  };
+  try {
+    if (order.payMode === "online") {
+      const pay = paymentDoc(order, "pending");
+      await db.collection("payments").insertOne(pay);
+      order.paymentId = pay.paymentId;
+    }
+    await db.collection(ORDERS).insertOne({ ...order });
+  } catch (e) {
+    await releaseStock(db, needs);
+    console.error("shop order failed:", e);
+    return NextResponse.json({ error: "Couldn't place the order. Please try again." }, { status: 500 });
+  }
+
+  const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  void sendEmail({
+    to: order.buyer.email, subject: `Your order ${order.orderId}`,
+    html: `<p>Thanks ${order.buyer.name.replace(/[<>&]/g, "")}, we have your order <b>${order.orderId}</b>.</p><ul>${order.lines.map((l) => `<li>${l.qty} x ${l.productName.replace(/[<>&]/g, "")} (${l.variantLabel.replace(/[<>&]/g, "")}) ${money(l.grossCents)}</li>`).join("")}</ul><p>Total ${money(order.totalCents)}. ${order.payMode === "online" ? "Pay it from My Fees." : "Pay when you collect it or at the door."}</p>`,
+  }).catch(() => undefined);
+  return NextResponse.json({ order: { orderId: order.orderId, status: order.status, payMode: order.payMode, totalCents: order.totalCents, gstCents: order.gstCents, lines: order.lines, paymentId: order.paymentId } }, { status: 201 });
+}

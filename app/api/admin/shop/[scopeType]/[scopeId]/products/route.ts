@@ -1,0 +1,64 @@
+// /api/admin/shop/{club|association}/{id}/products
+//   GET           every product, with what has sold and what is left
+//   POST          add a product        PUT ?productId=  change one        DELETE ?productId=  switch off (kept for past orders)
+import { NextRequest, NextResponse } from "next/server";
+import { v4 as uuidv4 } from "uuid";
+import { areaGuard } from "@/lib/access/enforce";
+import { auditedRoute } from "@/lib/audit/auditedRoute";
+import { financeScope } from "@/lib/finance/server";
+import { validProduct } from "@/lib/shop/rules";
+import { clean, PRODUCTS, stockFor, syncStock } from "@/lib/shop/server";
+
+type Ctx = { params: Promise<{ scopeType: string; scopeId: string }> };
+
+export async function GET(request: NextRequest, ctx: Ctx) {
+  const denied = await areaGuard("fees", "GET");
+  if (denied) return denied;
+  const f = await financeScope(request, ctx.params);
+  if (!f.ok) return f.res;
+  const rows = clean(await f.db.collection(PRODUCTS).find({ scopeType: f.scope.type, scopeId: f.scope.id }).sort({ createdAt: -1 }).limit(500).toArray());
+  const stock = await stockFor(f.db, rows.map((r) => String(r.productId)));
+  return NextResponse.json({ products: rows.map((p) => ({ ...p, variants: (p.variants as { variantId: string }[]).map((v) => ({ ...v, sold: stock.get(`${p.productId}|${v.variantId}`)?.sold ?? null, remaining: stock.get(`${p.productId}|${v.variantId}`)?.remaining ?? null })) })) });
+}
+
+async function POST_handler(request: NextRequest, ctx: Ctx) {
+  const denied = await areaGuard("fees", "POST");
+  if (denied) return denied;
+  const f = await financeScope(request, ctx.params);
+  if (!f.ok) return f.res;
+  const c = validProduct((await request.json().catch(() => ({}))) as Record<string, unknown>);
+  if (!c.ok) return NextResponse.json({ error: c.error }, { status: 400 });
+  const doc = { productId: `prod-${uuidv4()}`, scopeType: f.scope.type, scopeId: f.scope.id, ...c.value, createdAt: new Date().toISOString(), createdBy: f.userId };
+  await f.db.collection(PRODUCTS).insertOne(doc);
+  await syncStock(f.db, doc);
+  return NextResponse.json({ product: doc }, { status: 201 });
+}
+
+async function PUT_handler(request: NextRequest, ctx: Ctx) {
+  const denied = await areaGuard("fees", "PUT");
+  if (denied) return denied;
+  const f = await financeScope(request, ctx.params);
+  if (!f.ok) return f.res;
+  const productId = request.nextUrl.searchParams.get("productId") ?? "";
+  const c = validProduct((await request.json().catch(() => ({}))) as Record<string, unknown>);
+  if (!c.ok) return NextResponse.json({ error: c.error }, { status: 400 });
+  const r = await f.db.collection(PRODUCTS).updateOne({ productId, scopeType: f.scope.type, scopeId: f.scope.id }, { $set: { ...c.value, updatedAt: new Date().toISOString(), updatedBy: f.userId } });
+  if (!r.matchedCount) return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  await syncStock(f.db, { productId, variants: c.value.variants });
+  return NextResponse.json({ ok: true });
+}
+
+async function DELETE_handler(request: NextRequest, ctx: Ctx) {
+  const denied = await areaGuard("fees", "DELETE");
+  if (denied) return denied;
+  const f = await financeScope(request, ctx.params);
+  if (!f.ok) return f.res;
+  const productId = request.nextUrl.searchParams.get("productId") ?? "";
+  const r = await f.db.collection(PRODUCTS).updateOne({ productId, scopeType: f.scope.type, scopeId: f.scope.id }, { $set: { active: false, updatedAt: new Date().toISOString(), updatedBy: f.userId } });
+  if (!r.matchedCount) return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  return NextResponse.json({ ok: true });
+}
+
+export const POST = auditedRoute(POST_handler);
+export const PUT = auditedRoute(PUT_handler);
+export const DELETE = auditedRoute(DELETE_handler);
