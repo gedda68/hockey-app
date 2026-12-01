@@ -15,13 +15,18 @@ import type { ClubRow } from "@/lib/insights/league";
 import { FLAG_TEXT } from "@/lib/insights/league";
 import type { CountsHistory, Split } from "@/lib/insights/counts";
 import { GENDERS } from "@/lib/insights/counts";
+import type { CashForecast } from "@/lib/insights/cash";
+import type { Forecast } from "@/lib/insights/forecast";
+import type { OfficialsReport } from "@/lib/insights/officials";
+import type { SquadReport } from "@/lib/insights/squads";
+import { GROUPS, GROUP_LABEL, STATUS_LABEL, type TargetsReport } from "@/lib/insights/targets";
 
-type Kind = "sales" | "money" | "league" | "counts";
+type Kind = "sales" | "money" | "cash" | "counts" | "targets" | "forecast" | "squads" | "officials" | "league";
 type League = { season: string; minSquad: number; rows: ClubRow[]; summary: Record<string, number> };
 type Money = MoneyReport & { budget: { incomeCents: number; expenseCents: number } };
 interface Snap { snapshotId: string; kind: Kind; title: string; label: string; createdAt: string; auto: boolean; organisation: string; params: { year: number; season: string } }
 
-const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", league: "Club league table", counts: "Members and players" };
+const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash", counts: "Members and players", targets: "Growth targets", forecast: "Age forecast", squads: "Squad health", officials: "Officials", league: "Club league table" };
 const card = "rounded-2xl border-2 border-slate-100 bg-white p-5";
 const th = "px-2 py-2 text-left text-xs font-black uppercase tracking-wide text-slate-500";
 const td = "px-2 py-2 text-sm text-slate-800";
@@ -195,6 +200,105 @@ function CountsView({ d }: { d: CountsHistory }) {
   );
 }
 
+function CashView({ d }: { d: CashForecast }) {
+  const a = d.assumptions;
+  const max = Math.max(1, ...d.weeks.map((w) => Math.max(w.inflowCents, w.outflowCents)));
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Money in, 13 weeks" value={money(d.totals.inflowCents)} />
+        <Tile label="Money out" value={money(d.totals.outflowCents)} />
+        <Tile label="Net" value={money(d.totals.netCents)} tone={d.totals.netCents < 0 ? "bad" : "good"} />
+        <Tile label="Overdue now" value={money(a.overdueCents)} note={`collected at ${a.collectRatePct}%`} tone={a.overdueCents ? "bad" : undefined} />
+      </div>
+      {d.firstShortfallWeek && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-800">The bank balance goes below zero in the week starting {d.firstShortfallWeek}. Lowest point: {money(d.lowestBalanceCents)}.</p>}
+      <section className={card}>
+        <Table head={["Week starting", "Money in", "Money out", "Net", "Running net", ...(a.openingCents != null ? ["Bank balance"] : [])]}
+          rows={d.weeks.map((w) => [w.weekStart,
+            <span key="i" className="flex items-center gap-2">{money(w.inflowCents)}<span className="h-2 rounded bg-emerald-500" style={{ width: `${Math.round((w.inflowCents / max) * 80)}px` }} aria-hidden /></span>,
+            <span key="o" className="flex items-center gap-2">{money(w.outflowCents)}<span className="h-2 rounded bg-slate-400" style={{ width: `${Math.round((w.outflowCents / max) * 80)}px` }} aria-hidden /></span>,
+            money(w.netCents), money(w.cumulativeCents), ...(a.openingCents != null ? [<span key="b" className={w.low ? "font-black text-red-700" : ""}>{money(w.balanceCents)}{w.low ? " (short)" : ""}</span>] : [])])} />
+        <ul className="mt-3 list-disc pl-5 text-xs text-slate-500">{d.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+      </section>
+    </div>
+  );
+}
+
+const STATUS_STYLE: Record<string, string> = { baseline: "bg-slate-100 text-slate-700", below: "bg-red-100 text-red-800", target: "bg-emerald-100 text-emerald-800", above: "bg-teal-100 text-teal-800", stretch: "bg-violet-100 text-violet-800" };
+function TargetsView({ d, onLock, onClear, busy }: { d: TargetsReport; onLock?: () => void; onClear?: () => void; busy?: boolean }) {
+  return (
+    <div className="space-y-5">
+      <section className={card}>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-slate-700">Starting point: season {d.baselineSeason}{d.baselineLocked ? "" : " (the season shown; lock it in to keep it fixed)"}. Targets grow a year at a time: target +3%, above target +5%, stretch +10%.</p>
+          {onLock && <div className="flex gap-2 print:hidden"><button disabled={busy} onClick={onLock} className="rounded-xl bg-slate-900 px-3 py-2 text-sm font-black text-white disabled:opacity-50">Use season {d.season} as the starting point</button>{d.baselineLocked && <button disabled={busy} onClick={onClear} className="rounded-xl border-2 border-slate-200 px-3 py-2 text-sm font-black text-slate-700">Clear</button>}</div>}
+        </div>
+        <Table head={["Group", "Starting point", `Now (${d.season})`, "Change", "Target", "Above target", "Stretch", "Status", "Still needed for target"]}
+          rows={d.lines.map((l) => [l.label, l.baseline, <b key="a">{l.actual}</b>, l.changePct == null ? "–" : `${l.changePct > 0 ? "+" : ""}${l.changePct}%`, l.target, l.above, l.stretch, <span key="s" className={`rounded-full px-2 py-0.5 text-xs font-black ${STATUS_STYLE[l.status]}`}>{STATUS_LABEL[l.status]}</span>, l.toTarget])} />
+      </section>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">The next seasons</h3>
+        <Table head={["Season", "Level", ...GROUPS.map((g) => GROUP_LABEL[g])]} rows={d.future.flatMap((f) => [[f.season, "Target", ...GROUPS.map((g) => f.target[g])], ["", "Above target", ...GROUPS.map((g) => f.above[g])], ["", "Stretch", ...GROUPS.map((g) => f.stretch[g])]])} /></section>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Players each season</h3>
+        <Table head={["Season", ...GROUPS.map((g) => GROUP_LABEL[g])]} rows={[...d.history].reverse().map((h) => [h.season, ...GROUPS.map((g) => h.counts[g])])} /></section>
+    </div>
+  );
+}
+
+function ForecastView({ d }: { d: Forecast }) {
+  const all = [d.current, ...d.seasons];
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Players now" value={String(d.current.total)} />
+        <Tile label={`Players ${d.seasons.at(-1)?.season ?? ""}`} value={String(d.seasons.at(-1)?.total ?? 0)} />
+        <Tile label="Come back each year" value={`${d.retention}%`} />
+        <Tile label="New players a year" value={String(d.newPerYear)} />
+      </div>
+      {d.gaps.length > 0 && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">Gaps coming: {d.gaps.map((g) => `${g.ageGroup} falls ${g.lossPct}% (${g.now} to ${g.later})`).join("; ")}.</p>}
+      <section className={card}>
+        <Table head={["Age group", `${d.current.season} (now)`, ...d.seasons.map((s) => s.season)]} rows={[...d.ageGroups.map((a) => [a, ...all.map((s) => s.byAge[a] ?? 0)]), [<b key="t">All ages</b>, ...all.map((s) => <b key={s.season}>{s.total}</b>)]]} />
+        <ul className="mt-3 list-disc pl-5 text-xs text-slate-500">{d.assumptions.map((n) => <li key={n}>{n}</li>)}</ul>
+      </section>
+    </div>
+  );
+}
+
+const SQUAD_STYLE: Record<string, string> = { empty: "bg-red-100 text-red-800", short: "bg-red-100 text-red-800", tight: "bg-amber-100 text-amber-800", ok: "bg-emerald-100 text-emerald-800" };
+function SquadsView({ d }: { d: SquadReport }) {
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Teams" value={String(d.summary.teams)} />
+        <Tile label="Short" value={String(d.summary.short)} note={`under ${d.minSquad} players`} tone={d.summary.short ? "bad" : undefined} />
+        <Tile label="Tight" value={String(d.summary.tight)} note="one or two spare" />
+        <Tile label="Players needed" value={String(d.summary.playersNeeded)} />
+      </div>
+      <section className={card}><Table head={["Club", "Team", "Grade", "Players", "Short by", "Status"]} rows={d.rows.map((r) => [r.club, r.team, r.grade, r.players, r.short || "", <span key="s" className={`rounded-full px-2 py-0.5 text-xs font-black ${SQUAD_STYLE[r.status]}`}>{r.status}</span>])} empty="No rosters for this season yet." /></section>
+    </div>
+  );
+}
+
+function OfficialsView({ d }: { d: OfficialsReport }) {
+  const c = d.counts;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <Tile label="Coaches" value={String(c.coaches)} note={`${c.coachesAccredited} accredited`} />
+        <Tile label="Umpires" value={String(c.umpires)} note={`${c.umpiresWithLevel} with a verified level`} />
+        <Tile label="First-aiders" value={String(c.firstAiders)} note={`${c.childSafety} child-safety inductions`} />
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Expiring in the next 90 days</h3>
+        <Table head={["Name", "Credential", "Expires", "Days left"]} rows={d.expiring.map((e) => [e.name, e.what, e.expiresOn, <span key="d" className={e.daysLeft <= 30 ? "font-black text-red-700" : ""}>{e.daysLeft}</span>])} empty="Nothing expires in the next 90 days." /></section>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Already expired</h3>
+        <Table head={["Name", "Credential", "Expired"]} rows={d.expired.map((e) => [e.name, e.what, e.expiresOn])} empty="None." /></section>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Accreditation levels</h3>
+        <Table head={["Kind", "Level", "People"]} rows={d.byLevel.map((l) => [l.kind, l.level, l.count])} empty="No verified accreditations yet." /></section>
+    </div>
+  );
+}
+
+const kindUsesOpening = (k: string) => k === "cash";
+
 function Insights() {
   const qs = useSearchParams();
   const [scope, setScope] = useState<{ type: "club" | "association"; id: string } | null>(() => { const t = qs.get("scope"), id = qs.get("id"); return (t === "club" || t === "association") && id ? { type: t, id } : null; });
@@ -208,6 +312,7 @@ function Insights() {
   const [snaps, setSnaps] = useState<Snap[]>([]);
   const [open, setOpen] = useState<{ snap: Snap; data: unknown } | null>(null);
   const [label, setLabel] = useState("");
+  const [opening, setOpening] = useState("");
 
   useEffect(() => {
     if (scope) return;
@@ -218,8 +323,8 @@ function Insights() {
   }, [scope]);
 
   const base = scope ? `/api/admin/insights/${scope.type}/${encodeURIComponent(scope.id)}` : "";
-  const qsYear = `year=${year}&season=${year}&minSquad=${minSquad}`;
-  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "league", "counts", "archive"] : ["sales", "money", "counts", "archive"]), [scope]);
+  const qsYear = `year=${year}&season=${year}&minSquad=${minSquad}${kindUsesOpening(kind) && opening.trim() ? `&opening=${encodeURIComponent(opening.trim())}` : ""}`;
+  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "squads", "officials", "league", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "squads", "officials", "archive"]), [scope]);
 
   const load = useCallback(async () => {
     if (!base) return;
@@ -241,7 +346,13 @@ function Insights() {
   }
   async function openSnap(s: Snap) { try { const j = await call(`${base}/archive/${s.snapshotId}`); setOpen({ snap: s, data: j.snapshot.data }); } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't open"); } }
 
-  const view = (k: Kind, d: unknown) => (k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : <CountsView d={d as CountsHistory} />);
+  async function lock(clear = false) {
+    setBusy(true);
+    try { await call(`${base}/targets`, clear ? "DELETE" : "PUT", clear ? undefined : { season: String(year) }); toast.success(clear ? "Starting point cleared" : `Season ${year} is now the starting point`); await load(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
+    finally { setBusy(false); }
+  }
+  const view = (k: Kind, d: unknown, live = false) => k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : k === "cash" ? <CashView d={d as CashForecast} /> : k === "targets" ? <TargetsView d={d as TargetsReport} busy={busy} onLock={live ? () => void lock() : undefined} onClear={live ? () => void lock(true) : undefined} /> : k === "forecast" ? <ForecastView d={d as Forecast} /> : k === "squads" ? <SquadsView d={d as SquadReport} /> : k === "officials" ? <OfficialsView d={d as OfficialsReport} /> : <CountsView d={d as CountsHistory} />;
   const years = Array.from({ length: 8 }, (_, i) => defaultYear() - i);
 
   return (
@@ -257,7 +368,8 @@ function Insights() {
             <label className="text-xs font-black uppercase text-slate-500">Year
               <select className={`${inputCls} ml-2`} value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>{y - 1}–{String(y).slice(2)} / season {y}</option>)}</select>
             </label>
-            {kind === "league" && <label className="text-xs font-black uppercase text-slate-500">Minimum squad<input type="number" min={1} max={40} className={`${inputCls} ml-2 w-20`} value={minSquad} onChange={(e) => setMinSquad(Math.max(1, Math.min(40, Number(e.target.value) || 11)))} /></label>}
+            {kind === "squads" || kind === "league" ? <label className="text-xs font-black uppercase text-slate-500">Minimum squad<input type="number" min={1} max={40} className={`${inputCls} ml-2 w-20`} value={minSquad} onChange={(e) => setMinSquad(Math.max(1, Math.min(40, Number(e.target.value) || 11)))} /></label> : null}
+            {kind === "cash" && <label className="text-xs font-black uppercase text-slate-500">Bank balance today ($)<input type="number" inputMode="decimal" className={`${inputCls} ml-2 w-32`} value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="optional" /></label>}
           </div>
 
           {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
@@ -276,7 +388,7 @@ function Insights() {
                 </span>
               </div>
               <div className="hidden print:block"><h1 className="text-xl font-black">{org}: {LABEL[kind]}, {year - 1}–{String(year).slice(2)}</h1></div>
-              {data == null ? <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" /> : view(kind, data)}
+              {data == null ? <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" /> : view(kind, data, true)}
             </>
           )}
 

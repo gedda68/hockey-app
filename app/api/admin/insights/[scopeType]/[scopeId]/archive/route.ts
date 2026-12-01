@@ -39,7 +39,7 @@ async function POST_handler(request: NextRequest, ctx: Ctx) {
   const y = Number(body.year); const year = Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : fyEnd;
   const s = String(body.season ?? ""); const season = /^\d{4}$/.test(s) ? s : String(year);
   const m = Number(body.minSquad);
-  const p: ReportParams = { year, season, minSquad: Number.isInteger(m) && m >= 1 && m <= 40 ? m : MIN_SQUAD_DEFAULT, from: `${year - 1}-07-01`, to: `${year}-06-30` };
+  const p: ReportParams = { year, season, minSquad: Number.isInteger(m) && m >= 1 && m <= 40 ? m : MIN_SQUAD_DEFAULT, opening: null, from: `${year - 1}-07-01`, to: `${year}-06-30` };
   const label = String(body.label ?? "").trim().slice(0, 120);
   const name = await orgName(acc.a.db, acc.a.scope);
   const packId = `pack-${uuidv4()}`;
