@@ -281,6 +281,7 @@ const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/clubs(\/|$)/, allowedRoles: CLUB_MANAGEMENT, scopeCheck: true },
   { pattern: /^\/admin\/fees(\/|$)/, allowedRoles: FINANCE_ROLES, scopeCheck: true },
   { pattern: /^\/admin\/books(\/|$)/, allowedRoles: FINANCE_ROLES },
+  { pattern: /^\/admin\/insights(\/|$)/, allowedRoles: ANY_ADMIN },
   { pattern: /^\/admin\/shop(\/|$)/, allowedRoles: FINANCE_ROLES },
 
   { pattern: /^\/admin\/members(\/|$)/, allowedRoles: CLUB_MANAGEMENT, scopeCheck: true },

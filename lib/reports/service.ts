@@ -12,7 +12,10 @@ const nameOf = (m: any) => {
   return String(p.displayName || `${p.firstName ?? m.firstName ?? ""} ${p.lastName ?? m.lastName ?? ""}`).trim() || "Member";
 };
 
-export async function loadCommitteeReport(db: Db, s: ReportScope, season: string, years = 8): Promise<CommitteeReport> {
+export interface LoadedRegs { regs: Reg[]; people: Map<string, Person>; clubNames: Map<string, string> }
+
+/** Registrations (with the people behind them) for a club or association, including everything beneath it. */
+export async function loadRegsAndPeople(db: Db, s: ReportScope, season: string, years = 8): Promise<LoadedRegs> {
   const minYear = String(Number(season) - years);
   const base: Record<string, unknown> = { seasonYear: { $gte: minYear, $lte: season }, status: { $nin: NOT_REGISTERED.flatMap((x) => [x, x[0].toUpperCase() + x.slice(1)]) } };
 
@@ -47,5 +50,10 @@ export async function loadCommitteeReport(db: Db, s: ReportScope, season: string
     const rows = await db.collection("members").find({ memberId: { $in: ids.slice(i, i + 1000) } }, { projection: { memberId: 1, personalInfo: 1, firstName: 1, lastName: 1 } }).toArray();
     for (const m of rows) people.set(String(m.memberId), { name: nameOf(m), gender: m.personalInfo?.gender, dob: m.personalInfo?.dateOfBirth, school: m.personalInfo?.school ?? null });
   }
+  return { regs, people, clubNames };
+}
+
+export async function loadCommitteeReport(db: Db, s: ReportScope, season: string, years = 8): Promise<CommitteeReport> {
+  const { regs, people, clubNames } = await loadRegsAndPeople(db, s, season, years);
   return buildCommitteeReport({ regs, people, season, clubNames, years });
 }

@@ -1,0 +1,309 @@
+"use client";
+
+// Reports for one club or association: sales and events, money by purpose, the club league table (associations),
+// and member and player counts through the years. Every report can be downloaded, saved to the archive, or put
+// in a board-pack workbook for the AGM.
+
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { Archive, Download, FileSpreadsheet, Loader2, Printer } from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
+import type { SalesReport } from "@/lib/insights/sales";
+import type { MoneyReport } from "@/lib/insights/money";
+import type { ClubRow } from "@/lib/insights/league";
+import { FLAG_TEXT } from "@/lib/insights/league";
+import type { CountsHistory, Split } from "@/lib/insights/counts";
+import { GENDERS } from "@/lib/insights/counts";
+
+type Kind = "sales" | "money" | "league" | "counts";
+type League = { season: string; minSquad: number; rows: ClubRow[]; summary: Record<string, number> };
+type Money = MoneyReport & { budget: { incomeCents: number; expenseCents: number } };
+interface Snap { snapshotId: string; kind: Kind; title: string; label: string; createdAt: string; auto: boolean; organisation: string; params: { year: number; season: string } }
+
+const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", league: "Club league table", counts: "Members and players" };
+const card = "rounded-2xl border-2 border-slate-100 bg-white p-5";
+const th = "px-2 py-2 text-left text-xs font-black uppercase tracking-wide text-slate-500";
+const td = "px-2 py-2 text-sm text-slate-800";
+const inputCls = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800";
+const money = (c: number | null | undefined) => (c == null ? "–" : `${c < 0 ? "-" : ""}$${(Math.abs(c) / 100).toLocaleString("en-AU", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`);
+const money2 = (c: number) => `$${(c / 100).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const when = (iso: string) => new Date(iso).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" });
+const defaultYear = () => { const n = new Date(); return n.getMonth() >= 6 ? n.getFullYear() + 1 : n.getFullYear(); };
+
+async function call(url: string, method = "GET", body?: unknown) {
+  const r = await fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Something went wrong");
+  return d;
+}
+
+function Tile({ label, value, note, tone }: { label: string; value: string; note?: string; tone?: "bad" | "good" }) {
+  return (
+    <div className={`${card} !p-4`}>
+      <div className="text-xs font-black uppercase tracking-wide text-slate-500">{label}</div>
+      <div className={`mt-1 text-2xl font-black ${tone === "bad" ? "text-red-700" : tone === "good" ? "text-emerald-700" : "text-slate-900"}`}>{value}</div>
+      {note && <div className="mt-0.5 text-xs font-semibold text-slate-500">{note}</div>}
+    </div>
+  );
+}
+
+function Bar({ pct, label }: { pct: number; label: string }) {
+  return (
+    <div className="flex items-center gap-2" role="img" aria-label={`${label}: ${pct}%`}>
+      <div className="h-2.5 w-40 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-teal-500" style={{ width: `${Math.min(100, pct)}%` }} /></div>
+      <span className="w-12 text-right text-xs font-bold text-slate-600">{pct}%</span>
+    </div>
+  );
+}
+
+function Table({ head, rows, empty }: { head: string[]; rows: (string | number | React.ReactNode)[][]; empty?: string }) {
+  if (!rows.length) return <p className="py-3 text-sm text-slate-500">{empty ?? "Nothing to show yet."}</p>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[480px]">
+        <thead><tr>{head.map((h, i) => <th key={i} className={`${th} ${i > 0 ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-slate-100">{r.map((c, j) => <td key={j} className={`${td} ${j > 0 ? "text-right" : "font-semibold"}`}>{c}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function SalesView({ d }: { d: SalesReport }) {
+  const t = d.totals;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Tile label="Sales" value={money(t.grossCents)} note={`${t.orders} paid orders`} />
+        <Tile label="Items sold" value={String(t.items)} />
+        <Tile label="Average order" value={money(t.averageOrderCents)} />
+        <Tile label="Awaiting payment" value={money(t.pendingCents)} note={`${t.pendingOrders} orders`} tone={t.pendingOrders ? "bad" : undefined} />
+        <Tile label="Refunded" value={money(t.refundedCents)} note={`${t.refundedOrders} orders`} />
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">By product</h3>
+        <Table head={["Product", "Sold", "Sales", "Members", "Public", "Price types"]} rows={d.byProduct.map((p) => [p.name, p.qty, money2(p.grossCents), p.memberQty, p.publicQty, p.tiers.map((x) => `${x.label} ${x.qty}`).join(", ")])} empty="No sales in this period." /></section>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Stock{d.stock.some((s) => s.low) ? " (running low first)" : ""}</h3>
+        <Table head={["Product", "Option", "Sold", "Left"]} rows={d.stock.map((s) => [s.product, s.variant, s.sold, s.remaining == null ? "no limit" : <span key="r" className={s.low ? "font-black text-red-700" : ""}>{s.remaining}</span>])} empty="No stock limits set." /></section>
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">How people paid</h3>
+          <Table head={["Method", "Orders", "Sales", "Share"]} rows={d.payMix.map((p) => [p.method, p.orders, money2(p.grossCents), <Bar key="b" pct={p.sharePct} label={p.method} />])} empty="No paid orders." /></section>
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">By month</h3>
+          <Table head={["Month", "Orders", "Sales"]} rows={d.byMonth.map((m) => [m.month, m.orders, money2(m.grossCents)])} empty="No sales in this period." /></section>
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Event turnout</h3>
+        <Table head={["Event", "Date", "Tickets", "In", "No-show", "Unpaid", "Turnout"]} rows={d.events.map((e) => [e.name, e.eventDate?.slice(0, 10) ?? "", e.sold, e.checkedIn, e.noShows, e.unpaid, e.turnoutPct == null ? "not yet" : `${e.turnoutPct}%`])} empty="No event tickets in this period." /></section>
+    </div>
+  );
+}
+
+function MoneyView({ d }: { d: Money }) {
+  const p = d.perPlayer;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Income" value={money(d.incomeCents)} note={d.budget.incomeCents ? `budget ${money(d.budget.incomeCents)}` : undefined} />
+        <Tile label="Costs" value={money(d.expenseCents)} note={d.budget.expenseCents ? `budget ${money(d.budget.expenseCents)}` : undefined} />
+        <Tile label="Result" value={money(d.resultCents)} tone={d.resultCents < 0 ? "bad" : "good"} />
+        <Tile label="Largest source" value={`${d.topSourcePct}%`} note={d.topSourcePct > 60 ? "leans on one source" : "of income"} tone={d.topSourcePct > 60 ? "bad" : undefined} />
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">What funds the organisation</h3>
+        <Table head={["Purpose", "Income", "Share"]} rows={d.incomeByPurpose.map((s) => [s.label, money2(s.cents), <Bar key="b" pct={s.sharePct} label={s.label} />])} empty="No income recorded for this year." /></section>
+      <section className={card}><h3 className="mb-1 font-black text-slate-800">Cost per player</h3>
+        {p.players === 0 ? <p className="text-sm text-slate-500">No registered players for this season, so per-player figures can&apos;t be worked out.</p> : (
+          <>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+              <Tile label="Players" value={String(p.players)} note={`${p.teams} teams`} />
+              <Tile label="Income per player" value={money(p.incomeCents)} />
+              <Tile label="Cost per player" value={money(p.costCents)} />
+              <Tile label="Result per player" value={money(p.resultCents)} tone={(p.resultCents ?? 0) < 0 ? "bad" : "good"} />
+              <Tile label="Cost per team" value={money(p.costPerTeamCents)} />
+            </div>
+            {d.feesCoverCostPct != null && <p className="mt-3 text-sm font-semibold text-slate-700">Fees collected per player cover {d.feesCoverCostPct}% of the cost of playing{d.feesCoverCostPct < 100 ? `; the rest comes from other income.` : "."}</p>}
+            <p className="mt-1 text-xs text-slate-500">Costs are not yet assigned to grades, so per-grade figures aren&apos;t shown. Tag costs by team in the books to get them.</p>
+          </>
+        )}
+      </section>
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">Income by category</h3><Table head={["Category", "$", "Share"]} rows={d.income.map((s) => [s.label, money2(s.cents), `${s.sharePct}%`])} /></section>
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">Costs by category</h3><Table head={["Category", "$", "Share"]} rows={d.expenses.map((s) => [s.label, money2(s.cents), `${s.sharePct}%`])} /></section>
+      </div>
+    </div>
+  );
+}
+
+const TIER_STYLE = { healthy: "bg-emerald-50 text-emerald-800", watch: "bg-amber-50 text-amber-800", "needs-support": "bg-red-50 text-red-800" } as const;
+function LeagueView({ d }: { d: League }) {
+  const [tier, setTier] = useState("all");
+  const s = d.summary;
+  const rows = d.rows.filter((r) => tier === "all" || r.tier === tier);
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Tile label="Clubs" value={String(s.clubs)} note={`${s.members} members`} />
+        <Tile label="Needs support" value={String(s.needsSupport)} tone={s.needsSupport ? "bad" : undefined} />
+        <Tile label="Watch" value={String(s.watch)} />
+        <Tile label="Short squads" value={String(s.shortSquads)} note={`under ${d.minSquad} players`} />
+        <Tile label="Shrinking" value={String(s.shrinking)} note="down 10% or more" />
+      </div>
+      <section className={card}>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-black text-slate-800">Clubs, healthiest first</h3>
+          <select aria-label="Show" className={inputCls} value={tier} onChange={(e) => setTier(e.target.value)}><option value="all">All clubs</option><option value="needs-support">Needs support</option><option value="watch">Watch</option><option value="healthy">Healthy</option></select>
+        </div>
+        <Table head={["Club", "Score", "Members", "Change", "Teams", "Coaches", "Umpires", "Fees paid", "Gaps"]}
+          rows={rows.map((r) => [
+            <span key="n"><span className="mr-2 text-slate-400">{r.rank}</span>{r.name}</span>,
+            <span key="s" className={`rounded-full px-2 py-0.5 text-xs font-black ${TIER_STYLE[r.tier]}`}>{r.score}</span>,
+            r.members, r.changePct == null ? "–" : `${r.changePct > 0 ? "+" : ""}${r.changePct}%`, `${r.teams}${r.teamsUnderMinimum ? ` (${r.teamsUnderMinimum} short)` : ""}`,
+            `${r.coaches} (${r.coachesAccredited} accredited)`, r.umpires, r.collectedPct == null ? "–" : `${r.collectedPct}%`,
+            <span key="g" className="block max-w-[260px] text-left text-xs font-semibold text-slate-600">{r.flags.length ? r.flags.map((f) => FLAG_TEXT[f]).join("; ") : "None"}</span>,
+          ])} empty="No clubs match." />
+        <p className="mt-2 text-xs text-slate-500">Score starts at 100 and loses points for each gap: no coach, short squads, unpaid fees, no teams, shrinking, no umpire or first-aider.</p>
+      </section>
+    </div>
+  );
+}
+
+function SplitTable({ s }: { s: Split }) {
+  return <span>{s.total}</span>;
+}
+function CountsView({ d }: { d: CountsHistory }) {
+  const [cohort, setCohort] = useState<"members" | "players">("players");
+  const seasons = [...d.seasons].reverse();
+  const [season, setSeason] = useState<string>("");
+  const cur = d.seasons.find((x) => x.season === (season || d.seasons.at(-1)?.season)) ?? d.seasons.at(-1);
+  if (!cur) return <section className={card}><p className="text-sm text-slate-500">No registrations on record yet.</p></section>;
+  const sp = cur[cohort];
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2">
+        <select aria-label="Group" className={inputCls} value={cohort} onChange={(e) => setCohort(e.target.value as "members" | "players")}><option value="players">Players</option><option value="members">All members (any role)</option></select>
+        <select aria-label="Season for the age table" className={inputCls} value={cur.season} onChange={(e) => setSeason(e.target.value)}>{seasons.map((x) => <option key={x.season}>{x.season}</option>)}</select>
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Every season, by gender</h3>
+        <Table head={["Season", ...GENDERS.filter((g) => d.seasons.some((s) => s[cohort].byGender[g])), "Total", "Change"]}
+          rows={seasons.map((s, i) => { const prev = seasons[i + 1]?.[cohort].total; const t = s[cohort]; return [s.season, ...GENDERS.filter((g) => d.seasons.some((x) => x[cohort].byGender[g])).map((g) => t.byGender[g]), <b key="t"><SplitTable s={t} /></b>, prev ? `${t.total >= prev ? "+" : ""}${Math.round(((t.total - prev) / prev) * 1000) / 10}%` : "–"]; })} />
+      </section>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">{cur.season}: age group by gender</h3>
+        <Table head={["Age group", ...GENDERS.filter((g) => sp.byGender[g]), "Total"]}
+          rows={[...d.ageGroups.filter((a) => sp.byGenderAge[a]).map((a) => [a, ...GENDERS.filter((g) => sp.byGender[g]).map((g) => sp.byGenderAge[a][g]), sp.byAge[a]]), ["All ages", ...GENDERS.filter((g) => sp.byGender[g]).map((g) => sp.byGender[g]), sp.total]]} />
+      </section>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Age groups through the years</h3>
+        <Table head={["Age group", ...d.seasons.map((s) => s.season)]} rows={d.ageGroups.map((a) => [a, ...d.seasons.map((s) => s[cohort].byAge[a] ?? 0)])} />
+      </section>
+    </div>
+  );
+}
+
+function Insights() {
+  const qs = useSearchParams();
+  const [scope, setScope] = useState<{ type: "club" | "association"; id: string } | null>(() => { const t = qs.get("scope"), id = qs.get("id"); return (t === "club" || t === "association") && id ? { type: t, id } : null; });
+  const [year, setYear] = useState(defaultYear());
+  const [kind, setKind] = useState<Kind | "archive">("sales");
+  const [data, setData] = useState<unknown>(null);
+  const [org, setOrg] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [minSquad, setMinSquad] = useState(11);
+  const [snaps, setSnaps] = useState<Snap[]>([]);
+  const [open, setOpen] = useState<{ snap: Snap; data: unknown } | null>(null);
+  const [label, setLabel] = useState("");
+
+  useEffect(() => {
+    if (scope) return;
+    fetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      const u = d?.user as { clubId?: string | null; associationId?: string | null } | undefined;
+      if (u?.associationId) setScope({ type: "association", id: u.associationId }); else if (u?.clubId) setScope({ type: "club", id: u.clubId });
+    }).catch(() => undefined);
+  }, [scope]);
+
+  const base = scope ? `/api/admin/insights/${scope.type}/${encodeURIComponent(scope.id)}` : "";
+  const qsYear = `year=${year}&season=${year}&minSquad=${minSquad}`;
+  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "league", "counts", "archive"] : ["sales", "money", "counts", "archive"]), [scope]);
+
+  const load = useCallback(async () => {
+    if (!base) return;
+    setError(""); setOpen(null);
+    try {
+      if (kind === "archive") { setSnaps((await call(`${base}/archive`)).snapshots); return; }
+      setData(null);
+      const j = await call(`${base}/report/${kind}?${qsYear}`);
+      setData(j.data); setOrg(j.organisation);
+    } catch (e) { setError(e instanceof Error ? e.message : "Couldn't load"); }
+  }, [base, kind, qsYear]);
+  useEffect(() => { void load(); }, [load]);
+
+  async function save(kinds?: Kind[]) {
+    setBusy(true);
+    try { const r = await call(`${base}/archive`, "POST", { kinds, label, year, season: String(year) }); toast.success(`Saved ${r.saved.length} report${r.saved.length === 1 ? "" : "s"} to the archive`); setLabel(""); if (kind === "archive") await load(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
+    finally { setBusy(false); }
+  }
+  async function openSnap(s: Snap) { try { const j = await call(`${base}/archive/${s.snapshotId}`); setOpen({ snap: s, data: j.snapshot.data }); } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't open"); } }
+
+  const view = (k: Kind, d: unknown) => (k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : <CountsView d={d as CountsHistory} />);
+  const years = Array.from({ length: 8 }, (_, i) => defaultYear() - i);
+
+  return (
+    <div className="space-y-5 print:space-y-3">
+      <div className="print:hidden"><PageHeader eyebrow="Reports" title="Reports and board packs" subtitle={org ? `${org}: figures for the AGM, the committee and the year ahead` : "Sales, money, clubs and members, saved and downloadable"} /></div>
+      {!scope && <p className="text-sm text-slate-500">Finding your organisation…</p>}
+      {scope && (
+        <>
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <div role="tablist" aria-label="Report" className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">
+              {tabs.map((t) => <button key={t} role="tab" aria-selected={kind === t} onClick={() => setKind(t)} className={`rounded-xl px-3 py-1.5 text-sm font-black ${kind === t ? "bg-white text-slate-900 shadow" : "text-slate-600"}`}>{t === "archive" ? "Archive" : LABEL[t]}</button>)}
+            </div>
+            <label className="text-xs font-black uppercase text-slate-500">Year
+              <select className={`${inputCls} ml-2`} value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>{y - 1}–{String(y).slice(2)} / season {y}</option>)}</select>
+            </label>
+            {kind === "league" && <label className="text-xs font-black uppercase text-slate-500">Minimum squad<input type="number" min={1} max={40} className={`${inputCls} ml-2 w-20`} value={minSquad} onChange={(e) => setMinSquad(Math.max(1, Math.min(40, Number(e.target.value) || 11)))} /></label>}
+          </div>
+
+          {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
+
+          {kind !== "archive" && !error && (
+            <>
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <a className="inline-flex items-center gap-1 rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-700 hover:border-teal-400" href={`${base}/report/${kind}?${qsYear}&format=csv`}><Download size={14} /> CSV</a>
+                <a className="inline-flex items-center gap-1 rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-700 hover:border-teal-400" href={`${base}/report/${kind}?${qsYear}&format=xlsx`}><FileSpreadsheet size={14} /> Excel</a>
+                <a className="inline-flex items-center gap-1 rounded-xl bg-teal-600 px-3 py-2 text-sm font-black text-white hover:bg-teal-700" href={`${base}/pack?${qsYear}`}><FileSpreadsheet size={14} /> Board pack (all reports)</a>
+                <button className="inline-flex items-center gap-1 rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-700 hover:border-teal-400" onClick={() => window.print()}><Printer size={14} /> Print or save as PDF</button>
+                <span className="ml-auto flex items-center gap-2">
+                  <input aria-label="Name for the saved report" className={`${inputCls} w-44`} placeholder="Name it (e.g. AGM 2027)" value={label} maxLength={120} onChange={(e) => setLabel(e.target.value)} />
+                  <button disabled={busy} className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-sm font-black text-white disabled:opacity-50" onClick={() => void save([kind])}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Archive size={14} />} Save to archive</button>
+                  <button disabled={busy} className="rounded-xl border-2 border-slate-200 px-3 py-2 text-sm font-black text-slate-700 disabled:opacity-50" onClick={() => void save()}>Save all</button>
+                </span>
+              </div>
+              <div className="hidden print:block"><h1 className="text-xl font-black">{org}: {LABEL[kind]}, {year - 1}–{String(year).slice(2)}</h1></div>
+              {data == null ? <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" /> : view(kind, data)}
+            </>
+          )}
+
+          {kind === "archive" && !error && (open ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 p-3 print:hidden">
+                <span className="text-sm font-bold text-amber-900">Saved {when(open.snap.createdAt)}{open.snap.auto ? " (automatic monthly copy)" : ""}: {open.snap.title}. These figures are as they were then.</span>
+                <a className="ml-auto text-sm font-black underline" href={`${base}/archive/${open.snap.snapshotId}?format=xlsx`}>Excel</a>
+                <a className="text-sm font-black underline" href={`${base}/archive/${open.snap.snapshotId}?format=csv`}>CSV</a>
+                <button className="text-sm font-black underline" onClick={() => window.print()}>Print</button>
+                <button className="text-sm font-black underline" onClick={() => setOpen(null)}>Back to the list</button>
+              </div>
+              {view(open.snap.kind, open.data)}
+            </div>
+          ) : (
+            <section className={card}>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="font-black text-slate-800">Saved reports</h3><p className="text-xs text-slate-500">A copy is saved automatically at the start of each month. Save your own before an AGM or board meeting.</p></div>
+              <Table head={["Report", "Saved", "Year", "Type", ""]} empty="Nothing saved yet. Open a report and choose Save to archive."
+                rows={snaps.map((s) => [s.title, when(s.createdAt), `${s.params.year - 1}–${String(s.params.year).slice(2)}`, s.auto ? "Monthly" : "Saved by hand", <button key="o" className="font-black text-teal-700 underline" onClick={() => void openSnap(s)}>Open</button>])} />
+            </section>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function Page() {
+  return <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />}><Insights /></Suspense>;
+}

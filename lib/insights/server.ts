@@ -1,0 +1,178 @@
+// lib/insights/server.ts — who may see an organisation's reports, how each report is loaded, and the archive.
+import { NextRequest, NextResponse } from "next/server";
+import type { Db } from "mongodb";
+import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
+import { getDatabase } from "@/lib/mongodb";
+import { getSession } from "@/lib/auth/session";
+import { dueDateOf, dayOf } from "@/lib/fees/overdue";
+import { isCurrent, type CredentialLike } from "@/lib/credentials/rules";
+import { loadRows, loadBudget, type Scope } from "@/lib/finance/server";
+import { profitAndLoss } from "@/lib/finance/books";
+import { loadRegsAndPeople } from "@/lib/reports/service";
+import { roleKinds } from "@/lib/reports/groups";
+import { descendantAssociationIds } from "@/lib/surveys/audience";
+import { countsHistory } from "@/lib/insights/counts";
+import { clubLeague, leagueSummary, MIN_SQUAD_DEFAULT, type ClubFacts } from "@/lib/insights/league";
+import { moneyReport } from "@/lib/insights/money";
+import { salesReport } from "@/lib/insights/sales";
+import { countsSheets, leagueSheets, moneySheets, salesSheets, type Sheet } from "@/lib/insights/files";
+
+export const SNAPSHOTS = "report_snapshots";
+export const KINDS = ["sales", "money", "league", "counts"] as const;
+export type Kind = (typeof KINDS)[number];
+export const KIND_LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", league: "Club league table", counts: "Member and player counts" };
+/** Money and sales need treasurer-level access; counts and the league need report access. */
+export const needsFinance = (k: Kind) => k === "sales" || k === "money";
+type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Params = { params: Promise<{ scopeType: string; scopeId: string }> };
+
+export interface Access { scope: Scope; db: Db; userId: string; finance: boolean; reports: boolean }
+
+/** The person's access to a club or association's reports: which kinds they may open. Call areaGuard in the route first. */
+export async function insightAccess(request: NextRequest, params: Params["params"]): Promise<{ ok: true; a: Access } | { ok: false; res: NextResponse }> {
+  const { scopeType, scopeId } = await params;
+  if (scopeType !== "club" && scopeType !== "association") return { ok: false, res: NextResponse.json({ error: "Not found" }, { status: 404 }) };
+  const id = decodeURIComponent(scopeId).trim();
+  if (!id) return { ok: false, res: NextResponse.json({ error: "Not found" }, { status: 404 }) };
+  const access = await requireResourceAccess(request, scopeType, id);
+  if (access.response) return { ok: false, res: access.response };
+  const fin = await requireAnyPermission(request, ["club.fees", "association.fees", "reports.financial", "system.manage"]);
+  const rep = await requireAnyPermission(request, ["reports.view", "system.manage"]);
+  if (fin.response && rep.response) return { ok: false, res: fin.response };
+  const session = await getSession();
+  return { ok: true, a: { scope: { type: scopeType, id }, db: await getDatabase(), userId: String(session?.userId ?? (rep.user ?? fin.user)?.userId ?? ""), finance: !fin.response, reports: !rep.response } };
+}
+
+export const canOpen = (a: Access, k: Kind) => (needsFinance(k) ? a.finance : a.reports) && (k !== "league" || a.scope.type === "association");
+
+export interface ReportParams { from: string; to: string; year: number; season: string; minSquad: number }
+const dstr = (s: string | null, fb: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : fb);
+export function paramsFrom(request: NextRequest, now = new Date()): ReportParams {
+  const sp = request.nextUrl.searchParams;
+  const fyEnd = now.getUTCMonth() >= 6 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
+  const y = Number(sp.get("year")); const year = Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : fyEnd;
+  const s = sp.get("season"); const season = s && /^\d{4}$/.test(s) ? s : String(year);
+  const m = Number(sp.get("minSquad")); const minSquad = Number.isInteger(m) && m >= 1 && m <= 40 ? m : MIN_SQUAD_DEFAULT;
+  return { year, season, minSquad, from: dstr(sp.get("from"), `${year - 1}-07-01`), to: dstr(sp.get("to"), `${year}-06-30`) };
+}
+
+async function teamsFor(db: Db, refs: string[], season: string): Promise<{ teams: number; sizes: number[] }[]> {
+  const rosters = refs.length ? await db.collection("teamRosters").find({ clubId: { $in: refs }, season: String(season) }).project({ clubId: 1, teams: 1 }).toArray() : [];
+  return rosters.map((r) => { const t = (r.teams as Doc[] | undefined) ?? []; return { teams: t.length, sizes: t.map((x) => ((x.players as unknown[] | undefined) ?? []).length) }; });
+}
+
+async function clubRefsOf(db: Db, scope: Scope): Promise<{ refs: string[]; clubs: Doc[] }> {
+  if (scope.type === "club") {
+    const c = await db.collection("clubs").findOne({ $or: [{ id: scope.id }, { clubId: scope.id }, { slug: scope.id }] });
+    return { refs: [...new Set([c?.id, c?.clubId, c?.slug, scope.id].filter(Boolean).map(String))], clubs: c ? [c] : [] };
+  }
+  const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).toArray();
+  const ids = descendantAssociationIds(all as never, scope.id);
+  const clubs = await db.collection("clubs").find({ parentAssociationId: { $in: ids } }).toArray();
+  return { refs: [...new Set(clubs.flatMap((c) => [c.id, c.clubId, c.slug]).filter(Boolean).map(String))], clubs };
+}
+
+export async function loadSales(db: Db, scope: Scope, p: ReportParams) {
+  const q = { scopeType: scope.type, scopeId: scope.id };
+  const [orders, tickets, products] = await Promise.all([
+    db.collection("shop_orders").find(q).limit(20000).toArray(),
+    db.collection("shop_tickets").find(q).limit(50000).toArray(),
+    db.collection("shop_products").find(q).toArray(),
+  ]);
+  const ids = products.map((x) => String(x.productId));
+  const stockDocs = ids.length ? await db.collection("shop_stock").find({ productId: { $in: ids } }).toArray() : [];
+  const label = new Map<string, string>();
+  for (const pr of products) for (const v of (pr.variants as Doc[] | undefined) ?? []) label.set(`${pr.productId}|${v.variantId}`, String(v.label ?? v.variantId));
+  const stock = stockDocs.map((s) => ({ ...s, label: label.get(`${s.productId}|${s.variantId}`) }));
+  return salesReport({ orders, tickets, stock, products, from: p.from, to: p.to });
+}
+
+export async function loadMoney(db: Db, scope: Scope, p: ReportParams) {
+  const rows = await loadRows(db, scope, p.year);
+  const { regs } = await loadRegsAndPeople(db, { scope: scope.type, scopeId: scope.id }, p.season, 0);
+  const players = new Set(regs.filter((r) => r.season === p.season && roleKinds(r.roles).player).map((r) => r.memberId)).size;
+  const { refs } = await clubRefsOf(db, scope);
+  const teams = (await teamsFor(db, refs, p.season)).reduce((s, r) => s + r.teams, 0);
+  const pl = profitAndLoss(rows, await loadBudget(db, scope, p.year));
+  return { ...moneyReport(rows, { players, teams }), budget: { incomeCents: pl.totals.budgetIncomeCents, expenseCents: pl.totals.budgetExpenseCents } };
+}
+
+export async function loadCounts(db: Db, scope: Scope, p: ReportParams, years = 8) {
+  const { regs, people } = await loadRegsAndPeople(db, { scope: scope.type, scopeId: scope.id }, p.season, years);
+  const seasons = [...new Set(regs.map((r) => r.season))].filter((s) => /^\d{4}$/.test(s));
+  return countsHistory(regs, people, seasons);
+}
+
+export async function loadLeague(db: Db, scope: Scope, p: ReportParams) {
+  const prev = String(Number(p.season) - 1);
+  const [{ regs }, { clubs }] = await Promise.all([loadRegsAndPeople(db, { scope: "association", scopeId: scope.id }, p.season, 1), clubRefsOf(db, scope)]);
+  const canon = new Map<string, Doc>();
+  for (const c of clubs) for (const k of [c.id, c.clubId, c.slug]) if (k) canon.set(String(k), c);
+  const key = (c: Doc) => String(c.id ?? c.clubId ?? c.slug);
+
+  const per = new Map<string, { cur: Map<string, Set<string>>; prev: Set<string> }>();
+  for (const c of clubs) per.set(key(c), { cur: new Map(), prev: new Set() });
+  for (const r of regs) {
+    const c = r.clubId ? canon.get(r.clubId) : undefined; if (!c) continue;
+    const e = per.get(key(c))!;
+    if (r.season === p.season) { const s = e.cur.get(r.memberId) ?? new Set<string>(); r.roles.forEach((x) => s.add(x)); e.cur.set(r.memberId, s); }
+    else if (r.season === prev) e.prev.add(r.memberId);
+  }
+
+  const allMembers = [...new Set([...per.values()].flatMap((e) => [...e.cur.keys()]))];
+  const creds: Doc[] = [];
+  for (let i = 0; i < allMembers.length; i += 1000) creds.push(...(await db.collection("member_credentials").find({ memberId: { $in: allMembers.slice(i, i + 1000) }, status: "verified", $or: [{ kind: "coach" }, { kind: "safety", scheme: "first-aid" }] }).toArray()));
+  const now = new Date();
+  const hasCoach = new Set(creds.filter((c) => c.kind === "coach" && isCurrent(c as CredentialLike, now)).map((c) => String(c.memberId)));
+  const hasAid = new Set(creds.filter((c) => c.kind === "safety" && isCurrent(c as CredentialLike, now)).map((c) => String(c.memberId)));
+
+  const today = dayOf(now.toISOString());
+  const facts: ClubFacts[] = [];
+  for (const c of clubs) {
+    const e = per.get(key(c))!;
+    const refs = [c.id, c.clubId, c.slug].filter(Boolean).map(String);
+    const ros = await teamsFor(db, refs, p.season);
+    const sizes = ros.flatMap((r) => r.sizes);
+    const ids = [...e.cur.keys()];
+    const kinds = ids.map((id) => ({ id, k: roleKinds([...e.cur.get(id)!]) }));
+    const pays = await db.collection("payments").find({ clubId: { $in: refs }, createdAt: { $gte: `${p.season}-01-01` }, status: { $nin: ["cancelled", "void", "refunded"] } }).project({ amount: 1, status: 1, createdAt: 1, dueDate: 1 }).limit(20000).toArray();
+    let billed = 0, collected = 0, overdue = 0;
+    for (const x of pays) {
+      const cents = Math.round(Number(x.amount ?? 0) * 100); billed += cents;
+      if (x.status === "paid") collected += cents;
+      else if (x.createdAt && dueDateOf({ createdAt: String(x.createdAt), dueDate: x.dueDate as string | undefined }, 30) < today) overdue += cents;
+    }
+    facts.push({
+      clubId: key(c), name: String(c.name ?? key(c)), members: ids.length, membersPrevious: e.prev.size, players: kinds.filter((x) => x.k.player).length,
+      teams: sizes.length, teamsUnderMinimum: sizes.filter((n) => n < p.minSquad).length, smallestSquad: sizes.length ? Math.min(...sizes) : null,
+      coaches: kinds.filter((x) => x.k.coach).length, coachesAccredited: kinds.filter((x) => x.k.coach && hasCoach.has(x.id)).length,
+      umpires: kinds.filter((x) => x.k.umpire).length, firstAiders: ids.filter((id) => hasAid.has(id)).length,
+      billedCents: billed, collectedCents: collected, overdueCents: overdue,
+    });
+  }
+  const rows = clubLeague(facts);
+  return { season: p.season, minSquad: p.minSquad, rows, summary: leagueSummary(rows) };
+}
+
+export async function buildReport(db: Db, scope: Scope, kind: Kind, p: ReportParams): Promise<{ data: unknown; sheets: Sheet[] }> {
+  if (kind === "sales") { const d = await loadSales(db, scope, p); return { data: d, sheets: salesSheets(d) }; }
+  if (kind === "money") { const d = await loadMoney(db, scope, p); return { data: d, sheets: moneySheets(d, `Financial year ${p.year}, season ${p.season}`) }; }
+  if (kind === "league") { const d = await loadLeague(db, scope, p); return { data: d, sheets: leagueSheets(d.rows) }; }
+  const d = await loadCounts(db, scope, p); return { data: d, sheets: countsSheets(d) };
+}
+
+export const orgName = async (db: Db, scope: Scope): Promise<string> => {
+  const doc = scope.type === "club"
+    ? await db.collection("clubs").findOne({ $or: [{ id: scope.id }, { clubId: scope.id }, { slug: scope.id }] }, { projection: { name: 1 } })
+    : await db.collection("associations").findOne({ associationId: scope.id }, { projection: { name: 1 } });
+  return String(doc?.name ?? scope.id);
+};
+
+/** Whether this person may open this kind: the right permission and the matching matrix area. */
+export async function kindAllowed(a: Access, kind: Kind, method: string, areaGuard: (area: "fees" | "reports", method: string) => Promise<NextResponse | null>): Promise<boolean> {
+  return canOpen(a, kind) && (await areaGuard(needsFinance(kind) ? "fees" : "reports", method)) === null;
+}
+
+export const parseKind = (v: string): Kind | null => ((KINDS as readonly string[]).includes(v) ? (v as Kind) : null);
+const xlsxHeaders = (name: string) => ({ "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${name.replace(/[^A-Za-z0-9._-]+/g, "-")}.xlsx"` });
+export { xlsxHeaders };
