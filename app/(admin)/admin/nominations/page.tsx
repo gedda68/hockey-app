@@ -37,6 +37,7 @@ import type {
   EligibleMember,
   AgeEligibilityRange,
 } from "@/types/nominations";
+import { eligibilityDetail } from "@/types/nominations";
 import type { NominationPeriod, PeriodStatus } from "@/types/tournaments";
 import { getPeriodStatus, periodCountdown } from "@/types/tournaments";
 
@@ -130,7 +131,7 @@ function EligibilityBanner({
           {ageGroup} — Eligibility:{" "}
         </span>
         <span className="text-xs font-semibold">{rangeText}</span>
-        <p className="text-[11px] mt-0.5 opacity-70">{range.description}</p>
+        <p className="text-[11px] mt-0.5 opacity-70">{eligibilityDetail(range, parseInt(season, 10))}</p>
       </div>
     </div>
   );
