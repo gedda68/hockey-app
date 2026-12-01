@@ -617,6 +617,12 @@ async function main() {
     console.log("\nshop_images:");
     await idx(shopImages, { imageId: 1 }, { unique: true }, "unique imageId");
 
+    const snaps = db.collection("report_snapshots");
+    console.log("\nreport_snapshots:");
+    await idx(snaps, { snapshotId: 1 }, { unique: true }, "unique snapshotId");
+    await idx(snaps, { scopeType: 1, scopeId: 1, kind: 1, createdAt: -1 }, {}, "scope + kind + newest first");
+    await idx(snaps, { auto: 1, month: 1, scopeType: 1, scopeId: 1, kind: 1 }, {}, "monthly archive lookup");
+
     const outbox = db.collection("training_outbox");
     console.log("\ntraining_outbox:");
     await idx(outbox, { createdAt: -1 }, {}, "newest first");

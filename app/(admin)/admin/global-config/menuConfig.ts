@@ -858,6 +858,17 @@ export const menuConfig: MenuItem[] = [
     ],
   },
 
+  {
+    label: "Reports and board packs",
+    href: "/admin/insights",
+    areas: ["reportsExports", "financeFees", "financeFeesLevies"],
+    icon: "📑",
+    description: "Sales, money by purpose, club league table and member counts by year, gender and age, saved to an archive and downloadable for the AGM",
+    color: "from-teal-500 to-cyan-600",
+    section: "reporting",
+    allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-registrar", "club-admin", "club-committee", "registrar"],
+  },
+
   // ── Bulk Import ──────────────────────────────────────────────────────────────
   {
     label: "Bulk Import",
