@@ -623,6 +623,10 @@ async function main() {
     await idx(snaps, { scopeType: 1, scopeId: 1, kind: 1, createdAt: -1 }, {}, "scope + kind + newest first");
     await idx(snaps, { auto: 1, month: 1, scopeType: 1, scopeId: 1, kind: 1 }, {}, "monthly archive lookup");
 
+    const targets = db.collection("report_targets");
+    console.log("\nreport_targets:");
+    await idx(targets, { scopeType: 1, scopeId: 1 }, { unique: true }, "one growth-target starting point per organisation");
+
     const outbox = db.collection("training_outbox");
     console.log("\ntraining_outbox:");
     await idx(outbox, { createdAt: -1 }, {}, "newest first");

@@ -7,6 +7,11 @@ import { countsRows, type CountsHistory } from "@/lib/insights/counts";
 import { FLAG_TEXT, type ClubRow } from "@/lib/insights/league";
 import type { MoneyReport } from "@/lib/insights/money";
 import type { SalesReport } from "@/lib/insights/sales";
+import type { CashForecast } from "@/lib/insights/cash";
+import type { Forecast } from "@/lib/insights/forecast";
+import type { OfficialsReport } from "@/lib/insights/officials";
+import type { SquadReport } from "@/lib/insights/squads";
+import { GROUPS, GROUP_LABEL, STATUS_LABEL, type TargetsReport } from "@/lib/insights/targets";
 
 export type Cell = string | number;
 export type Sheet = { name: string; rows: Cell[][] };
@@ -36,6 +41,38 @@ export function leagueSheets(rows: ClubRow[]): Sheet[] {
 }
 
 export function countsSheets(h: CountsHistory): Sheet[] { return [{ name: "Member and player counts", rows: countsRows(h) }]; }
+
+export function cashSheets(c: CashForecast): Sheet[] {
+  const a = c.assumptions;
+  return [{ name: "Cash forecast", rows: [["Forecast from", c.today], ["Collection rate %", a.collectRatePct], ["Usual weekly costs", d(a.weeklyCostCents)], ["Overdue now", d(a.overdueCents)], ["Due in the next 13 weeks", d(a.dueInPeriodCents)], ["Of which on payment plans (all instalments)", d(a.onPlanCents)], ["Opening balance", a.openingCents == null ? "not given" : d(a.openingCents)], [],
+    ["Week starting", "Money in", "Money out", "Net", "Running net", "Bank balance", "Short"], ...c.weeks.map((w) => [w.weekStart, d(w.inflowCents), d(w.outflowCents), d(w.netCents), d(w.cumulativeCents), w.balanceCents == null ? "" : d(w.balanceCents), w.low ? "yes" : ""]), [], ["Total", d(c.totals.inflowCents), d(c.totals.outflowCents), d(c.totals.netCents)], [], ...c.notes.map((n) => [n])] }];
+}
+
+export function targetsSheets(t: TargetsReport): Sheet[] {
+  return [{ name: "Growth targets", rows: [[`Starting point: season ${t.baselineSeason}${t.baselineLocked ? "" : " (not locked in yet)"}`, `Season ${t.season}`, "Targets grow 3% (target), 5% (above target) and 10% (stretch) a year"], [],
+    ["Group", "Starting point", "Now", "Change %", "Target", "Above target", "Stretch", "Status", "To reach target"], ...t.lines.map((l) => [l.label, l.baseline, l.actual, l.changePct ?? "", l.target, l.above, l.stretch, STATUS_LABEL[l.status], l.toTarget]), [],
+    ["Next seasons", ...GROUPS.map((g) => GROUP_LABEL[g])], ...t.future.flatMap((f) => [[`${f.season} target`, ...GROUPS.map((g) => f.target[g])], [`${f.season} above target`, ...GROUPS.map((g) => f.above[g])], [`${f.season} stretch`, ...GROUPS.map((g) => f.stretch[g])]]), [],
+    ["Players each season", ...GROUPS.map((g) => GROUP_LABEL[g])], ...t.history.map((h) => [h.season, ...GROUPS.map((g) => h.counts[g])])] }];
+}
+
+export function forecastSheets(f: Forecast): Sheet[] {
+  const all = [f.current, ...f.seasons];
+  return [{ name: "Age forecast", rows: [[`Players by age group, season ${f.season} and the next ${f.seasons.length}`], ["Retention %", f.retention], ["New players a year", f.newPerYear], [],
+    ["Age group", `${f.current.season} (now)`, ...f.seasons.map((s) => s.season), "Change by last season %"], ...f.ageGroups.map((a) => { const n = f.current.byAge[a] ?? 0, l = f.seasons.at(-1)?.byAge[a] ?? 0; return [a, ...all.map((s) => s.byAge[a] ?? 0), n ? Math.round(((l - n) / n) * 100) : ""]; }),
+    ["All ages", ...all.map((s) => s.total)], [], ["Gaps coming", "Now", "Later", "Loss %"], ...f.gaps.map((g) => [g.ageGroup, g.now, g.later, g.lossPct]), [], ...f.assumptions.map((x) => [x])] }];
+}
+
+export function squadSheets(r: SquadReport): Sheet[] {
+  return [{ name: "Squad health", rows: [["Minimum squad", r.minSquad], ["Teams", r.summary.teams], ["Short", r.summary.short], ["Players needed", r.summary.playersNeeded], [], ["Club", "Team", "Grade", "Players", "Short by", "Status"], ...r.rows.map((x) => [x.club, x.team, x.grade, x.players, x.short, x.status])] }];
+}
+
+export function officialsSheets(o: OfficialsReport): Sheet[] {
+  const c = o.counts;
+  return [
+    { name: "Officials", rows: [["Registered coaches", c.coaches], ["With a verified accreditation", c.coachesAccredited], ["Registered umpires", c.umpires], ["With a verified level", c.umpiresWithLevel], ["Current first-aiders", c.firstAiders], ["Current child-safety inductions", c.childSafety], [], ["Kind", "Level", "People"], ...o.byLevel.map((l) => [l.kind, l.level, l.count])] },
+    { name: "Credentials expiring", rows: [["Name", "Credential", "Expires", "Days left"], ...o.expiring.map((e) => [e.name, e.what, e.expiresOn, e.daysLeft]), [], ["Already expired"], ["Name", "Credential", "Expired", "Days ago"], ...o.expired.map((e) => [e.name, e.what, e.expiresOn, -e.daysLeft])] },
+  ];
+}
 
 export function toCsv(rows: Cell[][]): string {
   return rows.map((r) => r.map((c) => csvCell(typeof c === "number" ? c : String(c ?? ""))).join(",")).join("\r\n") + "\r\n";

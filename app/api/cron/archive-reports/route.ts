@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
-import { buildReport, KIND_LABEL, SNAPSHOTS, type Kind, type ReportParams } from "@/lib/insights/server";
+import { buildReport, KIND_LABEL, KINDS, SNAPSHOTS, type Kind, type ReportParams } from "@/lib/insights/server";
 import { MIN_SQUAD_DEFAULT } from "@/lib/insights/league";
 
 const PER_RUN = 120;
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
   const now = new Date();
   const month = now.toISOString().slice(0, 7);
   const year = now.getUTCMonth() >= 6 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
-  const p: ReportParams = { year, season: String(year), minSquad: MIN_SQUAD_DEFAULT, from: `${year - 1}-07-01`, to: `${year}-06-30` };
+  const p: ReportParams = { year, season: String(year), minSquad: MIN_SQUAD_DEFAULT, opening: null, from: `${year - 1}-07-01`, to: `${year}-06-30` };
 
   const [assocs, clubs, done] = await Promise.all([
     db.collection("associations").find({}, { projection: { associationId: 1, name: 1 } }).toArray(),
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
 
   let saved = 0, orgsDone = 0, failed = 0;
   for (const org of orgs) {
-    const kinds: Kind[] = ["counts", "money", "sales", ...(org.type === "association" ? (["league"] as Kind[]) : [])];
+    const kinds: Kind[] = KINDS.filter((k) => k !== "league" || org.type === "association");
     const todo = kinds.filter((k) => !have.has(`${org.type}|${org.id}|${k}`));
     if (!todo.length) continue;
     if (orgsDone >= PER_RUN) break;
