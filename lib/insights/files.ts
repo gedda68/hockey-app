@@ -7,6 +7,7 @@ import { countsRows, type CountsHistory } from "@/lib/insights/counts";
 import { FLAG_TEXT, type ClubRow } from "@/lib/insights/league";
 import type { MoneyReport } from "@/lib/insights/money";
 import type { SalesReport } from "@/lib/insights/sales";
+import type { ChannelsReport, LeavingReport } from "@/lib/insights/journey";
 import type { AssocMoneyReport, CompetitionReport, OfficiatingCoverReport } from "@/lib/insights/assoc";
 import { COMP_FLAG_TEXT } from "@/lib/insights/assoc";
 import type { CatchmentReport, EngagementReport, FamilyReport, SafetyReport } from "@/lib/insights/community";
@@ -111,6 +112,14 @@ export function assocMoneySheets(m: AssocMoneyReport): Sheet[] {
 export function officiatingSheets(o: OfficiatingCoverReport): Sheet[] {
   const w = o.workload;
   return [{ name: "Umpire cover", rows: [[`Assumes ${o.perGame} umpires a game`], ["Games", o.games], ["Fully covered", o.covered], ["Short of umpires", o.short], ["No umpire", o.noUmpire], ["Covered %", o.coveredPct ?? ""], ["Declined appointments", o.declined], [], [`Next ${o.upcomingDays} days`], ["Games", o.upcoming.games], ["No umpire", o.upcoming.noUmpire], ["Short", o.upcoming.short], ["Not all confirmed", o.upcoming.unconfirmed], [], ["Competition", "Games", "No umpire", "Short", "Declined", "Unconfirmed (next days)", "Covered %"], ...o.byCompetition.map((r) => [r.name, r.games, r.noUmpire, r.short, r.declined, r.unconfirmed, r.coveredPct ?? ""]), [], ["Registered umpires", w.registered], ["Used this season", w.used], ["Not used", w.unused], ["Average games", w.average ?? ""], ["Most games", w.max], ["Overloaded", w.overloaded], [], ["Games each", "Umpires"], ...w.buckets.map((b) => [b.label, b.umpires]), [], ["Qualification", "Appointments"], ...o.byTier.map((t) => [t.tier, t.slots]), [], ...o.notes.map((n) => [n])] }];
+}
+
+export function channelSheets(c: ChannelsReport): Sheet[] {
+  return [{ name: "Registration channels", rows: [[`Season ${c.season}`], ["People registered", c.people], ["New to the organisation", c.newPeople], ["Returning", c.returningPeople], ["New %", c.newPct], [], ["Channel", "People", "Share %"], ...c.channels.map((x) => [x.label, x.people, x.sharePct]), [], ["Month", "This season", "Season before"], ...c.byMonth.map((m) => [m.month, m.thisSeason, m.lastSeason]), [], ["Weekday", "People", "Share %"], ...c.byWeekday.map((w) => [w.day, w.people, w.sharePct]), [], ["Dated registrations", c.timing.dated], ["Busiest month", c.timing.peakMonth ?? ""], ["Half registered by", c.timing.half ?? ""], ["Registered in the first week %", c.timing.firstWeekPct], [], ...c.notes.map((n) => [n])] }];
+}
+
+export function leavingSheets(l: LeavingReport): Sheet[] {
+  return [{ name: "Who did not come back", rows: [[`Season ${l.season} against ${l.previousSeason}`], ["Registered last season", l.registeredBefore], ["Registered again", l.returned], ["Not back yet", l.lapsed], ["Not back %", l.lapsedPct], ["Only registered one season", l.oneSeasonOnly], ["Reason recorded", l.withReason], ["Reason recorded %", l.withReasonPct], [], ["Reason", "People", "Share %"], ...l.byReason.map((r) => [r.label, r.count, r.sharePct]), [], ["Age group", "Not back", "Of", "%"], ...l.byAge.map((a) => [a.ageGroup, a.lapsed, a.of, a.lapsedPct]), [], ["Gender", "Not back", "Of", "%"], ...l.byGender.map((g) => [g.gender, g.lapsed, g.of, g.lapsedPct]), [], ...l.notes.map((n) => [n])] }];
 }
 
 export function toCsv(rows: Cell[][]): string {

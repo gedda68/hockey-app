@@ -16,6 +16,7 @@ import { FLAG_TEXT } from "@/lib/insights/league";
 import type { CountsHistory, Split } from "@/lib/insights/counts";
 import { GENDERS } from "@/lib/insights/counts";
 import type { CatchmentReport, EngagementReport, FamilyReport, SafetyReport } from "@/lib/insights/community";
+import type { ChannelsReport, LapsedPerson, LeavingReport } from "@/lib/insights/journey";
 import type { AssocMoneyReport, CompetitionReport, OfficiatingCoverReport } from "@/lib/insights/assoc";
 import { COMP_FLAG_TEXT } from "@/lib/insights/assoc";
 import type { CashForecast } from "@/lib/insights/cash";
@@ -24,12 +25,12 @@ import type { OfficialsReport } from "@/lib/insights/officials";
 import type { SquadReport } from "@/lib/insights/squads";
 import { GROUPS, GROUP_LABEL, STATUS_LABEL, type TargetsReport } from "@/lib/insights/targets";
 
-type Kind = "sales" | "money" | "cash" | "counts" | "targets" | "forecast" | "families" | "catchment" | "engagement" | "safety" | "squads" | "officials" | "competition" | "assocmoney" | "officiating" | "league";
+type Kind = "sales" | "money" | "cash" | "counts" | "targets" | "forecast" | "channels" | "leaving" | "families" | "catchment" | "engagement" | "safety" | "squads" | "officials" | "competition" | "assocmoney" | "officiating" | "league";
 type League = { season: string; minSquad: number; rows: ClubRow[]; summary: Record<string, number> };
 type Money = MoneyReport & { budget: { incomeCents: number; expenseCents: number } };
 interface Snap { snapshotId: string; kind: Kind; title: string; label: string; createdAt: string; auto: boolean; organisation: string; params: { year: number; season: string } }
 
-const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash", counts: "Members and players", targets: "Growth targets", forecast: "Age forecast", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injuries", squads: "Squad health", officials: "Officials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table" };
+const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash", counts: "Members and players", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injuries", squads: "Squad health", officials: "Officials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table" };
 const card = "rounded-2xl border-2 border-slate-100 bg-white p-5";
 const th = "px-2 py-2 text-left text-xs font-black uppercase tracking-wide text-slate-500";
 const td = "px-2 py-2 text-sm text-slate-800";
@@ -438,6 +439,78 @@ function OfficiatingView({ d }: { d: OfficiatingCoverReport }) {
   );
 }
 
+function ChannelsView({ d }: { d: ChannelsReport }) {
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Registered" value={String(d.people)} note={`${d.newPeople} new (${d.newPct}%), ${d.returningPeople} returning`} />
+        <Tile label="Busiest month" value={d.timing.peakMonth ?? "–"} note={`${d.timing.dated} dated registrations`} />
+        <Tile label="Half registered by" value={d.timing.half ?? "–"} />
+        <Tile label="In the first week" value={`${d.timing.firstWeekPct}%`} note="of dated registrations" />
+      </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">How people registered</h3>
+          <Table head={["Channel", "People", "Share"]} rows={d.channels.map((c) => [c.label, c.people, <Bar key="b" pct={c.sharePct} label={c.label} />])} empty="No registrations." /></section>
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">Day of the week</h3>
+          <Table head={["Day", "People", "Share"]} rows={d.byWeekday.map((w) => [w.day, w.people, <Bar key="b" pct={w.sharePct} label={w.day} />])} empty="No dated registrations." /></section>
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">When people registered, against last season</h3>
+        <Table head={["Month", "This season", "Season before"]} rows={d.byMonth.map((m) => [m.month, m.thisSeason, m.lastSeason])} empty="No dated registrations." />
+        <ul className="mt-3 list-disc pl-5 text-xs text-slate-500">{d.notes.map((n) => <li key={n}>{n}</li>)}</ul></section>
+    </div>
+  );
+}
+
+function LeavingView({ d, base, live }: { d: LeavingReport; base: string; live: boolean }) {
+  const [list, setList] = useState<{ reasons: { id: string; label: string }[]; lapsed: LapsedPerson[] } | null>(null);
+  const [saving, setSaving] = useState("");
+  const [q, setQ] = useState("");
+  const [onlyOpen, setOnlyOpen] = useState(true);
+  useEffect(() => { if (live) call(`${base}/leaving?season=${d.season}&year=${d.season}`).then(setList).catch(() => setList(null)); }, [live, base, d.season]);
+  async function record(memberId: string, reason: string) {
+    setSaving(memberId);
+    try { await call(`${base}/leaving`, "PUT", { memberId, season: d.season, reason }); setList((l) => (l ? { ...l, lapsed: l.lapsed.map((x) => (x.memberId === memberId ? { ...x, reason: reason || undefined } : x)) } : l)); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
+    finally { setSaving(""); }
+  }
+  const shown = (list?.lapsed ?? []).filter((x) => (!onlyOpen || !x.reason) && x.name.toLowerCase().includes(q.toLowerCase())).slice(0, 200);
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Not back yet" value={String(d.lapsed)} note={`${d.lapsedPct}% of ${d.registeredBefore} from ${d.previousSeason}`} tone={d.lapsedPct >= 30 ? "bad" : undefined} />
+        <Tile label="Registered again" value={String(d.returned)} />
+        <Tile label="Only one season" value={String(d.oneSeasonOnly)} note="left after their first" />
+        <Tile label="Reason known" value={`${d.withReasonPct}%`} note={`${d.withReason} of ${d.lapsed}`} />
+      </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">Why people left</h3>
+          <Table head={["Reason", "People", "Share"]} rows={d.byReason.map((r) => [r.label, r.count, <Bar key="b" pct={r.sharePct} label={r.label} />])} empty="No reasons recorded yet." /></section>
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">By age group</h3>
+          <Table head={["Age group", "Not back", "Of", "Rate"]} rows={d.byAge.map((a) => [a.ageGroup, a.lapsed, a.of, `${a.lapsedPct}%`])} empty="No one registered last season." /></section>
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">By gender</h3>
+        <Table head={["Gender", "Not back", "Of", "Rate"]} rows={d.byGender.map((g) => [g.gender, g.lapsed, g.of, `${g.lapsedPct}%`])} />
+        <ul className="mt-3 list-disc pl-5 text-xs text-slate-500">{d.notes.map((n) => <li key={n}>{n}</li>)}</ul></section>
+      {live && (
+        <section className={`${card} print:hidden`}>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-black text-slate-800">Record why people left</h3>
+            <div className="flex items-center gap-3">
+              <input aria-label="Search by name" placeholder="Search by name" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} />
+              <label className="flex items-center gap-1 text-xs font-bold text-slate-600"><input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Without a reason</label>
+            </div>
+          </div>
+          {!list ? <p className="text-sm text-slate-500">Loading…</p> : (
+            <Table head={["Name", "Age group", "Seasons", "Reason"]} empty="Nobody to show."
+              rows={shown.map((x) => [x.name, x.ageGroup, x.seasonsRegistered, <select key="r" aria-label={`Reason for ${x.name}`} disabled={saving === x.memberId} className={inputCls} value={x.reason ?? ""} onChange={(e) => void record(x.memberId, e.target.value)}><option value="">Not known</option>{list.reasons.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>])} />
+          )}
+          <p className="mt-2 text-xs text-slate-500">This list shows names, so it is only on screen. Saved and downloaded reports hold counts only.</p>
+        </section>
+      )}
+    </div>
+  );
+}
+
 function Insights() {
   const qs = useSearchParams();
   const [scope, setScope] = useState<{ type: "club" | "association"; id: string } | null>(() => { const t = qs.get("scope"), id = qs.get("id"); return (t === "club" || t === "association") && id ? { type: t, id } : null; });
@@ -463,7 +536,7 @@ function Insights() {
 
   const base = scope ? `/api/admin/insights/${scope.type}/${encodeURIComponent(scope.id)}` : "";
   const qsYear = `year=${year}&season=${year}&minSquad=${minSquad}${kindUsesOpening(kind) && opening.trim() ? `&opening=${encodeURIComponent(opening.trim())}` : ""}`;
-  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "families", "catchment", "engagement", "safety", "squads", "officials", "archive"]), [scope]);
+  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "archive"]), [scope]);
 
   const load = useCallback(async () => {
     if (!base) return;
@@ -491,7 +564,7 @@ function Insights() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
     finally { setBusy(false); }
   }
-  const view = (k: Kind, d: unknown, live = false) => k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : k === "cash" ? <CashView d={d as CashForecast} /> : k === "targets" ? <TargetsView d={d as TargetsReport} busy={busy} onLock={live ? () => void lock() : undefined} onClear={live ? () => void lock(true) : undefined} /> : k === "forecast" ? <ForecastView d={d as Forecast} /> : k === "families" ? <FamiliesView d={d as FamilyReport} /> : k === "catchment" ? <CatchmentView d={d as CatchmentReport} /> : k === "safety" ? <SafetyView d={d as SafetyReport} /> : k === "engagement" ? <EngagementView d={d as EngagementReport} /> : k === "competition" ? <CompetitionView d={d as CompetitionReport} /> : k === "assocmoney" ? <AssocMoneyView d={d as AssocMoneyReport} /> : k === "officiating" ? <OfficiatingView d={d as OfficiatingCoverReport} /> : k === "squads" ? <SquadsView d={d as SquadReport} /> : k === "officials" ? <OfficialsView d={d as OfficialsReport} /> : <CountsView d={d as CountsHistory} />;
+  const view = (k: Kind, d: unknown, live = false) => k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : k === "cash" ? <CashView d={d as CashForecast} /> : k === "targets" ? <TargetsView d={d as TargetsReport} busy={busy} onLock={live ? () => void lock() : undefined} onClear={live ? () => void lock(true) : undefined} /> : k === "forecast" ? <ForecastView d={d as Forecast} /> : k === "channels" ? <ChannelsView d={d as ChannelsReport} /> : k === "leaving" ? <LeavingView d={d as LeavingReport} base={base} live={live} /> : k === "families" ? <FamiliesView d={d as FamilyReport} /> : k === "catchment" ? <CatchmentView d={d as CatchmentReport} /> : k === "safety" ? <SafetyView d={d as SafetyReport} /> : k === "engagement" ? <EngagementView d={d as EngagementReport} /> : k === "competition" ? <CompetitionView d={d as CompetitionReport} /> : k === "assocmoney" ? <AssocMoneyView d={d as AssocMoneyReport} /> : k === "officiating" ? <OfficiatingView d={d as OfficiatingCoverReport} /> : k === "squads" ? <SquadsView d={d as SquadReport} /> : k === "officials" ? <OfficialsView d={d as OfficialsReport} /> : <CountsView d={d as CountsHistory} />;
   const years = Array.from({ length: 8 }, (_, i) => defaultYear() - i);
 
   return (

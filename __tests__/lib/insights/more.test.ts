@@ -170,3 +170,38 @@ describe("umpire cover", () => {
     expect(r.workload).toMatchObject({ registered: 5, used: 2, unused: 3, max: 2 });
   });
 });
+
+import { channelsReport, lapsedPeople, leavingReport } from "@/lib/insights/journey";
+
+describe("channels", () => {
+  it("counts people once, leaves imports out of the dates, and splits new from returning", () => {
+    const regs = [
+      { memberId: "a", season: "2026", roles: [], at: "2026-09-01T00:00:00Z", channel: "online" },
+      { memberId: "a", season: "2027", roles: [], at: "2027-09-02T02:00:00Z", channel: "online" },
+      { memberId: "a", season: "2027", roles: [], at: "2027-10-10T02:00:00Z", channel: "online" }, // second record, same person
+      { memberId: "b", season: "2027", roles: [], at: "2027-09-03T02:00:00Z", channel: "online" },
+      { memberId: "c", season: "2027", roles: [], at: "2027-01-01T00:00:00Z", channel: "import" },
+      { memberId: "d", season: "2027", roles: [], at: "2027-09-05T02:00:00Z" },
+    ];
+    const r = channelsReport(regs as never, "2027");
+    expect(r).toMatchObject({ people: 4, newPeople: 3, returningPeople: 1 });
+    expect(r.channels.map((c) => [c.channel, c.people])).toEqual([["online", 2], ["import", 1], ["unrecorded", 1]]);
+    expect(r.timing).toMatchObject({ dated: 3, peakMonth: "Sep" });
+    expect(r.byMonth[0]).toMatchObject({ month: "Sep", thisSeason: 3, lastSeason: 1 });
+  });
+});
+
+describe("leaving", () => {
+  const people = new Map([["a", { name: "Ann", dob: "2010-01-01", gender: "female" }], ["b", { name: "Bob", dob: "1990-01-01", gender: "male" }], ["c", { name: "Cy", dob: "2012-01-01", gender: "male" }]]);
+  const regs = [{ memberId: "a", season: "2026", roles: [] }, { memberId: "b", season: "2026", roles: [] }, { memberId: "b", season: "2025", roles: [] }, { memberId: "c", season: "2026", roles: [] }, { memberId: "c", season: "2027", roles: [] }];
+  it("finds people who did not return and tallies reasons", () => {
+    const reasons = new Map([["a", { reason: "moved" }]]);
+    const list = lapsedPeople(regs as never, people as never, "2027", reasons);
+    expect(list.map((x) => x.name)).toEqual(["Ann", "Bob"]);
+    expect(list[0]).toMatchObject({ reason: "moved", seasonsRegistered: 1, ageGroup: "Under 18" });
+    const r = leavingReport(regs as never, people as never, "2027", reasons);
+    expect(r).toMatchObject({ registeredBefore: 3, returned: 1, lapsed: 2, lapsedPct: 66.7, withReason: 1, withReasonPct: 50, oneSeasonOnly: 1 });
+    expect(r.byReason[0]).toMatchObject({ label: "Moved away", count: 1 });
+    expect(r.byGender.find((g) => g.gender === "Female")).toMatchObject({ lapsed: 1, of: 1 });
+  });
+});

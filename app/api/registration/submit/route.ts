@@ -235,6 +235,7 @@ export async function POST(request: NextRequest) {
 
             fees: assocFees,
 
+            channel: "online",
             registeredDate: new Date(),
             approvedDate: !association.settings?.requiresApproval
               ? new Date()
@@ -300,6 +301,7 @@ export async function POST(request: NextRequest) {
           membershipType: payload.membershipType,
           wantsVolunteer: payload.wantsVolunteer,
 
+          channel: "online",
           registeredDate: new Date(),
           approvedDate: new Date(),
 

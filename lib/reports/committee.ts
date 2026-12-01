@@ -6,7 +6,7 @@
 import { AGE_ORDER, ageGroup, genderLabel, roleKinds, type Gender } from "@/lib/reports/groups";
 import { groupKey, type School } from "@/lib/members/school";
 
-export interface Reg { memberId: string; season: string; clubId?: string; roles: string[]; at?: string | null }
+export interface Reg { memberId: string; season: string; clubId?: string; roles: string[]; at?: string | null; channel?: string }
 export interface Person { gender?: string; dob?: string; name?: string; school?: School | null }
 
 interface Seat { roles: Set<string>; clubs: Set<string>; first: string | null }

@@ -36,11 +36,11 @@ export async function loadRegsAndPeople(db: Db, s: ReportScope, season: string, 
   const scopeFilter = clubRefs ? { $or: [{ clubId: { $in: clubRefs } }, ...(assocIds ? [{ associationId: { $in: assocIds } }] : [])] } : {};
   const regs: Reg[] = [];
   for (const coll of ["club-registrations", "association-registrations"]) {
-    const rows = await db.collection(coll).find({ ...base, ...scopeFilter }, { projection: { memberId: 1, seasonYear: 1, clubId: 1, associationId: 1, roleIds: 1, roles: 1, registeredDate: 1, createdAt: 1 } }).toArray();
+    const rows = await db.collection(coll).find({ ...base, ...scopeFilter }, { projection: { memberId: 1, seasonYear: 1, clubId: 1, associationId: 1, roleIds: 1, roles: 1, registeredDate: 1, createdAt: 1, channel: 1 } }).toArray();
     for (const r of rows) {
       const roles = ((r.roleIds ?? r.roles ?? []) as unknown[]).map((x) => (typeof x === "string" ? x : String((x as { role?: string; roleId?: string })?.roleId ?? (x as { role?: string })?.role ?? "")));
       const at = r.registeredDate ?? r.createdAt;
-      regs.push({ memberId: String(r.memberId ?? ""), season: String(r.seasonYear ?? ""), clubId: r.clubId ? String(r.clubId) : undefined, roles, at: at ? new Date(at).toISOString() : null });
+      regs.push({ memberId: String(r.memberId ?? ""), season: String(r.seasonYear ?? ""), clubId: r.clubId ? String(r.clubId) : undefined, roles, at: at ? new Date(at).toISOString() : null, channel: r.channel ? String(r.channel) : undefined });
     }
   }
 

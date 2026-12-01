@@ -627,6 +627,10 @@ async function main() {
     console.log("\nreport_targets:");
     await idx(targets, { scopeType: 1, scopeId: 1 }, { unique: true }, "one growth-target starting point per organisation");
 
+    const leaving = db.collection("member_leaving");
+    console.log("\nmember_leaving:");
+    await idx(leaving, { scopeType: 1, scopeId: 1, season: 1, memberId: 1 }, { unique: true }, "one reason per person per season per organisation");
+
     const outbox = db.collection("training_outbox");
     console.log("\ntraining_outbox:");
     await idx(outbox, { createdAt: -1 }, {}, "newest first");
