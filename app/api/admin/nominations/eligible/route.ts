@@ -11,7 +11,7 @@ import {
 } from "@/lib/auth/middleware";
 import {
   calcAgeForSeason,
-  getEligibilityRange,
+  rangeWithBand,
   isEligibleForAgeGroup,
   type EligibleMember,
 } from "@/types/nominations";
@@ -50,7 +50,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Invalid season year" }, { status: 400 });
     }
 
-    const range = getEligibilityRange(ageGroup);
+    const tournamentBand = await (await clientPromise).db(dbName()).collection("rep_tournaments").findOne({ season, ageGroup }, { projection: { minAge: 1, maxAge: 1 } });
+    const range = rangeWithBand(ageGroup, tournamentBand as { minAge?: number | null; maxAge?: number | null } | null);
     if (!range) {
       return NextResponse.json(
         {
@@ -96,7 +97,7 @@ export async function GET(request: NextRequest) {
     const eligible = allMembers.filter((m) => {
       const dob: string = m.personalInfo?.dateOfBirth ?? "";
       if (!dob) return false;
-      return isEligibleForAgeGroup(dob, ageGroup, seasonYear);
+      return isEligibleForAgeGroup(dob, ageGroup, seasonYear, range);
     });
 
     if (eligible.length === 0) {

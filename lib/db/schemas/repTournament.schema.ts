@@ -56,6 +56,8 @@ export const CreateRepTournamentBodySchema = z
     location: z.string().min(1),
     additionalInfo: z.string().optional(),
     nominationFee: z.number().nonnegative().optional(),
+    minAge: z.number().int().min(5).max(99).nullable().optional(),
+    maxAge: z.number().int().min(5).max(99).nullable().optional(),
     hostType: TournamentHostTypeSchema.optional(),
     hostId: z.string().min(1).optional(),
     brandingAssociationId: z.string().min(1).optional(),

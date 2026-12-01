@@ -203,6 +203,7 @@ export async function PUT(
       ...(body.location !== undefined && { location: body.location }),
       ...(body.additionalInfo !== undefined && { additionalInfo: body.additionalInfo }),
       ...(body.nominationFee !== undefined && { nominationFee: body.nominationFee }),
+      ...(typeof body.minAge === "number" && { minAge: body.minAge, maxAge: typeof body.maxAge === "number" ? body.maxAge : null }),
       ...(body.season !== undefined && { season: body.season }),
       ...(body.ageGroup !== undefined && { ageGroup: body.ageGroup }),
       ...(body.entryRules !== undefined && {
