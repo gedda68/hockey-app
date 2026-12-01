@@ -3,6 +3,7 @@
 // app/admin/nominations/page.tsx
 // Representative Nominations — nominate club members for rep age groups
 
+import { ageGroupOptions, seasonOptions } from "@/lib/nominations/options";
 import { useState, useEffect, useCallback } from "react";
 import {
   Users,
@@ -454,8 +455,10 @@ export default function NominationsPage() {
     fetch(`/api/rosters?year=${season}`)
       .then((r) => r.json())
       .then((data) => {
-        setAvailableSeasons(data.seasons ?? []);
-        const groups: string[] = data.ageGroups ?? [];
+        // Current and coming seasons and the standard age groups are always offered, so nominations can open
+        // before any roster exists; rosters that already exist are added.
+        setAvailableSeasons(seasonOptions(data.seasons ?? []));
+        const groups = ageGroupOptions(data.ageGroups ?? []);
         setAvailableAgeGroups(groups);
         if (groups.length > 0 && !ageGroup) {
           setAgeGroup(groups[0]);
@@ -796,7 +799,7 @@ export default function NominationsPage() {
               }}
               className="px-3 py-2 bg-slate-100 rounded-xl text-sm font-bold text-[#06054e] border-0 focus:ring-2 focus:ring-[#06054e]"
             >
-              {(availableSeasons.length > 0 ? availableSeasons : [CURRENT_YEAR]).map(
+              {(availableSeasons.length > 0 ? availableSeasons : seasonOptions([])).map(
                 (s) => (
                   <option key={s} value={s}>
                     {s} Season
