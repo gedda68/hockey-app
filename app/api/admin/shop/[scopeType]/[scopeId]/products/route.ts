@@ -7,7 +7,15 @@ import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { financeScope } from "@/lib/finance/server";
 import { validProduct } from "@/lib/shop/rules";
-import { clean, PRODUCTS, stockFor, syncStock } from "@/lib/shop/server";
+import { clean, IMAGES, PRODUCTS, stockFor, syncStock, type Scope } from "@/lib/shop/server";
+import type { Db } from "mongodb";
+
+/** Photos on a product have to be ones this organisation uploaded. */
+async function ownImages<T extends { images: { imageId: string }[] }>(db: Db, scope: Scope, v: T): Promise<T> {
+  const ids = v.images.map((i) => i.imageId);
+  const own = ids.length ? new Set((await db.collection(IMAGES).find({ imageId: { $in: ids }, scopeType: scope.type, scopeId: scope.id }, { projection: { imageId: 1 } }).toArray()).map((d) => String(d.imageId))) : new Set<string>();
+  return { ...v, images: v.images.filter((i) => own.has(i.imageId)) };
+}
 
 type Ctx = { params: Promise<{ scopeType: string; scopeId: string }> };
 
@@ -28,7 +36,7 @@ async function POST_handler(request: NextRequest, ctx: Ctx) {
   if (!f.ok) return f.res;
   const c = validProduct((await request.json().catch(() => ({}))) as Record<string, unknown>);
   if (!c.ok) return NextResponse.json({ error: c.error }, { status: 400 });
-  const doc = { productId: `prod-${uuidv4()}`, scopeType: f.scope.type, scopeId: f.scope.id, ...c.value, createdAt: new Date().toISOString(), createdBy: f.userId };
+  const doc = { productId: `prod-${uuidv4()}`, scopeType: f.scope.type, scopeId: f.scope.id, ...(await ownImages(f.db, f.scope, c.value)), createdAt: new Date().toISOString(), createdBy: f.userId };
   await f.db.collection(PRODUCTS).insertOne(doc);
   await syncStock(f.db, doc);
   return NextResponse.json({ product: doc }, { status: 201 });
@@ -42,7 +50,7 @@ async function PUT_handler(request: NextRequest, ctx: Ctx) {
   const productId = request.nextUrl.searchParams.get("productId") ?? "";
   const c = validProduct((await request.json().catch(() => ({}))) as Record<string, unknown>);
   if (!c.ok) return NextResponse.json({ error: c.error }, { status: 400 });
-  const r = await f.db.collection(PRODUCTS).updateOne({ productId, scopeType: f.scope.type, scopeId: f.scope.id }, { $set: { ...c.value, updatedAt: new Date().toISOString(), updatedBy: f.userId } });
+  const r = await f.db.collection(PRODUCTS).updateOne({ productId, scopeType: f.scope.type, scopeId: f.scope.id }, { $set: { ...(await ownImages(f.db, f.scope, c.value)), updatedAt: new Date().toISOString(), updatedBy: f.userId } });
   if (!r.matchedCount) return NextResponse.json({ error: "Product not found" }, { status: 404 });
   await syncStock(f.db, { productId, variants: c.value.variants });
   return NextResponse.json({ ok: true });

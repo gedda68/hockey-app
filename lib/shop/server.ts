@@ -4,8 +4,11 @@ import { timingSafeEqual } from "node:crypto";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession, type SessionData } from "@/lib/auth/session";
 import { paymentLines, stockNeeds, type Priced, type Product, type Fulfilment, type Address, type Contact } from "@/lib/shop/rules";
+import { newTicketCode, type Ticket } from "@/lib/shop/tickets";
+import { quotePostage, type Rates } from "@/lib/shop/postage";
+import { quoteAusPost } from "@/lib/shop/auspost";
 
-export const PRODUCTS = "shop_products", STOCK = "shop_stock", ORDERS = "shop_orders";
+export const PRODUCTS = "shop_products", STOCK = "shop_stock", ORDERS = "shop_orders", TICKETS = "shop_tickets", RATES = "shop_rates", IMAGES = "shop_images";
 export type Scope = { type: "club" | "association"; id: string };
 export type OrderStatus = "awaiting_payment" | "paid" | "fulfilled" | "cancelled" | "refunded";
 
@@ -95,6 +98,30 @@ export async function settleShopOrders(db: Db, paymentIds: string[], method = "c
   await db.collection(ORDERS).updateMany({ paymentId: { $in: paymentIds }, status: "awaiting_payment" }, { $set: { status: "paid", paidAt: new Date().toISOString(), paidMethod: method } });
 }
 
+/** One ticket per place on an event line, valid straight away. Whether the order is paid is checked at the door. */
+export async function issueTickets(db: Db, order: Order, products: Map<string, Product>, orgName?: string): Promise<Ticket[]> {
+  const out: Ticket[] = [];
+  for (const l of order.lines) {
+    const p = products.get(l.productId);
+    if (!p || p.kind !== "event") continue;
+    for (let i = 0; i < l.qty; i++) {
+      out.push({ ticketId: `TKT-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`, code: newTicketCode(), orderId: order.orderId, scopeType: order.scopeType, scopeId: order.scopeId, productId: p.productId, eventName: p.name, ...(p.eventDate ? { eventDate: p.eventDate } : {}), ...(p.eventPlace ? { eventPlace: p.eventPlace } : {}), variantLabel: l.variantLabel, tierLabel: l.tierLabel, holder: order.buyer.name, ...(l.dob ? { dob: l.dob } : {}), ...(l.age !== undefined ? { age: l.age } : {}), ageBased: l.ageBased, status: "valid", createdAt: new Date().toISOString(), ...(orgName ? { orgName } : {}) });
+    }
+  }
+  if (out.length) await db.collection(TICKETS).insertMany(out.map((t) => ({ ...t })));
+  return out;
+}
+export const voidTickets = (db: Db, orderIds: string[]) => db.collection(TICKETS).updateMany({ orderId: { $in: orderIds }, status: { $ne: "checked_in" } }, { $set: { status: "void" } });
+
+/** Postage for this order: Australia Post when it's set up and answers, else the organisation's rate table, else the product's flat fee. */
+export async function shippingFor(db: Db, scope: Scope, grams: number, address: { state: string; postcode: string }): Promise<{ ok: true; cents: number | undefined } | { ok: false; error: string }> {
+  const rates = (await db.collection(RATES).findOne({ scopeType: scope.type, scopeId: scope.id })) as unknown as (Rates & { _id?: unknown }) | null;
+  if (!rates) return { ok: true, cents: undefined };
+  if (rates.auspost) { const q = await quoteAusPost(rates.auspost, address.postcode, grams); if (q.ok) return { ok: true, cents: q.cents }; }
+  if (rates.zones?.length) { const q = quotePostage(rates, grams, address.state); return q.ok ? { ok: true, cents: q.value } : { ok: false, error: q.error }; }
+  return { ok: true, cents: undefined };
+}
+
 /** A payment was refunded in full: close its shop orders and put the stock back. */
 export async function refundShopOrders(db: Db, paymentIds: string[]): Promise<void> {
   if (!paymentIds.length) return;
@@ -103,6 +130,7 @@ export async function refundShopOrders(db: Db, paymentIds: string[]): Promise<vo
     await releaseStock(db, stockNeeds(o.lines));
     await db.collection(ORDERS).updateOne({ orderId: o.orderId }, { $set: { status: "refunded", refundedAt: new Date().toISOString() } });
   }
+  if (orders.length) await voidTickets(db, orders.map((o) => o.orderId));
 }
 
 export { stockNeeds };

@@ -98,6 +98,7 @@ function isPublicPath(path: string): boolean {
     "/officials",
     "/shop",
     "/shop-order",
+    "/ticket",
     "/api/payments/paypal",
     "/api/member/payments/checkout",
     "/news",

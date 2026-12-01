@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestTier, paymentLines, priceOrder, stockNeeds, tierApplies, todayBrisbane, validAddress, validContact, validProduct, windowState, type Product } from "@/lib/shop/rules";
+import { ageOn, bestTier, orderWeight, paymentLines, priceOrder, stockNeeds, tierApplies, todayBrisbane, validAddress, validContact, validProduct, windowState, type Product } from "@/lib/shop/rules";
 
 const NOW = new Date("2026-12-01T00:00:00Z"); // 10am Brisbane, 2026-12-01
 const dinner: Product = {
@@ -13,9 +13,9 @@ const dinner: Product = {
     { tierId: "senior", label: "Senior", cents: 5500, who: "anyone", minAge: 65, variantIds: ["adult"] },
     { tierId: "fam", label: "Family", cents: 15000, who: "anyone", variantIds: ["fam"] },
   ],
-  eventDate: "2026-12-20T09:00:00Z", pickup: true, shipping: false, shippingCents: 0, maxPerOrder: 10, closesAt: "2026-12-15T00:00:00Z",
+  eventDate: "2026-12-20T09:00:00Z", pickup: true, shipping: false, shippingCents: 0, maxPerOrder: 10, closesAt: "2026-12-15T00:00:00Z", images: [], weightGrams: 0,
 };
-const shirt: Product = { productId: "shirt", scopeType: "club", scopeId: "c1", kind: "merch", name: "Playing shirt", description: "", active: true, gstCode: "GST", categoryId: "inc-merchandise", payMode: "on_pickup", variants: [{ variantId: "m", label: "M", limit: 5 }], tiers: [{ tierId: "p", label: "Price", cents: 4400, who: "anyone" }], pickup: true, shipping: true, shippingCents: 990, maxPerOrder: 4 };
+const shirt: Product = { productId: "shirt", scopeType: "club", scopeId: "c1", kind: "merch", name: "Playing shirt", description: "", active: true, gstCode: "GST", categoryId: "inc-merchandise", payMode: "on_pickup", variants: [{ variantId: "m", label: "M", limit: 5 }], tiers: [{ tierId: "p", label: "Price", cents: 4400, who: "anyone" }], pickup: true, shipping: true, shippingCents: 990, maxPerOrder: 4, images: [], weightGrams: 400 };
 const products = new Map([[dinner.productId, dinner], [shirt.productId, shirt]]);
 const member = { isMember: true, signedIn: true };
 
@@ -48,7 +48,7 @@ describe("order windows", () => {
 
 describe("pricing an order", () => {
   it("prices lines with GST and pays online for a signed-in member", () => {
-    const r = priceOrder([{ productId: "dinner", variantId: "adult", qty: 2 }, { productId: "dinner", variantId: "kid", qty: 1, age: 8 }], products, member, "pickup", NOW);
+    const r = priceOrder([{ productId: "dinner", variantId: "adult", qty: 2 }, { productId: "dinner", variantId: "kid", qty: 1, dob: "2018-03-01" }], products, member, "pickup", NOW);
     expect(r.ok && r.value).toMatchObject({ subtotalCents: 10000 + 2500, totalCents: 12500, gstCents: 909 + 227, payMode: "online" });
   });
   it("lets guests and non-members pay online too, at the non-member price", () => {
@@ -69,8 +69,10 @@ describe("pricing an order", () => {
     expect(fail([{ productId: "nope", variantId: "x", qty: 1 }])).toMatch(/no longer/);
     expect(fail([{ productId: "dinner", variantId: "zzz", qty: 1 }])).toMatch(/Choose an option/);
     expect(fail([{ productId: "dinner", variantId: "adult", qty: 0 }])).toMatch(/how many/);
-    expect(fail([{ productId: "dinner", variantId: "kid", qty: 1 }])).toMatch(/age/);
-    expect(fail([{ productId: "dinner", variantId: "kid", qty: 1, age: 30 }])).toMatch(/isn't available at a price/);
+    expect(fail([{ productId: "dinner", variantId: "kid", qty: 1 }])).toMatch(/date of birth/);
+    expect(fail([{ productId: "dinner", variantId: "kid", qty: 1, dob: "2999-01-01" }])).toMatch(/Check the date of birth/);
+    expect(fail([{ productId: "dinner", variantId: "kid", qty: 1, dob: "1800-01-01" }])).toMatch(/Check the date of birth/);
+    expect(fail([{ productId: "dinner", variantId: "kid", qty: 1, dob: "1996-01-01" }])).toMatch(/isn't available at a price/);
     expect(fail([{ productId: "shirt", variantId: "m", qty: 5 }])).toMatch(/up to 4/);
     expect(fail([{ productId: "dinner", variantId: "adult", qty: 1 }], member, "ship")).toMatch(/only be collected/);
     expect(fail([{ productId: "dinner", variantId: "adult", qty: 1 }], member, "pickup", new Date("2026-12-16T00:00:00Z"))).toMatch(/closed/);
@@ -113,5 +115,27 @@ describe("addresses, contacts, payments and stock", () => {
   });
   it("sums stock needs per variant", () => {
     expect(stockNeeds([{ productId: "p", variantId: "v", qty: 1 }, { productId: "p", variantId: "v", qty: 2 }, { productId: "p", variantId: "w", qty: 1 }])).toEqual([{ productId: "p", variantId: "v", qty: 3 }, { productId: "p", variantId: "w", qty: 1 }]);
+  });
+});
+
+describe("date of birth, weight and photos", () => {
+  it("works out age on the day of the event", () => {
+    expect(ageOn("2013-12-21", "2026-12-20")).toBe(12);
+    expect(ageOn("2013-12-20", "2026-12-20")).toBe(13);
+    const r = priceOrder([{ productId: "dinner", variantId: "kid", qty: 1, dob: "2013-12-21" }], products, member, "pickup", NOW); // 12 on the night
+    expect(r.ok && [r.value.lines[0].unitCents, r.value.lines[0].age, r.value.lines[0].ageBased]).toEqual([2500, 12, true]);
+    const late = priceOrder([{ productId: "dinner", variantId: "kid", qty: 1, dob: "2013-12-19" }], products, member, "pickup", NOW); // 13 on the night
+    expect(late.ok).toBe(false);
+  });
+  it("adds up an order's weight", () => {
+    expect(orderWeight([{ productId: "shirt", qty: 3 }, { productId: "dinner", qty: 2 }, { productId: "nope", qty: 1 }], products)).toBe(1200);
+  });
+  it("uses a worked-out postage figure in place of the flat fee", () => {
+    const r = priceOrder([{ productId: "shirt", variantId: "m", qty: 1 }], products, member, "ship", NOW, { shippingCents: 1500 });
+    expect(r.ok && [r.value.shippingCents, r.value.totalCents]).toEqual([1500, 5900]);
+  });
+  it("keeps only valid photo ids and a sensible weight", () => {
+    const r = validProduct({ kind: "merch", name: "Cap", tiers: [{ label: "P", price: 5 }], weightGrams: "250.4", images: [{ imageId: "img-abc123xyz", alt: "Front" }, { imageId: "../../etc", alt: "x" }, { imageId: "img-a", alt: "short" }] });
+    expect(r.ok && [r.value.images, r.value.weightGrams]).toEqual([[{ imageId: "img-abc123xyz", alt: "Front" }], 250]);
   });
 });
