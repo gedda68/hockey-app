@@ -48,18 +48,18 @@ function StatCard({
   sub?: string; href?: string; accent?: string;
 }) {
   const inner = (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex items-start gap-4 hover:shadow-md transition-shadow">
-      <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${accent ?? "bg-slate-100"}`}>
+    <div className="h-full bg-white rounded-2xl shadow-sm border border-slate-100 p-4 flex items-start gap-3 hover:shadow-md transition-shadow">
+      <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0 ${accent ?? "bg-slate-100"}`}>
         {icon}
       </div>
-      <div className="min-w-0">
-        <p className="text-xs font-black uppercase text-slate-400 tracking-wide truncate">{label}</p>
-        <p className="text-3xl font-black text-[#06054e] mt-0.5 leading-none">{typeof value === "number" ? value.toLocaleString() : value}</p>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-black uppercase text-slate-400 tracking-wide leading-tight break-words">{label}</p>
+        <p className="text-2xl font-black text-[#06054e] mt-1 leading-none break-words">{typeof value === "number" ? value.toLocaleString() : value}</p>
         {sub && <p className="text-xs text-slate-400 font-bold mt-1">{sub}</p>}
       </div>
     </div>
   );
-  return href ? <Link href={href}>{inner}</Link> : inner;
+  return href ? <Link href={href} className="block h-full">{inner}</Link> : inner;
 }
 
 // ── Mini bar ─────────────────────────────────────────────────────────────────
@@ -222,7 +222,7 @@ export default function DashboardPage() {
             {/* ── Core member stats ─────────────────────────────────────── */}
             <div>
               <h2 className="text-xs font-black uppercase text-slate-400 tracking-widest mb-4">Members · {season} Season</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
                 <StatCard label="Total Members"  value={totals?.totalMembers  ?? 0} icon="👤" href="/admin/members"  accent="bg-slate-100"  />
                 <StatCard label="Active Members" value={totals?.activeMembers ?? 0} icon="✅" accent="bg-green-100"  />
                 <StatCard label="Players"        value={totals?.players       ?? 0} icon="⭐" href="/admin/players"  accent="bg-yellow-100" />
