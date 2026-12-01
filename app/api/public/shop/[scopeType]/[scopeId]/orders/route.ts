@@ -3,8 +3,8 @@
 // Anyone can order. Members who are signed in pay through their fees; everyone else pays when they collect or at the door.
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimitResponse } from "@/lib/rateLimit";
-import { priceOrder, stockNeeds, validAddress, validContact, type Fulfilment, type OrderLineInput } from "@/lib/shop/rules";
-import { dbOf, isMemberOf, loadProducts, newOrderId, ORDERS, paymentDoc, releaseStock, reserveStock, sessionOrNull, type Order, type Scope } from "@/lib/shop/server";
+import { orderWeight, priceOrder, stockNeeds, validAddress, validContact, type Fulfilment, type OrderLineInput } from "@/lib/shop/rules";
+import { dbOf, isMemberOf, issueTickets, loadProducts, newOrderId, ORDERS, paymentDoc, releaseStock, shippingFor, reserveStock, sessionOrNull, type Order, type Scope } from "@/lib/shop/server";
 import { sendEmail } from "@/lib/email/client";
 import { methodsFor, settingsFor } from "@/lib/payments/server";
 import { randomBytes } from "node:crypto";
@@ -16,7 +16,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (scopeType !== "club" && scopeType !== "association") return NextResponse.json({ error: "Not found" }, { status: 404 });
   const scope: Scope = { type: scopeType, id: decodeURIComponent(scopeId) };
   const body = (await request.json().catch(() => ({}))) as { lines?: OrderLineInput[]; fulfilment?: string; contact?: unknown; address?: unknown; note?: unknown };
-  const inputs = Array.isArray(body.lines) ? body.lines.map((l) => ({ productId: String(l?.productId ?? ""), variantId: String(l?.variantId ?? ""), qty: Number(l?.qty), ...(l?.age !== undefined && l?.age !== null && String(l.age) !== "" ? { age: Number(l.age) } : {}) })) : [];
+  const inputs = Array.isArray(body.lines) ? body.lines.map((l) => ({ productId: String(l?.productId ?? ""), variantId: String(l?.variantId ?? ""), qty: Number(l?.qty), ...(l?.dob ? { dob: String(l.dob).slice(0, 10) } : {}) })) : [];
   const fulfilment: Fulfilment = body.fulfilment === "ship" ? "ship" : "pickup";
 
   const db = await dbOf();
@@ -24,16 +24,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const member = session?.memberId ? await db.collection("members").findOne({ memberId: session.memberId }, { projection: { personalInfo: 1, contact: 1, clubId: 1, membership: 1 } }) : null;
   const isMember = await isMemberOf(db, session, scope);
   const products = await loadProducts(db, scope, [...new Set(inputs.map((i) => i.productId))]);
-  const priced = priceOrder(inputs, products, { isMember, signedIn: !!session?.memberId }, fulfilment, new Date());
+  let address;
+  if (fulfilment === "ship") { const a = validAddress(body.address); if (!a.ok) return NextResponse.json({ error: a.error }, { status: 400 }); address = a.value; }
+  let shippingCents: number | undefined;
+  if (address) {
+    const q = await shippingFor(db, scope, orderWeight(inputs, products), address);
+    if (!q.ok) return NextResponse.json({ error: q.error }, { status: 400 });
+    shippingCents = q.cents;
+  }
+  const priced = priceOrder(inputs, products, { isMember, signedIn: !!session?.memberId }, fulfilment, new Date(), { shippingCents });
   if (!priced.ok) return NextResponse.json({ error: priced.error }, { status: 400 });
 
   const memberEmail = String(member?.contact?.primaryEmail ?? member?.contact?.email ?? "");
   const memberName = member ? `${member.personalInfo?.firstName ?? ""} ${member.personalInfo?.lastName ?? ""}`.trim() : "";
   const contact = validContact({ ...(body.contact as object), ...(!(body.contact as { name?: string } | undefined)?.name && memberName ? { name: memberName } : {}), ...(!(body.contact as { email?: string } | undefined)?.email && memberEmail ? { email: memberEmail } : {}) });
   if (!contact.ok) return NextResponse.json({ error: contact.error }, { status: 400 });
-  let address;
-  if (fulfilment === "ship") { const a = validAddress(body.address); if (!a.ok) return NextResponse.json({ error: a.error }, { status: 400 }); address = a.value; }
-
   const online = priced.value.payMode === "online" && methodsFor(await settingsFor(db, scope.type === "club" ? [{ clubId: scope.id }] : [{ owningAssociationId: scope.id }])).length > 0;
   const needs = stockNeeds(priced.value.lines);
   const got = await reserveStock(db, needs);
@@ -45,6 +50,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     lines: priced.value.lines, shippingCents: priced.value.shippingCents, subtotalCents: priced.value.subtotalCents, totalCents: priced.value.totalCents, gstCents: priced.value.gstCents,
     fulfilment, ...(address ? { address } : {}), ...(body.note ? { note: String(body.note).slice(0, 300) } : {}), createdAt: new Date().toISOString(),
   };
+  let tickets: Awaited<ReturnType<typeof issueTickets>> = [];
   try {
     if (online) {
       const pay = paymentDoc(order, "pending");
@@ -52,6 +58,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       order.paymentId = pay.paymentId;
     }
     await db.collection(ORDERS).insertOne({ ...order });
+    const org = scope.type === "club" ? await db.collection("clubs").findOne({ id: scope.id }, { projection: { name: 1 } }) : await db.collection("associations").findOne({ associationId: scope.id }, { projection: { name: 1 } });
+    tickets = await issueTickets(db, order, products, org?.name ? String(org.name) : undefined);
   } catch (e) {
     await releaseStock(db, needs);
     console.error("shop order failed:", e);
@@ -62,7 +70,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const payUrl = `${request.nextUrl.origin}/shop-order/${order.orderId}?t=${order.payToken}`;
   void sendEmail({
     to: order.buyer.email, subject: `Your order ${order.orderId}`,
-    html: `<p>Thanks ${order.buyer.name.replace(/[<>&]/g, "")}, we have your order <b>${order.orderId}</b>.</p><ul>${order.lines.map((l) => `<li>${l.qty} x ${l.productName.replace(/[<>&]/g, "")} (${l.variantLabel.replace(/[<>&]/g, "")}) ${money(l.grossCents)}</li>`).join("")}</ul><p>Total ${money(order.totalCents)}. ${order.payMode === "online" ? `Pay it here: <a href="${payUrl}">${payUrl}</a>${order.buyer.memberId ? " (or from My Fees)" : ""}.` : "Pay when you collect it or at the door."}</p>`,
+    html: `<p>Thanks ${order.buyer.name.replace(/[<>&]/g, "")}, we have your order <b>${order.orderId}</b>.</p><ul>${order.lines.map((l) => `<li>${l.qty} x ${l.productName.replace(/[<>&]/g, "")} (${l.variantLabel.replace(/[<>&]/g, "")}) ${money(l.grossCents)}</li>`).join("")}</ul>${tickets.length ? `<p>Your tickets (show the QR code at the door):</p><ul>${tickets.map((t) => `<li><a href="${request.nextUrl.origin}/ticket/${t.code}">${t.eventName.replace(/[<>&]/g, "")}, ${t.variantLabel.replace(/[<>&]/g, "")}</a></li>`).join("")}</ul>` : ""}<p>Total ${money(order.totalCents)}. ${order.payMode === "online" ? `Pay it here: <a href="${payUrl}">${payUrl}</a>${order.buyer.memberId ? " (or from My Fees)" : ""}.` : "Pay when you collect it or at the door."}</p>`,
   }).catch(() => undefined);
-  return NextResponse.json({ order: { orderId: order.orderId, status: order.status, payMode: order.payMode, totalCents: order.totalCents, gstCents: order.gstCents, lines: order.lines, paymentId: order.paymentId, payUrl: order.payMode === "online" ? payUrl : undefined } }, { status: 201 });
+  return NextResponse.json({ order: { orderId: order.orderId, status: order.status, payMode: order.payMode, totalCents: order.totalCents, gstCents: order.gstCents, lines: order.lines, paymentId: order.paymentId, tickets: tickets.map((t) => ({ code: t.code, label: `${t.eventName}, ${t.variantLabel}` })), payUrl: order.payMode === "online" ? payUrl : undefined } }, { status: 201 });
 }

@@ -17,7 +17,9 @@ export interface Product {
   eventDate?: string; eventPlace?: string;
   pickup: boolean; shipping: boolean; shippingCents: number; pickupNote?: string;
   maxPerOrder: number;
+  images: ProductImage[]; weightGrams: number; // weight of one item, for working out postage
 }
+export interface ProductImage { imageId: string; alt: string }
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
 const MAX_CENTS = 100_000_000;
@@ -77,8 +79,10 @@ export function validProduct(b: Record<string, unknown>): Checked<Omit<Product, 
   const shippingCents = shipping ? Math.round(Number(b.shippingCents ?? Number(b.shippingFee) * 100) || 0) : 0;
   if (shippingCents < 0 || shippingCents > MAX_CENTS) return { ok: false, error: "The postage fee isn't valid." };
   const maxPerOrder = Math.min(50, Math.max(1, Math.round(Number(b.maxPerOrder) || 10)));
+  const images: ProductImage[] = (Array.isArray(b.images) ? (b.images as Record<string, unknown>[]) : []).map((i) => ({ imageId: String(i?.imageId ?? ""), alt: String(i?.alt ?? "").trim().slice(0, 120) })).filter((i) => /^img-[A-Za-z0-9_-]{6,40}$/.test(i.imageId)).slice(0, 6);
+  const weightGrams = kind === "merch" ? Math.max(0, Math.min(30000, Math.round(Number(b.weightGrams) || 0))) : 0;
 
-  return { ok: true, value: { kind, name, description, active: b.active !== false, gstCode, categoryId: cat.id, payMode: b.payMode === "on_pickup" ? "on_pickup" : "online", variants, tiers, ...(opensAt ? { opensAt } : {}), ...(closesAt ? { closesAt } : {}), ...(eventDate ? { eventDate } : {}), ...(b.eventPlace ? { eventPlace: String(b.eventPlace).trim().slice(0, 120) } : {}), pickup, shipping, shippingCents, ...(b.pickupNote ? { pickupNote: String(b.pickupNote).trim().slice(0, 200) } : {}), maxPerOrder } };
+  return { ok: true, value: { kind, name, description, active: b.active !== false, gstCode, categoryId: cat.id, payMode: b.payMode === "on_pickup" ? "on_pickup" : "online", variants, tiers, ...(opensAt ? { opensAt } : {}), ...(closesAt ? { closesAt } : {}), ...(eventDate ? { eventDate } : {}), ...(b.eventPlace ? { eventPlace: String(b.eventPlace).trim().slice(0, 120) } : {}), pickup, shipping, shippingCents, ...(b.pickupNote ? { pickupNote: String(b.pickupNote).trim().slice(0, 200) } : {}), maxPerOrder, images, weightGrams } };
 }
 
 // ── Windows and prices ───────────────────────────────────────────────────────
@@ -116,12 +120,12 @@ export function bestTier(p: Pick<Product, "tiers">, variantId: string, buyer: Bu
 
 // ── Pricing an order ─────────────────────────────────────────────────────────
 
-export interface OrderLineInput { productId: string; variantId: string; qty: number; age?: number }
-export interface PricedLine { productId: string; variantId: string; productName: string; variantLabel: string; tierId: string; tierLabel: string; qty: number; unitCents: number; grossCents: number; gstCents: number; age?: number; categoryId: string; gstCode: GstCode }
+export interface OrderLineInput { productId: string; variantId: string; qty: number; dob?: string } // dob: date of birth of the person this line is for, needed for age-based prices
+export interface PricedLine { productId: string; variantId: string; productName: string; variantLabel: string; tierId: string; tierLabel: string; qty: number; unitCents: number; grossCents: number; gstCents: number; dob?: string; age?: number; ageBased: boolean; categoryId: string; gstCode: GstCode }
 export type Fulfilment = "pickup" | "ship";
 export interface Priced { lines: PricedLine[]; shippingCents: number; shippingGstCents: number; subtotalCents: number; totalCents: number; gstCents: number; payMode: PayMode }
 
-export function priceOrder(inputs: OrderLineInput[], products: Map<string, Product>, buyer: { isMember: boolean; signedIn?: boolean }, fulfilment: Fulfilment, now: Date): Checked<Priced> {
+export function priceOrder(inputs: OrderLineInput[], products: Map<string, Product>, buyer: { isMember: boolean; signedIn?: boolean }, fulfilment: Fulfilment, now: Date, opts: { shippingCents?: number } = {}): Checked<Priced> {
   if (!inputs.length) return { ok: false, error: "Your order is empty." };
   if (inputs.length > 30) return { ok: false, error: "That is too many different items for one order." };
   const today = todayBrisbane(now);
@@ -139,23 +143,29 @@ export function priceOrder(inputs: OrderLineInput[], products: Map<string, Produ
     if (!Number.isFinite(qty) || qty < 1) return { ok: false, error: `Choose how many of ${p.name} ${v.label}.` };
     qtyByProduct.set(p.productId, (qtyByProduct.get(p.productId) ?? 0) + qty);
     if ((qtyByProduct.get(p.productId) ?? 0) > p.maxPerOrder) return { ok: false, error: `You can order up to ${p.maxPerOrder} of ${p.name} at a time.` };
-    const a = i.age === undefined || i.age === null ? undefined : Math.round(Number(i.age));
-    if (a !== undefined && (!Number.isFinite(a) || a < 0 || a > 120)) return { ok: false, error: `Check the age entered for ${p.name} ${v.label}.` };
+    // Age is worked out from the date of birth, on the day of the event (or today for merchandise).
+    const refDate = p.kind === "event" && p.eventDate ? p.eventDate.slice(0, 10) : today;
+    let a: number | undefined;
+    if (i.dob) {
+      if (!isDate(i.dob) || i.dob > today) return { ok: false, error: `Check the date of birth entered for ${p.name} ${v.label}.` };
+      a = ageOn(i.dob, refDate);
+      if (a > 120) return { ok: false, error: `Check the date of birth entered for ${p.name} ${v.label}.` };
+    }
     const tier = bestTier(p, v.variantId, { isMember: buyer.isMember, age: a }, today);
     if (!tier) {
       // No price without an age: ask for it when an age-based price exists for this option.
       const ageBased = a === undefined && p.tiers.some((t) => (t.minAge !== undefined || t.maxAge !== undefined) && (!t.variantIds || t.variantIds.includes(v.variantId)));
-      return { ok: false, error: ageBased ? `Enter the age of the person for ${p.name} ${v.label}.` : `${p.name} ${v.label} isn't available at a price for you${p.tiers.some((t) => t.who === "members") && !buyer.isMember ? ". Members may be able to order it" : ""}.` };
+      return { ok: false, error: ageBased ? `Enter the date of birth of the person for ${p.name} ${v.label}.` : `${p.name} ${v.label} isn't available at a price for you${p.tiers.some((t) => t.who === "members") && !buyer.isMember ? ". Members may be able to order it" : ""}.` };
     }
     const gross = tier.cents * qty;
-    lines.push({ productId: p.productId, variantId: v.variantId, productName: p.name, variantLabel: v.label, tierId: tier.tierId, tierLabel: tier.label, qty, unitCents: tier.cents, grossCents: gross, gstCents: gstOf(gross, p.gstCode), ...(a !== undefined ? { age: a } : {}), categoryId: p.categoryId, gstCode: p.gstCode });
+    lines.push({ productId: p.productId, variantId: v.variantId, productName: p.name, variantLabel: v.label, tierId: tier.tierId, tierLabel: tier.label, qty, unitCents: tier.cents, grossCents: gross, gstCents: gstOf(gross, p.gstCode), ...(i.dob ? { dob: i.dob } : {}), ...(a !== undefined ? { age: a } : {}), ageBased: tier.minAge !== undefined || tier.maxAge !== undefined, categoryId: p.categoryId, gstCode: p.gstCode });
     if (!used.includes(p)) used.push(p);
   }
   let shippingCents = 0, shippingGstCents = 0;
   if (fulfilment === "ship") {
     if (used.some((p) => !p.shipping)) return { ok: false, error: "Something in your order can only be collected." };
     const dear = used.reduce((a, b) => (b.shippingCents > a.shippingCents ? b : a));
-    shippingCents = dear.shippingCents; shippingGstCents = gstOf(shippingCents, dear.gstCode);
+    shippingCents = opts.shippingCents ?? dear.shippingCents; shippingGstCents = gstOf(shippingCents, dear.gstCode);
   } else if (used.some((p) => !p.pickup)) return { ok: false, error: "Something in your order can only be posted." };
   const subtotalCents = lines.reduce((s, l) => s + l.grossCents, 0);
   const payMode: PayMode = used.every((p) => p.payMode === "online") ? "online" : "on_pickup";
@@ -192,4 +202,16 @@ export function stockNeeds(lines: Pick<PricedLine, "productId" | "variantId" | "
   const m = new Map<string, { productId: string; variantId: string; qty: number }>();
   for (const l of lines) { const k = `${l.productId}|${l.variantId}`; const c = m.get(k); if (c) c.qty += l.qty; else m.set(k, { productId: l.productId, variantId: l.variantId, qty: l.qty }); }
   return [...m.values()];
+}
+
+/** Whole years between a date of birth and a day. */
+export function ageOn(dob: string, day: string): number {
+  let a = Number(day.slice(0, 4)) - Number(dob.slice(0, 4));
+  if (day.slice(5) < dob.slice(5)) a -= 1;
+  return a;
+}
+
+/** Total weight of an order's items, in grams. */
+export function orderWeight(inputs: Pick<OrderLineInput, "productId" | "qty">[], products: Map<string, Product>): number {
+  return inputs.reduce((sum, i) => sum + (products.get(i.productId)?.weightGrams ?? 0) * Math.max(0, Math.round(Number(i.qty)) || 0), 0);
 }

@@ -49,6 +49,7 @@ export function fakeDb(data: Record<string, Doc[]>) {
       findOne: async (f: Doc) => { const d = rows.find((x) => matches(x, f)); return d ? structuredClone(d) : null; },
       countDocuments: async (f: Doc = {}) => rows.filter((d) => matches(d, f)).length,
       insertOne: async (d: Doc) => { rows.push(structuredClone(d)); return { insertedId: rows.length }; },
+      insertMany: async (ds: Doc[]) => { for (const d of ds) rows.push(structuredClone(d)); return { insertedCount: ds.length }; },
       deleteMany: async (f: Doc) => { const keep = rows.filter((d) => !matches(d, f)); const n = rows.length - keep.length; rows.splice(0, rows.length, ...keep); return { deletedCount: n }; },
       updateMany: async (f: Doc, u: Doc) => { let n = 0; for (const d of rows) if (matches(d, f)) { for (const [k, v] of Object.entries(u.$set ?? {})) setPath(d, k, v); for (const k of Object.keys(u.$unset ?? {})) unsetPath(d, k); n++; } return { modifiedCount: n, matchedCount: n }; },
       deleteOne: async (f: Doc) => { const i = rows.findIndex((x) => matches(x, f)); if (i >= 0) rows.splice(i, 1); return { deletedCount: i >= 0 ? 1 : 0 }; },

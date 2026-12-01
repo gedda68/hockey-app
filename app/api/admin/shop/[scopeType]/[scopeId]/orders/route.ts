@@ -7,7 +7,7 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { csvCell } from "@/lib/finance/books";
 import { financeScope } from "@/lib/finance/server";
 import { refundPayment } from "@/lib/payments/server";
-import { clean, ORDERS, paymentDoc, releaseStock, stockNeeds, type Order } from "@/lib/shop/server";
+import { clean, ORDERS, paymentDoc, releaseStock, stockNeeds, voidTickets, type Order } from "@/lib/shop/server";
 
 type Ctx = { params: Promise<{ scopeType: string; scopeId: string }> };
 const dollars = (c: number) => (c / 100).toFixed(2);
@@ -20,8 +20,8 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   const orders = clean(await f.db.collection(ORDERS).find({ scopeType: f.scope.type, scopeId: f.scope.id }).sort({ createdAt: -1 }).limit(2000).toArray()) as unknown as Order[];
   const format = request.nextUrl.searchParams.get("format");
   if (format === "csv") {
-    const rows = ["Order,Status,Name,Email,Phone,Product,Option,Price,Qty,Age,Total,Pay,Delivery,Address"];
-    for (const o of orders.filter((x) => x.status !== "cancelled")) for (const l of o.lines) rows.push([o.orderId, o.status, csvCell(o.buyer.name), csvCell(o.buyer.email), csvCell(o.buyer.phone ?? ""), csvCell(l.productName), csvCell(l.variantLabel), csvCell(l.tierLabel), l.qty, l.age ?? "", dollars(l.grossCents), o.payMode === "online" ? "online" : "on pickup", o.fulfilment, csvCell(o.address ? `${o.address.name}, ${o.address.line1}, ${o.address.suburb} ${o.address.state} ${o.address.postcode}` : "")].join(","));
+    const rows = ["Order,Status,Name,Email,Phone,Product,Option,Price,Qty,Date of birth,Total,Pay,Delivery,Address"];
+    for (const o of orders.filter((x) => x.status !== "cancelled")) for (const l of o.lines) rows.push([o.orderId, o.status, csvCell(o.buyer.name), csvCell(o.buyer.email), csvCell(o.buyer.phone ?? ""), csvCell(l.productName), csvCell(l.variantLabel), csvCell(l.tierLabel), l.qty, l.dob ?? "", dollars(l.grossCents), o.payMode === "online" ? "online" : "on pickup", o.fulfilment, csvCell(o.address ? `${o.address.name}, ${o.address.line1}, ${o.address.suburb} ${o.address.state} ${o.address.postcode}` : "")].join(","));
     return new NextResponse(`${rows.join("\n")}\n`, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="shop-orders-${f.scope.id.replace(/[^\w-]/g, "")}.csv"` } });
   }
   if (format === "totals") {
@@ -59,6 +59,7 @@ async function PATCH_handler(request: NextRequest, ctx: Ctx) {
   } else if (b.action === "cancelled") {
     if (order.status !== "awaiting_payment") return NextResponse.json({ error: order.status === "paid" || order.status === "fulfilled" ? "This order is paid. Use Refund instead." : "This order is already closed." }, { status: 409 });
     await releaseStock(f.db, stockNeeds(order.lines));
+    await voidTickets(f.db, [order.orderId]);
     if (order.paymentId) await f.db.collection("payments").updateOne({ paymentId: order.paymentId, status: "pending" }, { $set: { status: "cancelled", updatedAt: new Date() } });
     await set({ status: "cancelled", cancelledAt: now });
   } else if (b.action === "refunded") {
