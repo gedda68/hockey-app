@@ -12,6 +12,7 @@ import {
   AdminEditingScopeProvider,
   AdminScopeMismatchBanner,
 } from "@/components/admin/AdminEditingScopeProvider";
+import NominationOpenBanner from "@/components/admin/NominationOpenBanner";
 import RenewalReminderBanner from "@/components/admin/RenewalReminderBanner";
 import ComingUpPanel from "@/components/admin/ComingUpPanel";
 import SponsorBar from "@/components/admin/SponsorBar";
@@ -29,6 +30,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <div className="flex flex-col pt-[var(--admin-header-h,4rem)] min-h-screen">
             {/* Membership renewal reminder — shown to members with expiring memberships */}
             <RenewalReminderBanner />
+            {/* Representative nominations open for an age group the member is eligible for */}
+            <NominationOpenBanner />
             <AdminScopeMismatchBanner />
             <div className="flex flex-1 min-h-0">
               <AdminSidebar />
