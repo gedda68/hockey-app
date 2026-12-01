@@ -355,14 +355,15 @@ export function getEligibilityRange(ageGroup: string): AgeEligibilityRange | nul
     };
   }
 
-  const mastersMatch = ageGroup.match(/^Masters\s+(\d+)$/i);
+  // Masters N: eligible in the year they turn N, same as opens.
+  const mastersMatch = ageGroup.match(/^Masters\s+(\d+)\+?$/i);
   if (mastersMatch) {
     const categoryAge = parseInt(mastersMatch[1], 10);
     return {
-      minAge:       categoryAge - 6,
-      maxAge:       categoryAge - 1,
+      minAge:       categoryAge,
+      maxAge:       null,
       divisionType: "masters",
-      description:  `Ages ${categoryAge - 6}–${categoryAge - 1} in the season year`,
+      description:  `Age ${categoryAge} or older in the season year`,
     };
   }
 

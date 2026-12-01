@@ -11,6 +11,7 @@ import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { loadOpenOpportunities } from "@/lib/nominations/openOpportunities";
 import { evaluatePositions, nominationPosition, ageInSeason } from "@/lib/nominations/positions";
+import { playerEligible } from "@/lib/nominations/playerEligible";
 import { isPlayerRole } from "@/lib/members/blueCard";
 
 export async function GET(request: NextRequest) {
@@ -42,6 +43,10 @@ export async function GET(request: NextRequest) {
       tournamentEndDate: o.tournamentEndDate,
       daysRemaining: o.daysRemaining,
       positions: evaluatePositions(facts, o.ageGroup, parseInt(o.season, 10), existing),
+      // True when this member is an eligible player who has not yet nominated here (drives the login banner)
+      playerCanNominate:
+        playerEligible({ ...facts, gender: member.personalInfo?.gender }, o.ageGroup, parseInt(o.season, 10), o.tournamentGender) &&
+        !existing.some((e) => e.ageGroup === o.ageGroup),
     }));
 
     return NextResponse.json({
