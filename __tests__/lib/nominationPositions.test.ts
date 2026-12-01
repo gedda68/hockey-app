@@ -54,8 +54,8 @@ describe("evaluatePositions", () => {
     expect(allowed(w)).toContain("manager"); // different age group is fine
   });
 
-  it("members with no roles cannot nominate for anything", () => {
-    expect(allowed(evaluatePositions({ dateOfBirth: "1980-01-01", roles: [] }, "Open", season))).toEqual([]);
+  it("members with no roles can only be manager", () => {
+    expect(allowed(evaluatePositions({ dateOfBirth: "1980-01-01", roles: [] }, "Open", season))).toEqual(["manager"]);
   });
 });
 
