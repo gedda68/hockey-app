@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
-import { buildReport, KIND_LABEL, KINDS, SNAPSHOTS, type Kind, type ReportParams } from "@/lib/insights/server";
+import { ASSOC_ONLY, buildReport, KIND_LABEL, KINDS, SNAPSHOTS, type Kind, type ReportParams } from "@/lib/insights/server";
 import { MIN_SQUAD_DEFAULT } from "@/lib/insights/league";
 
 const PER_RUN = 120;
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
 
   let saved = 0, orgsDone = 0, failed = 0;
   for (const org of orgs) {
-    const kinds: Kind[] = KINDS.filter((k) => k !== "league" || org.type === "association");
+    const kinds: Kind[] = KINDS.filter((k) => !ASSOC_ONLY.includes(k) || org.type === "association");
     const todo = kinds.filter((k) => !have.has(`${org.type}|${org.id}|${k}`));
     if (!todo.length) continue;
     if (orgsDone >= PER_RUN) break;

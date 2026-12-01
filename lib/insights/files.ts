@@ -7,6 +7,8 @@ import { countsRows, type CountsHistory } from "@/lib/insights/counts";
 import { FLAG_TEXT, type ClubRow } from "@/lib/insights/league";
 import type { MoneyReport } from "@/lib/insights/money";
 import type { SalesReport } from "@/lib/insights/sales";
+import type { AssocMoneyReport, CompetitionReport, OfficiatingCoverReport } from "@/lib/insights/assoc";
+import { COMP_FLAG_TEXT } from "@/lib/insights/assoc";
 import type { CatchmentReport, EngagementReport, FamilyReport, SafetyReport } from "@/lib/insights/community";
 import type { CashForecast } from "@/lib/insights/cash";
 import type { Forecast } from "@/lib/insights/forecast";
@@ -90,6 +92,25 @@ export function safetySheets(s: SafetyReport): Sheet[] {
 
 export function engagementSheets(e: EngagementReport): Sheet[] {
   return [{ name: "Engagement", rows: [[`Season ${e.season}`], ["Registered people", e.registered], ["First season", e.newcomers], ["First season %", e.newcomersPct], ["Returning", e.returning], ["Volunteers (non-player roles)", e.volunteers], ["Volunteers %", e.volunteersPct], ["Players who also help", e.playersWhoAlsoHelp], ["People with more than one role", e.multiRole], [], ["Training sessions", e.training.sessions], ["With attendance taken", e.training.withAttendance], ["Attendance %", e.training.attendancePct ?? ""], [], ["Month", "Sessions", "Attendance %"], ...e.training.byMonth.map((m) => [m.month, m.sessions, m.attendancePct ?? ""]), [], ["Availability requests sent", e.availability.invites], ["Answered", e.availability.answered], ["Response %", e.availability.responsePct ?? ""], ["Of those, in %", e.availability.inPct ?? ""], ["Maybe", e.availability.maybe], ["Out", e.availability.out], [], ...e.notes.map((n) => [n])] }];
+}
+
+export function competitionSheets(c: CompetitionReport): Sheet[] {
+  const row = (r: CompetitionReport["rows"][number]) => [r.name, r.fixtures, r.played, r.remaining, r.postponed, r.cancelled, r.forfeits, r.abandoned, r.unscheduled, r.overdue, r.awaitingApproval, r.lateApprovals, r.goalsPerGame ?? "", r.avgMargin ?? "", r.drawPct ?? "", r.blowoutPct ?? "", r.cardsPerGame ?? "", r.redCards, r.flags.map((f) => COMP_FLAG_TEXT[f]).join("; ")];
+  return [{ name: "Competition health", rows: [[`Season ${c.season}`], ["Competition", "Games", "Played", "To play", "Postponed", "Cancelled", "Forfeits", "Abandoned", "No date", "Past date, no result", "Awaiting approval", "Late results", "Goals a game", "Average margin", "Draws %", "Blowouts %", "Cards a game", "Red cards", "Flags"], ...c.rows.map(row), row(c.totals), [], ["Round", "Played", "Postponed", "Forfeits"], ...c.byRound.map((r) => [r.round, r.played, r.postponed, r.forfeits]), [], ...c.notes.map((n) => [n])] }];
+}
+
+export function assocMoneySheets(m: AssocMoneyReport): Sheet[] {
+  const a = m.affiliation, u = m.umpires;
+  return [
+    { name: "Affiliation by club", rows: [[`${m.period.from} to ${m.period.to}`], ["Billed", d(a.billedCents)], ["Paid", d(a.paidCents)], ["Overdue", d(a.overdueCents)], ["Collected %", a.collectedPct ?? ""], [], ["Club", "Billed", "Paid", "Overdue", "Collected %"], ...a.byClub.map((c) => [c.name, d(c.billedCents), d(c.paidCents), d(c.overdueCents), c.collectedPct ?? ""]), [], ...m.notes.map((n) => [n])] },
+    { name: "Income by source", rows: [["Source", "Amount", "Share %"], ...m.sources.map((x) => [x.label, d(x.cents), x.sharePct]), ["Total", d(m.totalIncomeCents)]] },
+    { name: "Umpire cost", rows: [["Total", d(u.totalCents)], ["Paid", d(u.paidCents)], ["Not yet paid", d(u.unpaidCents)], ["Cost a game", u.perGameCents == null ? "" : d(u.perGameCents)], [], ["Competition", "Games", "Payment lines", "Total", "A game", "Paid", "Not yet paid"], ...u.byCompetition.map((r) => [r.name, r.games, r.lines, d(r.totalCents), r.perGameCents == null ? "" : d(r.perGameCents), d(r.paidCents), d(r.unpaidCents)])] },
+  ];
+}
+
+export function officiatingSheets(o: OfficiatingCoverReport): Sheet[] {
+  const w = o.workload;
+  return [{ name: "Umpire cover", rows: [[`Assumes ${o.perGame} umpires a game`], ["Games", o.games], ["Fully covered", o.covered], ["Short of umpires", o.short], ["No umpire", o.noUmpire], ["Covered %", o.coveredPct ?? ""], ["Declined appointments", o.declined], [], [`Next ${o.upcomingDays} days`], ["Games", o.upcoming.games], ["No umpire", o.upcoming.noUmpire], ["Short", o.upcoming.short], ["Not all confirmed", o.upcoming.unconfirmed], [], ["Competition", "Games", "No umpire", "Short", "Declined", "Unconfirmed (next days)", "Covered %"], ...o.byCompetition.map((r) => [r.name, r.games, r.noUmpire, r.short, r.declined, r.unconfirmed, r.coveredPct ?? ""]), [], ["Registered umpires", w.registered], ["Used this season", w.used], ["Not used", w.unused], ["Average games", w.average ?? ""], ["Most games", w.max], ["Overloaded", w.overloaded], [], ["Games each", "Umpires"], ...w.buckets.map((b) => [b.label, b.umpires]), [], ["Qualification", "Appointments"], ...o.byTier.map((t) => [t.tier, t.slots]), [], ...o.notes.map((n) => [n])] }];
 }
 
 export function toCsv(rows: Cell[][]): string {

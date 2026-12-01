@@ -184,6 +184,26 @@ describe("community reports", () => {
   });
 });
 
+describe("association-only reports", () => {
+  const get = async (kind: string, type = "association", id = "a1") => report(req(url(kind, "year=2026&season=2026")), ctx(type, id, { kind }));
+  it("load for an association and are refused for a club", async () => {
+    current.data.season_competitions = [{ seasonCompetitionId: "sc1", owningAssociationId: "a1", season: "2026", name: "Premier" }];
+    current.data.league_fixtures = [{ fixtureId: "f1", seasonCompetitionId: "sc1", owningAssociationId: "a1", status: "completed", result: { resultType: "forfeit" }, umpires: [{ umpireId: "u1", allocationStatus: "accepted" }] }];
+    current.data.umpire_match_payment_lines = [{ associationId: "a1", seasonCompetitionId: "sc1", fixtureId: "f1", amountCents: 5000, status: "pending" }];
+    const c = await (await get("competition")).json(); expect(c.data.totals).toMatchObject({ fixtures: 1, forfeits: 1 }); expect(c.data.rows[0].name).toBe("Premier");
+    const m = await (await get("assocmoney")).json(); expect(m.data.umpires).toMatchObject({ totalCents: 5000, games: 1 });
+    const o = await (await get("officiating")).json(); expect(o.data).toMatchObject({ games: 1, short: 1 });
+    for (const k of ["competition", "assocmoney", "officiating"]) expect((await get(k, "club", "c1")).status).toBe(403);
+  });
+  it("association money needs finance access, the others report access", async () => {
+    perms = { finance: false, reports: true };
+    expect((await get("assocmoney")).status).toBe(403);
+    expect((await get("competition")).status).toBe(200);
+    perms = { finance: true, reports: false };
+    expect((await get("competition")).status).toBe(403);
+  });
+});
+
 describe("board pack", () => {
   it("puts every report the person may see in one workbook", async () => {
     const res = await pack(req("x/pack?year=2026&season=2026"), ctx("club", "c1"));
@@ -253,7 +273,7 @@ describe("monthly archive", () => {
     vi.stubEnv("CRON_SECRET", "s3cret");
     const first = await (await call("s3cret")).json();
     expect(first).toMatchObject({ failed: 0, organisationsProcessed: 3 });
-    expect(first.saved).toBe(3 * 12 + 1); // every report for two clubs and an association; plus the league table
+    expect(first.saved).toBe(2 * 12 + 16); // every report for two clubs and an association; plus the league table
     const again = await (await call("s3cret")).json();
     expect(again).toMatchObject({ saved: 0, organisationsProcessed: 0 });
     expect(current.data.report_snapshots!.every((s) => s.auto === true && s.createdBy === "system")).toBe(true);
