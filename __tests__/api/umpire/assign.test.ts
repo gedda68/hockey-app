@@ -229,6 +229,7 @@ describe("GET /api/admin/umpires/available", () => {
     mockFindOne.mockResolvedValueOnce(FIXTURE_DOC);
     mockFind.mockReturnValue({
       sort:    vi.fn().mockReturnThis(),
+      project: vi.fn().mockReturnThis(),
       toArray: vi.fn().mockResolvedValue([OFFICIAL_DOC]),
     });
     // evaluateFixtureUmpireAssignments returns no issues (default mock)
@@ -242,6 +243,9 @@ describe("GET /api/admin/umpires/available", () => {
     expect(body.available[0].displayName).toBe("Jane Smith");
     expect(body.available[0].umpireId).toBe("mem-u1");
     expect(body.blocked).toHaveLength(0);
+    // ranked suggestion carries the verdict, workload and tier for the assignment screen
+    expect(body.suggested).toHaveLength(1);
+    expect(body.suggested[0]).toMatchObject({ umpireId: "mem-u1", suitability: "suitable", workload: [], gamesThisSeason: 0, tier: "recommended" });
   });
 });
 

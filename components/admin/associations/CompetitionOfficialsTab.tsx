@@ -6,6 +6,7 @@ import { AlertTriangle, Plus, X } from "lucide-react";
 
 interface Slot { umpireType: string; umpireId: string; name: string; allocationStatus?: string; isStandby?: boolean; [k: string]: unknown }
 interface Match { fixtureId: string; round: number; scheduledStart: string | null; status: string; home: string; away: string; umpires: Slot[] }
+interface Suggestion { umpireId: string; displayName: string; levelLabel: string | null; tier: "recommended" | "possible" | "avoid" | "blocked"; gamesThisSeason: number; notes: string[] }
 interface Official { umpireId: string; displayName: string; levelLabel: string | null; available: boolean }
 
 const TYPES = ["umpire", "technical", "reserve"];
@@ -25,6 +26,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
   const [type, setType] = useState("umpire");
   const [msg, setMsg] = useState<{ id: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [suggested, setSuggested] = useState<{ id: string; list: Suggestion[] | "loading" | "failed" } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -40,6 +42,21 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
     () => (matches ?? []).filter((m) => filter === "all" || (m.umpires.length === 0 && m.status !== "completed" && m.status !== "cancelled")),
     [matches, filter],
   );
+
+  const openAdd = async (fixtureId: string) => {
+    if (adding === fixtureId) { setAdding(null); return; }
+    setAdding(fixtureId); setPick(""); setMsg(null); setSuggested({ id: fixtureId, list: "loading" });
+    try {
+      const r = await fetch(`/api/admin/umpires/available?fixtureId=${encodeURIComponent(fixtureId)}&seasonCompetitionId=${encodeURIComponent(seasonCompetitionId)}`);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      const list: Suggestion[] = (j.suggested ?? []).map((e: { umpireId: string; displayName: string; levelLabel: string | null; tier: Suggestion["tier"]; gamesThisSeason: number; issues: { message: string }[]; suitabilityIssues: string[]; workload: { message: string }[] }) => ({
+        umpireId: e.umpireId, displayName: e.displayName, levelLabel: e.levelLabel, tier: e.tier, gamesThisSeason: e.gamesThisSeason,
+        notes: [...e.issues.map((i) => i.message), ...e.suitabilityIssues, ...e.workload.map((w) => w.message)],
+      }));
+      setSuggested({ id: fixtureId, list });
+    } catch { setSuggested({ id: fixtureId, list: "failed" }); }
+  };
 
   const save = async (m: Match, umpires: Slot[]) => {
     setBusy(true); setMsg(null);
@@ -95,12 +112,31 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
                 </span>
               ))}
               {m.umpires.length === 0 && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><AlertTriangle size={12} /> No officials</span>}
-              <button onClick={() => { setAdding(adding === m.fixtureId ? null : m.fixtureId); setPick(""); setMsg(null); }}
+              <button onClick={() => void openAdd(m.fixtureId)}
                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-[#06054e] ring-1 ring-[#06054e]/30 hover:bg-[#06054e]/5"><Plus size={12} /> Add</button>
             </div>
 
             {adding === m.fixtureId && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3">
+                <div className="w-full">
+                  <p className="text-xs font-black uppercase text-slate-500">Suggested for this game</p>
+                  {suggested?.id === m.fixtureId && suggested.list === "loading" && <p className="text-xs text-slate-500">Checking levels, conflicts and workload…</p>}
+                  {suggested?.id === m.fixtureId && suggested.list === "failed" && <p className="text-xs text-slate-500">Suggestions are not available; choose from the list.</p>}
+                  {suggested?.id === m.fixtureId && Array.isArray(suggested.list) && (
+                    <ul className="mt-1 flex flex-wrap gap-2">
+                      {suggested.list.filter((x) => x.tier === "recommended" || x.tier === "possible").slice(0, 5).map((x) => (
+                        <li key={x.umpireId}>
+                          <button type="button" onClick={() => setPick(x.umpireId)} aria-pressed={pick === x.umpireId}
+                            className={`rounded-xl px-3 py-1.5 text-left text-xs ring-1 ${pick === x.umpireId ? "bg-[#06054e] text-white ring-[#06054e]" : "bg-white text-slate-700 ring-slate-300 hover:ring-[#06054e]"}`}>
+                            <span className="font-bold">{x.displayName}</span>{x.levelLabel ? ` · ${x.levelLabel}` : ""}
+                            <span className="block opacity-80">{x.gamesThisSeason} games so far{x.notes.length ? ` · ${x.notes[0]}` : ""}</span>
+                          </button>
+                        </li>
+                      ))}
+                      {suggested.list.every((x) => x.tier === "blocked" || x.tier === "avoid") && <li className="text-xs text-amber-700">No one in the register is a clean fit; check the warnings below.</li>}
+                    </ul>
+                  )}
+                </div>
                 <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Official" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm">
                   <option value="">Choose an official…</option>
                   {officials.map((o) => <option key={o.umpireId} value={o.umpireId}>{o.displayName}{o.levelLabel ? ` · ${o.levelLabel}` : ""}{o.available ? "" : " (unavailable)"}</option>)}

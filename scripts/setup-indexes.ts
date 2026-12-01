@@ -569,6 +569,58 @@ async function main() {
     await idx(draftTrades, { tradeId: 1 }, { unique: true }, "unique tradeId");
     await idx(draftTrades, { draftId: 1, status: 1 }, {}, "draftId + status");
 
+    // ── payments, finance and shop ────────────────────────────────────────
+    const attempts = db.collection("payment_attempts");
+    console.log("\npayment_attempts:");
+    await idx(attempts, { attemptId: 1 }, { unique: true }, "unique attemptId");
+    await idx(attempts, { providerRef: 1 }, { sparse: true }, "providerRef (webhook lookup)");
+
+    const paySettings = db.collection("payment_settings");
+    console.log("\npayment_settings:");
+    await idx(paySettings, { scopeType: 1, scopeId: 1 }, { unique: true }, "one per organisation");
+
+    const finEntries = db.collection("finance_entries");
+    console.log("\nfinance_entries:");
+    await idx(finEntries, { entryId: 1 }, { unique: true }, "unique entryId");
+    await idx(finEntries, { scopeType: 1, scopeId: 1, date: 1 }, {}, "scope + date");
+
+    const finBudgets = db.collection("finance_budgets");
+    console.log("\nfinance_budgets:");
+    await idx(finBudgets, { scopeType: 1, scopeId: 1, year: 1 }, { unique: true }, "one budget per scope and year");
+
+    const shopProducts = db.collection("shop_products");
+    console.log("\nshop_products:");
+    await idx(shopProducts, { productId: 1 }, { unique: true }, "unique productId");
+    await idx(shopProducts, { scopeType: 1, scopeId: 1, status: 1 }, {}, "scope + status");
+
+    const shopStock = db.collection("shop_stock");
+    console.log("\nshop_stock:");
+    await idx(shopStock, { productId: 1, variantId: 1 }, { unique: true }, "productId + variantId");
+
+    const shopOrders = db.collection("shop_orders");
+    console.log("\nshop_orders:");
+    await idx(shopOrders, { orderId: 1 }, { unique: true }, "unique orderId");
+    await idx(shopOrders, { scopeType: 1, scopeId: 1, createdAt: -1 }, {}, "scope + newest first");
+    await idx(shopOrders, { memberId: 1 }, { sparse: true }, "memberId");
+
+    const shopTickets = db.collection("shop_tickets");
+    console.log("\nshop_tickets:");
+    await idx(shopTickets, { code: 1 }, { unique: true }, "unique code (door scan)");
+    await idx(shopTickets, { orderId: 1 }, {}, "orderId");
+    await idx(shopTickets, { scopeType: 1, scopeId: 1, productId: 1 }, {}, "scope + product");
+
+    const shopRates = db.collection("shop_rates");
+    console.log("\nshop_rates:");
+    await idx(shopRates, { scopeType: 1, scopeId: 1 }, { unique: true }, "one rate table per organisation");
+
+    const shopImages = db.collection("shop_images");
+    console.log("\nshop_images:");
+    await idx(shopImages, { imageId: 1 }, { unique: true }, "unique imageId");
+
+    const outbox = db.collection("training_outbox");
+    console.log("\ntraining_outbox:");
+    await idx(outbox, { createdAt: -1 }, {}, "newest first");
+
     console.log("\n🎉  Index setup complete.\n");
   } catch (err) {
     console.error("❌  Fatal error:", err);
