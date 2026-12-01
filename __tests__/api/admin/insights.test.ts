@@ -26,6 +26,7 @@ import { GET as report } from "@/app/api/admin/insights/[scopeType]/[scopeId]/re
 import { GET as pack } from "@/app/api/admin/insights/[scopeType]/[scopeId]/pack/route";
 import { GET as listArchive, POST as saveArchive } from "@/app/api/admin/insights/[scopeType]/[scopeId]/archive/route";
 import { GET as openArchive } from "@/app/api/admin/insights/[scopeType]/[scopeId]/archive/[snapshotId]/route";
+import { GET as getLeaving, PUT as putLeaving } from "@/app/api/admin/insights/[scopeType]/[scopeId]/leaving/route";
 import { PUT as putTargets, DELETE as clearTargets } from "@/app/api/admin/insights/[scopeType]/[scopeId]/targets/route";
 import { GET as cron } from "@/app/api/cron/archive-reports/route";
 
@@ -184,6 +185,36 @@ describe("community reports", () => {
   });
 });
 
+describe("journey reports", () => {
+  const get = async (kind: string) => (await report(req(url(kind, "year=2027&season=2027")), ctx("club", "c1", { kind }))).json();
+  it("channels: counts how people registered", async () => {
+    (current.data["club-registrations"] as Record<string, unknown>[]).push({ memberId: "m2", seasonYear: "2027", clubId: "c1", status: "active", roleIds: ["player"], channel: "online", registeredDate: "2026-10-05T01:00:00Z" });
+    const j = await get("channels");
+    expect(j.data.people).toBe(1);
+    expect(j.data.channels[0]).toMatchObject({ channel: "online", people: 1 });
+    expect(j.data.timing.peakMonth).toBe("Oct");
+  });
+  it("leaving: lists who did not come back and records a reason", async () => {
+    // 2026 registrations exist for m1 (c1); none for 2027, so m1 has not come back
+    const list = await (await getLeaving(req("x/leaving?season=2027"), ctx("club", "c1"))).json();
+    expect(list.lapsed.map((x: { memberId: string }) => x.memberId)).toContain("m1");
+    expect((await putLeaving(req("x/leaving", "PUT", { memberId: "m1", season: "2027", reason: "moved" }), ctx("club", "c1"))).status).toBe(200);
+    const j = await get("leaving");
+    expect(j.data.withReason).toBe(1);
+    expect(j.data.byReason[0]).toMatchObject({ id: "moved", count: 1 });
+    expect(JSON.stringify(j.data)).not.toContain("m1");
+    expect((await putLeaving(req("x/leaving", "PUT", { memberId: "m1", season: "2027", reason: "bogus" }), ctx("club", "c1"))).status).toBe(400);
+    expect((await putLeaving(req("x/leaving", "PUT", { memberId: "nobody", season: "2027", reason: "moved" }), ctx("club", "c1"))).status).toBe(400);
+    expect((await putLeaving(req("x/leaving", "PUT", { memberId: "m1", season: "2027", reason: "" }), ctx("club", "c1"))).status).toBe(200);
+    expect((await get("leaving")).data.withReason).toBe(0);
+  });
+  it("leaving needs report access", async () => {
+    perms = { finance: true, reports: false };
+    expect((await getLeaving(req("x/leaving?season=2027"), ctx("club", "c1"))).status).toBe(403);
+    expect((await putLeaving(req("x/leaving", "PUT", { memberId: "m1", season: "2027", reason: "moved" }), ctx("club", "c1"))).status).toBe(403);
+  });
+});
+
 describe("association-only reports", () => {
   const get = async (kind: string, type = "association", id = "a1") => report(req(url(kind, "year=2026&season=2026")), ctx(type, id, { kind }));
   it("load for an association and are refused for a club", async () => {
@@ -227,7 +258,7 @@ describe("archive", () => {
     const res = await saveArchive(req("x/archive", "POST", { label: "AGM 2026", year: 2026, season: "2026" }), ctx("club", "c1"));
     expect(res.status).toBe(201);
     const { saved, packId } = await res.json();
-    expect(saved.map((s: { kind: string }) => s.kind).sort()).toEqual(["cash", "catchment", "counts", "engagement", "families", "forecast", "money", "officials", "safety", "sales", "squads", "targets"]);
+    expect(saved.map((s: { kind: string }) => s.kind).sort()).toEqual(["cash", "catchment", "channels", "counts", "engagement", "families", "forecast", "leaving", "money", "officials", "safety", "sales", "squads", "targets"]);
     expect(packId).toMatch(/^pack-/);
     // the books change afterwards; the archive does not
     current.data.shop_orders![0]!.totalCents = 99999;
@@ -244,11 +275,11 @@ describe("archive", () => {
     await saveArchive(req("x/archive", "POST", { year: 2026 }), ctx("club", "c1"));
     await saveArchive(req("x/archive", "POST", { year: 2026 }), ctx("club", "c2"));
     const all = (await (await listArchive(req("x/archive"), ctx("club", "c1"))).json()).snapshots;
-    expect(all).toHaveLength(12);
+    expect(all).toHaveLength(14);
     expect(all[0].data).toBeUndefined();
     expect((await (await listArchive(req("x/archive?kind=money"), ctx("club", "c1"))).json()).snapshots).toHaveLength(1);
     perms = { finance: false, reports: true };
-    expect((await (await listArchive(req("x/archive"), ctx("club", "c1"))).json()).snapshots.map((s: { kind: string }) => s.kind).sort()).toEqual(["catchment", "counts", "engagement", "families", "forecast", "officials", "safety", "squads", "targets"]);
+    expect((await (await listArchive(req("x/archive"), ctx("club", "c1"))).json()).snapshots.map((s: { kind: string }) => s.kind).sort()).toEqual(["catchment", "channels", "counts", "engagement", "families", "forecast", "leaving", "officials", "safety", "squads", "targets"]);
   });
   it("refuses to save a report the person may not see, and to open another organisation's", async () => {
     perms = { finance: false, reports: true };
@@ -273,7 +304,7 @@ describe("monthly archive", () => {
     vi.stubEnv("CRON_SECRET", "s3cret");
     const first = await (await call("s3cret")).json();
     expect(first).toMatchObject({ failed: 0, organisationsProcessed: 3 });
-    expect(first.saved).toBe(2 * 12 + 16); // every report for two clubs and an association; plus the league table
+    expect(first.saved).toBe(2 * 14 + 18); // every report for two clubs and an association; plus the league table
     const again = await (await call("s3cret")).json();
     expect(again).toMatchObject({ saved: 0, organisationsProcessed: 0 });
     expect(current.data.report_snapshots!.every((s) => s.auto === true && s.createdBy === "system")).toBe(true);

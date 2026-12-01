@@ -21,6 +21,8 @@ import { forecastAges } from "@/lib/insights/forecast";
 import { officialsReport } from "@/lib/insights/officials";
 import { squadReport } from "@/lib/insights/squads";
 import { groupCounts, targetsReport, type Baseline } from "@/lib/insights/targets";
+import { channelsReport, leavingReport, lapsedPeople } from "@/lib/insights/journey";
+import { channelSheets, leavingSheets } from "@/lib/insights/files";
 import { assocMoneyReport, competitionReport, officiatingCover } from "@/lib/insights/assoc";
 import { competitionSheets, assocMoneySheets, officiatingSheets } from "@/lib/insights/files";
 import { catchmentReport, engagementReport, familyReport, safetyReport, type AddressPerson, type FamilyPerson } from "@/lib/insights/community";
@@ -29,9 +31,10 @@ import { countsSheets, leagueSheets, moneySheets, salesSheets, type Sheet } from
 
 export const SNAPSHOTS = "report_snapshots";
 export const TARGETS = "report_targets";
-export const KINDS = ["sales", "money", "cash", "counts", "targets", "forecast", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league"] as const;
+export const LEAVING = "member_leaving";
+export const KINDS = ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league"] as const;
 export type Kind = (typeof KINDS)[number];
-export const KIND_LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash forecast", counts: "Member and player counts", targets: "Growth targets", forecast: "Age forecast", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injury trends", squads: "Squad health", officials: "Officials and credentials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table" };
+export const KIND_LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash forecast", counts: "Member and player counts", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels and dates", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injury trends", squads: "Squad health", officials: "Officials and credentials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table" };
 /** Money and sales need treasurer-level access; counts and the league need report access. */
 export const needsFinance = (k: Kind) => k === "sales" || k === "money" || k === "cash" || k === "assocmoney";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -329,6 +332,25 @@ export async function loadOfficiating(db: Db, scope: Scope, p: ReportParams) {
   return officiatingCover({ fixtures, names, registered, perGame: 2, today: dayOf(new Date().toISOString()) });
 }
 
+export async function loadLeavingData(db: Db, scope: Scope, p: ReportParams) {
+  const { regs, people } = await loadRegsAndPeople(db, { scope: scope.type, scopeId: scope.id }, p.season, 8);
+  const docs = await db.collection(LEAVING).find({ scopeType: scope.type, scopeId: scope.id, season: p.season }).toArray();
+  const reasons = new Map(docs.map((d) => [String(d.memberId), { reason: String(d.reason), note: d.note ? String(d.note) : undefined }]));
+  return { regs, people, reasons };
+}
+export async function loadChannels(db: Db, scope: Scope, p: ReportParams) {
+  const { regs } = await loadRegsAndPeople(db, { scope: scope.type, scopeId: scope.id }, p.season, 8);
+  return channelsReport(regs, p.season);
+}
+export async function loadLeaving(db: Db, scope: Scope, p: ReportParams) {
+  const { regs, people, reasons } = await loadLeavingData(db, scope, p);
+  return leavingReport(regs, people, p.season, reasons);
+}
+export async function loadLapsedList(db: Db, scope: Scope, p: ReportParams) {
+  const { regs, people, reasons } = await loadLeavingData(db, scope, p);
+  return lapsedPeople(regs, people, p.season, reasons);
+}
+
 export async function buildReport(db: Db, scope: Scope, kind: Kind, p: ReportParams): Promise<{ data: unknown; sheets: Sheet[] }> {
   if (kind === "sales") { const d = await loadSales(db, scope, p); return { data: d, sheets: salesSheets(d) }; }
   if (kind === "money") { const d = await loadMoney(db, scope, p); return { data: d, sheets: moneySheets(d, `Financial year ${p.year}, season ${p.season}`) }; }
@@ -342,6 +364,8 @@ export async function buildReport(db: Db, scope: Scope, kind: Kind, p: ReportPar
   if (kind === "competition") { const d = await loadCompetition(db, scope, p); return { data: d, sheets: competitionSheets(d) }; }
   if (kind === "assocmoney") { const d = await loadAssocMoney(db, scope, p); return { data: d, sheets: assocMoneySheets(d) }; }
   if (kind === "officiating") { const d = await loadOfficiating(db, scope, p); return { data: d, sheets: officiatingSheets(d) }; }
+  if (kind === "channels") { const d = await loadChannels(db, scope, p); return { data: d, sheets: channelSheets(d) }; }
+  if (kind === "leaving") { const d = await loadLeaving(db, scope, p); return { data: d, sheets: leavingSheets(d) }; }
   if (kind === "squads") { const d = await loadSquads(db, scope, p); return { data: d, sheets: squadSheets(d) }; }
   if (kind === "officials") { const d = await loadOfficials(db, scope, p); return { data: d, sheets: officialsSheets(d) }; }
   if (kind === "league") { const d = await loadLeague(db, scope, p); return { data: d, sheets: leagueSheets(d.rows) }; }
