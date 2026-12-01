@@ -3,6 +3,7 @@
  * POST /api/admin/nomination-windows  — create a new window
  */
 
+import { resolveWindowScope } from "@/lib/nominations/scopeResolve";
 import { cleanFee } from "@/lib/nominations/fee";
 import { resolveRequirements } from "@/lib/credentials/windowRequirements";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
@@ -64,7 +65,7 @@ async function POST_handler(req: NextRequest) {
     category, workflow, title, description,
     ageGroup, gender, linkedTournamentId,
     positionTitle, positionRole,
-    scopeType, scopeId, scopeName, associationLevel,
+    associationLevel,
     seasonYear, openDate, closeDate,
     minBirthYear, maxBirthYear,
     requiresFinancialMembership = true,
@@ -73,10 +74,17 @@ async function POST_handler(req: NextRequest) {
   } = body;
   const { requiredAccreditation, requiredSafety } = body as { requiredAccreditation?: { minLevelKey?: string }; requiredSafety?: string[] };
 
+  const client = await clientPromise;
+  const db = client.db(dbName());
+  // The club or association comes from the login unless a super admin chooses one
+  const sc = await resolveWindowScope(db, user as { clubId?: string; associationId?: string }, body as { scopeType?: string; scopeId?: string; scopeName?: string });
+  if (!sc.ok) return NextResponse.json({ error: sc.error }, { status: 400 });
+  const { scopeType, scopeId, scopeName } = sc;
+
   // Validation
-  if (!category || !workflow || !title || !scopeType || !scopeId || !seasonYear || !openDate || !closeDate) {
+  if (!category || !workflow || !title || !seasonYear || !openDate || !closeDate) {
     return NextResponse.json(
-      { error: "category, workflow, title, scopeType, scopeId, seasonYear, openDate, closeDate are required" },
+      { error: "category, workflow, title, seasonYear, openDate, closeDate are required" },
       { status: 400 }
     );
   }
@@ -98,9 +106,6 @@ async function POST_handler(req: NextRequest) {
 
   const scopeCheck = await requireResourceAccess(req, scopeType, scopeId);
   if (scopeCheck.response) return scopeCheck.response;
-
-  const client = await clientPromise;
-  const db = client.db(dbName());
 
   // Auto-derive birth year range for rep-team windows if not provided
   let resolvedMinBirthYear = minBirthYear;

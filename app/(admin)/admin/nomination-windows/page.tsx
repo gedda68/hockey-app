@@ -7,6 +7,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "@/lib/auth/AuthContext";
 import {
   Plus,
   CalendarDays,
@@ -370,6 +371,21 @@ interface CreateModalProps {
 
 function CreateModal({ onClose, onCreated }: CreateModalProps) {
   const [form, setForm]       = useState<CreateForm>(EMPTY_FORM);
+  const { user } = useAuth();
+  // Only a super admin (no organisation of their own) chooses which club or association the window is for
+  const chooseScope = !!user && !user.clubId && !user.associationId;
+  const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!chooseScope) return;
+    let live = true;
+    const url = form.scopeType === "club" ? "/api/admin/clubs?limit=500" : "/api/admin/associations?limit=500";
+    fetch(url).then((r) => r.json()).then((j) => {
+      if (!live) return;
+      const rows = (form.scopeType === "club" ? j.clubs : j.associations) ?? [];
+      setOrgs(rows.map((o: Record<string, unknown>) => ({ id: String(o.clubId ?? o.associationId ?? o.id ?? ""), name: String(o.name ?? o.clubName ?? "") })).filter((o: { id: string }) => o.id).sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name)));
+    }).catch(() => live && setOrgs([]));
+    return () => { live = false; };
+  }, [chooseScope, form.scopeType]);
   const [saving, setSaving]   = useState(false);
   const [error, setError]     = useState("");
 
@@ -392,9 +408,8 @@ function CreateModal({ onClose, onCreated }: CreateModalProps) {
       category:  form.category,
       workflow:  form.workflow,
       title:     form.title.trim(),
-      scopeType: form.scopeType,
-      scopeId:   form.scopeId.trim(),
-      scopeName: form.scopeName.trim(),
+      // Club and association admins: the server uses their own organisation. A super admin chooses one.
+      ...(chooseScope ? { scopeType: form.scopeType, scopeId: form.scopeId, scopeName: form.scopeName } : {}),
       seasonYear: form.seasonYear,
       openDate:  form.openDate,
       closeDate: form.closeDate,
@@ -556,42 +571,36 @@ function CreateModal({ onClose, onCreated }: CreateModalProps) {
             </div>
           )}
 
-          {/* Scope */}
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">Scope Type *</label>
-              <select
-                value={form.scopeType}
-                onChange={(e) => set("scopeType", e.target.value as "club" | "association")}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
-              >
-                <option value="association">Association</option>
-                <option value="club">Club</option>
-              </select>
+          {/* Scope: only someone who can see several organisations chooses; everyone else uses their own */}
+          {chooseScope ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">Scope Type *</label>
+                <select
+                  value={form.scopeType}
+                  onChange={(e) => { set("scopeType", e.target.value as "club" | "association"); set("scopeId", ""); set("scopeName", ""); }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                >
+                  <option value="association">Association</option>
+                  <option value="club">Club</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">{form.scopeType === "club" ? "Club" : "Association"} *</label>
+                <select
+                  required
+                  value={form.scopeId}
+                  onChange={(e) => { const o = orgs.find((x) => x.id === e.target.value); set("scopeId", e.target.value); set("scopeName", o?.name ?? ""); }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                >
+                  <option value="">Choose…</option>
+                  {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">Scope ID *</label>
-              <input
-                type="text"
-                required
-                value={form.scopeId}
-                onChange={(e) => set("scopeId", e.target.value)}
-                placeholder="assoc-123 or club-456"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">Scope Name *</label>
-              <input
-                type="text"
-                required
-                value={form.scopeName}
-                onChange={(e) => set("scopeName", e.target.value)}
-                placeholder="Association or Club name"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
-              />
-            </div>
-          </div>
+          ) : (
+            <p className="text-xs font-semibold text-slate-500">This window is for your own {user?.clubId ? "club" : "association"}.</p>
+          )}
 
           {/* Season + Dates */}
           <div className="grid grid-cols-3 gap-3">
