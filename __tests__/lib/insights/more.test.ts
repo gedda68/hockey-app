@@ -113,3 +113,60 @@ describe("officials", () => {
     expect(r.expired[0]).toMatchObject({ name: "Bob", what: "First Aid" });
   });
 });
+
+import { assocMoneyReport, competitionReport, officiatingCover } from "@/lib/insights/assoc";
+
+describe("competition health", () => {
+  const NOW = new Date("2026-06-10T00:00:00Z");
+  const fx = (o: Record<string, unknown>) => ({ seasonCompetitionId: "sc1", status: "completed", result: { resultType: "normal", homeScore: 2, awayScore: 1 }, ...o });
+  it("counts forfeits, postponements, late results and margins", () => {
+    const r = competitionReport({
+      season: "2026", now: NOW, names: new Map([["sc1", "Premier"]]),
+      fixtures: [
+        fx({ round: 1 }), fx({ round: 1, result: { resultType: "normal", homeScore: 7, awayScore: 0 }, resultSubmittedAt: "2026-05-01T00:00:00Z", resultApprovedAt: "2026-05-09T00:00:00Z", matchEvents: [{ kind: "yellow_card" }, { kind: "red_card" }] }),
+        fx({ round: 2, result: { resultType: "forfeit", forfeitingTeamId: "t1" } }), fx({ round: 2, status: "postponed" }), fx({ round: 3, status: "scheduled", scheduledStart: "2026-06-01T00:00:00Z" }), fx({ round: 3, status: "scheduled" }),
+      ],
+    });
+    const row = r.rows[0];
+    expect(row).toMatchObject({ name: "Premier", fixtures: 6, played: 3, forfeits: 1, postponed: 1, overdue: 1, unscheduled: 1, lateApprovals: 1, redCards: 1 });
+    expect(row.avgMargin).toBe(4);
+    expect(row.blowoutPct).toBe(50);
+    expect(row.cardsPerGame).toBe(2);
+    expect(row.flags).toEqual(expect.arrayContaining(["forfeits", "late-results", "overdue", "unscheduled", "postponements"]));
+    expect(r.byRound.find((x) => x.round === 2)).toMatchObject({ played: 1, postponed: 1, forfeits: 1 });
+  });
+});
+
+describe("association money", () => {
+  it("splits affiliation by club, income by source and umpire cost", () => {
+    const pay = (clubId: string, status: string, amt: number, extra = {}) => ({ clubId, status, createdAt: "2026-02-01T00:00:00Z", lineItems: [{ type: "association", amount: amt }, { type: "club", amount: 50 }], ...extra });
+    const r = assocMoneyReport({
+      payments: [pay("c1", "paid", 20), pay("c1", "pending", 20), pay("c2", "pending", 10, { dueDate: "2026-12-30" })], clubOf: (p) => String(p.clubId), clubNames: new Map([["c1", "One"], ["c2", "Two"]]),
+      today: "2026-12-01", dueDateOf: (p) => String(p.dueDate ?? "2026-03-03"), shopCents: 1000, manualIncome: [{ label: "Sponsorship", cents: 500 }],
+      lines: [{ seasonCompetitionId: "sc1", fixtureId: "f1", amountCents: 4000, status: "paid" }, { seasonCompetitionId: "sc1", fixtureId: "f1", amountCents: 4000, status: "pending" }, { seasonCompetitionId: "sc1", fixtureId: "f2", amountCents: 4000, status: "pending" }],
+      fixturesWithUmpires: new Map(), compNames: new Map([["sc1", "Premier"]]), from: "2026-01-01", to: "2026-12-31",
+    });
+    expect(r.affiliation).toMatchObject({ billedCents: 5000, paidCents: 2000, overdueCents: 2000, collectedPct: 40 });
+    expect(r.affiliation.byClub[0]).toMatchObject({ name: "One", overdueCents: 2000 });
+    expect(r.sources.map((s) => s.label)).toEqual(expect.arrayContaining(["Association fees", "Club fees (collected through the system)", "Shop and tickets", "Sponsorship"]));
+    expect(r.umpires).toMatchObject({ totalCents: 12000, games: 2, perGameCents: 6000, paidCents: 4000, unpaidCents: 8000 });
+  });
+});
+
+describe("umpire cover", () => {
+  it("counts games with no or too few umpires, declines and workload", () => {
+    const u = (id: string, st = "accepted", extra = {}) => ({ umpireId: id, allocationStatus: st, ...extra });
+    const r = officiatingCover({
+      today: "2026-12-01", perGame: 2, registered: 5, names: new Map([["sc1", "Premier"]]),
+      fixtures: [
+        { seasonCompetitionId: "sc1", status: "scheduled", scheduledStart: "2026-12-03T00:00:00Z", umpires: [u("a"), u("b", "assigned")] },
+        { seasonCompetitionId: "sc1", status: "scheduled", scheduledStart: "2026-12-04T00:00:00Z", umpires: [u("a"), u("c", "declined")] },
+        { seasonCompetitionId: "sc1", status: "scheduled", scheduledStart: "2026-12-05T00:00:00Z", umpires: [] },
+        { seasonCompetitionId: "sc1", status: "cancelled", umpires: [] },
+      ],
+    });
+    expect(r).toMatchObject({ games: 3, covered: 1, short: 1, noUmpire: 1, declined: 1 });
+    expect(r.upcoming).toEqual({ games: 3, noUmpire: 1, short: 1, unconfirmed: 1 });
+    expect(r.workload).toMatchObject({ registered: 5, used: 2, unused: 3, max: 2 });
+  });
+});

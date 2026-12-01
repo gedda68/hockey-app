@@ -16,18 +16,20 @@ import { FLAG_TEXT } from "@/lib/insights/league";
 import type { CountsHistory, Split } from "@/lib/insights/counts";
 import { GENDERS } from "@/lib/insights/counts";
 import type { CatchmentReport, EngagementReport, FamilyReport, SafetyReport } from "@/lib/insights/community";
+import type { AssocMoneyReport, CompetitionReport, OfficiatingCoverReport } from "@/lib/insights/assoc";
+import { COMP_FLAG_TEXT } from "@/lib/insights/assoc";
 import type { CashForecast } from "@/lib/insights/cash";
 import type { Forecast } from "@/lib/insights/forecast";
 import type { OfficialsReport } from "@/lib/insights/officials";
 import type { SquadReport } from "@/lib/insights/squads";
 import { GROUPS, GROUP_LABEL, STATUS_LABEL, type TargetsReport } from "@/lib/insights/targets";
 
-type Kind = "sales" | "money" | "cash" | "counts" | "targets" | "forecast" | "families" | "catchment" | "engagement" | "safety" | "squads" | "officials" | "league";
+type Kind = "sales" | "money" | "cash" | "counts" | "targets" | "forecast" | "families" | "catchment" | "engagement" | "safety" | "squads" | "officials" | "competition" | "assocmoney" | "officiating" | "league";
 type League = { season: string; minSquad: number; rows: ClubRow[]; summary: Record<string, number> };
 type Money = MoneyReport & { budget: { incomeCents: number; expenseCents: number } };
 interface Snap { snapshotId: string; kind: Kind; title: string; label: string; createdAt: string; auto: boolean; organisation: string; params: { year: number; season: string } }
 
-const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash", counts: "Members and players", targets: "Growth targets", forecast: "Age forecast", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injuries", squads: "Squad health", officials: "Officials", league: "Club league table" };
+const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash", counts: "Members and players", targets: "Growth targets", forecast: "Age forecast", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injuries", squads: "Squad health", officials: "Officials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table" };
 const card = "rounded-2xl border-2 border-slate-100 bg-white p-5";
 const th = "px-2 py-2 text-left text-xs font-black uppercase tracking-wide text-slate-500";
 const td = "px-2 py-2 text-sm text-slate-800";
@@ -373,6 +375,69 @@ function EngagementView({ d }: { d: EngagementReport }) {
   );
 }
 
+function CompetitionView({ d }: { d: CompetitionReport }) {
+  const t = d.totals; const p = (v: number | null, suf = "") => (v == null ? "–" : `${v}${suf}`);
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Tile label="Games" value={String(t.fixtures)} note={`${t.played} played, ${t.remaining} to play`} />
+        <Tile label="Forfeits" value={String(t.forfeits)} tone={t.forfeits ? "bad" : undefined} />
+        <Tile label="Postponed" value={String(t.postponed)} />
+        <Tile label="Late or waiting results" value={String(t.lateApprovals)} tone={t.lateApprovals ? "bad" : undefined} note={`${t.awaitingApproval} awaiting approval`} />
+        <Tile label="Average margin" value={p(t.avgMargin)} note={`${p(t.goalsPerGame)} goals a game`} />
+      </div>
+      <section className={card}>
+        <Table head={["Competition", "Games", "Played", "Postponed", "Forfeits", "No date", "Past date", "Late", "Goals/game", "Margin", "Blowouts", "Cards/game", "Flags"]}
+          rows={d.rows.map((r) => [r.name, r.fixtures, r.played, r.postponed, r.forfeits, r.unscheduled, r.overdue, r.lateApprovals, p(r.goalsPerGame), p(r.avgMargin), p(r.blowoutPct, "%"), p(r.cardsPerGame), <span key="f" className="block max-w-[240px] text-xs font-semibold text-slate-600">{r.flags.length ? r.flags.map((f) => COMP_FLAG_TEXT[f]).join("; ") : "None"}</span>])} empty="No games for this season." />
+        <ul className="mt-3 list-disc pl-5 text-xs text-slate-500">{d.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+      </section>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">By round</h3><Table head={["Round", "Played", "Postponed", "Forfeits"]} rows={d.byRound.map((r) => [r.round, r.played, r.postponed, r.forfeits])} empty="No rounds yet." /></section>
+    </div>
+  );
+}
+
+function AssocMoneyView({ d }: { d: AssocMoneyReport }) {
+  const a = d.affiliation, u = d.umpires;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Affiliation billed" value={money(a.billedCents)} note={a.collectedPct == null ? undefined : `${a.collectedPct}% collected`} />
+        <Tile label="Overdue from clubs" value={money(a.overdueCents)} tone={a.overdueCents ? "bad" : undefined} />
+        <Tile label="Biggest income source" value={`${d.biggestSourcePct}%`} note={d.sources[0]?.label} tone={d.biggestSourcePct >= 70 ? "bad" : undefined} />
+        <Tile label="Umpire cost a game" value={u.perGameCents == null ? "–" : money2(u.perGameCents)} note={`${money(u.totalCents)} over ${u.games} games`} />
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Affiliation and levies by club</h3>
+        <Table head={["Club", "Billed", "Paid", "Overdue", "Collected"]} rows={a.byClub.map((c) => [c.name, money2(c.billedCents), money2(c.paidCents), <span key="o" className={c.overdueCents ? "font-black text-red-700" : ""}>{money2(c.overdueCents)}</span>, c.collectedPct == null ? "–" : `${c.collectedPct}%`])} empty="No affiliation fees billed in this period." /></section>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Income by source</h3>
+        <Table head={["Source", "Amount", "Share"]} rows={d.sources.map((s) => [s.label, money2(s.cents), <Bar key="b" pct={s.sharePct} label={s.label} />])} empty="No income recorded." /></section>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Umpire cost by competition</h3>
+        <Table head={["Competition", "Games", "Total", "A game", "Paid", "Not yet paid"]} rows={u.byCompetition.map((r) => [r.name, r.games, money2(r.totalCents), r.perGameCents == null ? "–" : money2(r.perGameCents), money2(r.paidCents), money2(r.unpaidCents)])} empty="No umpire payment lines." />
+        <ul className="mt-3 list-disc pl-5 text-xs text-slate-500">{d.notes.map((n) => <li key={n}>{n}</li>)}</ul></section>
+    </div>
+  );
+}
+
+function OfficiatingView({ d }: { d: OfficiatingCoverReport }) {
+  const w = d.workload;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label="Games fully covered" value={d.coveredPct == null ? "–" : `${d.coveredPct}%`} note={`${d.covered} of ${d.games}`} />
+        <Tile label="No umpire" value={String(d.noUmpire)} tone={d.noUmpire ? "bad" : undefined} note={`${d.short} short`} />
+        <Tile label={`Next ${d.upcomingDays} days`} value={String(d.upcoming.noUmpire + d.upcoming.short)} tone={d.upcoming.noUmpire ? "bad" : undefined} note={`of ${d.upcoming.games} games need umpires; ${d.upcoming.unconfirmed} not all confirmed`} />
+        <Tile label="Umpires used" value={`${w.used} of ${w.registered}`} note={`${w.overloaded} overloaded, busiest ${w.max} games`} />
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Cover by competition</h3>
+        <Table head={["Competition", "Games", "No umpire", "Short", "Declined", "Unconfirmed soon", "Covered"]} rows={d.byCompetition.map((r) => [r.name, r.games, r.noUmpire, r.short, r.declined, r.unconfirmed, r.coveredPct == null ? "–" : `${r.coveredPct}%`])} empty="No games." /></section>
+      <div className="grid gap-5 md:grid-cols-2">
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">Games each</h3><Table head={["", "Umpires"]} rows={w.buckets.map((b) => [b.label, b.umpires])} /></section>
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">Appointments by qualification</h3><Table head={["Qualification", "Appointments"]} rows={d.byTier.map((t) => [t.tier, t.slots])} empty="None." /></section>
+      </div>
+      <ul className="list-disc pl-5 text-xs text-slate-500">{d.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+    </div>
+  );
+}
+
 function Insights() {
   const qs = useSearchParams();
   const [scope, setScope] = useState<{ type: "club" | "association"; id: string } | null>(() => { const t = qs.get("scope"), id = qs.get("id"); return (t === "club" || t === "association") && id ? { type: t, id } : null; });
@@ -398,7 +463,7 @@ function Insights() {
 
   const base = scope ? `/api/admin/insights/${scope.type}/${encodeURIComponent(scope.id)}` : "";
   const qsYear = `year=${year}&season=${year}&minSquad=${minSquad}${kindUsesOpening(kind) && opening.trim() ? `&opening=${encodeURIComponent(opening.trim())}` : ""}`;
-  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "families", "catchment", "engagement", "safety", "squads", "officials", "league", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "families", "catchment", "engagement", "safety", "squads", "officials", "archive"]), [scope]);
+  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "families", "catchment", "engagement", "safety", "squads", "officials", "archive"]), [scope]);
 
   const load = useCallback(async () => {
     if (!base) return;
@@ -426,7 +491,7 @@ function Insights() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
     finally { setBusy(false); }
   }
-  const view = (k: Kind, d: unknown, live = false) => k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : k === "cash" ? <CashView d={d as CashForecast} /> : k === "targets" ? <TargetsView d={d as TargetsReport} busy={busy} onLock={live ? () => void lock() : undefined} onClear={live ? () => void lock(true) : undefined} /> : k === "forecast" ? <ForecastView d={d as Forecast} /> : k === "families" ? <FamiliesView d={d as FamilyReport} /> : k === "catchment" ? <CatchmentView d={d as CatchmentReport} /> : k === "safety" ? <SafetyView d={d as SafetyReport} /> : k === "engagement" ? <EngagementView d={d as EngagementReport} /> : k === "squads" ? <SquadsView d={d as SquadReport} /> : k === "officials" ? <OfficialsView d={d as OfficialsReport} /> : <CountsView d={d as CountsHistory} />;
+  const view = (k: Kind, d: unknown, live = false) => k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : k === "cash" ? <CashView d={d as CashForecast} /> : k === "targets" ? <TargetsView d={d as TargetsReport} busy={busy} onLock={live ? () => void lock() : undefined} onClear={live ? () => void lock(true) : undefined} /> : k === "forecast" ? <ForecastView d={d as Forecast} /> : k === "families" ? <FamiliesView d={d as FamilyReport} /> : k === "catchment" ? <CatchmentView d={d as CatchmentReport} /> : k === "safety" ? <SafetyView d={d as SafetyReport} /> : k === "engagement" ? <EngagementView d={d as EngagementReport} /> : k === "competition" ? <CompetitionView d={d as CompetitionReport} /> : k === "assocmoney" ? <AssocMoneyView d={d as AssocMoneyReport} /> : k === "officiating" ? <OfficiatingView d={d as OfficiatingCoverReport} /> : k === "squads" ? <SquadsView d={d as SquadReport} /> : k === "officials" ? <OfficialsView d={d as OfficialsReport} /> : <CountsView d={d as CountsHistory} />;
   const years = Array.from({ length: 8 }, (_, i) => defaultYear() - i);
 
   return (
