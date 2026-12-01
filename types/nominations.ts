@@ -348,10 +348,10 @@ export function getEligibilityRange(ageGroup: string): AgeEligibilityRange | nul
 
   if (/^opens?$/i.test(ageGroup)) {
     return {
-      minAge:       16,
+      minAge:       18,
       maxAge:       null,
       divisionType: "opens",
-      description:  "Age 16 or older in the season year",
+      description:  "Age 18 or older in the season year",
     };
   }
 
@@ -367,6 +367,18 @@ export function getEligibilityRange(ageGroup: string): AgeEligibilityRange | nul
   }
 
   return null;
+}
+
+/** "Ages 16–18 by 31/12/2027. Born in 2011, 2010 & 2009" - the line the nominations banner shows under the heading. */
+export function eligibilityDetail(range: { minAge: number; maxAge: number | null }, seasonYear: number): string {
+  const youngest = seasonYear - range.minAge;
+  if (range.maxAge === null) {
+    return `Age ${range.minAge}+ by 31/12/${seasonYear}. Born in ${youngest} and earlier`;
+  }
+  const years: number[] = [];
+  for (let y = youngest; y >= seasonYear - range.maxAge; y--) years.push(y);
+  const list = years.length > 1 ? `${years.slice(0, -1).join(", ")} & ${years[years.length - 1]}` : String(years[0]);
+  return `Ages ${range.minAge}–${range.maxAge} by 31/12/${seasonYear}. Born in ${list}`;
 }
 
 /**
