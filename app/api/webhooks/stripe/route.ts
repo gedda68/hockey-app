@@ -45,6 +45,8 @@ import type { Db } from "mongodb";
 import clientPromise from "@/lib/mongodb";
 import { constructWebhookEvent } from "@/lib/stripe/server";
 import { recordRoleRequestPayment } from "@/app/api/checkout/route";
+import { finishStripeAttempt } from "@/lib/payments/server";
+import { refundShopOrders } from "@/lib/shop/server";
 
 // Force dynamic rendering — no caching on a webhook receiver
 export const dynamic = "force-dynamic";
@@ -79,6 +81,12 @@ async function handleCheckoutSessionCompleted(
   session: Stripe.Checkout.Session,
   db: Db,
 ): Promise<void> {
+  // Payments from the shared checkout (fees, shop orders): settle the records the attempt covers.
+  if (session.metadata?.kind === "payments" && session.metadata.attemptId) {
+    await finishStripeAttempt(db, session.metadata.attemptId, session.amount_total ?? null, typeof session.payment_intent === "string" ? session.payment_intent : null, session.id);
+    return;
+  }
+
   const requestId = session.client_reference_id;
   if (!requestId) {
     console.warn(
@@ -214,6 +222,8 @@ async function handleChargeRefunded(
     `[stripe-webhook] payment "${payment.paymentId}" marked ${newStatus} ` +
     `(refundAmountCents=${charge.amount_refunded})`,
   );
+
+  if (fullyRefunded && payment.paymentId) await refundShopOrders(db, [String(payment.paymentId)]);
 
   // ── Revert role-request on full refund ─────────────────────────────────────
   // Partial refunds leave the request in its current status — only a full

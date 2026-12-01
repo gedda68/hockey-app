@@ -1,18 +1,19 @@
 // lib/shop/server.ts — products, stock and orders in the database.
 import type { Db } from "mongodb";
+import { timingSafeEqual } from "node:crypto";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession, type SessionData } from "@/lib/auth/session";
 import { paymentLines, stockNeeds, type Priced, type Product, type Fulfilment, type Address, type Contact } from "@/lib/shop/rules";
 
 export const PRODUCTS = "shop_products", STOCK = "shop_stock", ORDERS = "shop_orders";
 export type Scope = { type: "club" | "association"; id: string };
-export type OrderStatus = "awaiting_payment" | "paid" | "fulfilled" | "cancelled";
+export type OrderStatus = "awaiting_payment" | "paid" | "fulfilled" | "cancelled" | "refunded";
 
 export interface Order {
   orderId: string; scopeType: Scope["type"]; scopeId: string; status: OrderStatus; payMode: "online" | "on_pickup";
   buyer: { memberId?: string; clubId?: string; isMember: boolean } & Contact;
   lines: Priced["lines"]; shippingCents: number; subtotalCents: number; totalCents: number; gstCents: number;
-  fulfilment: Fulfilment; address?: Address; note?: string; paymentId?: string; paidAt?: string; paidMethod?: string; createdAt: string; fulfilledAt?: string; cancelledAt?: string;
+  fulfilment: Fulfilment; address?: Address; note?: string; paymentId?: string; paidAt?: string; paidMethod?: string; createdAt: string; fulfilledAt?: string; cancelledAt?: string; refundedAt?: string; payToken?: string;
 }
 
 const strip = <T extends { _id?: unknown }>(d: T | null): Omit<T, "_id"> | null => { if (!d) return null; const { _id, ...rest } = d; void _id; return rest; };
@@ -66,6 +67,9 @@ export async function isMemberOf(db: Db, session: SessionData | null, scope: Sco
   return c?.parentAssociationId === scope.id;
 }
 
+/** Constant-time check of the token in an order's pay link. */
+export const tokenOk = (a: unknown, b: string): boolean => typeof a === "string" && a.length === b.length && a.length > 0 && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
 export const newOrderId = () => `ORD-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 
 export async function sessionOrNull(): Promise<SessionData | null> { try { return await getSession(); } catch { return null; } }
@@ -85,10 +89,20 @@ export function paymentDoc(o: Order, status: "pending" | "paid", method?: string
   };
 }
 
-/** After the card flow pays a payment record, mark any shop order that owns it as paid. */
-export async function settleShopOrders(db: Db, paymentIds: string[]): Promise<void> {
+/** After a payment is confirmed paid (card, PayPal or by hand), mark any shop order that owns it as paid. */
+export async function settleShopOrders(db: Db, paymentIds: string[], method = "card"): Promise<void> {
   if (!paymentIds.length) return;
-  await db.collection(ORDERS).updateMany({ paymentId: { $in: paymentIds }, status: "awaiting_payment" }, { $set: { status: "paid", paidAt: new Date().toISOString(), paidMethod: "card" } });
+  await db.collection(ORDERS).updateMany({ paymentId: { $in: paymentIds }, status: "awaiting_payment" }, { $set: { status: "paid", paidAt: new Date().toISOString(), paidMethod: method } });
+}
+
+/** A payment was refunded in full: close its shop orders and put the stock back. */
+export async function refundShopOrders(db: Db, paymentIds: string[]): Promise<void> {
+  if (!paymentIds.length) return;
+  const orders = (await db.collection(ORDERS).find({ paymentId: { $in: paymentIds }, status: { $in: ["paid", "fulfilled"] } }).toArray()) as unknown as Order[];
+  for (const o of orders) {
+    await releaseStock(db, stockNeeds(o.lines));
+    await db.collection(ORDERS).updateOne({ orderId: o.orderId }, { $set: { status: "refunded", refundedAt: new Date().toISOString() } });
+  }
 }
 
 export { stockNeeds };

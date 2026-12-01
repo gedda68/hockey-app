@@ -36,7 +36,7 @@ async function setup(extra: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   session = null;
-  current = fakeDb({ clubs: [{ id: "c1", name: "Northside HC", parentAssociationId: "a1" }], associations: [{ associationId: "a1", name: "Brisbane HA" }], members: [{ memberId: "m1", personalInfo: { firstName: "Sam", lastName: "Lee" }, contact: { primaryEmail: "sam@x.com" } }], payments: [], shop_products: [], shop_stock: [], shop_orders: [] });
+  current = fakeDb({ clubs: [{ id: "c1", name: "Northside HC", parentAssociationId: "a1" }], associations: [{ associationId: "a1", name: "Brisbane HA" }], members: [{ memberId: "m1", personalInfo: { firstName: "Sam", lastName: "Lee" }, contact: { primaryEmail: "sam@x.com" } }], payment_settings: [{ scopeType: "club", scopeId: "c1", cash: { note: "At training" } }, { scopeType: "association", scopeId: "a1", cash: { note: "At the office" } }], payments: [], shop_products: [], shop_stock: [], shop_orders: [] });
 });
 
 describe("shop products", () => {
@@ -70,9 +70,11 @@ describe("orders", () => {
     const res = await placeOrder(r("x", "POST", { lines: [{ productId: prod.productId, variantId: prod.variants[0].variantId, qty: 2 }], contact: guest }), p());
     expect(res.status).toBe(201);
     const { order } = await res.json();
-    expect(order).toMatchObject({ payMode: "on_pickup", totalCents: 8800, status: "awaiting_payment" });
+    expect(order).toMatchObject({ payMode: "online", totalCents: 8800, status: "awaiting_payment" });
+    expect(order.payUrl).toMatch(/\/shop-order\/ORD-.+\?t=[0-9a-f]{36}$/);
+    expect(current.data.payments[0]).toMatchObject({ status: "pending", amount: 88 });
+    expect(current.data.payments[0].memberId).toBeUndefined();
     expect(current.data.shop_stock[0]).toMatchObject({ remaining: 0, sold: 2 });
-    expect(current.data.payments).toHaveLength(0);
     const again = await placeOrder(r("x", "POST", { lines: [{ productId: prod.productId, variantId: prod.variants[0].variantId, qty: 1 }], contact: guest }), p());
     expect(again.status).toBe(409);
   });

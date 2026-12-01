@@ -156,6 +156,7 @@ function Shop() {
             {o.status === "awaiting_payment" && (["cash", "bank transfer", "card"] as const).map((m) => <button key={m} className="underline" onClick={() => act(o.orderId, "paid", m)}>Paid ({m})</button>)}
             {(o.status === "awaiting_payment" || o.status === "paid") && <button className="underline" onClick={() => act(o.orderId, "fulfilled")}>{o.status === "awaiting_payment" ? "Collected and paid" : "Collected / checked in"}</button>}
             {o.status === "awaiting_payment" && <button className="text-red-700 underline" onClick={() => { if (window.confirm("Cancel this order and return the stock?")) void act(o.orderId, "cancelled"); }}>Cancel</button>}
+            {(o.status === "paid" || o.status === "fulfilled") && <button className="text-red-700 underline" onClick={() => { if (window.confirm("Refund this order in full? Card and PayPal payments go back to the buyer automatically. For cash, PayID or transfer you must pay them back yourself.")) void act(o.orderId, "refunded"); }}>Refund</button>}
           </div>
         </div>)}
         {orders.length === 0 && <p className="text-sm font-semibold text-slate-500">No orders yet.</p>}

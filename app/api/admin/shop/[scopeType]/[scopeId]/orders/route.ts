@@ -1,11 +1,12 @@
 // /api/admin/shop/{club|association}/{id}/orders
 //   GET [?format=csv|totals]   orders (newest first); csv is the pick list, totals is what to order from the supplier
-//   PATCH { orderId, action: "paid"|"fulfilled"|"cancelled", method? }
+//   PATCH { orderId, action: "paid"|"fulfilled"|"cancelled"|"refunded", method? }   refunded gives the money back (through the provider for card and PayPal)
 import { NextRequest, NextResponse } from "next/server";
 import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { csvCell } from "@/lib/finance/books";
 import { financeScope } from "@/lib/finance/server";
+import { refundPayment } from "@/lib/payments/server";
 import { clean, ORDERS, paymentDoc, releaseStock, stockNeeds, type Order } from "@/lib/shop/server";
 
 type Ctx = { params: Promise<{ scopeType: string; scopeId: string }> };
@@ -56,10 +57,15 @@ async function PATCH_handler(request: NextRequest, ctx: Ctx) {
       else { const pay = paymentDoc(order, "paid", "on collection"); await f.db.collection("payments").insertOne(pay); await set({ paymentId: pay.paymentId }); }
     }
   } else if (b.action === "cancelled") {
-    if (order.status === "paid" || order.status === "fulfilled" || order.status === "cancelled") return NextResponse.json({ error: "A paid order can't be cancelled here. Refund it first, outside the app, then ask a super-admin." }, { status: 409 });
+    if (order.status !== "awaiting_payment") return NextResponse.json({ error: order.status === "paid" || order.status === "fulfilled" ? "This order is paid. Use Refund instead." : "This order is already closed." }, { status: 409 });
     await releaseStock(f.db, stockNeeds(order.lines));
     if (order.paymentId) await f.db.collection("payments").updateOne({ paymentId: order.paymentId, status: "pending" }, { $set: { status: "cancelled", updatedAt: new Date() } });
     await set({ status: "cancelled", cancelledAt: now });
+  } else if (b.action === "refunded") {
+    if ((order.status !== "paid" && order.status !== "fulfilled") || !order.paymentId) return NextResponse.json({ error: "Only a paid order can be refunded." }, { status: 409 });
+    const r = await refundPayment(f.db, order.paymentId, { reason: "Shop order refunded", by: f.userId });
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
+    return NextResponse.json({ ok: true, viaProvider: r.viaProvider });
   } else return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   return NextResponse.json({ ok: true });
 }

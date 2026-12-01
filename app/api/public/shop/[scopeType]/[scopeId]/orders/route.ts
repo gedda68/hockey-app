@@ -6,6 +6,8 @@ import { rateLimitResponse } from "@/lib/rateLimit";
 import { priceOrder, stockNeeds, validAddress, validContact, type Fulfilment, type OrderLineInput } from "@/lib/shop/rules";
 import { dbOf, isMemberOf, loadProducts, newOrderId, ORDERS, paymentDoc, releaseStock, reserveStock, sessionOrNull, type Order, type Scope } from "@/lib/shop/server";
 import { sendEmail } from "@/lib/email/client";
+import { methodsFor, settingsFor } from "@/lib/payments/server";
+import { randomBytes } from "node:crypto";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ scopeType: string; scopeId: string }> }) {
   const limited = rateLimitResponse(request, "shop-order");
@@ -32,18 +34,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   let address;
   if (fulfilment === "ship") { const a = validAddress(body.address); if (!a.ok) return NextResponse.json({ error: a.error }, { status: 400 }); address = a.value; }
 
+  const online = priced.value.payMode === "online" && methodsFor(await settingsFor(db, scope.type === "club" ? [{ clubId: scope.id }] : [{ owningAssociationId: scope.id }])).length > 0;
   const needs = stockNeeds(priced.value.lines);
   const got = await reserveStock(db, needs);
   if (!got.ok) { const l = priced.value.lines.find((x) => x.productId === got.productId && x.variantId === got.variantId); return NextResponse.json({ error: `${l?.productName ?? "An item"} ${l?.variantLabel ?? ""} has sold out or doesn't have enough left.`.replace("  ", " ") }, { status: 409 }); }
 
   const order: Order = {
-    orderId: newOrderId(), scopeType: scope.type, scopeId: scope.id, status: "awaiting_payment", payMode: priced.value.payMode,
+    orderId: newOrderId(), scopeType: scope.type, scopeId: scope.id, status: "awaiting_payment", payMode: online ? "online" : "on_pickup", payToken: randomBytes(18).toString("hex"),
     buyer: { ...contact.value, isMember, ...(session?.memberId ? { memberId: session.memberId } : {}), ...(session?.clubId ? { clubId: String(session.clubId) } : {}) },
     lines: priced.value.lines, shippingCents: priced.value.shippingCents, subtotalCents: priced.value.subtotalCents, totalCents: priced.value.totalCents, gstCents: priced.value.gstCents,
     fulfilment, ...(address ? { address } : {}), ...(body.note ? { note: String(body.note).slice(0, 300) } : {}), createdAt: new Date().toISOString(),
   };
   try {
-    if (order.payMode === "online") {
+    if (online) {
       const pay = paymentDoc(order, "pending");
       await db.collection("payments").insertOne(pay);
       order.paymentId = pay.paymentId;
@@ -56,9 +59,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  const payUrl = `${request.nextUrl.origin}/shop-order/${order.orderId}?t=${order.payToken}`;
   void sendEmail({
     to: order.buyer.email, subject: `Your order ${order.orderId}`,
-    html: `<p>Thanks ${order.buyer.name.replace(/[<>&]/g, "")}, we have your order <b>${order.orderId}</b>.</p><ul>${order.lines.map((l) => `<li>${l.qty} x ${l.productName.replace(/[<>&]/g, "")} (${l.variantLabel.replace(/[<>&]/g, "")}) ${money(l.grossCents)}</li>`).join("")}</ul><p>Total ${money(order.totalCents)}. ${order.payMode === "online" ? "Pay it from My Fees." : "Pay when you collect it or at the door."}</p>`,
+    html: `<p>Thanks ${order.buyer.name.replace(/[<>&]/g, "")}, we have your order <b>${order.orderId}</b>.</p><ul>${order.lines.map((l) => `<li>${l.qty} x ${l.productName.replace(/[<>&]/g, "")} (${l.variantLabel.replace(/[<>&]/g, "")}) ${money(l.grossCents)}</li>`).join("")}</ul><p>Total ${money(order.totalCents)}. ${order.payMode === "online" ? `Pay it here: <a href="${payUrl}">${payUrl}</a>${order.buyer.memberId ? " (or from My Fees)" : ""}.` : "Pay when you collect it or at the door."}</p>`,
   }).catch(() => undefined);
-  return NextResponse.json({ order: { orderId: order.orderId, status: order.status, payMode: order.payMode, totalCents: order.totalCents, gstCents: order.gstCents, lines: order.lines, paymentId: order.paymentId } }, { status: 201 });
+  return NextResponse.json({ order: { orderId: order.orderId, status: order.status, payMode: order.payMode, totalCents: order.totalCents, gstCents: order.gstCents, lines: order.lines, paymentId: order.paymentId, payUrl: order.payMode === "online" ? payUrl : undefined } }, { status: 201 });
 }

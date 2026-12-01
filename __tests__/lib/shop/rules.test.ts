@@ -51,9 +51,9 @@ describe("pricing an order", () => {
     const r = priceOrder([{ productId: "dinner", variantId: "adult", qty: 2 }, { productId: "dinner", variantId: "kid", qty: 1, age: 8 }], products, member, "pickup", NOW);
     expect(r.ok && r.value).toMatchObject({ subtotalCents: 10000 + 2500, totalCents: 12500, gstCents: 909 + 227, payMode: "online" });
   });
-  it("sends guests and non-members to pay on pickup, at the non-member price", () => {
+  it("lets guests and non-members pay online too, at the non-member price", () => {
     const r = priceOrder([{ productId: "dinner", variantId: "adult", qty: 1 }], products, { isMember: false, signedIn: false }, "pickup", NOW);
-    expect(r.ok && [r.value.totalCents, r.value.payMode]).toEqual([8000, "on_pickup"]);
+    expect(r.ok && [r.value.totalCents, r.value.payMode]).toEqual([8000, "online"]);
   });
   it("pays on pickup when any product asks for it", () => {
     const r = priceOrder([{ productId: "shirt", variantId: "m", qty: 1 }, { productId: "dinner", variantId: "adult", qty: 1 }], products, member, "pickup", NOW);
