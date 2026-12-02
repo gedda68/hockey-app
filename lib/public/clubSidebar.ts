@@ -8,6 +8,7 @@ import clientPromise from "@/lib/mongodb";
 import { getMatches } from "@/lib/data/matches";
 import { normalizePublicPartners, type PublicSitePartner } from "@/lib/tenant/tenantPartners";
 import { resolveSiteClub, type SiteMatch, type SiteNomination } from "@/lib/public/clubSite";
+import { loadClubLive, type LiveMatch } from "@/lib/public/clubLive";
 import { upcomingWeek } from "@/lib/public/weekWindow";
 
 export interface ClubSidebarData {
@@ -19,9 +20,11 @@ export interface ClubSidebarData {
   nextWeekStart: number | null;
   nextIsThisWeek: boolean;
   results: SiteMatch[];
+  /** Games in progress right now */
+  live: LiveMatch[];
 }
 
-export const EMPTY_SIDEBAR: ClubSidebarData = { nominations: [], sponsors: [], next: [], nextWeekStart: null, nextIsThisWeek: false, results: [] };
+export const EMPTY_SIDEBAR: ClubSidebarData = { nominations: [], sponsors: [], next: [], nextWeekStart: null, nextIsThisWeek: false, results: [], live: [] };
 
 /** Every game (played or not) involving one of the club's teams. */
 export async function loadClubMatches(db: Db, club: { id: string; associationId?: string }): Promise<SiteMatch[]> {
@@ -66,7 +69,7 @@ export async function loadClubSidebar(key: string): Promise<ClubSidebarData> {
       return rows.map((w): SiteNomination => ({ id: String(w.windowId ?? w._id), title: String(w.title ?? "Nominations open"), closeDate: String(w.closeDate), scopeName: String(w.scopeName ?? ""), ageGroup: w.ageGroup ? String(w.ageGroup) : undefined }));
     })().catch(() => [] as SiteNomination[]);
 
-    const [mine, sponsors, nominations] = await Promise.all([
+    const [mine, sponsors, nominations, live] = await Promise.all([
       loadClubMatches(db, club).catch((e) => { console.error("[clubSidebar] matches", e instanceof Error ? e.message : e); return [] as SiteMatch[]; }),
       (async () => {
         let list = normalizePublicPartners(club.raw.publicPartners);
@@ -77,10 +80,11 @@ export async function loadClubSidebar(key: string): Promise<ClubSidebarData> {
         return list;
       })().catch(() => [] as PublicSitePartner[]),
       nominationsP,
+      loadClubLive(db, club).catch(() => [] as LiveMatch[]),
     ]);
 
     const week = upcomingWeek(mine.filter((m) => m.homeScore == null), new Date());
-    return { nominations, sponsors, next: week.games, nextWeekStart: week.weekStart, nextIsThisWeek: week.isThisWeek, results: latestResults(mine) };
+    return { nominations, sponsors, next: week.games, nextWeekStart: week.weekStart, nextIsThisWeek: week.isThisWeek, results: latestResults(mine), live };
   } catch (e) {
     console.error("[clubSidebar]", e instanceof Error ? e.message : e);
     return EMPTY_SIDEBAR;

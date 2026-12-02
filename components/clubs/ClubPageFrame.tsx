@@ -20,7 +20,7 @@ export default async function ClubPageFrame({
       <div className="mx-auto grid max-w-[96rem] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[15rem_minmax(0,1fr)_20rem]">
         <div className="order-1 min-w-0 overflow-hidden rounded-3xl lg:order-2">{children}</div>
         <aside aria-label="Fixtures and results" className="order-2 lg:order-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
-          <ClubRightSidebar data={side} fixturesHref={fixturesHref} />
+          <ClubRightSidebar data={side} fixturesHref={fixturesHref} clubKey={club.slug} />
         </aside>
         <aside aria-label="Sponsors and nominations" className="order-3 lg:order-1 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto">
           <ClubLeftSidebar data={side} base={base} />
