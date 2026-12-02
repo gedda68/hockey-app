@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { ComponentProps } from "react";
 import Link from "next/link";
 import ClubSiteShell from "@/components/clubs/ClubSiteShell";
+import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
 import { loadClubPublicDocumentByUrlKey } from "@/lib/public/loadClubPublicDocument";
 import {
   absolutizeOpenGraphUrl,
@@ -93,10 +94,14 @@ export default async function ClubLayout({
   const routeSlug =
     String((club.slug as string | undefined) || "").trim() || clubId;
 
+  const hostTenant = await loadPublicTenantFromIncomingHost();
+  const onClubPortal = hostTenant?.kind === "club" && hostTenant.pathSlug === routeSlug;
+
   return (
     <ClubSiteShell
       club={club as ComponentProps<typeof ClubSiteShell>["club"]}
       routeSlug={routeSlug}
+      onClubPortal={onClubPortal}
     >
       {children}
     </ClubSiteShell>

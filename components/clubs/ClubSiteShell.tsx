@@ -23,11 +23,14 @@ type ClubShell = {
 export default function ClubSiteShell({
   club,
   routeSlug,
+  onClubPortal = false,
   children,
 }: {
   club: ClubShell;
   /** Canonical segment for /clubs/[routeSlug]/… links */
   routeSlug: string;
+  /** On the club's own portal the top bar already shows its logo and name, so the shell only adds the menu. */
+  onClubPortal?: boolean;
   children: React.ReactNode;
 }) {
   const primaryColor = club.colors?.primary || "#06054e";
@@ -37,13 +40,13 @@ export default function ClubSiteShell({
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       <header
-        className="shadow-lg mt-12"
+        className="shadow-lg"
         style={{
           background: `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`,
         }}
       >
-        <div className="max-w-7xl mx-auto px-8 py-6">
-          <div className="flex items-center justify-between">
+        <div className={`max-w-7xl mx-auto px-8 ${onClubPortal ? "py-3" : "py-6"}`}>
+          {!onClubPortal && (<div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               {club.logo && (
                 <img
@@ -69,10 +72,10 @@ export default function ClubSiteShell({
             >
               <Home className="text-white" size={24} />
             </Link>
-          </div>
+          </div>)}
 
           {/* Public menu only: no member lists or settings here (staff sign in through Club login) */}
-          <nav className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Club site">
+          <nav className={`${onClubPortal ? "" : "mt-3"} flex gap-2 overflow-x-auto pb-1`} aria-label="Club site">
             <NavLink href={`/clubs/${routeSlug}`} icon={<Shield size={18} />}>Home</NavLink>
             <NavLink href="/news" icon={<Newspaper size={18} />}>News</NavLink>
             <NavLink href={`/competitions/matches?clubId=${encodeURIComponent(club.id ?? routeSlug)}`} icon={<Calendar size={18} />}>Fixtures</NavLink>

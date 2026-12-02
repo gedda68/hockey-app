@@ -105,18 +105,19 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
         </section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {data.results.length > 0 && (
-          <Section id="results" icon={<Trophy size={16} />} title="Latest results" action={{ href: fixturesHref, label: "All results" }}>
-            <ul className="space-y-2">{data.results.map((m) => <MatchRow key={m.id} m={m} />)}</ul>
-          </Section>
-        )}
-        {data.next.length > 0 && (
-          <Section id="fixtures" icon={<CalendarDays size={16} />} title="Next games" action={{ href: fixturesHref, label: "Full fixture" }}>
-            <ul className="space-y-2">{data.next.map((m) => <MatchRow key={m.id} m={m} />)}</ul>
-          </Section>
-        )}
-      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-6">
+      {data.gallery.length > 0 && (
+        <Section id="gallery" icon={<Camera size={16} />} title="Photos">
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:grid-rows-2">
+            {data.gallery.slice(0, 5).map((src, i) => (
+              <li key={src} className={`overflow-hidden rounded-xl bg-slate-100 ${i === 0 ? "col-span-2 row-span-2" : ""}`}>
+                <img src={src} alt="" loading={i === 0 ? "eager" : "lazy"} className={`w-full object-cover ${i === 0 ? "h-full min-h-[16rem]" : "h-28 sm:h-full"}`} />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       {data.news.length > 0 && (
         <Section id="news" icon={<Newspaper size={16} />} title="Club news" action={{ href: "/news", label: "All news" }}>
@@ -138,14 +139,6 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
           {data.events.length > 0 && <Section id="events" icon={<CalendarDays size={16} />} title="Club events" action={{ href: "/competitions/events", label: "Calendar" }}><ul className="space-y-2">{data.events.map((e) => <EventRow key={e.id} e={e} />)}</ul></Section>}
           {data.associationEvents.length > 0 && <Section icon={<CalendarDays size={16} />} title={club.associationName ? `From ${club.associationName}` : "From the association"} action={{ href: "/competitions/events", label: "Calendar" }}><ul className="space-y-2">{data.associationEvents.map((e) => <EventRow key={e.id} e={e} />)}</ul></Section>}
         </div>
-      )}
-
-      {data.gallery.length > 0 && (
-        <Section id="gallery" icon={<Camera size={16} />} title="Photos">
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {data.gallery.map((src) => <li key={src} className="overflow-hidden rounded-xl bg-slate-100">{}<img src={src} alt="" loading="lazy" className="h-32 w-full object-cover sm:h-40" /></li>)}
-          </ul>
-        </Section>
       )}
 
       {data.sponsors.length > 0 && (
@@ -185,6 +178,20 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
           </ul>
         </Section>
       )}
+        </div>
+        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start" aria-label="Results and fixtures">
+          {data.results.length > 0 && (
+            <Section id="results" icon={<Trophy size={16} />} title="Latest results" action={{ href: fixturesHref, label: "All" }}>
+              <ul className="space-y-2">{data.results.map((m) => <MatchRow key={m.id} m={m} />)}</ul>
+            </Section>
+          )}
+          {data.next.length > 0 && (
+            <Section id="fixtures" icon={<CalendarDays size={16} />} title="Next games" action={{ href: fixturesHref, label: "Full fixture" }}>
+              <ul className="space-y-2">{data.next.map((m) => <MatchRow key={m.id} m={m} />)}</ul>
+            </Section>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

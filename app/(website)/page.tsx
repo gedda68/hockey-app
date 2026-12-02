@@ -181,7 +181,7 @@ export default async function HomePage({
         if (club) {
           const routeSlug = (club.slug as string) || tenant.pathSlug;
           return (
-            <ClubSiteShell club={club} routeSlug={routeSlug}>
+            <ClubSiteShell club={club} routeSlug={routeSlug} onClubPortal>
               <ClubPublicHome clubKey={routeSlug} tenant={tenant} />
             </ClubSiteShell>
           );
