@@ -15,9 +15,9 @@ import {
   ChevronDown,
   Phone,
   Play,
-  ShieldUser,
   LogIn,
   ClipboardCheck,
+  LayoutDashboard,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { usePublicTenant } from "@/lib/contexts/PublicTenantContext";
@@ -30,28 +30,53 @@ import HomeResultsTicker, {
   type TickerLine,
 } from "@/components/website/home/HomeResultsTicker";
 
-const navItems = [
+interface NavLink { name: string; href: string }
+interface NavGroup { label: string; links: NavLink[] }
+interface NavItem { name: string; icon: typeof Calendar; href?: string; groups?: NavGroup[] }
+
+// Few top-level buttons; related pages sit in labelled groups inside each dropdown
+const navItems: NavItem[] = [
   {
     name: "Competitions",
     icon: Calendar,
-    children: [
-      { name: "Competitions", href: "/competitions" },
-      { name: "Leagues", href: "/competitions/leagues" },
-      { name: "Awards", href: "/competitions/awards" },
-      { name: "Tournaments", href: "/tournaments" },
-      { name: "Matches", href: "/competitions/matches" },
-      { name: "Ladder", href: "/competitions/standings" },
-      { name: "Calendar", href: "/competitions/events" },
-      { name: "Umpire allocations", href: "/competitions/officials" },
-      { name: "Statistics", href: "/competitions/statistics" },
-      { name: "News", href: "/news" },
-      { name: "Search", href: "/search" },
+    groups: [
+      { label: "Compete", links: [
+        { name: "Competitions", href: "/competitions" },
+        { name: "Leagues", href: "/competitions/leagues" },
+        { name: "Tournaments", href: "/tournaments" },
+        { name: "Awards", href: "/competitions/awards" },
+      ] },
+      { label: "Results & fixtures", links: [
+        { name: "Matches", href: "/competitions/matches" },
+        { name: "Ladder", href: "/competitions/standings" },
+        { name: "Calendar", href: "/competitions/events" },
+        { name: "Statistics", href: "/competitions/statistics" },
+      ] },
+      { label: "Find", links: [
+        { name: "News", href: "/news" },
+        { name: "Search", href: "/search" },
+      ] },
     ],
   },
-  { name: "Play Hockey", href: "/play", icon: Play },
-  { name: "Representative", href: "/representative", icon: ShieldUser },
+  {
+    name: "Play",
+    icon: Play,
+    groups: [
+      { label: "Get playing", links: [{ name: "Play Hockey", href: "/play" }] },
+      { label: "Pathways", links: [{ name: "Representative", href: "/representative" }] },
+    ],
+  },
+  {
+    name: "Officials",
+    icon: Users,
+    groups: [
+      { label: "Umpires & officials", links: [
+        { name: "Officials", href: "/officials" },
+        { name: "Umpire allocations", href: "/competitions/officials" },
+      ] },
+    ],
+  },
   { name: "Contact", href: "/contact", icon: Phone },
-  { name: "Officials", href: "/officials", icon: Users },
 ];
 
 interface TopNavbarProps {
@@ -149,13 +174,13 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
                 ? "w-full h-[var(--public-header-height)] flex flex-col transition-all duration-300 ease-out"
                 : "w-full h-[var(--public-header-height)] flex flex-col bg-gradient-to-r from-green-500 via-yellow-400 to-[#06054e] transition-all duration-300 ease-out"
           }
-          style={
-            portalTenant && !usePublicHeaderBanner
-              ? {
-                  background: `linear-gradient(90deg, ${portalTenant.primaryColor} 0%, ${portalTenant.accentColor} 42%, ${portalTenant.secondaryColor} 100%)`,
-                }
-              : undefined
-          }
+          style={{
+            // The dropdown group captions pick up the club's accent colour
+            ...(portalTenant ? ({ "--club-accent": portalTenant.accentColor } as React.CSSProperties) : {}),
+            ...(portalTenant && !usePublicHeaderBanner
+              ? { background: `linear-gradient(90deg, ${portalTenant.primaryColor} 0%, ${portalTenant.accentColor} 42%, ${portalTenant.secondaryColor} 100%)` }
+              : {}),
+          }}
         >
           {usePublicHeaderBanner ? (
             <>
@@ -224,7 +249,7 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
               {/* Desktop Links */}
               <div className="hidden md:flex items-center gap-1">
                 {navItems.map((item) => {
-                  if (item.children) {
+                  if (item.groups) {
                     const isDropdownOpen = openDesktopMenu === item.name;
                     return (
                       <div key={item.name} className="relative">
@@ -245,25 +270,33 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
                           />
                         </button>
 
-                        {/* Dropdown - React state controlled, high z-index */}
+                        {/* Dropdown: labelled groups, tinted with the club's accent colour */}
                         {isDropdownOpen && (
                           <div
-                            className="absolute left-0 top-full mt-2 w-52 bg-white rounded-xl shadow-2xl border border-slate-100 overflow-hidden"
+                            className="absolute left-0 top-full mt-2 w-60 bg-white rounded-xl shadow-2xl border border-slate-100 overflow-hidden"
                             style={{ zIndex: 99000 }}
                           >
-                            {item.children.map((child, idx) => (
-                              <Link
-                                key={child.name}
-                                href={child.href}
-                                onClick={() => setOpenDesktopMenu(null)}
-                                className={`flex items-center px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-yellow-50 hover:text-[#06054e] transition-colors ${
-                                  idx !== item.children!.length - 1
-                                    ? "border-b border-slate-100"
-                                    : ""
-                                }`}
-                              >
-                                {child.name}
-                              </Link>
+                            {item.groups.map((g) => (
+                              <div key={g.label} className="border-b border-slate-100 last:border-b-0">
+                                <p
+                                  className="px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-[#06054e]"
+                                  style={{ backgroundColor: "color-mix(in srgb, var(--club-accent, #facc15) 35%, white)" }}
+                                >
+                                  {g.label}
+                                </p>
+                                {g.links.map((child) => (
+                                  <Link
+                                    key={child.href}
+                                    href={child.href}
+                                    onClick={() => setOpenDesktopMenu(null)}
+                                    className={`flex items-center px-4 py-2 text-sm font-semibold hover:bg-yellow-50 hover:text-[#06054e] transition-colors ${
+                                      pathname === child.href ? "text-[#06054e] bg-yellow-50" : "text-slate-700"
+                                    }`}
+                                  >
+                                    {child.name}
+                                  </Link>
+                                ))}
+                              </div>
                             ))}
                           </div>
                         )}
@@ -301,6 +334,13 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
                 {/* My umpiring / Logout */}
                 {isAuthenticated ? (
                   <>
+                    <Link
+                      href="/admin/dashboard"
+                      className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-bold uppercase tracking-wider text-white hover:text-yellow-200 hover:bg-white/10 transition-colors ml-1"
+                    >
+                      <LayoutDashboard className="h-4 w-4" />
+                      My dashboard
+                    </Link>
                     {showMyUmpiring && (
                       <Link
                         href="/my-umpiring"
@@ -381,7 +421,7 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
           {navItems.map((item) => {
             const isSubOpen = openSubMenu === item.name;
 
-            if (item.children) {
+            if (item.groups) {
               return (
                 <div key={item.name}>
                   <button
@@ -404,18 +444,23 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
 
                   <div
                     className="overflow-hidden transition-all duration-300"
-                    style={{ maxHeight: isSubOpen ? "300px" : "0px" }}
+                    style={{ maxHeight: isSubOpen ? "640px" : "0px" }}
                   >
                     <div className="ml-6 border-l border-white/20">
-                      {item.children.map((child) => (
-                        <Link
-                          key={child.name}
-                          href={child.href}
-                          onClick={() => setIsOpen(false)}
-                          className="block px-6 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-200 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-md"
-                        >
-                          {child.name}
-                        </Link>
+                      {item.groups.map((g) => (
+                        <div key={g.label} className="pb-1">
+                          <p className="px-6 pt-2 pb-1 text-[9px] font-black uppercase tracking-widest text-yellow-300/80">{g.label}</p>
+                          {g.links.map((child) => (
+                            <Link
+                              key={child.href}
+                              href={child.href}
+                              onClick={() => setIsOpen(false)}
+                              className="block px-6 py-2.5 text-[10px] uppercase font-bold tracking-wider text-slate-200 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-md"
+                            >
+                              {child.name}
+                            </Link>
+                          ))}
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -465,6 +510,14 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
           <div className="mt-4 px-2 space-y-2">
             {isAuthenticated ? (
               <>
+                <Link
+                  href="/admin/dashboard"
+                  onClick={() => setIsOpen(false)}
+                  className="flex w-full items-center gap-4 px-6 py-4 rounded-2xl text-slate-200 hover:text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                >
+                  <LayoutDashboard className="h-5 w-5 shrink-0 text-white" />
+                  <span className="uppercase text-[11px] font-bold tracking-widest">My dashboard</span>
+                </Link>
                 {showMyUmpiring && (
                   <Link
                     href="/my-umpiring"
