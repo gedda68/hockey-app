@@ -7,10 +7,12 @@ import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { getMatches } from "@/lib/data/matches";
 import { normalizePublicPartners, type PublicSitePartner } from "@/lib/tenant/tenantPartners";
-import { resolveSiteClub, type SiteMatch } from "@/lib/public/clubSite";
+import { resolveSiteClub, type SiteMatch, type SiteNomination } from "@/lib/public/clubSite";
 import { upcomingWeek } from "@/lib/public/weekWindow";
 
 export interface ClubSidebarData {
+  /** Open representative / selection nominations from the club and its association */
+  nominations: SiteNomination[];
   sponsors: PublicSitePartner[];
   next: SiteMatch[];
   /** Monday (epoch ms) of the week the next games are in, and whether that is the current week */
@@ -19,7 +21,7 @@ export interface ClubSidebarData {
   results: SiteMatch[];
 }
 
-export const EMPTY_SIDEBAR: ClubSidebarData = { sponsors: [], next: [], nextWeekStart: null, nextIsThisWeek: false, results: [] };
+export const EMPTY_SIDEBAR: ClubSidebarData = { nominations: [], sponsors: [], next: [], nextWeekStart: null, nextIsThisWeek: false, results: [] };
 
 /** Every game (played or not) involving one of the club's teams. */
 export async function loadClubMatches(db: Db, club: { id: string; associationId?: string }): Promise<SiteMatch[]> {
@@ -57,7 +59,14 @@ export async function loadClubSidebar(key: string): Promise<ClubSidebarData> {
     const club = await resolveSiteClub(db, key);
     if (!club) return EMPTY_SIDEBAR;
 
-    const [mine, sponsors] = await Promise.all([
+    const nominationsP = (async () => {
+      const today = new Date().toISOString().split("T")[0];
+      const scopeIds = [club.id, ...(club.associationId ? [club.associationId] : [])];
+      const rows = await db.collection("nomination_windows").find({ status: "open", openDate: { $lte: today }, closeDate: { $gte: today }, scopeId: { $in: scopeIds } }).sort({ closeDate: 1 }).limit(6).toArray();
+      return rows.map((w): SiteNomination => ({ id: String(w.windowId ?? w._id), title: String(w.title ?? "Nominations open"), closeDate: String(w.closeDate), scopeName: String(w.scopeName ?? ""), ageGroup: w.ageGroup ? String(w.ageGroup) : undefined }));
+    })().catch(() => [] as SiteNomination[]);
+
+    const [mine, sponsors, nominations] = await Promise.all([
       loadClubMatches(db, club).catch((e) => { console.error("[clubSidebar] matches", e instanceof Error ? e.message : e); return [] as SiteMatch[]; }),
       (async () => {
         let list = normalizePublicPartners(club.raw.publicPartners);
@@ -67,10 +76,11 @@ export async function loadClubSidebar(key: string): Promise<ClubSidebarData> {
         }
         return list;
       })().catch(() => [] as PublicSitePartner[]),
+      nominationsP,
     ]);
 
     const week = upcomingWeek(mine.filter((m) => m.homeScore == null), new Date());
-    return { sponsors, next: week.games, nextWeekStart: week.weekStart, nextIsThisWeek: week.isThisWeek, results: latestResults(mine) };
+    return { nominations, sponsors, next: week.games, nextWeekStart: week.weekStart, nextIsThisWeek: week.isThisWeek, results: latestResults(mine) };
   } catch (e) {
     console.error("[clubSidebar]", e instanceof Error ? e.message : e);
     return EMPTY_SIDEBAR;

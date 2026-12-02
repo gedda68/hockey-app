@@ -26,7 +26,6 @@ export interface ClubSiteData {
   news: SiteNews[];
   events: SiteEvent[];
   associationEvents: SiteEvent[];
-  nominations: SiteNomination[];
   gallery: string[];
   contacts: PublicContactRow[];
 }
@@ -63,7 +62,7 @@ export async function loadClubSiteData(key: string, tenant: PublicTenantPayload 
   const { raw, ...siteClub } = club;
   const now = new Date();
 
-  const [news, events, associationEvents, nominations, gallery] = await Promise.all([
+  const [news, events, associationEvents, gallery] = await Promise.all([
     part<SiteNews[]>([], async () => {
       const bundle = await getPublicNewsFlowdownForClub(club.id, { perSectionLimit: 6 });
       const seen = new Set<string>();
@@ -79,16 +78,10 @@ export async function loadClubSiteData(key: string, tenant: PublicTenantPayload 
     part<SiteEvent[]>([], async () => club.associationId
       ? queryEvents(db, [{ "organization.id": club.associationId }, { "references.associationId": club.associationId, calendarPropagation: { $in: ["global", "association", "club"] } }], now)
       : []),
-    part<SiteNomination[]>([], async () => {
-      const today = now.toISOString().split("T")[0];
-      const scopeIds = [club.id, ...(club.associationId ? [club.associationId] : [])];
-      const rows = await db.collection("nomination_windows").find({ status: "open", openDate: { $lte: today }, closeDate: { $gte: today }, scopeId: { $in: scopeIds } }).sort({ closeDate: 1 }).limit(6).toArray();
-      return rows.map((w) => ({ id: String(w.windowId ?? w._id), title: String(w.title ?? "Nominations open"), closeDate: String(w.closeDate), scopeName: String(w.scopeName ?? ""), ageGroup: w.ageGroup ? String(w.ageGroup) : undefined }));
-    }),
     part<string[]>([], async () => (await listHomeGalleryImageUrlsForTenant(tenant)).slice(0, 8)),
   ]);
 
-  return { club: siteClub, news, events, associationEvents, nominations, gallery, contacts: sanitizeCommitteeForPublic(raw.committee) };
+  return { club: siteClub, news, events, associationEvents, gallery, contacts: sanitizeCommitteeForPublic(raw.committee) };
 }
 
 async function queryEvents(db: Db, or: Record<string, unknown>[], now: Date): Promise<SiteEvent[]> {

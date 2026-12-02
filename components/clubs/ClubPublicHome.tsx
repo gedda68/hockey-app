@@ -1,12 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- news, gallery and sponsor images are remote URLs set by the club */
 // components/clubs/ClubPublicHome.tsx
 // A club's public home page (the page itself; the shell adds sponsors, next games and results in its sidebars). Generic and safe for anyone: news, events, the parent
-// association's events and open nominations, photos, useful links and the club's published contacts.
+// association's events, photos, useful links and the club's published contacts.
 // No member lists, counts or management tools; staff reach those through the club login.
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, Camera, Mail, Newspaper, Trophy, UserRoundPlus } from "lucide-react";
+import { CalendarDays, Camera, Mail, Newspaper, UserRoundPlus } from "lucide-react";
 import { loadClubSiteData, type SiteEvent } from "@/lib/public/clubSite";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 
@@ -71,21 +71,6 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
           <Link href="/login" className="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 px-5 py-3 text-sm font-black uppercase tracking-wide text-[#06054e] hover:bg-slate-50">Club login</Link>
         </div>
       </section>
-
-      {/* Nominations from the parent association */}
-      {data.nominations.length > 0 && (
-        <section className="rounded-3xl border-2 border-emerald-200 bg-emerald-50 p-5">
-          <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-emerald-900"><Trophy size={16} />Nominations open</h2>
-          <ul className="mt-3 grid gap-2 md:grid-cols-2">
-            {data.nominations.map((n) => (
-              <li key={n.id} className="flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-sm">
-                <span className="min-w-0"><span className="block truncate font-bold text-slate-800">{n.title}</span><span className="block text-xs text-slate-500">{n.scopeName} · closes {day(n.closeDate)}</span></span>
-                <Link href="/nominate" className="shrink-0 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-black uppercase text-white hover:bg-emerald-800">Nominate</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <div className="space-y-6">
         <div className="min-w-0 space-y-6">
