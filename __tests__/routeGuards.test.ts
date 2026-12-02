@@ -65,6 +65,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "public/calendar/[token]": "calendar feed, token is the credential",
   "umpire/respond": "emailed response link, token is the credential",
   "public/clubs/[clubId]/volunteer-duty-interest": "public volunteer interest form",
+  "public/clubs/[clubId]/live": "a club's games in progress: public scores, no personal data",
   "public/partner-strip-click": "anonymous click counter",
   "public/partner-strip-impression": "anonymous impression counter",
   // Authentication itself

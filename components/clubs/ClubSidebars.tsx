@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { CalendarDays, Handshake, Trophy } from "lucide-react";
 import type { SiteMatch } from "@/lib/public/clubSite";
+import LiveScoresCard from "@/components/clubs/LiveScoresCard";
 import type { ClubSidebarData } from "@/lib/public/clubSidebar";
 
 const TZ = "Australia/Brisbane";
@@ -89,10 +90,11 @@ export function ClubLeftSidebar({ data, base }: { data: ClubSidebarData; base: s
   );
 }
 
-export function ClubRightSidebar({ data, fixturesHref }: { data: ClubSidebarData; fixturesHref: string }) {
+export function ClubRightSidebar({ data, fixturesHref, clubKey }: { data: ClubSidebarData; fixturesHref: string; clubKey: string }) {
   const weekSub = data.nextWeekStart == null ? undefined : data.nextIsThisWeek ? "This week" : `Week of ${day(new Date(data.nextWeekStart + 3_600_000).toISOString())}`;
   return (
     <div className="space-y-6">
+      <LiveScoresCard clubKey={clubKey} initial={data.live} />
       <Card icon={<CalendarDays size={16} />} title="Next games" sub={weekSub} action={{ href: fixturesHref, label: "Full fixture" }}>
         {data.next.length > 0
           ? <ul className="max-h-[20rem] space-y-2 overflow-y-auto pr-1">{data.next.map((m) => <MatchRow key={m.id} m={m} />)}</ul>
