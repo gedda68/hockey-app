@@ -582,6 +582,18 @@ export const menuConfig: MenuItem[] = [
     ],
   },
 
+  // ── Club website (public site: header, menu names, pages, sponsors) ──────────
+  {
+    label: "Club website",
+    href: "/admin/clubs",
+    areas: ["clubSettings"],
+    icon: "🌐",
+    description: "Edit your public club site: header picture, menu, pages and sponsors",
+    color: "from-sky-500 to-sky-600",
+    section: "content",
+    allowedRoles: ["club-admin", "club-committee"],
+  },
+
   // ── Finance / Fees ───────────────────────────────────────────────────────────
   {
     label: "Fees",

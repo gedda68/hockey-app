@@ -281,7 +281,11 @@ export function buildMenuForUser(user: User | null): MenuItem[] {
     ? `/admin/events/create?scope=association&scopeId=${assocId}&returnTo=/admin/associations/${assocId}/events`
     : "/admin/events/create";
 
+  // "Club website" points at the signed-in person's own club; without one there is nothing to open.
+  items = items.filter((i) => i.label !== "Club website" || Boolean(clubRef));
+
   items = items.map((item) => {
+    if (item.label === "Club website") return { ...item, href: `/admin/clubs/${clubRef}/website` };
     if (item.label === "Fees") return { ...item, href: fees.href };
     if (item.label === "Financials") return { ...item, href: financialsHref };
     if (item.label === "Team selection policy") {

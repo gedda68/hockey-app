@@ -7,6 +7,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, Camera, Mail, Newspaper, UserRoundPlus } from "lucide-react";
+import ClubRichText from "@/components/clubs/ClubRichText";
+import { loadBuiltinPageHtml } from "@/lib/public/clubSiteContent";
 import { loadClubSiteData, type SiteEvent } from "@/lib/public/clubSite";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 
@@ -41,6 +43,7 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
   if (tenant?.kind === "club" && tenant.id !== club.id) notFound();
   if (tenant?.kind === "association" && club.associationId !== tenant.id) notFound();
 
+  const welcomeHtml = await loadBuiltinPageHtml(club.id, "home");
   const base = `/clubs/${encodeURIComponent(club.slug)}`;
   const fixturesHref = `/competitions/matches?clubId=${encodeURIComponent(club.id)}`;
   const links = [
@@ -62,9 +65,11 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
           <p className="text-xs font-black uppercase tracking-widest text-slate-400">Welcome to</p>
           <h2 className="mt-1 text-3xl font-black text-[#06054e]">{club.name}</h2>
           {club.tagline && <p className="mt-1 font-bold italic text-slate-500">{club.tagline}</p>}
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">
-            {club.about ?? `${club.name} is a hockey club${club.associationName ? ` in ${club.associationName}` : ""}. Find our latest results, news and events below, or join us for the season.`}
-          </p>
+          {welcomeHtml ? <ClubRichText html={welcomeHtml} className="mt-3 max-w-3xl" /> : (
+            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">
+              {club.about ?? `${club.name} is a hockey club${club.associationName ? ` in ${club.associationName}` : ""}. Find our latest results, news and events below, or join us for the season.`}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2 md:flex-col">
           <Link href={`${base}/register`} className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-black uppercase tracking-wide text-white shadow" style={{ backgroundColor: club.colors.primary }}><UserRoundPlus size={16} />Join the club</Link>

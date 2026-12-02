@@ -1,0 +1,40 @@
+// POST /api/admin/club-site/pages → add a custom page (it gets its own menu item)
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { randomUUID } from "node:crypto";
+import { auditedRoute } from "@/lib/audit/auditedRoute";
+import { authorizeClubSite } from "@/lib/public/clubSiteAdmin";
+import { cleanLabel, slugify } from "@/lib/public/clubSiteContent";
+import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
+
+const Body = z.object({
+  clubId: z.string().min(1),
+  title: z.string().trim().min(1).max(120),
+  menuLabel: z.string().max(60).optional(),
+  html: z.string().max(400_000).default(""),
+  published: z.boolean().default(true),
+  order: z.number().int().min(0).max(999).default(0),
+});
+
+async function POST_handler(request: NextRequest) {
+  const parsed = Body.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  const auth = await authorizeClubSite(request, parsed.data.clubId);
+  if ("response" in auth && auth.response) return auth.response;
+  const { db, clubId, user } = auth as Exclude<typeof auth, { response: NextResponse }>;
+
+  const col = db.collection("club_site_pages");
+  const base = slugify(parsed.data.title);
+  let slug = base;
+  for (let i = 2; await col.findOne({ clubId, kind: "custom", slug }, { projection: { _id: 1 } }); i++) slug = `${base}-${i}`;
+
+  const doc = {
+    pageId: `page-${randomUUID()}`, clubId, kind: "custom" as const, slug,
+    title: parsed.data.title, menuLabel: cleanLabel(parsed.data.menuLabel, cleanLabel(parsed.data.title, "Page")),
+    html: sanitizeSiteHtml(parsed.data.html), published: parsed.data.published, order: parsed.data.order,
+    createdAt: new Date(), updatedAt: new Date(), updatedBy: String((user as { userId?: string; username?: string }).userId ?? (user as { username?: string }).username ?? ""),
+  };
+  await col.insertOne(doc);
+  return NextResponse.json({ success: true, pageId: doc.pageId, slug });
+}
+export const POST = auditedRoute(POST_handler);

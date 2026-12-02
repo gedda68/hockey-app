@@ -1,0 +1,217 @@
+// app/(admin)/admin/clubs/[id]/website/page.tsx
+// Club admins run the public club website here: header picture, menu names, pages (built-in and new ones that add a
+// menu item) with full rich text, images and documents, and the sponsors shown in the left sidebar.
+
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import { toast } from "sonner";
+import { ExternalLink, ImagePlus, Plus, Trash2 } from "lucide-react";
+import SiteHtmlEditor from "@/components/club-site/SiteHtmlEditor";
+import ClubPartnersEditor, { type ClubPartnerRow } from "@/components/admin/clubs/ClubPartnersEditor";
+import {
+  ALWAYS_SHOWN, DEFAULT_MENU_LABELS, EDITABLE_BUILTIN_PAGES, MAX_LABEL, MENU_KEYS,
+  type ClubSiteConfig, type MenuKey,
+} from "@/lib/public/clubSiteMenu";
+
+interface PageRow { pageId: string; kind: "builtin" | "custom"; key?: string; slug?: string; title: string; menuLabel: string; html: string; published: boolean; order: number }
+interface Loaded { club: { id: string; slug: string; name: string }; config: ClubSiteConfig; sponsors: ClubPartnerRow[]; pages: PageRow[] }
+
+const BUILTIN_TITLES: Record<string, string> = { home: "Home page welcome", mens: "Men’s teams page", womens: "Women’s teams page", info: "Info page", shop: "Shop page" };
+const card = "rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100";
+const input = "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm";
+const primary = "rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black uppercase tracking-wide text-white hover:bg-[#1a1870] disabled:opacity-50";
+
+type Editing = { pageId: string | null; kind: "builtin" | "custom"; key?: string; title: string; menuLabel: string; html: string; published: boolean; order: number };
+
+export default function ClubWebsitePage() {
+  const { id } = useParams<{ id: string }>();
+  const [data, setData] = useState<Loaded | null>(null);
+  const [tab, setTab] = useState<"header" | "pages" | "sponsors">("header");
+  const [config, setConfig] = useState<ClubSiteConfig>({ menu: {} });
+  const [sponsors, setSponsors] = useState<ClubPartnerRow[]>([]);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await fetch(`/api/admin/club-site?clubId=${encodeURIComponent(id)}`);
+    if (!res.ok) { toast.error("You can’t manage this club’s website."); return; }
+    const d = (await res.json()) as Loaded;
+    setData(d); setConfig(d.config); setSponsors(d.sponsors.map((s) => ({ name: s.name, url: s.url ?? "", logoUrl: s.logoUrl ?? "" })));
+  }, [id]);
+  useEffect(() => { void load(); }, [load]);
+
+  const save = async (body: Record<string, unknown>, msg: string) => {
+    if (!data) return false;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/club-site", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clubId: data.club.id, ...body }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Save failed");
+      toast.success(msg); await load(); return true;
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Save failed"); return false; }
+    finally { setSaving(false); }
+  };
+
+  const uploadHeader = async (file: File) => {
+    if (!data) return;
+    setUploading(true);
+    try {
+      const fd = new FormData(); fd.append("file", file); fd.append("category", `clubs/${data.club.id}/site`);
+      const res = await fetch("/api/admin/upload/image", { method: "POST", body: fd });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.url) throw new Error(j.error || "Upload failed");
+      setConfig((c) => ({ ...c, headerImageUrl: j.url }));
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Upload failed"); }
+    finally { setUploading(false); }
+  };
+
+  const savePage = async () => {
+    if (!data || !editing) return;
+    if (editing.kind === "custom" && !editing.title.trim()) { toast.error("Give the page a title"); return; }
+    setSaving(true);
+    try {
+      const url = editing.pageId ? `/api/admin/club-site/pages/${encodeURIComponent(editing.pageId)}` : "/api/admin/club-site/pages";
+      const body = { clubId: data.club.id, html: editing.html, published: editing.published, ...(editing.kind === "custom" ? { title: editing.title, menuLabel: editing.menuLabel, order: editing.order } : {}) };
+      const res = await fetch(url, { method: editing.pageId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Save failed");
+      toast.success("Page saved"); setEditing(null); await load();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Save failed"); }
+    finally { setSaving(false); }
+  };
+
+  const removePage = async (p: PageRow) => {
+    if (!data || !window.confirm(p.kind === "custom" ? `Delete “${p.title}”? Its menu item goes too.` : "Remove your text and go back to the standard content?")) return;
+    const res = await fetch(`/api/admin/club-site/pages/${encodeURIComponent(p.pageId)}?clubId=${encodeURIComponent(data.club.id)}`, { method: "DELETE" });
+    if (res.ok) { toast.success("Removed"); setEditing(null); await load(); } else toast.error("Couldn’t remove it");
+  };
+
+  if (!data) return <div className="p-8 text-sm text-slate-500">Loading…</div>;
+  const custom = data.pages.filter((p) => p.kind === "custom");
+  const builtin = (k: string) => data.pages.find((p) => p.kind === "builtin" && p.key === k);
+  const siteUrl = `/clubs/${data.club.slug}`;
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 p-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Link href={`/admin/clubs/${id}`} className="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-slate-700">← {data.club.name}</Link>
+          <h1 className="text-3xl font-black text-[#06054e]">Club website</h1>
+          <p className="text-sm text-slate-500">Everything visitors see on your public site.</p>
+        </div>
+        <a href={siteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#06054e] hover:underline">View site <ExternalLink size={14} /></a>
+      </header>
+
+      <div role="tablist" className="flex gap-2">
+        {([["header", "Header & menu"], ["pages", "Pages"], ["sponsors", "Sponsors"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setEditing(null); }} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === k ? "bg-[#06054e] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>
+        ))}
+      </div>
+
+      {tab === "header" && (
+        <>
+          <section className={card}>
+            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Header picture</h2>
+            <p className="mb-3 text-xs text-slate-500">Shown behind the club name and menu, under your club colours so the text stays readable. Wide images work best.</p>
+            {config.headerImageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={config.headerImageUrl} alt="Header preview" className="mb-3 h-32 w-full rounded-2xl object-cover" />
+            )}
+            <div className="flex flex-wrap gap-2">
+              <label className={`${primary} inline-flex cursor-pointer items-center gap-2`}><ImagePlus size={16} />{uploading ? "Uploading…" : config.headerImageUrl ? "Change picture" : "Add picture"}
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void uploadHeader(f); }} />
+              </label>
+              {config.headerImageUrl && <button className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold" onClick={() => setConfig((c) => ({ ...c, headerImageUrl: undefined }))}>Remove</button>}
+            </div>
+          </section>
+          <section className={card}>
+            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Menu names</h2>
+            <p className="mb-3 text-xs text-slate-500">Rename any menu item or hide the ones you don’t use. Home and Club login always stay. Pages you add appear after Shop.</p>
+            <ul className="space-y-2">
+              {MENU_KEYS.map((k: MenuKey) => (
+                <li key={k} className="grid items-center gap-2 sm:grid-cols-[8rem_1fr_6rem]">
+                  <span className="text-sm font-bold text-slate-600">{DEFAULT_MENU_LABELS[k]}</span>
+                  <input className={input} maxLength={MAX_LABEL} placeholder={DEFAULT_MENU_LABELS[k]} value={config.menu[k]?.label ?? ""} aria-label={`Menu name for ${DEFAULT_MENU_LABELS[k]}`}
+                    onChange={(e) => setConfig((c) => ({ ...c, menu: { ...c.menu, [k]: { ...c.menu[k], label: e.target.value } } }))} />
+                  {ALWAYS_SHOWN.includes(k) ? <span className="text-xs text-slate-400">Always shown</span> : (
+                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(config.menu[k]?.hidden)} onChange={(e) => setConfig((c) => ({ ...c, menu: { ...c.menu, [k]: { ...c.menu[k], hidden: e.target.checked } } }))} />Hide</label>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <button className={primary} disabled={saving} onClick={() => save({ config }, "Header and menu saved")}>{saving ? "Saving…" : "Save header & menu"}</button>
+        </>
+      )}
+
+      {tab === "pages" && !editing && (
+        <>
+          <section className={card}>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-black uppercase tracking-widest text-[#06054e]">Your pages</h2>
+              <button className={`${primary} inline-flex items-center gap-2`} onClick={() => setEditing({ pageId: null, kind: "custom", title: "", menuLabel: "", html: "", published: true, order: custom.length })}><Plus size={16} />New page</button>
+            </div>
+            {custom.length === 0 ? <p className="text-sm text-slate-500">No extra pages yet. A new page gets its own menu item.</p> : (
+              <ul className="space-y-2">
+                {custom.map((p) => (
+                  <li key={p.pageId} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100">
+                    <div className="min-w-0"><p className="truncate font-bold text-slate-800">{p.title}</p><p className="text-xs text-slate-500">Menu: {p.menuLabel} · {p.published ? "Published" : "Draft"}</p></div>
+                    <div className="flex shrink-0 gap-2">
+                      <button className="rounded-lg bg-white px-3 py-1.5 text-xs font-black uppercase ring-1 ring-slate-300" onClick={() => setEditing({ pageId: p.pageId, kind: "custom", title: p.title, menuLabel: p.menuLabel, html: p.html, published: p.published, order: p.order })}>Edit</button>
+                      <button aria-label={`Delete ${p.title}`} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" onClick={() => removePage(p)}><Trash2 size={16} /></button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className={card}>
+            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Standard pages</h2>
+            <p className="mb-3 text-xs text-slate-500">Add your own text to these. Teams, fixtures and results still appear automatically.</p>
+            <ul className="space-y-2">
+              {EDITABLE_BUILTIN_PAGES.map((k) => {
+                const row = builtin(k);
+                return (
+                  <li key={k} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100">
+                    <div><p className="font-bold text-slate-800">{BUILTIN_TITLES[k]}</p><p className="text-xs text-slate-500">{row?.html ? (row.published ? "Your text is showing" : "Draft") : "Using the standard content"}</p></div>
+                    <button className="rounded-lg bg-white px-3 py-1.5 text-xs font-black uppercase ring-1 ring-slate-300" onClick={() => setEditing({ pageId: `builtin-${k}`, kind: "builtin", key: k, title: BUILTIN_TITLES[k], menuLabel: "", html: row?.html ?? "", published: row?.published ?? true, order: 0 })}>Edit</button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </>
+      )}
+
+      {tab === "pages" && editing && (
+        <section className={`${card} space-y-4`}>
+          <h2 className="text-sm font-black uppercase tracking-widest text-[#06054e]">{editing.kind === "builtin" ? editing.title : editing.pageId ? "Edit page" : "New page"}</h2>
+          {editing.kind === "custom" && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-bold text-slate-600">Page title<input className={`${input} mt-1`} value={editing.title} maxLength={120} onChange={(e) => setEditing({ ...editing, title: e.target.value })} /></label>
+              <label className="text-xs font-bold text-slate-600">Menu name<input className={`${input} mt-1`} value={editing.menuLabel} maxLength={MAX_LABEL} placeholder={editing.title.slice(0, MAX_LABEL) || "Shown in the menu"} onChange={(e) => setEditing({ ...editing, menuLabel: e.target.value })} /></label>
+            </div>
+          )}
+          <SiteHtmlEditor key={editing.pageId ?? "new"} value={editing.html} clubId={data.club.id} onChange={(html) => setEditing((cur) => (cur ? { ...cur, html } : cur))} />
+          <label className="flex items-center gap-2 text-sm font-bold text-slate-700"><input type="checkbox" checked={editing.published} onChange={(e) => setEditing({ ...editing, published: e.target.checked })} />Published (untick to keep it as a draft)</label>
+          <div className="flex flex-wrap gap-2">
+            <button className={primary} disabled={saving} onClick={savePage}>{saving ? "Saving…" : "Save page"}</button>
+            <button className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold" onClick={() => setEditing(null)}>Cancel</button>
+            {editing.pageId && builtin(editing.key ?? "") && editing.kind === "builtin" && <button className="ml-auto rounded-xl px-4 py-2.5 text-sm font-bold text-rose-600 hover:bg-rose-50" onClick={() => removePage(builtin(editing.key!)!)}>Use standard content</button>}
+          </div>
+        </section>
+      )}
+
+      {tab === "sponsors" && (
+        <section className={card}>
+          <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Sponsors</h2>
+          <p className="mb-3 text-xs text-slate-500">Shown in the left sidebar on every page of your site. Add a logo and a link for each sponsor.</p>
+          <ClubPartnersEditor partners={sponsors} onChangePartners={setSponsors} clubId={data.club.id} isEdit />
+          <button className={`${primary} mt-4`} disabled={saving} onClick={() => save({ sponsors: sponsors.filter((s) => s.name.trim()) }, "Sponsors saved")}>{saving ? "Saving…" : "Save sponsors"}</button>
+        </section>
+      )}
+    </div>
+  );
+}

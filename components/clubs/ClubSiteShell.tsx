@@ -4,6 +4,7 @@
 
 import ClubBanner, { type ClubShell } from "@/components/clubs/ClubBanner";
 import ClubPageFrame from "@/components/clubs/ClubPageFrame";
+import type { NavItem } from "@/lib/public/clubSiteMenu";
 import type { TickerLine } from "@/components/website/home/HomeResultsTicker";
 
 export default function ClubSiteShell({
@@ -12,6 +13,8 @@ export default function ClubSiteShell({
   onClubPortal = false,
   home,
   tickerLines,
+  nav,
+  headerImageUrl,
   children,
 }: {
   club: ClubShell;
@@ -22,12 +25,14 @@ export default function ClubSiteShell({
   /** Association home link for the banner */
   home?: { url: string; label: string };
   tickerLines?: TickerLine[];
+  nav?: NavItem[];
+  headerImageUrl?: string;
   children: React.ReactNode;
 }) {
   if (onClubPortal) return <>{children}</>;
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      <ClubBanner club={club} routeSlug={routeSlug} home={home ?? { url: "/", label: "Main site" }} tickerLines={tickerLines} />
+      <ClubBanner club={club} routeSlug={routeSlug} home={home ?? { url: "/", label: "Main site" }} tickerLines={tickerLines} nav={nav} headerImageUrl={headerImageUrl} />
       <ClubPageFrame club={{ id: club.id, slug: routeSlug }}>{children}</ClubPageFrame>
     </div>
   );

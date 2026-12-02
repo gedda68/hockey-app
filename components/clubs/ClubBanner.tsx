@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  FileText,
   Home,
   Info,
   Mars,
@@ -14,6 +15,7 @@ import {
   UserRoundPlus,
 } from "lucide-react";
 import HomeResultsTicker, { type TickerLine } from "@/components/website/home/HomeResultsTicker";
+import { resolveNav, type NavItem } from "@/lib/public/clubSiteMenu";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 
 export type ClubShell = {
@@ -25,12 +27,20 @@ export type ClubShell = {
   colors?: { primary?: string; secondary?: string };
 };
 
+const NAV_ICONS: Record<NavItem["key"], React.ReactNode> = {
+  home: <Shield size={18} />, news: <Newspaper size={18} />, mens: <Mars size={18} />, womens: <Venus size={18} />,
+  fixtures: <Calendar size={18} />, events: <CalendarDays size={18} />, info: <Info size={18} />, shop: <ShoppingBag size={18} />,
+  join: <UserRoundPlus size={18} />, contact: <Mail size={18} />, login: <LogIn size={18} />, custom: <FileText size={18} />,
+};
+
 /** The club's top banner on every public club page: logo, name, menu, theme toggle and a home icon to its association. */
 export default function ClubBanner({
   club,
   routeSlug,
   home,
   tickerLines = [],
+  nav,
+  headerImageUrl,
 }: {
   club: ClubShell;
   routeSlug: string;
@@ -38,15 +48,22 @@ export default function ClubBanner({
   home: { url: string; label: string };
   /** Latest results for the live ticker along the bottom of the banner */
   tickerLines?: TickerLine[];
+  /** Menu with the club's own names (defaults to the standard menu) */
+  nav?: NavItem[];
+  /** Optional picture behind the banner */
+  headerImageUrl?: string;
 }) {
   const primaryColor = club.colors?.primary || "#06054e";
   const secondaryColor = club.colors?.secondary || "#090836";
+  const items = nav ?? resolveNav({ menu: {} }, [], routeSlug, club.id ?? "");
+  const gradient = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+  const overlay = `linear-gradient(135deg, ${primaryColor}d9 0%, ${secondaryColor}d9 100%)`;
 
   return (
     <header
         className="shadow-lg"
         style={{
-          background: `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`,
+          background: headerImageUrl ? `${overlay}, url("${headerImageUrl}") center / cover no-repeat` : gradient,
         }}
       >
         <div className={`max-w-7xl mx-auto px-8 py-4`}>
@@ -84,17 +101,9 @@ export default function ClubBanner({
 
           {/* Public menu only: no member lists or settings here (staff sign in through Club login) */}
           <nav className="mx-auto mt-3 flex w-fit max-w-full flex-nowrap gap-1 overflow-x-auto" aria-label="Club site">
-            <NavLink href={`/clubs/${routeSlug}`} icon={<Shield size={18} />}>Home</NavLink>
-            <NavLink href="/news" icon={<Newspaper size={18} />}>News</NavLink>
-            <NavLink href={`/clubs/${routeSlug}/mens`} icon={<Mars size={18} />}>Mens</NavLink>
-            <NavLink href={`/clubs/${routeSlug}/womens`} icon={<Venus size={18} />}>Womens</NavLink>
-            <NavLink href={`/competitions/matches?clubId=${encodeURIComponent(club.id ?? routeSlug)}`} icon={<Calendar size={18} />}>Fixtures</NavLink>
-            <NavLink href="/competitions/events" icon={<CalendarDays size={18} />}>Events</NavLink>
-            <NavLink href={`/clubs/${routeSlug}/info`} icon={<Info size={18} />}>Info</NavLink>
-            <NavLink href={`/clubs/${routeSlug}/shop`} icon={<ShoppingBag size={18} />}>Shop</NavLink>
-            <NavLink href={`/clubs/${routeSlug}/register`} icon={<UserRoundPlus size={18} />}>Join</NavLink>
-            <NavLink href={`/clubs/${routeSlug}/contact`} icon={<Mail size={18} />}>Contact</NavLink>
-            <NavLink href="/login" icon={<LogIn size={18} />}>Club login</NavLink>
+            {items.map((i) => (
+              <NavLink key={`${i.key}-${i.href}`} href={i.href} icon={NAV_ICONS[i.key]}>{i.label}</NavLink>
+            ))}
           </nav>
         </div>
         {tickerLines.length > 0 && (

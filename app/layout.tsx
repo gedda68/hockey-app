@@ -133,6 +133,8 @@ export default async function RootLayout({
                   }
                   home={clubBanner!.home}
                   tickerLines={clubBanner!.tickerLines}
+                  nav={clubBanner!.nav}
+                  headerImageUrl={clubBanner!.headerImageUrl}
                 />
               </ConditionalClubBanner>
             ) : (
