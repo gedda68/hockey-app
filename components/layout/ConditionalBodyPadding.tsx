@@ -6,6 +6,7 @@
 
 import { usePathname } from "next/navigation";
 import { usePublicTenant } from "@/lib/contexts/PublicTenantContext";
+import { clubBannerOwnsTop } from "@/lib/tenant/clubBanner";
 
 function hexToRgba(hex: string, alpha: number): string | null {
   const h = hex.trim().replace(/^#/, "");
@@ -60,7 +61,7 @@ export default function ConditionalBodyPadding({
       className={className}
       style={{
         ...(style ?? {}),
-        ...(isPublic ? { paddingTop: "var(--public-header-height)" } : null),
+        ...(isPublic && !clubBannerOwnsTop(tenant, pathname) ? { paddingTop: "var(--public-header-height)" } : null),
         // Disable scroll anchoring for the main app content area to prevent
         // browser-driven scroll jumps when content above changes (ticker/gallery refresh).
         overflowAnchor: "none",
