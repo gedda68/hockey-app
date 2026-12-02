@@ -1,4 +1,6 @@
 import Link from "next/link";
+import ClubFixturesPublic from "@/components/clubs/ClubFixturesPublic";
+import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
 import PageHeader from "@/components/shared/PageHeader";
 import SpoilerFreeMatchList from "@/components/matches/SpoilerFreeMatchList";
 import MyFixturesStrip from "@/components/matches/MyFixturesStrip";
@@ -31,6 +33,10 @@ export default async function MatchesPage({
 }: {
   searchParams: Promise<{ seasonCompetitionId?: string; year?: string; round?: string; mode?: string; status?: string; view?: string; clubId?: string; teamId?: string; my?: string; spoiler?: string }>;
 }) {
+  // A club's own site shows just that club's upcoming games for every team; the full Match Centre is for the association.
+  const tenant = await loadPublicTenantFromIncomingHost();
+  if (tenant?.kind === "club" && tenant.pathSlug) return <ClubFixturesPublic clubKey={tenant.pathSlug} />;
+
   const params = await searchParams;
   const now = new Date();
   const status = readStatus(params.status, params.view);

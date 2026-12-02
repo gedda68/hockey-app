@@ -29,9 +29,11 @@ function Section({ id, icon, title, action, children }: { id?: string; icon: Rea
 
 function EventRow({ e }: { e: SiteEvent }) {
   return (
-    <li className="flex gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm">
-      <span className="w-16 shrink-0 text-xs font-black uppercase text-[#06054e]">{day(e.start)}</span>
-      <span className="min-w-0"><span className="block truncate font-bold text-slate-800">{e.title}</span>{e.location && <span className="block truncate text-xs text-slate-500">{e.location}</span>}</span>
+    <li>
+      <Link href={`/competitions/events/${encodeURIComponent(e.slug ?? e.id)}`} className="flex gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm transition hover:bg-slate-100">
+        <span className="w-16 shrink-0 text-xs font-black uppercase text-[#06054e]">{day(e.start)}</span>
+        <span className="min-w-0"><span className="block truncate font-bold text-slate-800">{e.title}</span>{e.location && <span className="block truncate text-xs text-slate-500">{e.location}</span>}</span>
+      </Link>
     </li>
   );
 }
