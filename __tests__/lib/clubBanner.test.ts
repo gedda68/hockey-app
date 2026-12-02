@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { clubBannerOwnsTop } from "@/lib/tenant/clubBanner";
 
-const club = { kind: "club" as const, pathSlug: "chc" };
+const club = { kind: "club" as const };
 
 describe("clubBannerOwnsTop", () => {
-  it("is true on the club home and its own pages", () => {
-    expect(clubBannerOwnsTop(club, "/")).toBe(true);
-    expect(clubBannerOwnsTop(club, "/clubs/chc")).toBe(true);
-    expect(clubBannerOwnsTop(club, "/clubs/chc/register")).toBe(true);
+  it("is true on every public page of a club portal", () => {
+    for (const p of ["/", "/news", "/clubs/chc/register", "/competitions/matches", "/login"])
+      expect(clubBannerOwnsTop(club, p)).toBe(true);
   });
-  it("is false for other pages, other clubs, associations and no tenant", () => {
-    expect(clubBannerOwnsTop(club, "/news")).toBe(false);
-    expect(clubBannerOwnsTop(club, "/clubs/other")).toBe(false);
-    expect(clubBannerOwnsTop(club, "/clubs/chcx")).toBe(false);
+  it("is false on admin pages, association portals and no tenant", () => {
+    expect(clubBannerOwnsTop(club, "/admin/players")).toBe(false);
     expect(clubBannerOwnsTop({ kind: "association" }, "/")).toBe(false);
     expect(clubBannerOwnsTop(null, "/")).toBe(false);
   });
