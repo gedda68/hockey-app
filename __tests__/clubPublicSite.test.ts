@@ -25,3 +25,15 @@ describe("public club site shows nothing sensitive", () => {
     expect(read("app/(website)/clubs/[clubId]/page.tsx")).toContain("ClubPublicHome");
   });
 });
+
+describe("public pages always look signed out", () => {
+  it("the public top bar has no logout, dashboard link or signed-in state", () => {
+    const src = read("components/layout/TopNavbar.tsx");
+    expect(src).not.toMatch(/useAuth|Logout|My dashboard|handleLogout/);
+    expect(src).toContain('href="/login"');
+  });
+  it("a club portal shows one heading: the shell drops its logo and name there", () => {
+    expect(read("components/clubs/ClubSiteShell.tsx")).toContain("onClubPortal");
+    expect(read("app/(website)/page.tsx")).toContain("onClubPortal");
+  });
+});

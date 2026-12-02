@@ -84,8 +84,8 @@ export async function loadClubSiteData(key: string, tenant: PublicTenantPayload 
           homeScore: m.score?.home, awayScore: m.score?.away, status: String(m.status), ours,
         });
       }
-      const results = mine.filter((m) => m.homeScore != null && m.awayScore != null).sort((a, b) => b.when.localeCompare(a.when)).slice(0, 6);
-      const next = mine.filter((m) => m.homeScore == null && new Date(m.when).getTime() >= now.getTime()).sort((a, b) => a.when.localeCompare(b.when)).slice(0, 6);
+      const results = mine.filter((m) => m.homeScore != null && m.awayScore != null).sort((a, b) => b.when.localeCompare(a.when)).slice(0, 5);
+      const next = mine.filter((m) => m.homeScore == null && new Date(m.when).getTime() >= now.getTime()).sort((a, b) => a.when.localeCompare(b.when)).slice(0, 5);
       return { results, next };
     }),
     part<SiteNews[]>([], async () => {

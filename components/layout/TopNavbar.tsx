@@ -9,19 +9,14 @@ import {
   Calendar,
   Shield,
   Users,
-  LogOut,
   Menu,
   X,
   ChevronDown,
   Phone,
   Play,
   LogIn,
-  ClipboardCheck,
-  LayoutDashboard,
 } from "lucide-react";
-import { useAuth } from "@/lib/auth/AuthContext";
 import { usePublicTenant } from "@/lib/contexts/PublicTenantContext";
-import { toast } from "sonner";
 import { LinkButton } from "@/components/ui/LinkButton";
 import ClubsDrawer from "@/components/ui/ClubsDrawer";
 import ThemeToggle from "@/components/theme/ThemeToggle";
@@ -101,18 +96,9 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
   const [openDesktopMenu, setOpenDesktopMenu] = useState<string | null>(null);
   const [clubsDrawerOpen, setClubsDrawerOpen] = useState(false);
   const pathname = usePathname();
-  const { user, logout } = useAuth();
   const { tenant: portalTenant } = usePublicTenant();
   const publicHeaderBannerUrl = portalTenant?.publicHeaderBannerUrl?.trim();
   const usePublicHeaderBanner = Boolean(portalTenant && publicHeaderBannerUrl);
-  const isAuthenticated = !!user;
-  const umpiringRoles = ["umpire", "technical-official"];
-  const showMyUmpiring =
-    !!user &&
-    umpiringRoles.some((r) => {
-      if (user.role === r) return true;
-      return (user.scopedRoles ?? []).some((sr) => sr.role === r);
-    });
   const dropdownRef = useRef<HTMLDivElement>(null);
   const mobileDrawerRef = useRef<HTMLElement>(null);
   const mobileNavTitleId = useId();
@@ -149,14 +135,6 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  const handleLogout = async () => {
-    try {
-      await logout("home");
-    } catch (error) {
-      toast.error("Logout failed");
-    }
-  };
 
   const toggleDesktopMenu = (name: string) => {
     setOpenDesktopMenu(openDesktopMenu === name ? null : name);
@@ -331,51 +309,17 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
 
                 <ThemeToggle className="ml-1" />
 
-                {/* My umpiring / Logout */}
-                {isAuthenticated ? (
-                  <>
-                    <Link
-                      href="/admin/dashboard"
-                      className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-bold uppercase tracking-wider text-white hover:text-yellow-200 hover:bg-white/10 transition-colors ml-1"
-                    >
-                      <LayoutDashboard className="h-4 w-4" />
-                      My dashboard
-                    </Link>
-                    {showMyUmpiring && (
-                      <Link
-                        href="/my-umpiring"
-                        className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-bold uppercase tracking-wider transition-colors ml-1 ${
-                          pathname === "/my-umpiring"
-                            ? "text-white bg-white/20"
-                            : "text-white hover:text-yellow-200 hover:bg-white/10"
-                        }`}
-                      >
-                        <ClipboardCheck className="h-4 w-4" />
-                        My umpiring
-                      </Link>
-                    )}
-                    <button
-                      onClick={handleLogout}
-                      className="flex items-center gap-2 px-4 py-2 bg-yellow-400 text-[#06054e] rounded-md text-sm font-bold uppercase tracking-wider hover:bg-yellow-300 transition-colors shadow-lg ml-2"
-                    >
-                      <LogOut className="h-4 w-4" />
-                      <span className="max-w-[160px] truncate">
-                        Logout — {user?.firstName} {user?.lastName}
-                      </span>
-                    </button>
-                  </>
-                ) : (
-                  <LinkButton
-                    href="/login"
-                    bgColor="bg-yellow-400"
-                    textColor="text-[#06054e]"
-                    hoverBgColor="hover:bg-yellow-300"
-                    hoverTextColor="hover:text-slate-800"
-                  >
-                    <LogIn className="h-4 w-4" />
-                    Login
-                  </LinkButton>
-                )}
+                {/* The public site always looks signed out; people sign in (or carry on to their dashboard) from /login */}
+                <LinkButton
+                  href="/login"
+                  bgColor="bg-yellow-400"
+                  textColor="text-[#06054e]"
+                  hoverBgColor="hover:bg-yellow-300"
+                  hoverTextColor="hover:text-slate-800"
+                >
+                  <LogIn className="h-4 w-4" />
+                  Login
+                </LinkButton>
               </div>
             </div>
           </div>
@@ -506,60 +450,16 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
             <ThemeToggle />
           </div>
 
-          {/* Mobile My umpiring / Login / Logout */}
+          {/* Mobile login: the public site always looks signed out */}
           <div className="mt-4 px-2 space-y-2">
-            {isAuthenticated ? (
-              <>
-                <Link
-                  href="/admin/dashboard"
-                  onClick={() => setIsOpen(false)}
-                  className="flex w-full items-center gap-4 px-6 py-4 rounded-2xl text-slate-200 hover:text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
-                >
-                  <LayoutDashboard className="h-5 w-5 shrink-0 text-white" />
-                  <span className="uppercase text-[11px] font-bold tracking-widest">My dashboard</span>
-                </Link>
-                {showMyUmpiring && (
-                  <Link
-                    href="/my-umpiring"
-                    onClick={() => setIsOpen(false)}
-                    className={`flex w-full items-center gap-4 px-6 py-4 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
-                      pathname === "/my-umpiring"
-                        ? "bg-white/20 text-white"
-                        : "text-slate-200 hover:text-white hover:bg-white/10"
-                    }`}
-                  >
-                    <ClipboardCheck className="h-5 w-5 shrink-0 text-white" />
-                    <span className="uppercase text-[11px] font-bold tracking-widest">
-                      My umpiring
-                    </span>
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsOpen(false);
-                    handleLogout();
-                  }}
-                  className="flex w-full items-center gap-4 px-6 py-4 rounded-2xl bg-yellow-400 text-[#06054e] hover:bg-yellow-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#06054e]"
-                >
-                  <LogOut className="h-5 w-5 shrink-0" />
-                  <span className="uppercase text-[11px] font-bold tracking-widest truncate">
-                    Logout — {user?.firstName} {user?.lastName}
-                  </span>
-                </button>
-              </>
-            ) : (
-              <Link
-                href="/login"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-4 px-6 py-4 rounded-2xl bg-yellow-400 text-[#06054e] hover:bg-yellow-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#06054e]"
-              >
-                <LogIn className="h-5 w-5" />
-                <span className="uppercase text-[11px] font-bold tracking-widest">
-                  Login
-                </span>
-              </Link>
-            )}
+            <Link
+              href="/login"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-4 px-6 py-4 rounded-2xl bg-yellow-400 text-[#06054e] hover:bg-yellow-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#06054e]"
+            >
+              <LogIn className="h-5 w-5" />
+              <span className="uppercase text-[11px] font-bold tracking-widest">Login</span>
+            </Link>
           </div>
         </div>
       </aside>

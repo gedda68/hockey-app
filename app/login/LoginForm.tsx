@@ -33,7 +33,7 @@ function LoginFormInner() {
     callbackUrl || nextParam || "/",
   )}`;
 
-  const { refreshUser } = useAuth();
+  const { user: signedInUser, refreshUser } = useAuth();
   const { tenant: portalTenant } = usePublicTenant();
   const [formData, setFormData] = useState({ username: "", password: "" });
   const [isLoading, setIsLoading] = useState(false);
@@ -331,6 +331,20 @@ function LoginFormInner() {
                   <span className="bg-white px-3">Or use username</span>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* The public site always looks signed out, so someone with a live session lands here: offer the way back in */}
+          {signedInUser && (
+            <div className="mb-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+              <p className="font-bold">You are already signed in as {signedInUser.firstName || signedInUser.username}.</p>
+              <a
+                href={callbackUrl || nextParam || getRoleDashboard(signedInUser.role, signedInUser.clubSlug || signedInUser.clubId, signedInUser.associationId)}
+                className="mt-2 inline-block rounded-xl bg-emerald-700 px-4 py-2 text-xs font-black uppercase tracking-wide text-white hover:bg-emerald-800"
+              >
+                Continue to my dashboard
+              </a>
+              <p className="mt-2 text-xs text-emerald-800">Or sign in as someone else below.</p>
             </div>
           )}
 
