@@ -50,6 +50,23 @@ export function MatchRow({ m }: { m: SiteMatch }) {
 
 export function ClubLeftSidebar({ data, base }: { data: ClubSidebarData; base: string }) {
   return (
+    <div className="space-y-6">
+      {data.nominations.length > 0 && (
+        <section className="rounded-3xl border-2 border-emerald-200 bg-emerald-50 p-4" aria-label="Nominations open">
+          <h2 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-emerald-900"><Trophy size={14} />Nominations open</h2>
+          <ul className="mt-2 space-y-2">
+            {data.nominations.map((n) => (
+              <li key={n.id} className="rounded-xl bg-white px-3 py-2 text-sm">
+                <p className="font-bold leading-snug text-slate-800">{n.title}</p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="min-w-0 text-[11px] leading-tight text-slate-500">{n.scopeName && <>{n.scopeName}<br /></>}closes {day(n.closeDate)}</span>
+                  <Link href="/nominate" className="shrink-0 rounded-md bg-emerald-700 px-2.5 py-1 text-[11px] font-black uppercase text-white hover:bg-emerald-800">Nominate</Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     <Card icon={<Handshake size={16} />} title="Our sponsors">
       {data.sponsors.length > 0 ? (
         <ul className="space-y-3">
@@ -68,6 +85,7 @@ export function ClubLeftSidebar({ data, base }: { data: ClubSidebarData; base: s
         <p className="text-sm text-slate-500">Interested in supporting the club? <Link href={`${base}/contact`} className="font-bold text-[#06054e] hover:underline">Get in touch</Link>.</p>
       )}
     </Card>
+    </div>
   );
 }
 
