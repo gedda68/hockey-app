@@ -1,10 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- sponsor logos are remote URLs set by the club */
 // components/clubs/ClubSidebars.tsx
-// The two sidebars on every public club page. Left: sponsors. Right: next games (the whole upcoming week, scrolls
-// after five) above the latest results. Every game links to its match page.
+// The two sidebars on every public club page. Left: open nominations and sponsors. Right: live scores (with a
+// "none live" notice) above the latest results. Every game links to its match page.
 
 import Link from "next/link";
-import { CalendarDays, Handshake, Trophy } from "lucide-react";
+import { Handshake, Trophy } from "lucide-react";
 import type { SiteMatch } from "@/lib/public/clubSite";
 import LiveScoresCard from "@/components/clubs/LiveScoresCard";
 import type { ClubSidebarData } from "@/lib/public/clubSidebar";
@@ -91,15 +91,9 @@ export function ClubLeftSidebar({ data, base }: { data: ClubSidebarData; base: s
 }
 
 export function ClubRightSidebar({ data, fixturesHref, clubKey }: { data: ClubSidebarData; fixturesHref: string; clubKey: string }) {
-  const weekSub = data.nextWeekStart == null ? undefined : data.nextIsThisWeek ? "This week" : `Week of ${day(new Date(data.nextWeekStart + 3_600_000).toISOString())}`;
   return (
     <div className="space-y-6">
-      <LiveScoresCard clubKey={clubKey} initial={data.live} />
-      <Card icon={<CalendarDays size={16} />} title="Next games" sub={weekSub} action={{ href: fixturesHref, label: "Full fixture" }}>
-        {data.next.length > 0
-          ? <ul className="max-h-[20rem] space-y-2 overflow-y-auto pr-1">{data.next.map((m) => <MatchRow key={m.id} m={m} />)}</ul>
-          : <p className="text-sm text-slate-500">No games scheduled yet.</p>}
-      </Card>
+      <LiveScoresCard clubKey={clubKey} initial={data.live} fixturesHref={fixturesHref} />
       <Card icon={<Trophy size={16} />} title="Latest results" action={{ href: fixturesHref, label: "All" }}>
         {data.results.length > 0
           ? <ul className="space-y-2">{data.results.map((m) => <MatchRow key={m.id} m={m} />)}</ul>

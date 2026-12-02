@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- club logos are remote URLs set by each club */
 
-// Compact live scores for a club's games in progress: logo v logo, running score, game minute and the grade.
+// Compact live scores for a club's games in progress (a notice when none are on): logo v logo, running score, game minute and the grade.
 // Starts from server data, then re-checks every 30 seconds (every minute while nothing is live) and ticks the minute.
 
 import { useEffect, useState } from "react";
@@ -22,7 +22,7 @@ function Crest({ side }: { side: LiveSide }) {
   );
 }
 
-export default function LiveScoresCard({ clubKey, initial }: { clubKey: string; initial: LiveMatch[] }) {
+export default function LiveScoresCard({ clubKey, initial, fixturesHref }: { clubKey: string; initial: LiveMatch[]; fixturesHref: string }) {
   const [live, setLive] = useState<LiveMatch[]>(initial);
   const [now, setNow] = useState(() => new Date().getTime());
 
@@ -39,13 +39,18 @@ export default function LiveScoresCard({ clubKey, initial }: { clubKey: string; 
     return () => { stop = true; clearInterval(tick); clearInterval(every); };
   }, [clubKey, live.length]);
 
-  if (live.length === 0) return null;
   return (
     <section aria-label="Live scores" className="rounded-3xl bg-gradient-to-br from-red-600 to-red-800 p-3 text-white shadow-md">
       <h2 className="mb-2 flex items-center gap-2 px-1 text-xs font-black uppercase tracking-widest">
         <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" /></span>
         Live now
       </h2>
+      {live.length === 0 ? (
+        <div role="status" className="rounded-2xl bg-white/10 px-3 py-3 text-center">
+          <p className="text-sm font-bold">No games are live right now</p>
+          <Link href={fixturesHref} className="mt-1 inline-block text-xs font-black uppercase tracking-wide text-white/85 underline hover:text-white">See this week&rsquo;s fixtures</Link>
+        </div>
+      ) : (
       <ul className="max-h-[14rem] space-y-2 overflow-y-auto pr-1">
         {live.map((m) => (
           <li key={m.id}>
@@ -63,6 +68,7 @@ export default function LiveScoresCard({ clubKey, initial }: { clubKey: string; 
           </li>
         ))}
       </ul>
+      )}
     </section>
   );
 }

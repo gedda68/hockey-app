@@ -1,6 +1,6 @@
 // lib/public/clubSidebar.ts
-// Data for the two sidebars every public club page shows: sponsors on the left, next games (the whole upcoming
-// week) and latest results on the right. Public data only.
+// Data for the two sidebars every public club page shows: nominations and sponsors on the left, live scores and
+// latest results on the right. Public data only.
 
 import type { Db } from "mongodb";
 import { dbName } from "@/lib/dbName";
@@ -9,22 +9,17 @@ import { getMatches } from "@/lib/data/matches";
 import { normalizePublicPartners, type PublicSitePartner } from "@/lib/tenant/tenantPartners";
 import { resolveSiteClub, type SiteMatch, type SiteNomination } from "@/lib/public/clubSite";
 import { loadClubLive, type LiveMatch } from "@/lib/public/clubLive";
-import { upcomingWeek } from "@/lib/public/weekWindow";
 
 export interface ClubSidebarData {
   /** Open representative / selection nominations from the club and its association */
   nominations: SiteNomination[];
   sponsors: PublicSitePartner[];
-  next: SiteMatch[];
-  /** Monday (epoch ms) of the week the next games are in, and whether that is the current week */
-  nextWeekStart: number | null;
-  nextIsThisWeek: boolean;
   results: SiteMatch[];
   /** Games in progress right now */
   live: LiveMatch[];
 }
 
-export const EMPTY_SIDEBAR: ClubSidebarData = { nominations: [], sponsors: [], next: [], nextWeekStart: null, nextIsThisWeek: false, results: [], live: [] };
+export const EMPTY_SIDEBAR: ClubSidebarData = { nominations: [], sponsors: [], results: [], live: [] };
 
 /** Every game (played or not) involving one of the club's teams. */
 export async function loadClubMatches(db: Db, club: { id: string; associationId?: string }): Promise<SiteMatch[]> {
@@ -83,8 +78,7 @@ export async function loadClubSidebar(key: string): Promise<ClubSidebarData> {
       loadClubLive(db, club).catch(() => [] as LiveMatch[]),
     ]);
 
-    const week = upcomingWeek(mine.filter((m) => m.homeScore == null), new Date());
-    return { nominations, sponsors, next: week.games, nextWeekStart: week.weekStart, nextIsThisWeek: week.isThisWeek, results: latestResults(mine), live };
+    return { nominations, sponsors, results: latestResults(mine), live };
   } catch (e) {
     console.error("[clubSidebar]", e instanceof Error ? e.message : e);
     return EMPTY_SIDEBAR;
