@@ -83,7 +83,7 @@ export default function ClubBanner({
           </div>
 
           {/* Public menu only: no member lists or settings here (staff sign in through Club login) */}
-          <nav className="mt-3 flex flex-nowrap gap-1 overflow-x-auto" aria-label="Club site">
+          <nav className="mx-auto mt-3 flex w-fit max-w-full flex-nowrap gap-1 overflow-x-auto" aria-label="Club site">
             <NavLink href={`/clubs/${routeSlug}`} icon={<Shield size={18} />}>Home</NavLink>
             <NavLink href="/news" icon={<Newspaper size={18} />}>News</NavLink>
             <NavLink href={`/clubs/${routeSlug}/mens`} icon={<Mars size={18} />}>Mens</NavLink>

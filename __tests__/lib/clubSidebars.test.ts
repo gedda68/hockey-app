@@ -39,9 +39,11 @@ describe("club site layout", () => {
     expect(labels).toEqual(["Home", "News", "Mens", "Womens", "Fixtures", "Events", "Info", "Shop", "Join", "Contact", "Club login"]);
   });
   it("every club page gets both sidebars from the shell, and games link to their match page", () => {
-    const shell = readFileSync("components/clubs/ClubSiteShell.tsx", "utf8");
-    expect(shell).toContain("ClubLeftSidebar");
-    expect(shell).toContain("ClubRightSidebar");
+    expect(readFileSync("components/clubs/ClubSiteShell.tsx", "utf8")).toContain("ClubPageFrame");
+    expect(readFileSync("app/(website)/layout.tsx", "utf8")).toContain("ClubPageFrame");
+    const frame = readFileSync("components/clubs/ClubPageFrame.tsx", "utf8");
+    expect(frame).toContain("ClubLeftSidebar");
+    expect(frame).toContain("ClubRightSidebar");
     const side = readFileSync("components/clubs/ClubSidebars.tsx", "utf8");
     expect(side).toContain("/competitions/matches/");
     expect(side.indexOf('title="Next games"')).toBeLessThan(side.indexOf('title="Latest results"'));
