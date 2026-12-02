@@ -98,3 +98,58 @@ export function stripAllTags(value: string | null | undefined): string | null {
   const stripped = sanitizeHtmlLib(value.trim(), { allowedTags: [], allowedAttributes: {} });
   return stripped || null;
 }
+
+
+/**
+ * Sanitise club-website page content (rich text with images, tables, alignment, colours and links to uploaded
+ * documents). Stricter than a general editor allowlist where it matters: no scripts, iframes, forms, event
+ * handlers, `javascript:` links or inline styles beyond a short list of text/box properties.
+ */
+const SITE_HTML_OPTIONS: sanitizeHtmlLib.IOptions = {
+  allowedTags: [
+    "p", "br", "div", "hr", "blockquote", "pre", "h1", "h2", "h3", "h4",
+    "b", "strong", "i", "em", "u", "s", "strike", "code", "mark", "span", "font", "sub", "sup",
+    "ul", "ol", "li", "a", "img", "figure", "figcaption",
+    "table", "thead", "tbody", "tfoot", "tr", "th", "td",
+  ],
+  allowedAttributes: {
+    a: ["href", "target", "rel", "download"],
+    img: ["src", "alt", "width", "height", "style"],
+    font: ["color", "size"],
+    "*": ["style", "align"],
+    th: ["colspan", "rowspan"],
+    td: ["colspan", "rowspan"],
+  },
+  allowedStyles: {
+    "*": {
+      "text-align": [/^(left|right|center|justify)$/],
+      color: [/^#[0-9a-f]{3,8}$/i, /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i],
+      "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i],
+      "font-weight": [/^(normal|bold|[1-9]00)$/],
+      "font-style": [/^(normal|italic)$/],
+      "text-decoration": [/^(none|underline|line-through)$/],
+      width: [/^\d{1,4}(px|%)$/],
+      height: [/^\d{1,4}(px|%)$|^auto$/],
+      "max-width": [/^\d{1,4}(px|%)$/],
+      float: [/^(left|right|none)$/],
+      margin: [/^[\d\spx%auto-]{1,40}$/],
+    },
+  },
+  // Images and links: our own uploads (relative) or https only.
+  allowedSchemes: ["https", "mailto", "tel"],
+  allowedSchemesByTag: { img: ["https"] },
+  allowProtocolRelative: false,
+  transformTags: {
+    a: (tagName, attribs) => {
+      const out = { ...attribs };
+      if (out.target === "_blank") out.rel = "noopener noreferrer";
+      return { tagName, attribs: out };
+    },
+  },
+  disallowedTagsMode: "discard",
+};
+
+export function sanitizeSiteHtml(html: string): string {
+  if (!html || typeof html !== "string") return "";
+  return sanitizeHtmlLib(html.trim(), SITE_HTML_OPTIONS);
+}

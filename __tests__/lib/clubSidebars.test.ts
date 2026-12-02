@@ -34,9 +34,9 @@ describe("upcomingWeek", () => {
 
 describe("club site layout", () => {
   const banner = readFileSync("components/clubs/ClubBanner.tsx", "utf8");
-  it("menu is in the requested order", () => {
-    const labels = [...banner.matchAll(/\}>([A-Za-z ]+)<\/NavLink>/g)].map((m) => m[1]);
-    expect(labels).toEqual(["Home", "News", "Mens", "Womens", "Fixtures", "Events", "Info", "Shop", "Join", "Contact", "Club login"]);
+  it("banner draws the menu from the club's resolved menu (default order is covered in clubSiteContent.test)", () => {
+    expect(banner).toContain("items.map");
+    expect(banner).toContain("resolveNav");
   });
   it("every club page gets both sidebars from the shell, and games link to their match page", () => {
     expect(readFileSync("components/clubs/ClubSiteShell.tsx", "utf8")).toContain("ClubPageFrame");

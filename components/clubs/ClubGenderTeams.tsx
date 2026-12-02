@@ -7,6 +7,8 @@ import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { resolveClub, teamCategory, TEAM_CATEGORY_LABEL, TEAM_CATEGORY_ORDER, type TeamCategory } from "@/lib/clubs/clubPortalData";
 import { loadClubMatches, nextGamesByTeam } from "@/lib/public/clubSidebar";
+import { loadBuiltinPageHtml } from "@/lib/public/clubSiteContent";
+import ClubRichText from "@/components/clubs/ClubRichText";
 import { matchHref } from "@/components/clubs/ClubSidebars";
 
 const GROUPS: Record<"men" | "women", TeamCategory[]> = {
@@ -29,6 +31,7 @@ export default async function ClubGenderTeams({ clubKey, side }: { clubKey: stri
   const current = teams.filter((t) => !latestSeason || t.season === latestSeason);
 
   const next = nextGamesByTeam(await loadClubMatches(db, { id: clubId, associationId: String(club.associationId ?? club.parentAssociationId ?? "") || undefined }).catch(() => []));
+  const intro = await loadBuiltinPageHtml(clubId, side === "men" ? "mens" : "womens");
   const title = side === "men" ? "Men’s teams" : "Women’s teams";
   const groups = TEAM_CATEGORY_ORDER.filter((c) => GROUPS[side].includes(c)).map((c) => [c, current.filter((t) => t.category === c)] as const).filter(([, l]) => l.length);
 
@@ -37,6 +40,7 @@ export default async function ClubGenderTeams({ clubKey, side }: { clubKey: stri
       <header className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
         <h1 className="text-3xl font-black text-[#06054e]">{title}</h1>
         <p className="mt-1 text-sm font-semibold text-slate-500">{current.length} team{current.length === 1 ? "" : "s"}{latestSeason ? ` in ${latestSeason}` : ""}</p>
+        {intro && <ClubRichText html={intro} className="mt-4" />}
       </header>
       {groups.length === 0 && <p className="rounded-3xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-100">No {side === "men" ? "men’s" : "women’s"} teams are listed for this season yet.</p>}
       {groups.map(([cat, list]) => (

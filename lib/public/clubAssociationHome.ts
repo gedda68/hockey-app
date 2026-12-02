@@ -4,6 +4,7 @@ import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { getCompletedMatches } from "@/lib/data/matches";
 import { buildTickerLines, type TickerLine } from "@/lib/competitions/tickerLines";
+import { loadClubNav } from "@/lib/public/clubSiteContent";
 import { associationPortalHomeUrl, buildApexSiteOrigin } from "@/lib/tenant/subdomainUrls";
 
 export type ClubHomeLink = { url: string; label: string };
@@ -36,9 +37,10 @@ export async function resolveClubAssociationHome(
 /** Home link plus the live results ticker (the association's latest results) for the club banner. */
 export async function loadClubBannerData(
   club: Record<string, unknown> | null | undefined,
-): Promise<{ home: ClubHomeLink; tickerLines: TickerLine[] }> {
+): Promise<{ home: ClubHomeLink; tickerLines: TickerLine[]; nav: Awaited<ReturnType<typeof loadClubNav>>["nav"]; headerImageUrl?: string }> {
   const assocId = String(club?.associationId ?? club?.parentAssociationId ?? "").trim();
-  const [home, tickerLines] = await Promise.all([
+  const routeSlug = String(club?.slug ?? club?.id ?? "").trim();
+  const [home, tickerLines, navData] = await Promise.all([
     resolveClubAssociationHome(club),
     (async () => {
       try {
@@ -48,6 +50,7 @@ export async function loadClubBannerData(
         return [] as TickerLine[];
       }
     })(),
+    loadClubNav(club, routeSlug),
   ]);
-  return { home, tickerLines };
+  return { home, tickerLines, nav: navData.nav, headerImageUrl: navData.headerImageUrl };
 }

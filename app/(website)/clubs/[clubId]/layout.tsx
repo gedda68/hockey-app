@@ -107,6 +107,8 @@ export default async function ClubLayout({
       onClubPortal={onClubPortal}
       home={banner.home}
       tickerLines={banner.tickerLines}
+      nav={banner.nav}
+      headerImageUrl={banner.headerImageUrl}
     >
       {children}
     </ClubSiteShell>
