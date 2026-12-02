@@ -1,15 +1,18 @@
 import Link from "next/link";
 import {
   Home,
-  Users,
   Shield,
   Calendar,
-  Settings,
+  CalendarDays,
+  LogIn,
+  Mail,
+  Newspaper,
   UserRoundPlus,
 } from "lucide-react";
 import { buildApexSiteOrigin } from "@/lib/tenant/subdomainUrls";
 
 type ClubShell = {
+  id?: string;
   name?: string;
   shortName?: string;
   established?: string;
@@ -68,40 +71,15 @@ export default function ClubSiteShell({
             </Link>
           </div>
 
-          <nav className="mt-3 flex gap-2 overflow-x-auto pb-1">
-            <NavLink href={`/clubs/${routeSlug}`} icon={<Shield size={18} />}>
-              Dashboard
-            </NavLink>
-            <NavLink
-              href={`/clubs/${routeSlug}/members`}
-              icon={<Users size={18} />}
-            >
-              Members
-            </NavLink>
-            <NavLink
-              href={`/clubs/${routeSlug}/teams`}
-              icon={<Shield size={18} />}
-            >
-              Teams
-            </NavLink>
-            <NavLink
-              href={`/clubs/${routeSlug}/fixtures`}
-              icon={<Calendar size={18} />}
-            >
-              Fixtures
-            </NavLink>
-            <NavLink
-              href={`/clubs/${routeSlug}/register`}
-              icon={<UserRoundPlus size={18} />}
-            >
-              Register
-            </NavLink>
-            <NavLink
-              href={`/clubs/${routeSlug}/settings`}
-              icon={<Settings size={18} />}
-            >
-              Settings
-            </NavLink>
+          {/* Public menu only: no member lists or settings here (staff sign in through Club login) */}
+          <nav className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Club site">
+            <NavLink href={`/clubs/${routeSlug}`} icon={<Shield size={18} />}>Home</NavLink>
+            <NavLink href="/news" icon={<Newspaper size={18} />}>News</NavLink>
+            <NavLink href={`/competitions/matches?clubId=${encodeURIComponent(club.id ?? routeSlug)}`} icon={<Calendar size={18} />}>Fixtures</NavLink>
+            <NavLink href="/competitions/events" icon={<CalendarDays size={18} />}>Events</NavLink>
+            <NavLink href={`/clubs/${routeSlug}/register`} icon={<UserRoundPlus size={18} />}>Join</NavLink>
+            <NavLink href={`/clubs/${routeSlug}/contact`} icon={<Mail size={18} />}>Contact</NavLink>
+            <NavLink href="/login" icon={<LogIn size={18} />}>Club login</NavLink>
           </nav>
         </div>
       </header>

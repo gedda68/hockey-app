@@ -1,4 +1,4 @@
-import ClubHubView from "@/components/website/clubs/ClubHubView";
+import ClubPublicHome from "@/components/clubs/ClubPublicHome";
 import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +13,5 @@ export default async function ClubHubPage({
   const { clubId } = await params;
   const sp = await searchParams;
   const tenant = await getPublicTenantForServerPage(sp);
-  return <ClubHubView clubId={clubId} tenant={tenant} />;
+  return <ClubPublicHome clubKey={clubId} tenant={tenant} />;
 }
