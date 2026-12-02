@@ -25,7 +25,7 @@ import {
 } from "@/lib/tenant/portalHost";
 import { clubPortalHomeUrl } from "@/lib/tenant/subdomainUrls";
 import ClubSiteShell from "@/components/clubs/ClubSiteShell";
-import ClubSiteDashboard from "@/components/clubs/ClubSiteDashboard";
+import ClubPublicHome from "@/components/clubs/ClubPublicHome";
 import HomeDivisionExplorer from "@/components/website/home/HomeDivisionExplorer";
 import HomeNewsAside from "@/components/website/home/HomeNewsAside";
 import HomeHeroGallery from "@/components/website/home/HomeHeroGallery";
@@ -182,7 +182,7 @@ export default async function HomePage({
           const routeSlug = (club.slug as string) || tenant.pathSlug;
           return (
             <ClubSiteShell club={club} routeSlug={routeSlug}>
-              <ClubSiteDashboard clubId={routeSlug} />
+              <ClubPublicHome clubKey={routeSlug} tenant={tenant} />
             </ClubSiteShell>
           );
         }
