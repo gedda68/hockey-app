@@ -116,7 +116,7 @@ export default async function MatchesPage({
   const showStandings = Boolean(single);
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-12 md:px-8 lg:px-12">
+    <div className="@container min-h-screen w-full bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-12 @2xl:px-8 @5xl:px-12">
       <div className="mb-6 flex items-center justify-between">
         <Link href="/competitions" className="group flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white">
           <span className="transition-transform group-hover:-translate-x-1">←</span> Back to Dashboard
@@ -137,7 +137,7 @@ export default async function MatchesPage({
             {divisionName} · {year} · <span className="text-white">{heading}</span>
             {clubId ? ` · ${clubLabelById.get(clubId) ?? ""}` : ""} · {matches.length} {matches.length === 1 ? "match" : "matches"}
           </p>
-          <div className="flex flex-wrap gap-2 sm:ml-auto">
+          <div className="flex flex-wrap gap-2 @xl:ml-auto">
             {scIds.length > 0 && <a className={dl} href={`/api/public/competitions/fixtures-export?${dlBase(roundChoice)}`}>Download this view (.xlsx)</a>}
             {scIds.length > 0 && roundChoice !== "all" && <a className={dl} href={`/api/public/competitions/fixtures-export?${dlBase("all")}`}>Download all rounds</a>}
             {clubId && !allDivisions && <a className={dl} href={`/api/public/competitions/fixtures-export?${new URLSearchParams({ season: year, round: "all", clubId, ...(view ? { view } : {}) }).toString()}`}>{clubLabelById.get(clubId) ?? "Club"}: all divisions {year}</a>}
@@ -145,7 +145,7 @@ export default async function MatchesPage({
         </div>
       </div>
 
-      <div className={`mt-6 grid grid-cols-1 items-start gap-8 ${showStandings ? "lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]" : ""}`}>
+      <div className={`mt-6 grid grid-cols-1 items-start gap-8 ${showStandings ? "@5xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]" : ""}`}>
         <div className="min-w-0">
           {matches.length > 0 || byeItems.length > 0 ? (
             <SpoilerFreeMatchList matches={matches} isUpcoming={status !== "results"} defaultSpoilerFree={params.spoiler === "1"} stats={statsData} umpireAllocations={umpireAllocations} umpireList={umpireList} showDivision={allDivisions} byes={byeItems} />
@@ -157,7 +157,7 @@ export default async function MatchesPage({
           )}
         </div>
         {showStandings && (
-          <aside className="min-w-0 overflow-x-auto lg:sticky lg:top-4">
+          <aside className="min-w-0 overflow-x-auto @5xl:sticky @5xl:top-4">
             <StandingsTable division={standings} selectedDiv={divisionName} availableYears={year ? [year] : []} currentYear={year} showYearFilter={false} />
           </aside>
         )}
