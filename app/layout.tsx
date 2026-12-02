@@ -12,6 +12,7 @@ import { Toaster } from "sonner";
 import ConditionalPublicHeader from "@/components/layout/ConditionalPublicHeader";
 import ConditionalBodyPadding from "@/components/layout/ConditionalBodyPadding";
 import ConditionalClubBanner from "@/components/layout/ConditionalClubBanner";
+import { resolveClubAssociationHome } from "@/lib/public/clubAssociationHome";
 import ClubBanner from "@/components/clubs/ClubBanner";
 import { loadClubPublicDocumentByUrlKey } from "@/lib/public/loadClubPublicDocument";
 import TopNavbarWrapper from "@/components/layout/TopNavbarWrapper";
@@ -129,7 +130,7 @@ export default async function RootLayout({
                     String((clubDoc.slug as string | undefined) || "").trim() ||
                     initialTenant!.pathSlug!
                   }
-                  onClubPortal
+                  home={await resolveClubAssociationHome(clubDoc)}
                 />
               </ConditionalClubBanner>
             ) : (

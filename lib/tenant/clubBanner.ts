@@ -1,6 +1,6 @@
-// On a club's own portal the club banner (logo, name, menu, home icon, theme toggle) is the
-// top bar for every public page, so the association-style navbar and its reserved space are
-// not rendered there. Admin pages keep their own chrome.
+// The club banner (logo, name, menu, home icon, theme toggle) is the top bar of every public
+// club page: all pages on a club's own portal, and /clubs/<club>/… on any host. The
+// association-style navbar and its reserved space are not rendered there. Admin keeps its chrome.
 
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 
@@ -8,6 +8,7 @@ export function clubBannerOwnsTop(
   tenant: Pick<PublicTenantPayload, "kind"> | null | undefined,
   pathname: string | null | undefined,
 ): boolean {
-  if (!tenant || tenant.kind !== "club" || !pathname) return false;
-  return !pathname.startsWith("/admin");
+  if (!pathname || pathname.startsWith("/admin")) return false;
+  if (tenant?.kind === "club") return true;
+  return /^\/clubs\/[^/]+/.test(pathname);
 }

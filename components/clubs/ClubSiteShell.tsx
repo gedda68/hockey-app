@@ -4,6 +4,7 @@ export default function ClubSiteShell({
   club,
   routeSlug,
   onClubPortal = false,
+  home,
   children,
 }: {
   club: ClubShell;
@@ -11,12 +12,14 @@ export default function ClubSiteShell({
   routeSlug: string;
   /** On the club's own portal the banner is rendered once by the root layout, so the shell skips it. */
   onClubPortal?: boolean;
+  /** Association home link for the banner */
+  home?: { url: string; label: string };
   children: React.ReactNode;
 }) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      {!onClubPortal && <ClubBanner club={club} routeSlug={routeSlug} />}
+      {!onClubPortal && <ClubBanner club={club} routeSlug={routeSlug} home={home ?? { url: "/", label: "Main site" }} />}
 
       <main>{children}</main>
     </div>

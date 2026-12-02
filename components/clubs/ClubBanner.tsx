@@ -9,7 +9,6 @@ import {
   Newspaper,
   UserRoundPlus,
 } from "lucide-react";
-import { buildApexSiteOrigin } from "@/lib/tenant/subdomainUrls";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 
 export type ClubShell = {
@@ -21,29 +20,28 @@ export type ClubShell = {
   colors?: { primary?: string; secondary?: string };
 };
 
-/** Club logo, name and public menu. On the club's own portal it is the sticky top bar. */
+/** The club's top banner on every public club page: logo, name, menu, theme toggle and a home icon to its association. */
 export default function ClubBanner({
   club,
   routeSlug,
-  onClubPortal = false,
+  home,
 }: {
   club: ClubShell;
   routeSlug: string;
-  onClubPortal?: boolean;
+  /** Main page of the association the club reports to */
+  home: { url: string; label: string };
 }) {
   const primaryColor = club.colors?.primary || "#06054e";
   const secondaryColor = club.colors?.secondary || "#090836";
-  const apexOrigin = buildApexSiteOrigin();
-  const homeUrl = onClubPortal ? apexOrigin : `${apexOrigin}/clubs`;
 
   return (
     <header
-        className={`shadow-lg ${onClubPortal ? "sticky top-0 z-[1000]" : ""}`}
+        className="shadow-lg sticky top-0 z-[1000]"
         style={{
           background: `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`,
         }}
       >
-        <div className={`max-w-7xl mx-auto px-8 ${onClubPortal ? "py-4" : "py-6"}`}>
+        <div className={`max-w-7xl mx-auto px-8 py-4`}>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-4">
               {club.logo && (
@@ -64,12 +62,12 @@ export default function ClubBanner({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {onClubPortal && <ThemeToggle />}
+              <ThemeToggle />
               <Link
-                href={homeUrl}
+                href={home.url}
                 className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all"
-                title={onClubPortal ? "Main site" : "All clubs"}
-                aria-label={onClubPortal ? "Main site" : "All clubs"}
+                title={`Back to ${home.label}`}
+                aria-label={`Back to ${home.label}`}
               >
                 <Home className="text-white" size={24} />
               </Link>
