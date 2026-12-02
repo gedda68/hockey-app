@@ -15,7 +15,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { timeZo
 export default async function ClubFixturesPublic({ clubKey }: { clubKey: string }) {
   const db = (await clientPromise).db(dbName());
   const club = await resolveSiteClub(db, clubKey);
-  const now = Date.now();
+  const now = new Date().getTime();
   const upcoming: SiteMatch[] = club
     ? (await loadClubMatches(db, club).catch(() => [] as SiteMatch[]))
         .filter((m) => m.homeScore == null && new Date(m.when).getTime() >= now)
