@@ -1,0 +1,119 @@
+import Link from "next/link";
+import {
+  Home,
+  Shield,
+  Calendar,
+  CalendarDays,
+  LogIn,
+  Mail,
+  Newspaper,
+  UserRoundPlus,
+} from "lucide-react";
+import HomeResultsTicker, { type TickerLine } from "@/components/website/home/HomeResultsTicker";
+import ThemeToggle from "@/components/theme/ThemeToggle";
+
+export type ClubShell = {
+  id?: string;
+  name?: string;
+  shortName?: string;
+  established?: string;
+  logo?: string;
+  colors?: { primary?: string; secondary?: string };
+};
+
+/** The club's top banner on every public club page: logo, name, menu, theme toggle and a home icon to its association. */
+export default function ClubBanner({
+  club,
+  routeSlug,
+  home,
+  tickerLines = [],
+}: {
+  club: ClubShell;
+  routeSlug: string;
+  /** Main page of the association the club reports to */
+  home: { url: string; label: string };
+  /** Latest results for the live ticker along the bottom of the banner */
+  tickerLines?: TickerLine[];
+}) {
+  const primaryColor = club.colors?.primary || "#06054e";
+  const secondaryColor = club.colors?.secondary || "#090836";
+
+  return (
+    <header
+        className="shadow-lg sticky top-0 z-[1000]"
+        style={{
+          background: `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`,
+        }}
+      >
+        <div className={`max-w-7xl mx-auto px-8 py-4`}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-4">
+              {club.logo && (
+                <img
+                  src={club.logo}
+                  alt={club.name || ""}
+                  className="w-16 h-16 object-contain bg-white rounded-lg p-2"
+                />
+              )}
+              <div>
+                <h1 className="text-3xl font-black text-white uppercase">
+                  {club.name}
+                </h1>
+                <p className="text-white/80 text-sm mt-1">
+                  {club.shortName} • Est. {club.established || "N/A"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <ThemeToggle />
+              <Link
+                href={home.url}
+                className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all"
+                title={`Back to ${home.label}`}
+                aria-label={`Back to ${home.label}`}
+              >
+                <Home className="text-white" size={24} />
+              </Link>
+            </div>
+          </div>
+
+          {/* Public menu only: no member lists or settings here (staff sign in through Club login) */}
+          <nav className={`mt-3 flex gap-2 overflow-x-auto pb-1`} aria-label="Club site">
+            <NavLink href={`/clubs/${routeSlug}`} icon={<Shield size={18} />}>Home</NavLink>
+            <NavLink href="/news" icon={<Newspaper size={18} />}>News</NavLink>
+            <NavLink href={`/competitions/matches?clubId=${encodeURIComponent(club.id ?? routeSlug)}`} icon={<Calendar size={18} />}>Fixtures</NavLink>
+            <NavLink href="/competitions/events" icon={<CalendarDays size={18} />}>Events</NavLink>
+            <NavLink href={`/clubs/${routeSlug}/register`} icon={<UserRoundPlus size={18} />}>Join</NavLink>
+            <NavLink href={`/clubs/${routeSlug}/contact`} icon={<Mail size={18} />}>Contact</NavLink>
+            <NavLink href="/login" icon={<LogIn size={18} />}>Club login</NavLink>
+          </nav>
+        </div>
+        {tickerLines.length > 0 && (
+          <div className="px-3 sm:px-4 pb-2">
+            <HomeResultsTicker lines={tickerLines} />
+          </div>
+        )}
+      </header>
+  );
+}
+
+function NavLink({
+  href,
+  icon,
+  children,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl font-bold transition-all whitespace-nowrap"
+    >
+      {icon}
+      {children}
+    </Link>
+  );
+}

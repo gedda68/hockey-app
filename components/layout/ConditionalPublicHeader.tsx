@@ -6,6 +6,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { usePublicTenant } from "@/lib/contexts/PublicTenantContext";
+import { clubBannerOwnsTop } from "@/lib/tenant/clubBanner";
 
 export default function ConditionalPublicHeader({
   children,
@@ -13,9 +15,13 @@ export default function ConditionalPublicHeader({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { tenant } = usePublicTenant();
 
   // Hide the public header entirely on all admin pages
   if (pathname?.startsWith("/admin")) return null;
+
+  // The club banner is the top bar on a club's own portal
+  if (clubBannerOwnsTop(tenant, pathname)) return null;
 
   return (
     <header

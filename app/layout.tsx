@@ -11,6 +11,10 @@ import { PublicTenantProvider } from "@/lib/contexts/PublicTenantContext";
 import { Toaster } from "sonner";
 import ConditionalPublicHeader from "@/components/layout/ConditionalPublicHeader";
 import ConditionalBodyPadding from "@/components/layout/ConditionalBodyPadding";
+import ConditionalClubBanner from "@/components/layout/ConditionalClubBanner";
+import { loadClubBannerData } from "@/lib/public/clubAssociationHome";
+import ClubBanner from "@/components/clubs/ClubBanner";
+import { loadClubPublicDocumentByUrlKey } from "@/lib/public/loadClubPublicDocument";
 import TopNavbarWrapper from "@/components/layout/TopNavbarWrapper";
 import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
 import {
@@ -99,6 +103,11 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const initialTenant = await loadPublicTenantFromIncomingHost();
+  const clubDoc =
+    initialTenant?.kind === "club" && initialTenant.pathSlug
+      ? await loadClubPublicDocumentByUrlKey(initialTenant.pathSlug).catch(() => null)
+      : null;
+  const clubBanner = clubDoc ? await loadClubBannerData(clubDoc) : null;
 
   return (
     // data-theme is pinned to "light" on the server and corrected before first paint by
@@ -114,9 +123,23 @@ export default async function RootLayout({
         <AuthProvider>
           <PublicTenantProvider initialTenant={initialTenant}>
             {/* Public header — hidden automatically on /admin routes */}
-            <ConditionalPublicHeader>
-              <TopNavbarWrapper />
-            </ConditionalPublicHeader>
+            {clubDoc ? (
+              <ConditionalClubBanner>
+                <ClubBanner
+                  club={clubDoc as React.ComponentProps<typeof ClubBanner>["club"]}
+                  routeSlug={
+                    String((clubDoc.slug as string | undefined) || "").trim() ||
+                    initialTenant!.pathSlug!
+                  }
+                  home={clubBanner!.home}
+                  tickerLines={clubBanner!.tickerLines}
+                />
+              </ConditionalClubBanner>
+            ) : (
+              <ConditionalPublicHeader>
+                <TopNavbarWrapper />
+              </ConditionalPublicHeader>
+            )}
 
             {/* Body content — public pages get top padding for fixed header; admin routes handle their own top spacing */}
             <ConditionalBodyPadding>{children}</ConditionalBodyPadding>
