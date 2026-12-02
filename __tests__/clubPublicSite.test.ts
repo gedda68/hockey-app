@@ -53,3 +53,13 @@ describe("club portal fixtures and events are simple and read-only", () => {
     expect(src).toContain("matchHref");
   });
 });
+
+describe("match page on a club site", () => {
+  it("shows only the match (no ladder quick links) and goes back to the club fixtures", () => {
+    const src = read("app/(website)/competitions/matches/[matchId]/page.tsx");
+    const club = src.slice(src.indexOf('tenant?.kind === "club"'), src.indexOf("const scId"));
+    expect(club).toContain("PublicMatchCentreClient");
+    expect(club).not.toContain("MatchQuickLinks");
+    expect(club).toContain('backHref="/competitions/matches"');
+  });
+});

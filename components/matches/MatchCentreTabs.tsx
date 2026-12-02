@@ -115,7 +115,7 @@ export default function MatchCentreTabs({
       </div>
 
       {tab === "summary" ? (
-        <section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <section className="mt-6 grid grid-cols-1 gap-4 @xl:grid-cols-2">
           <div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-white">
             <p className="text-[10px] font-black uppercase tracking-widest text-white/60">
               Venue
