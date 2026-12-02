@@ -1,0 +1,78 @@
+// lib/public/clubSidebar.ts
+// Data for the two sidebars every public club page shows: sponsors on the left, next games (the whole upcoming
+// week) and latest results on the right. Public data only.
+
+import type { Db } from "mongodb";
+import { dbName } from "@/lib/dbName";
+import clientPromise from "@/lib/mongodb";
+import { getMatches } from "@/lib/data/matches";
+import { normalizePublicPartners, type PublicSitePartner } from "@/lib/tenant/tenantPartners";
+import { resolveSiteClub, type SiteMatch } from "@/lib/public/clubSite";
+import { upcomingWeek } from "@/lib/public/weekWindow";
+
+export interface ClubSidebarData {
+  sponsors: PublicSitePartner[];
+  next: SiteMatch[];
+  /** Monday (epoch ms) of the week the next games are in, and whether that is the current week */
+  nextWeekStart: number | null;
+  nextIsThisWeek: boolean;
+  results: SiteMatch[];
+}
+
+export const EMPTY_SIDEBAR: ClubSidebarData = { sponsors: [], next: [], nextWeekStart: null, nextIsThisWeek: false, results: [] };
+
+/** Every game (played or not) involving one of the club's teams. */
+export async function loadClubMatches(db: Db, club: { id: string; associationId?: string }): Promise<SiteMatch[]> {
+  const teamIds = new Set((await db.collection("teams").find({ clubId: club.id }, { projection: { teamId: 1 } }).toArray()).map((t) => String(t.teamId)));
+  if (teamIds.size === 0) return [];
+  const all = await getMatches(club.associationId ? { owningAssociationId: club.associationId } : undefined);
+  const mine: SiteMatch[] = [];
+  for (const m of all) {
+    const ours = m.homeTeam?.id && teamIds.has(String(m.homeTeam.id)) ? "home" : m.awayTeam?.id && teamIds.has(String(m.awayTeam.id)) ? "away" : null;
+    if (!ours) continue;
+    mine.push({
+      id: String(m.matchId), division: String(m.division ?? ""), round: m.roundLabel ? String(m.roundLabel) : undefined,
+      when: String(m.dateTime), venue: m.venue ? String(m.venue) : undefined,
+      home: String(m.homeTeam?.name ?? ""), away: String(m.awayTeam?.name ?? ""),
+      homeScore: m.score?.home, awayScore: m.score?.away, status: String(m.status), ours,
+      teamId: String(ours === "home" ? m.homeTeam?.id : m.awayTeam?.id),
+    });
+  }
+  return mine;
+}
+
+export const latestResults = (mine: SiteMatch[], n = 5) =>
+  mine.filter((m) => m.homeScore != null && m.awayScore != null).sort((a, b) => b.when.localeCompare(a.when)).slice(0, n);
+
+export const nextGamesByTeam = (mine: SiteMatch[], now = new Date()) => {
+  const out = new Map<string, SiteMatch>();
+  for (const m of mine.filter((g) => g.homeScore == null && new Date(g.when).getTime() >= now.getTime()).sort((a, b) => a.when.localeCompare(b.when)))
+    if (m.teamId && !out.has(m.teamId)) out.set(m.teamId, m);
+  return out;
+};
+
+export async function loadClubSidebar(key: string): Promise<ClubSidebarData> {
+  try {
+    const db = (await clientPromise).db(dbName());
+    const club = await resolveSiteClub(db, key);
+    if (!club) return EMPTY_SIDEBAR;
+
+    const [mine, sponsors] = await Promise.all([
+      loadClubMatches(db, club).catch((e) => { console.error("[clubSidebar] matches", e instanceof Error ? e.message : e); return [] as SiteMatch[]; }),
+      (async () => {
+        let list = normalizePublicPartners(club.raw.publicPartners);
+        if (list.length === 0 && club.associationId) {
+          const a = await db.collection("associations").findOne({ associationId: club.associationId }, { projection: { branding: 1 } });
+          list = normalizePublicPartners((a?.branding as { partners?: unknown } | undefined)?.partners);
+        }
+        return list;
+      })().catch(() => [] as PublicSitePartner[]),
+    ]);
+
+    const week = upcomingWeek(mine.filter((m) => m.homeScore == null), new Date());
+    return { sponsors, next: week.games, nextWeekStart: week.weekStart, nextIsThisWeek: week.isThisWeek, results: latestResults(mine) };
+  } catch (e) {
+    console.error("[clubSidebar]", e instanceof Error ? e.message : e);
+    return EMPTY_SIDEBAR;
+  }
+}

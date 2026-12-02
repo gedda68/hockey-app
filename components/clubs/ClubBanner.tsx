@@ -1,7 +1,11 @@
 import Link from "next/link";
 import {
   Home,
+  Info,
+  Mars,
   Shield,
+  ShoppingBag,
+  Venus,
   Calendar,
   CalendarDays,
   LogIn,
@@ -40,7 +44,7 @@ export default function ClubBanner({
 
   return (
     <header
-        className="shadow-lg sticky top-0 z-[1000]"
+        className="shadow-lg"
         style={{
           background: `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`,
         }}
@@ -82,8 +86,12 @@ export default function ClubBanner({
           <nav className={`mt-3 flex gap-2 overflow-x-auto pb-1`} aria-label="Club site">
             <NavLink href={`/clubs/${routeSlug}`} icon={<Shield size={18} />}>Home</NavLink>
             <NavLink href="/news" icon={<Newspaper size={18} />}>News</NavLink>
+            <NavLink href={`/clubs/${routeSlug}/mens`} icon={<Mars size={18} />}>Mens</NavLink>
+            <NavLink href={`/clubs/${routeSlug}/womens`} icon={<Venus size={18} />}>Womens</NavLink>
             <NavLink href={`/competitions/matches?clubId=${encodeURIComponent(club.id ?? routeSlug)}`} icon={<Calendar size={18} />}>Fixtures</NavLink>
             <NavLink href="/competitions/events" icon={<CalendarDays size={18} />}>Events</NavLink>
+            <NavLink href={`/clubs/${routeSlug}/info`} icon={<Info size={18} />}>Info</NavLink>
+            <NavLink href={`/clubs/${routeSlug}/shop`} icon={<ShoppingBag size={18} />}>Shop</NavLink>
             <NavLink href={`/clubs/${routeSlug}/register`} icon={<UserRoundPlus size={18} />}>Join</NavLink>
             <NavLink href={`/clubs/${routeSlug}/contact`} icon={<Mail size={18} />}>Contact</NavLink>
             <NavLink href="/login" icon={<LogIn size={18} />}>Club login</NavLink>

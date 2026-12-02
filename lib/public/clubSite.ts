@@ -6,10 +6,8 @@
 import type { Db } from "mongodb";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
-import { getMatches } from "@/lib/data/matches";
 import { getPublicNewsFlowdownForClub } from "@/lib/data/newsFlowdown";
 import { listHomeGalleryImageUrlsForTenant } from "@/lib/data/homeGallery";
-import { normalizePublicPartners, type PublicSitePartner } from "@/lib/tenant/tenantPartners";
 import { sanitizeCommitteeForPublic, type PublicContactRow } from "@/lib/portal/publicContacts";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 
@@ -18,20 +16,17 @@ export interface SiteClub {
   about?: string; tagline?: string; associationId?: string; associationName?: string;
   colors: { primary: string; secondary: string };
 }
-export interface SiteMatch { id: string; division: string; round?: string; when: string; venue?: string; home: string; away: string; homeScore?: number; awayScore?: number; status: string; ours: "home" | "away" }
+export interface SiteMatch { id: string; division: string; round?: string; when: string; venue?: string; home: string; away: string; homeScore?: number; awayScore?: number; status: string; ours: "home" | "away"; teamId?: string }
 export interface SiteEvent { id: string; title: string; start: string; location?: string; category?: string }
 export interface SiteNomination { id: string; title: string; closeDate: string; scopeName: string; ageGroup?: string }
 export interface SiteNews { id: string; title: string; date?: string; image?: string; snippet: string }
 
 export interface ClubSiteData {
   club: SiteClub;
-  results: SiteMatch[];
-  next: SiteMatch[];
   news: SiteNews[];
   events: SiteEvent[];
   associationEvents: SiteEvent[];
   nominations: SiteNomination[];
-  sponsors: PublicSitePartner[];
   gallery: string[];
   contacts: PublicContactRow[];
 }
@@ -68,26 +63,7 @@ export async function loadClubSiteData(key: string, tenant: PublicTenantPayload 
   const { raw, ...siteClub } = club;
   const now = new Date();
 
-  const [matches, news, events, associationEvents, nominations, gallery] = await Promise.all([
-    part<{ results: SiteMatch[]; next: SiteMatch[] }>({ results: [], next: [] }, async () => {
-      const teamIds = new Set((await db.collection("teams").find({ clubId: club.id }, { projection: { teamId: 1 } }).toArray()).map((t) => String(t.teamId)));
-      if (teamIds.size === 0) return { results: [], next: [] };
-      const all = await getMatches(club.associationId ? { owningAssociationId: club.associationId } : undefined);
-      const mine: SiteMatch[] = [];
-      for (const m of all) {
-        const ours = m.homeTeam?.id && teamIds.has(String(m.homeTeam.id)) ? "home" : m.awayTeam?.id && teamIds.has(String(m.awayTeam.id)) ? "away" : null;
-        if (!ours) continue;
-        mine.push({
-          id: String(m.matchId), division: String(m.division ?? ""), round: m.roundLabel ? String(m.roundLabel) : undefined,
-          when: String(m.dateTime), venue: m.venue ? String(m.venue) : undefined,
-          home: String(m.homeTeam?.name ?? ""), away: String(m.awayTeam?.name ?? ""),
-          homeScore: m.score?.home, awayScore: m.score?.away, status: String(m.status), ours,
-        });
-      }
-      const results = mine.filter((m) => m.homeScore != null && m.awayScore != null).sort((a, b) => b.when.localeCompare(a.when)).slice(0, 5);
-      const next = mine.filter((m) => m.homeScore == null && new Date(m.when).getTime() >= now.getTime()).sort((a, b) => a.when.localeCompare(b.when)).slice(0, 5);
-      return { results, next };
-    }),
+  const [news, events, associationEvents, nominations, gallery] = await Promise.all([
     part<SiteNews[]>([], async () => {
       const bundle = await getPublicNewsFlowdownForClub(club.id, { perSectionLimit: 6 });
       const seen = new Set<string>();
@@ -112,15 +88,7 @@ export async function loadClubSiteData(key: string, tenant: PublicTenantPayload 
     part<string[]>([], async () => (await listHomeGalleryImageUrlsForTenant(tenant)).slice(0, 8)),
   ]);
 
-  let sponsors = normalizePublicPartners(raw.publicPartners);
-  if (sponsors.length === 0 && club.associationId) {
-    sponsors = await part<PublicSitePartner[]>([], async () => {
-      const a = await db.collection("associations").findOne({ associationId: club.associationId }, { projection: { branding: 1 } });
-      return normalizePublicPartners((a?.branding as { partners?: unknown } | undefined)?.partners);
-    });
-  }
-
-  return { club: siteClub, ...matches, news, events, associationEvents, nominations, sponsors, gallery, contacts: sanitizeCommitteeForPublic(raw.committee) };
+  return { club: siteClub, news, events, associationEvents, nominations, gallery, contacts: sanitizeCommitteeForPublic(raw.committee) };
 }
 
 async function queryEvents(db: Db, or: Record<string, unknown>[], now: Date): Promise<SiteEvent[]> {

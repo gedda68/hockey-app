@@ -1,18 +1,17 @@
 /* eslint-disable @next/next/no-img-element -- news, gallery and sponsor images are remote URLs set by the club */
 // components/clubs/ClubPublicHome.tsx
-// A club's public home page. Generic and safe for anyone: latest results, next games, news, events, the parent
-// association's events and open nominations, sponsors, photos, useful links and the club's published contacts.
+// A club's public home page (the page itself; the shell adds sponsors, next games and results in its sidebars). Generic and safe for anyone: news, events, the parent
+// association's events and open nominations, photos, useful links and the club's published contacts.
 // No member lists, counts or management tools; staff reach those through the club login.
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, Camera, Handshake, Mail, Newspaper, Trophy, UserRoundPlus } from "lucide-react";
-import { loadClubSiteData, type SiteEvent, type SiteMatch } from "@/lib/public/clubSite";
+import { CalendarDays, Camera, Mail, Newspaper, Trophy, UserRoundPlus } from "lucide-react";
+import { loadClubSiteData, type SiteEvent } from "@/lib/public/clubSite";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 
 const TZ = "Australia/Brisbane";
 const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-AU", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }) : "");
-const dayTime = (iso: string) => (iso ? new Date(iso).toLocaleString("en-AU", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
 
 function Section({ id, icon, title, action, children }: { id?: string; icon: React.ReactNode; title: string; action?: { href: string; label: string }; children: React.ReactNode }) {
   return (
@@ -23,23 +22,6 @@ function Section({ id, icon, title, action, children }: { id?: string; icon: Rea
       </div>
       {children}
     </section>
-  );
-}
-
-function MatchRow({ m }: { m: SiteMatch }) {
-  const done = m.homeScore != null && m.awayScore != null;
-  const us = m.ours === "home" ? m.homeScore : m.awayScore;
-  const them = m.ours === "home" ? m.awayScore : m.homeScore;
-  const outcome = !done ? "" : (us as number) > (them as number) ? "W" : (us as number) < (them as number) ? "L" : "D";
-  return (
-    <li className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm">
-      {done && <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black text-white ${outcome === "W" ? "bg-emerald-600" : outcome === "L" ? "bg-rose-600" : "bg-slate-500"}`}>{outcome}</span>}
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-bold text-slate-800">{m.home} <span className="font-normal text-slate-400">v</span> {m.away}</p>
-        <p className="truncate text-xs text-slate-500">{m.division}{m.round ? ` · ${m.round}` : ""} · {done ? day(m.when) : dayTime(m.when)}{m.venue && !done ? ` · ${m.venue}` : ""}</p>
-      </div>
-      {done && <span className="shrink-0 font-black tabular-nums text-[#06054e]">{m.homeScore}–{m.awayScore}</span>}
-    </li>
   );
 }
 
@@ -73,7 +55,7 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
   ];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-8">
+    <div className="space-y-6">
       {/* Welcome */}
       <section className="grid gap-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100 md:grid-cols-[1fr_auto] md:items-center">
         <div>
@@ -105,7 +87,7 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
         </section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="space-y-6">
         <div className="min-w-0 space-y-6">
       {data.gallery.length > 0 && (
         <Section id="gallery" icon={<Camera size={16} />} title="Photos">
@@ -141,19 +123,6 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
         </div>
       )}
 
-      {data.sponsors.length > 0 && (
-        <Section id="sponsors" icon={<Handshake size={16} />} title="Our sponsors and partners">
-          <ul className="flex flex-wrap items-center gap-4">
-            {data.sponsors.map((s) => {
-              const inner = s.logoUrl
-                ? <img src={s.logoUrl} alt={s.name} className="h-14 w-auto max-w-[160px] object-contain" />
-                : <span className="text-sm font-black text-slate-700">{s.name}</span>;
-              return <li key={s.name} className="rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100">{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer sponsored" aria-label={s.name}>{inner}</a> : inner}</li>;
-            })}
-          </ul>
-        </Section>
-      )}
-
       <Section id="links" icon={<UserRoundPlus size={16} />} title="Useful links">
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {links.map((l) => (
@@ -179,18 +148,6 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
         </Section>
       )}
         </div>
-        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start" aria-label="Results and fixtures">
-          {data.results.length > 0 && (
-            <Section id="results" icon={<Trophy size={16} />} title="Latest results" action={{ href: fixturesHref, label: "All" }}>
-              <ul className="space-y-2">{data.results.map((m) => <MatchRow key={m.id} m={m} />)}</ul>
-            </Section>
-          )}
-          {data.next.length > 0 && (
-            <Section id="fixtures" icon={<CalendarDays size={16} />} title="Next games" action={{ href: fixturesHref, label: "Full fixture" }}>
-              <ul className="space-y-2">{data.next.map((m) => <MatchRow key={m.id} m={m} />)}</ul>
-            </Section>
-          )}
-        </aside>
       </div>
     </div>
   );
