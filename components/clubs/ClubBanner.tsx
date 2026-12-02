@@ -9,6 +9,7 @@ import {
   Newspaper,
   UserRoundPlus,
 } from "lucide-react";
+import HomeResultsTicker, { type TickerLine } from "@/components/website/home/HomeResultsTicker";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 
 export type ClubShell = {
@@ -25,11 +26,14 @@ export default function ClubBanner({
   club,
   routeSlug,
   home,
+  tickerLines = [],
 }: {
   club: ClubShell;
   routeSlug: string;
   /** Main page of the association the club reports to */
   home: { url: string; label: string };
+  /** Latest results for the live ticker along the bottom of the banner */
+  tickerLines?: TickerLine[];
 }) {
   const primaryColor = club.colors?.primary || "#06054e";
   const secondaryColor = club.colors?.secondary || "#090836";
@@ -85,6 +89,11 @@ export default function ClubBanner({
             <NavLink href="/login" icon={<LogIn size={18} />}>Club login</NavLink>
           </nav>
         </div>
+        {tickerLines.length > 0 && (
+          <div className="px-3 sm:px-4 pb-2">
+            <HomeResultsTicker lines={tickerLines} />
+          </div>
+        )}
       </header>
   );
 }

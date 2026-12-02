@@ -5,6 +5,7 @@ export default function ClubSiteShell({
   routeSlug,
   onClubPortal = false,
   home,
+  tickerLines,
   children,
 }: {
   club: ClubShell;
@@ -14,12 +15,13 @@ export default function ClubSiteShell({
   onClubPortal?: boolean;
   /** Association home link for the banner */
   home?: { url: string; label: string };
+  tickerLines?: import("@/components/website/home/HomeResultsTicker").TickerLine[];
   children: React.ReactNode;
 }) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      {!onClubPortal && <ClubBanner club={club} routeSlug={routeSlug} home={home ?? { url: "/", label: "Main site" }} />}
+      {!onClubPortal && <ClubBanner club={club} routeSlug={routeSlug} home={home ?? { url: "/", label: "Main site" }} tickerLines={tickerLines} />}
 
       <main>{children}</main>
     </div>

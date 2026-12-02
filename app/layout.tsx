@@ -12,7 +12,7 @@ import { Toaster } from "sonner";
 import ConditionalPublicHeader from "@/components/layout/ConditionalPublicHeader";
 import ConditionalBodyPadding from "@/components/layout/ConditionalBodyPadding";
 import ConditionalClubBanner from "@/components/layout/ConditionalClubBanner";
-import { resolveClubAssociationHome } from "@/lib/public/clubAssociationHome";
+import { loadClubBannerData } from "@/lib/public/clubAssociationHome";
 import ClubBanner from "@/components/clubs/ClubBanner";
 import { loadClubPublicDocumentByUrlKey } from "@/lib/public/loadClubPublicDocument";
 import TopNavbarWrapper from "@/components/layout/TopNavbarWrapper";
@@ -107,6 +107,7 @@ export default async function RootLayout({
     initialTenant?.kind === "club" && initialTenant.pathSlug
       ? await loadClubPublicDocumentByUrlKey(initialTenant.pathSlug).catch(() => null)
       : null;
+  const clubBanner = clubDoc ? await loadClubBannerData(clubDoc) : null;
 
   return (
     // data-theme is pinned to "light" on the server and corrected before first paint by
@@ -130,7 +131,8 @@ export default async function RootLayout({
                     String((clubDoc.slug as string | undefined) || "").trim() ||
                     initialTenant!.pathSlug!
                   }
-                  home={await resolveClubAssociationHome(clubDoc)}
+                  home={clubBanner!.home}
+                  tickerLines={clubBanner!.tickerLines}
                 />
               </ConditionalClubBanner>
             ) : (

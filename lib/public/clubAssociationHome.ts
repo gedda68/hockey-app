@@ -2,6 +2,8 @@
 
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
+import { getCompletedMatches } from "@/lib/data/matches";
+import { buildTickerLines, type TickerLine } from "@/lib/competitions/tickerLines";
 import { associationPortalHomeUrl, buildApexSiteOrigin } from "@/lib/tenant/subdomainUrls";
 
 export type ClubHomeLink = { url: string; label: string };
@@ -29,4 +31,23 @@ export async function resolveClubAssociationHome(
   } catch {
     return fallback;
   }
+}
+
+/** Home link plus the live results ticker (the association's latest results) for the club banner. */
+export async function loadClubBannerData(
+  club: Record<string, unknown> | null | undefined,
+): Promise<{ home: ClubHomeLink; tickerLines: TickerLine[] }> {
+  const assocId = String(club?.associationId ?? club?.parentAssociationId ?? "").trim();
+  const [home, tickerLines] = await Promise.all([
+    resolveClubAssociationHome(club),
+    (async () => {
+      try {
+        const rows = await getCompletedMatches(assocId ? { owningAssociationId: assocId } : undefined);
+        return buildTickerLines(rows, 24);
+      } catch {
+        return [] as TickerLine[];
+      }
+    })(),
+  ]);
+  return { home, tickerLines };
 }
