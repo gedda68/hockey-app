@@ -17,11 +17,16 @@ export default function PublicMatchCentreClient({
   initialCentre,
   fixtureId,
   sidebar,
+  backHref = "/competitions/matches",
+  backLabel = "← Back to fixtures & results",
 }: {
   initialCentre: PublicMatchCentre;
   fixtureId: string;
   /** Quick-links panel (year / division / matches), shown beside the match on wide screens. */
   sidebar?: React.ReactNode;
+  /** Where the back link goes (a club's own site returns to its fixtures list). */
+  backHref?: string;
+  backLabel?: string;
 }) {
   const [centre, setCentre] = useState<PublicMatchCentre>(initialCentre);
 
@@ -52,18 +57,18 @@ export default function PublicMatchCentreClient({
   const match = centre.match;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
+    <div className="@container min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 py-10 @2xl:px-8">
       <div className={`mx-auto ${sidebar ? "max-w-7xl" : "max-w-4xl"}`}>
         <Link
-          href="/competitions/matches"
+          href={backHref}
           className="inline-flex text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white"
         >
-          ← Back to fixtures & results
+          {backLabel}
         </Link>
 
-        <div className={sidebar ? "mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start" : ""}>
+        <div className={sidebar ? "mt-6 grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_22rem] @5xl:items-start" : ""}>
         <div className={`${sidebar ? "" : "mt-6 "}min-w-0 rounded-3xl border border-white/10 bg-white/5 p-6 text-white`}>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-2 @xl:flex-row @xl:items-start @xl:justify-between">
             <div>
               <h1 className="text-2xl font-black uppercase italic tracking-tight">
                 Match centre
@@ -84,7 +89,7 @@ export default function PublicMatchCentreClient({
               </p>
             </div>
 
-            <div className="mt-3 flex flex-col items-start gap-2 sm:mt-0 sm:items-end">
+            <div className="mt-3 flex flex-col items-start gap-2 @xl:mt-0 @xl:items-end">
               <span className="inline-flex rounded-full border border-white/15 bg-black/20 px-3 py-1 text-[11px] font-black">
                 {match.status}
               </span>
@@ -96,7 +101,7 @@ export default function PublicMatchCentreClient({
             </div>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-center">
+          <div className="mt-8 grid grid-cols-1 gap-4 @xl:grid-cols-3 @xl:items-center">
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
               <p className="text-[11px] font-black uppercase text-white/60">Home</p>
               <p className="mt-1 text-lg font-black">{match.homeTeam}</p>
