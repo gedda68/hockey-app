@@ -46,6 +46,8 @@ describe("club site layout", () => {
     expect(frame).toContain("ClubRightSidebar");
     const side = readFileSync("components/clubs/ClubSidebars.tsx", "utf8");
     expect(side).toContain("/competitions/matches/");
-    expect(side.indexOf('title="Next games"')).toBeLessThan(side.indexOf('title="Latest results"'));
+    expect(side.indexOf("<LiveScoresCard")).toBeLessThan(side.indexOf('title="Latest results"'));
+    expect(side).not.toContain('title="Next games"');
+    expect(readFileSync("components/clubs/LiveScoresCard.tsx", "utf8")).toContain("No games are live right now");
   });
 });
