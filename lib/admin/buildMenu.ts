@@ -65,11 +65,43 @@ const MENU_SECTION_LABELS: Record<string, string> = {
   welfare: "Safety & welfare",
   content: "Content",
   reporting: "Reporting & data",
-  personal: "For you",
+  personal: "My account",
   participation: "Get involved",
   platform: "Platform",
   other: "More",
 };
+
+/** Header icons for the sidebar's collapsible groups. */
+export const MENU_SECTION_ICONS: Record<string, string> = {
+  competition: "🏑", directory: "👥", finance: "💰", governance: "🛡️", welfare: "🩺", content: "📣",
+  reporting: "📊", personal: "🙋", participation: "🤝", platform: "⚙️", other: "📁",
+};
+
+/** Groups shown as plain top-level links (your organisation and the dashboard) rather than collapsible headers. */
+export const PINNED_SECTIONS = new Set(["workspace", "overview"]);
+
+/** The most specific menu link that matches a path: the longest href that is a prefix of it. */
+function bestMatchLength(item: MenuItem, pathname: string): number {
+  let best = 0;
+  const hrefPath = item.href?.split("?")[0] ?? "";
+  if (hrefPath && hrefPath !== "#" && (pathname === hrefPath || pathname.startsWith(hrefPath + "/"))) best = hrefPath.length;
+  for (const sub of item.subItems ?? []) best = Math.max(best, bestMatchLength(sub, pathname));
+  return best;
+}
+
+/** Which collapsible group holds the page being viewed, so the sidebar opens it. */
+export function activeGroupKey(groups: { key: string; items: MenuItem[] }[], pathname: string): string | null {
+  let key: string | null = null;
+  let len = 0;
+  for (const g of groups) {
+    if (PINNED_SECTIONS.has(g.key)) continue;
+    for (const item of g.items) {
+      const l = bestMatchLength(item, pathname);
+      if (l > len) { len = l; key = g.key; }
+    }
+  }
+  return key;
+}
 
 export function groupMenuBySection(items: MenuItem[]): { key: string; label: string; items: MenuItem[] }[] {
   const buckets = new Map<string, MenuItem[]>();
