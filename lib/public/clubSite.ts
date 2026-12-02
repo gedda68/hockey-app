@@ -17,7 +17,7 @@ export interface SiteClub {
   colors: { primary: string; secondary: string };
 }
 export interface SiteMatch { id: string; division: string; round?: string; when: string; venue?: string; home: string; away: string; homeScore?: number; awayScore?: number; status: string; ours: "home" | "away"; teamId?: string }
-export interface SiteEvent { id: string; title: string; start: string; location?: string; category?: string }
+export interface SiteEvent { id: string; slug?: string; title: string; start: string; location?: string; category?: string }
 export interface SiteNomination { id: string; title: string; closeDate: string; scopeName: string; ageGroup?: string }
 export interface SiteNews { id: string; title: string; date?: string; image?: string; snippet: string }
 
@@ -84,7 +84,7 @@ export async function loadClubSiteData(key: string, tenant: PublicTenantPayload 
   return { club: siteClub, news, events, associationEvents, gallery, contacts: sanitizeCommitteeForPublic(raw.committee) };
 }
 
-async function queryEvents(db: Db, or: Record<string, unknown>[], now: Date): Promise<SiteEvent[]> {
-  const rows = await db.collection("events").find({ deleted: { $ne: true }, status: { $in: ["scheduled", "postponed"] }, visibility: "public", startDate: { $gte: now }, $or: or }).sort({ startDate: 1 }).limit(6).toArray();
-  return rows.map((e) => ({ id: String(e.id ?? e._id), title: String(e.title ?? "Event"), start: iso(e.startDate), location: typeof e.location === "string" ? e.location : (e.location as { name?: string } | undefined)?.name, category: typeof e.category === "string" ? e.category : undefined }));
+export async function queryEvents(db: Db, or: Record<string, unknown>[], now: Date, limit = 6): Promise<SiteEvent[]> {
+  const rows = await db.collection("events").find({ deleted: { $ne: true }, status: { $in: ["scheduled", "postponed"] }, visibility: "public", startDate: { $gte: now }, $or: or }).sort({ startDate: 1 }).limit(limit).toArray();
+  return rows.map((e) => ({ id: String(e.id ?? e._id), slug: typeof e.slug === "string" && e.slug ? e.slug : undefined, title: String(e.title ?? "Event"), start: iso(e.startDate), location: typeof e.location === "string" ? e.location : (e.location as { name?: string } | undefined)?.name, category: typeof e.category === "string" ? e.category : undefined }));
 }

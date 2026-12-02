@@ -37,3 +37,19 @@ describe("public pages always look signed out", () => {
     expect(read("app/(website)/page.tsx")).toContain("onClubPortal");
   });
 });
+
+describe("club portal fixtures and events are simple and read-only", () => {
+  it("club hosts get the simple fixtures and events lists", () => {
+    expect(read("app/(website)/competitions/matches/page.tsx")).toContain("ClubFixturesPublic");
+    expect(read("app/(website)/competitions/events/page.tsx")).toContain("ClubEventsPublic");
+  });
+  it("the simple events list has no way to add or change events", () => {
+    const src = read("components/clubs/ClubEventsPublic.tsx");
+    expect(src).not.toMatch(/\/admin|New Event|onClick|fetch\(/);
+  });
+  it("the simple fixtures list only offers upcoming games and links to each match", () => {
+    const src = read("components/clubs/ClubFixturesPublic.tsx");
+    expect(src).toContain("homeScore == null");
+    expect(src).toContain("matchHref");
+  });
+});
