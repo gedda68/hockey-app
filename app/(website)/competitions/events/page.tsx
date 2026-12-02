@@ -207,7 +207,7 @@ export default function EventsPage() {
     currentUser.role !== "member";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 md:px-8 lg:px-12 pb-20">
+    <div className="@container min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 @2xl:px-8 @5xl:px-12 pb-20">
       <div className="pt-6 mb-6">
         <button
           onClick={() => router.back()}
@@ -220,9 +220,9 @@ export default function EventsPage() {
         </button>
       </div>
 
-      <div className="mb-10 flex items-end justify-between">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-5xl font-black text-white uppercase italic tracking-tighter mb-2">
+          <h1 className="text-3xl @2xl:text-5xl font-black text-white uppercase italic tracking-tighter mb-2">
             Events <span className="text-yellow-400">Calendar</span>
           </h1>
           <p className="text-slate-400 text-sm">

@@ -34,7 +34,7 @@ export default function MatchDayFilters(p: MatchDayFiltersProps) {
     if (sp.get("status") === "all") sp.delete("status");
     router.push(`/competitions/matches?${sp.toString()}`);
   };
-  const cell = "min-w-0 basis-[calc(50%-0.25rem)] lg:basis-0 lg:flex-1 flex flex-col gap-1";
+  const cell = "min-w-0 basis-[calc(50%-0.25rem)] @5xl:basis-0 @5xl:flex-1 flex flex-col gap-1";
   const cap = "text-[10px] font-black uppercase tracking-widest text-slate-300";
   const inYear = p.divisions.filter((d) => d.season === p.year);
   // Changing year or division keeps the other choices (the page ignores a club that has no matches there); only the team is cleared.
@@ -52,7 +52,7 @@ export default function MatchDayFilters(p: MatchDayFiltersProps) {
   const ts = { variant: "dark" as const, compact: true };
 
   return (
-    <div className="flex flex-wrap gap-2 lg:flex-nowrap">
+    <div className="flex flex-wrap gap-2 @5xl:flex-nowrap">
       <div className={cell}><span className={cap}>Year</span>
         <TypeaheadSelect {...ts} ariaLabel="Year" options={p.years.map((y) => ({ value: y, label: y }))} value={p.year} onChange={only(changeYear)} />
       </div>
@@ -62,7 +62,7 @@ export default function MatchDayFilters(p: MatchDayFiltersProps) {
       <div className={cell}><span className={cap}>Round</span>
         <TypeaheadSelect {...ts} ariaLabel="Round" options={roundOptions} value={p.round} onChange={only((v) => go({ round: v }))} />
       </div>
-      <div className={`${cell} lg:flex-[1.6]`}><span className={cap}>Club</span>
+      <div className={`${cell} @5xl:flex-[1.6]`}><span className={cap}>Club</span>
         <TypeaheadSelect {...ts} ariaLabel="Club" options={clubOptions} value={p.my ? "__my" : p.clubId || "all"} onChange={(v) => (v === "__my" ? go({ my: "1", clubId: "", teamId: "" }) : go({ clubId: v === "all" ? "" : v, teamId: "", my: "" }))} placeholder="All clubs" />
       </div>
       {p.clubId && p.teams.length > 1 ? (
