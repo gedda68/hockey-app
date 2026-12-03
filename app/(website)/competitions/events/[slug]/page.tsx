@@ -2,6 +2,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import EventMap from "@/components/events/EventMap";
+import ClubRichText from "@/components/clubs/ClubRichText";
+import { descriptionToHtml } from "@/lib/utils/richText";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Image from "next/image";
@@ -460,10 +463,7 @@ export default function EventDetailPage() {
               </h2>
 
               {event.fullDescription ? (
-                <div
-                  className="prose prose-slate max-w-none text-slate-700 leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: event.fullDescription }}
-                />
+                <ClubRichText html={descriptionToHtml(event.fullDescription)} />
               ) : (
                 <p className="text-slate-600 leading-relaxed">
                   {event.shortDescription}
@@ -614,6 +614,12 @@ export default function EventDetailPage() {
                     </div>
                   </div>
                 )}
+
+                {/* Map */}
+                <EventMap
+                  place={{ name: event.venue?.name, address: event.venue?.address, suburb: event.venue?.suburb, state: event.venue?.state, postcode: event.venue?.postcode }}
+                  height={220}
+                />
 
                 {/* Cost */}
                 <div className="flex items-start gap-3">

@@ -9,7 +9,7 @@ import { requireRole } from "@/lib/auth/middleware";
 import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
 import { writeFile, mkdir, unlink } from "fs/promises";
 import path from "path";
-import { sanitizeRichText } from "@/lib/utils/sanitizeServer";
+import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
 const uri = process.env.MONGODB_URI!;
 
@@ -80,7 +80,7 @@ export async function PUT(
 
     // Sanitise rich-text HTML before storing — prevents stored XSS (S7)
     if (typeof updateData.fullDescription === "string") {
-      updateData.fullDescription = sanitizeRichText(updateData.fullDescription);
+      updateData.fullDescription = sanitizeSiteHtml(updateData.fullDescription);
     }
 
     // Prepare update

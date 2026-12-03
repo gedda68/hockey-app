@@ -21,7 +21,7 @@ import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
-import { sanitizeRichText } from "@/lib/utils/sanitizeServer";
+import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
 const uri = process.env.MONGODB_URI!;
 
@@ -149,7 +149,7 @@ async function POST_handler(request: NextRequest) {
 
     // Sanitise rich-text HTML before storing — prevents stored XSS (S7)
     if (typeof eventData.fullDescription === "string") {
-      eventData.fullDescription = sanitizeRichText(eventData.fullDescription);
+      eventData.fullDescription = sanitizeSiteHtml(eventData.fullDescription);
     }
 
     const name      = typeof eventData.name      === "string" ? eventData.name.trim() : "";
