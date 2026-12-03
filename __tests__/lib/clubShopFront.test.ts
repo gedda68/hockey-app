@@ -59,3 +59,16 @@ describe("photo lightbox", () => {
     expect(front).toContain("images.length > 1");
   });
 });
+
+describe("photo button and count", () => {
+  it("shows a count circle bottom-right of the photo when there are several", () => {
+    expect(front).toContain("absolute bottom-2 right-2");
+    const admin = readFileSync("app/(admin)/admin/shop/page.tsx", "utf8");
+    expect(admin).toContain("absolute bottom-1 right-1");
+  });
+  it("the admin Add a photo control is a proper button", () => {
+    const admin = readFileSync("app/(admin)/admin/shop/page.tsx", "utf8");
+    expect(admin).toContain('htmlFor="p-photo" className="inline-flex cursor-pointer');
+    expect(admin).toContain('type="file" className="sr-only"');
+  });
+});
