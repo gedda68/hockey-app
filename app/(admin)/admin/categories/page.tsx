@@ -11,7 +11,7 @@ import PageHeader from "@/components/admin/PageHeader";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
 import { useAuth } from "@/lib/auth/AuthContext";
 
-interface Item { id: string; name: string; isActive: boolean }
+interface Item { id: string; name: string; isActive: boolean; locked?: boolean }
 interface ListInfo { key: string; label: string; help: string; custom: boolean; items: Item[] }
 
 function Categories() {
@@ -31,7 +31,7 @@ function Categories() {
   // People who are not in one club (association staff) choose which club to work on.
   useEffect(() => {
     if (!user || user.clubId || user.clubSlug) return;
-    fetch("/api/admin/clubs?limit=500").then((r) => r.json()).then((j) => { const rows = (Array.isArray(j) ? j : j.clubs ?? []) as { id: string; clubId?: string; name: string }[]; setClubs([...(user.associationId ? [{ value: user.associationId, label: "My association" }] : []), ...rows.map((c) => ({ value: c.id, label: c.name }))]); }).catch(() => {});
+    fetch("/api/admin/clubs?limit=500").then((r) => r.json()).then((j) => { const rows = (Array.isArray(j) ? j : j.clubs ?? []) as { id: string; clubId?: string; name: string }[]; setClubs([...(user.role === "super-admin" ? [{ value: "platform", label: "Platform defaults (every club starts from these)" }] : []), ...(user.associationId ? [{ value: user.associationId, label: "My association" }] : []), ...rows.map((c) => ({ value: c.id, label: c.name }))]); }).catch(() => {});
   }, [user]);
 
   const load = useCallback(async () => {
@@ -82,14 +82,14 @@ function Categories() {
         <div>
           {info && (
             <section className="space-y-4 rounded-2xl border-2 border-slate-100 bg-white p-5 sm:p-6" aria-label={info.label}>
-              <div><h2 className="text-lg font-black text-slate-900">{info.label}</h2><p className="text-xs font-semibold text-slate-500">{info.help}. {info.custom ? "This is your club's own list." : "Showing the platform list. Change anything below and save to make it your club's own."}</p></div>
+              <div><h2 className="text-lg font-black text-slate-900">{info.label}</h2><p className="text-xs font-semibold text-slate-500">{info.help}. {clubKey === "platform" ? "Platform default: every club and association that has not made its own list starts from this one." : info.custom ? "This is your club's own list." : "Showing the platform list. Change anything below and save to make it your club's own."}</p></div>
               <ul className="space-y-2">
                 {draft.map((d, i) => (
                   <li key={d.id || `new-${i}`} className="flex items-center gap-2">
                     <div className="flex flex-col"><button type="button" aria-label={`Move ${d.name} up`} disabled={i === 0} onClick={() => move(i, -1)} className="text-slate-400 hover:text-slate-800 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button><button type="button" aria-label={`Move ${d.name} down`} disabled={i === draft.length - 1} onClick={() => move(i, 1)} className="text-slate-400 hover:text-slate-800 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button></div>
                     <input aria-label={`Name of option ${i + 1}`} className={inputCls} maxLength={60} value={d.name} onChange={(e) => edit(draft.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                    <label className="flex shrink-0 items-center gap-1.5 text-xs font-black uppercase text-slate-600"><input type="checkbox" checked={d.isActive} onChange={(e) => edit(draft.map((x, j) => (j === i ? { ...x, isActive: e.target.checked } : x)))} />On</label>
-                    <button type="button" aria-label={`Remove ${d.name}`} onClick={() => edit(draft.filter((_, j) => j !== i))} className="rounded-lg p-2 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
+                    <label className="flex shrink-0 items-center gap-1.5 text-xs font-black uppercase text-slate-600"><input type="checkbox" checked={d.isActive} disabled={d.locked} title={d.locked ? "Used by the app's own rules" : undefined} onChange={(e) => edit(draft.map((x, j) => (j === i ? { ...x, isActive: e.target.checked } : x)))} />On</label>
+                    <button type="button" aria-label={`Remove ${d.name}`} disabled={d.locked} title={d.locked ? "Used by the app's own rules: rename only" : undefined} onClick={() => edit(draft.filter((_, j) => j !== i))} className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-30 disabled:hover:bg-transparent"><Trash2 className="h-4 w-4" /></button>
                   </li>))}
               </ul>
               <div className="flex gap-2"><input aria-label="New option" placeholder={`Add a ${info.label.toLowerCase()} option…`} className={inputCls} maxLength={60} value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} /><button type="button" onClick={add} className="flex shrink-0 items-center gap-1 rounded-xl bg-slate-900 px-4 py-2 text-sm font-black text-white"><Plus className="h-4 w-4" />Add</button></div>

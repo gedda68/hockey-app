@@ -1201,7 +1201,7 @@ export const menuConfig: MenuItem[] = [
       }),
       { label: "Membership role", href: "/admin/configuration/roles", icon: "🏑", description: "Every role with its scope, access matrix and responsibilities", allowedRoles: CONFIG_ROLES },
       { label: "Committee positions", href: "/admin/settings/committee-positions", icon: "👔", description: "Committee role positions", allowedRoles: ["super-admin", "association-admin", "assoc-committee"] },
-      { label: "Platform defaults", href: "/admin/config/gender", icon: "🌐", description: "The starting lists every club and association copies (super administrator)", allowedRoles: ["super-admin"] },
+      { label: "Platform defaults", href: "/admin/categories?list=gender&clubId=platform", icon: "🌐", description: "The starting lists every club and association begins with (super administrator)", allowedRoles: ["super-admin"] },
     ],
   },
   {
