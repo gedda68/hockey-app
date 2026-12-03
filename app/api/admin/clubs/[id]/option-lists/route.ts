@@ -16,11 +16,19 @@ async function scope(request: NextRequest, ctx: Ctx, method: string) {
   if (denied) return { res: denied } as const;
   const key = decodeURIComponent((await ctx.params).id).trim();
   const db = await getDatabase();
+  // The same lists belong to a club or to an association: each organisation keeps its own.
   const club = (await db.collection("clubs").findOne({ $or: [{ id: key }, { slug: key }] }, { projection: { id: 1 } })) as { id?: string } | null;
-  if (!club?.id) return { res: NextResponse.json({ error: "Club not found" }, { status: 404 }) } as const;
-  const access = await requireResourceAccess(request, "club", club.id);
+  let orgId = club?.id;
+  let type: "club" | "association" = "club";
+  if (!orgId) {
+    const assoc = (await db.collection("associations").findOne({ $or: [{ associationId: key }, { id: key }, { slug: key }] }, { projection: { associationId: 1, id: 1 } })) as { associationId?: string; id?: string } | null;
+    orgId = assoc?.associationId ?? assoc?.id;
+    type = "association";
+  }
+  if (!orgId) return { res: NextResponse.json({ error: "Club or association not found" }, { status: 404 }) } as const;
+  const access = await requireResourceAccess(request, type, orgId);
   if (access.response) return { res: access.response } as const;
-  return { db, clubId: club.id } as const;
+  return { db, clubId: orgId } as const;
 }
 
 export async function GET(request: NextRequest, ctx: Ctx) {
