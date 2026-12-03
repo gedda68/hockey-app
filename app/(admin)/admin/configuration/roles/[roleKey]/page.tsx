@@ -16,10 +16,15 @@ interface Area { key: string; label: string }
 interface Role { key: string; name: string; category: string; level: number; scope: string; blueCardRequired: boolean; access: Record<string, Code>; custom: boolean; retired: boolean; changedAreas: string[]; details?: Record<string, string>; scopeChanged?: boolean }
 interface Data { areas: Area[]; roles: Role[] }
 
-const CODES: { v: Code; label: string }[] = [
-  { v: "-", label: "— Hidden" }, { v: "V", label: "V View public" }, { v: "O", label: "O Own records" },
-  { v: "R", label: "R Read" }, { v: "E", label: "E Edit" }, { v: "A", label: "A Admin / approve" },
+const LEVELS: { code: Code; rank: number; label: string; help: string }[] = [
+  { code: "V", rank: 1, label: "Public view", help: "Sees what is public" },
+  { code: "O", rank: 2, label: "Own records", help: "Sees and edits only their own records" },
+  { code: "R", rank: 3, label: "Read", help: "Sees everything in this area within their scope" },
+  { code: "E", rank: 4, label: "Add / edit", help: "Can add and change records" },
+  { code: "A", rank: 5, label: "Admin", help: "Can also approve, delete and assign" },
 ];
+const RANK: Record<Code, number> = { "-": 0, V: 1, O: 2, R: 3, E: 4, A: 5 };
+
 const SCOPES = [
   ["club", "Whole club"], ["team", "Own team(s)"], ["ageGroup", "Age group / program"], ["assignedMatches", "Assigned matches"],
   ["self", "Self only"], ["selfChildren", "Self and children"], ["association", "Whole association"], ["repSquad", "Rep squad"], ["public", "Public"],
@@ -97,16 +102,46 @@ function RoleView() {
 
           <section className="rounded-xl border border-slate-200 bg-white p-4">
             <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-slate-500">Access (menus, pages and decisions)</h2>
-            <p className="mb-3 text-xs text-slate-500">— hidden · V view public · O own records · R read · E add and edit · A admin, approve and delete. Changed areas are shaded.</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {data!.areas.map((a) => (
-                <label key={a.key} className={`flex items-center justify-between gap-2 rounded px-2 py-1 text-sm ${role.changedAreas.includes(a.key) ? "bg-amber-50" : ""}`}>
-                  <span>{a.label}</span>
-                  <select disabled={busy || role.retired} className="rounded border px-1 py-1 text-xs" value={role.access[a.key] ?? "-"} onChange={(e) => send({ action: "setAccess", roleKey: role.key, access: { [a.key]: e.target.value } })}>
-                    {CODES.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
-                  </select>
-                </label>
-              ))}
+            <p className="mb-3 text-xs text-slate-500">Tick what this role needs in each area. Each tick includes the ones to its left, so Edit also means Read. No ticks hides the area from this role. Changed rows are shaded.</p>
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs uppercase tracking-wide text-slate-500">
+                    <th className="py-2 pr-4 font-semibold">Area</th>
+                    {LEVELS.map((l) => <th key={l.code} className="px-3 py-2 text-center font-semibold" title={l.help}>{l.label}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data!.areas.map((a) => {
+                    const cur = role.access[a.key] ?? "-";
+                    const rank = RANK[cur];
+                    return (
+                      <tr key={a.key} className={`border-b last:border-0 ${role.changedAreas.includes(a.key) ? "bg-amber-50" : "hover:bg-slate-50"}`}>
+                        <th scope="row" className="py-2 pr-4 text-left font-medium text-slate-800">{a.label}</th>
+                        {LEVELS.map((l, i) => {
+                          const checked = rank >= l.rank;
+                          return (
+                            <td key={l.code} className="px-3 py-2 text-center">
+                              <input
+                                type="checkbox"
+                                aria-label={`${a.label}: ${l.label}`}
+                                disabled={busy || role.retired}
+                                checked={checked}
+                                className="h-5 w-5 cursor-pointer rounded border-slate-300 accent-emerald-600 disabled:cursor-not-allowed"
+                                onChange={() => {
+                                  // Ticking a level grants it; unticking the highest tick steps back one level.
+                                  const next: Code = checked ? (i === 0 ? "-" : LEVELS[i - 1].code) : l.code;
+                                  void send({ action: "setAccess", roleKey: role.key, access: { [a.key]: next } });
+                                }}
+                              />
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </section>
 
