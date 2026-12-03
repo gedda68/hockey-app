@@ -16,10 +16,18 @@ interface Area { key: string; label: string }
 interface Role { details?: Record<string, string>; scopeChanged?: boolean; key: string; name: string; category: string; level: number; scope: string; blueCardRequired: boolean; access: Record<string, Code>; custom: boolean; retired: boolean; changedAreas: string[] }
 interface Data { orgType: string; orgId: string; areas: Area[]; roles: Role[]; edited: number }
 
-const CODES: { v: Code; label: string }[] = [
-  { v: "-", label: "— Hidden" }, { v: "V", label: "V View public" }, { v: "O", label: "O Own records" },
-  { v: "R", label: "R Read" }, { v: "E", label: "E Edit" }, { v: "A", label: "A Admin / approve" },
+const LEVELS: { code: Code; rank: number; label: string; help: string }[] = [
+  { code: "V", rank: 1, label: "Public view", help: "Sees what is public" },
+  { code: "O", rank: 2, label: "Own records", help: "Sees and edits only their own records" },
+  { code: "R", rank: 3, label: "Read", help: "Sees everything in this area within their scope" },
+  { code: "E", rank: 4, label: "Add / edit", help: "Can add and change records" },
+  { code: "A", rank: 5, label: "Admin", help: "Can also approve, delete and assign" },
 ];
+const RANK: Record<Code, number> = { "-": 0, V: 1, O: 2, R: 3, E: 4, A: 5 };
+const BADGE: Record<Code, string> = {
+  "-": "bg-slate-100 text-slate-400 hover:bg-slate-200", V: "bg-sky-100 text-sky-800 hover:bg-sky-200", O: "bg-teal-100 text-teal-800 hover:bg-teal-200",
+  R: "bg-blue-200 text-blue-900 hover:bg-blue-300", E: "bg-amber-200 text-amber-900 hover:bg-amber-300", A: "bg-rose-300 text-rose-950 hover:bg-rose-400",
+};
 const SCOPES = [
   ["club", "Whole club"], ["team", "Own team(s)"], ["ageGroup", "Age group / program"], ["assignedMatches", "Assigned matches"],
   ["self", "Self only"], ["selfChildren", "Self and children"], ["association", "Whole association"], ["repSquad", "Rep squad"], ["public", "Public"],
@@ -35,6 +43,8 @@ function Roles() {
   const [busy, setBusy] = useState(false);
   const [showRetired, setShowRetired] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState<{ roleKey: string; area: string } | null>(null);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const [form, setForm] = useState({ name: "", category: "", copyFrom: "", scope: "club", level: 3, blueCardRequired: false });
 
   useEffect(() => { if (!orgKey && user) setOrgKey(user.clubId || user.clubSlug || user.associationId || ""); }, [user, orgKey]);
@@ -90,7 +100,7 @@ function Roles() {
             <button className="ml-auto rounded bg-slate-900 px-3 py-1.5 text-white" onClick={() => setAdding((v) => !v)}>{adding ? "Cancel" : "Add a role"}</button>
           </div>
           <p className="text-xs text-slate-500">The choices offered on registration forms (Player, Coach and so on) are a separate list: <Link className="underline" href={`/admin/categories?list=membershipRole&clubId=${encodeURIComponent(orgKey)}`}>registration role choices</Link>.</p>
-          <p className="text-xs text-slate-500">Codes: — hidden · V view public · O own records · R read · E add and edit · A admin, approve and delete. Where a role is limited to own team(s) or assigned matches, the access applies only to those. People who already hold a retired role keep it until it ends.</p>
+          <p className="text-xs text-slate-500">Click a cell to tick what the role needs in that area. · none · V public view · O own records · R read · E add and edit · A admin, approve and delete. Where a role is limited to own team(s) or assigned matches, the access applies only to those. People who already hold a retired role keep it until it ends.</p>
 
           {adding && (
             <form className="grid gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-3" onSubmit={async (e) => { e.preventDefault(); if (await send({ action: "add", ...form, category: form.category || undefined, copyFrom: form.copyFrom || undefined }, "Role added")) { setAdding(false); setForm({ ...form, name: "" }); } }}>
@@ -107,7 +117,7 @@ function Roles() {
             </form>
           )}
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white pb-44">
             <table className="min-w-full text-xs">
               <thead className="sticky top-0 bg-slate-50">
                 <tr>
@@ -132,10 +142,30 @@ function Roles() {
                           </select>
                         </td>
                         {data.areas.map((a) => (
-                          <td key={a.key} className={`p-1 ${r.changedAreas.includes(a.key) ? "bg-amber-50" : ""}`}>
-                            <select disabled={busy || r.retired} className="w-full rounded border border-slate-200 bg-transparent px-1 py-1" value={r.access[a.key] ?? "-"} onChange={(e) => send({ action: "setAccess", roleKey: r.key, access: { [a.key]: e.target.value } })}>
-                              {CODES.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
-                            </select>
+                          <td key={a.key} className={`relative p-1 text-center ${r.changedAreas.includes(a.key) ? "bg-amber-50" : ""}`}>
+                            <button
+                              type="button"
+                              disabled={busy || r.retired}
+                              onClick={() => setOpen(open?.roleKey === r.key && open.area === a.key ? null : { roleKey: r.key, area: a.key })}
+                              aria-label={`${r.name}, ${a.label}: ${LEVELS.find((l) => l.code === (r.access[a.key] ?? "-"))?.label ?? "No access"}. Change`}
+                              className={`h-7 w-9 rounded-md text-xs font-bold ${BADGE[r.access[a.key] ?? "-"]} disabled:cursor-not-allowed`}
+                            >{(r.access[a.key] ?? "-") === "-" ? "·" : r.access[a.key]}</button>
+                            {open?.roleKey === r.key && open.area === a.key && (
+                              <div role="dialog" aria-label={`${r.name}: ${a.label}`} className="absolute left-1/2 top-full z-30 mt-1 w-44 -translate-x-1/2 rounded-lg border border-slate-200 bg-white p-2 text-left text-xs shadow-lg">
+                                <div className="mb-1 font-semibold text-slate-700">{a.label}</div>
+                                {LEVELS.map((l, i) => {
+                                  const rank = RANK[(r.access[a.key] ?? "-") as Code];
+                                  const checked = rank >= l.rank;
+                                  return (
+                                    <label key={l.code} className="flex cursor-pointer items-center gap-2 py-0.5" title={l.help}>
+                                      <input type="checkbox" checked={checked} className="h-4 w-4 accent-emerald-600" onChange={() => { const next: Code = checked ? (i === 0 ? "-" : LEVELS[i - 1].code) : l.code; void send({ action: "setAccess", roleKey: r.key, access: { [a.key]: next } }); }} />
+                                      {l.label}
+                                    </label>
+                                  );
+                                })}
+                                <button type="button" className="mt-1 text-slate-500 underline" onClick={() => setOpen(null)}>Done</button>
+                              </div>
+                            )}
                           </td>
                         ))}
                         <td className="whitespace-nowrap p-2 text-right">
