@@ -104,7 +104,7 @@ describe("sale and member discount in the shop", () => {
   });
   it("the admin form has a Sale tick box with a whole-number percent", () => {
     const admin = readFileSync("app/(admin)/admin/shop/page.tsx", "utf8");
-    expect(admin).toContain("Sale</label>");
+    expect(admin).toContain("On sale (take a % off this item)");
     expect(admin).toContain('id="p-salepct"');
   });
 });
