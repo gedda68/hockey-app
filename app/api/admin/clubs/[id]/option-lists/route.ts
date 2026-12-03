@@ -9,12 +9,12 @@ import { requireResourceAccess } from "@/lib/auth/middleware";
 import { getDatabase } from "@/lib/mongodb";
 import { OPTION_LISTS, effectiveLists, isListKey, validItems } from "@/lib/registration/clubLists";
 
-type Ctx = { params: Promise<{ clubId: string }> };
+type Ctx = { params: Promise<{ id: string }> };
 
 async function scope(request: NextRequest, ctx: Ctx, method: string) {
   const denied = await areaGuard("members", method);
   if (denied) return { res: denied } as const;
-  const key = decodeURIComponent((await ctx.params).clubId).trim();
+  const key = decodeURIComponent((await ctx.params).id).trim();
   const db = await getDatabase();
   const club = (await db.collection("clubs").findOne({ $or: [{ id: key }, { slug: key }] }, { projection: { id: 1 } })) as { id?: string } | null;
   if (!club?.id) return { res: NextResponse.json({ error: "Club not found" }, { status: 404 }) } as const;
