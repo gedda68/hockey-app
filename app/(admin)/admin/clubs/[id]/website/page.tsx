@@ -194,7 +194,7 @@ export default function ClubWebsitePage() {
               <label className="text-xs font-bold text-slate-600">Menu name<input className={`${input} mt-1`} value={editing.menuLabel} maxLength={MAX_LABEL} placeholder={editing.title.slice(0, MAX_LABEL) || "Shown in the menu"} onChange={(e) => setEditing({ ...editing, menuLabel: e.target.value })} /></label>
             </div>
           )}
-          <SiteHtmlEditor key={editing.pageId ?? "new"} value={editing.html} clubId={data.club.id} onChange={(html) => setEditing((cur) => (cur ? { ...cur, html } : cur))} />
+          <SiteHtmlEditor key={editing.pageId ?? "new"} value={editing.html} imageCategory={`clubs/${data.club.id}/site`} onChange={(html) => setEditing((cur) => (cur ? { ...cur, html } : cur))} />
           <label className="flex items-center gap-2 text-sm font-bold text-slate-700"><input type="checkbox" checked={editing.published} onChange={(e) => setEditing({ ...editing, published: e.target.checked })} />Published (untick to keep it as a draft)</label>
           <div className="flex flex-wrap gap-2">
             <button className={primary} disabled={saving} onClick={savePage}>{saving ? "Saving…" : "Save page"}</button>

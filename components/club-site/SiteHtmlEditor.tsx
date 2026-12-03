@@ -10,11 +10,17 @@ import {
   RemoveFormatting, Strikethrough, Table, Underline, Undo2,
 } from "lucide-react";
 
-type Props = { value: string; onChange: (html: string) => void; clubId: string; minHeight?: number };
+type Props = {
+  value: string;
+  onChange: (html: string) => void;
+  /** Upload folder for pasted/inserted images, e.g. `clubs/{id}/site` or `associations/{id}`. Undefined: images disabled. */
+  imageCategory?: string;
+  minHeight?: number;
+};
 
 const btn = "inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-slate-700 hover:bg-slate-200 disabled:opacity-40";
 
-export default function SiteHtmlEditor({ value, onChange, clubId, minHeight = 320 }: Props) {
+export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeight = 320 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const saved = useRef<Range | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
@@ -41,11 +47,12 @@ export default function SiteHtmlEditor({ value, onChange, clubId, minHeight = 32
   const exec = (cmd: string, arg?: string) => { restore(); document.execCommand("styleWithCSS", false, "true"); document.execCommand(cmd, false, arg); emit(); remember(); };
 
   const upload = async (file: File, kind: "image" | "document") => {
+    if (kind === "image" && !imageCategory) { toast.error("Choose the club or association first, then add images."); return; }
     setBusy(true);
     try {
       const fd = new FormData();
       fd.append("file", file);
-      if (kind === "image") fd.append("category", `clubs/${clubId}/site`);
+      if (kind === "image" && imageCategory) fd.append("category", imageCategory);
       const res = await fetch(kind === "image" ? "/api/admin/upload/image" : "/api/admin/upload/document", { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");

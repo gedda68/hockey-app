@@ -28,6 +28,9 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import SiteHtmlEditor from "@/components/club-site/SiteHtmlEditor";
+import EventMap, { hasMappablePlace, type EventMapPlace } from "@/components/events/EventMap";
+import { descriptionToHtml } from "@/lib/utils/richText";
 
 import type {
   Event,
@@ -204,7 +207,7 @@ function buildInitialState(
     return {
       name:              event.name ?? "",
       shortDescription:  event.shortDescription ?? "",
-      fullDescription:   event.fullDescription ?? "",
+      fullDescription:   descriptionToHtml(event.fullDescription),
       category:          event.category ?? "",
       scope:             event.scope ?? "",
       status:            event.status ?? "",
@@ -366,6 +369,9 @@ function FieldWrap({
     </div>
   );
 }
+
+/** An editor with nothing typed in it still holds markup such as <br> or empty paragraphs. */
+const isEmptyHtml = (h: string) => !h.replace(/<(?!img|table|hr)[^>]*>|&nbsp;|\s/gi, "");
 
 const INPUT_CLS =
   "w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 " +
@@ -693,6 +699,16 @@ export default function EventCreateEditForm({
   const [flyerFile, setFlyerFile] = useState<File | null>(null);
   const [viewingDoc, setViewingDoc] = useState<ViewerDocItem | null>(null);
 
+  // Map preview follows the venue address once typing pauses.
+  const [debouncedPlace, setDebouncedPlace] = useState<EventMapPlace | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedPlace({
+      name: form.venueName, address: form.venueAddress, suburb: form.venueSuburb,
+      state: form.venueState, postcode: form.venuePostcode, location: form.location,
+    }), 600);
+    return () => window.clearTimeout(t);
+  }, [form.venueName, form.venueAddress, form.venueSuburb, form.venueState, form.venuePostcode, form.location]);
+
   // Re-sync when the event prop changes (e.g. parent refetch)
   useEffect(() => {
     setForm(buildInitialState(event, defaultScope, defaultScopeId, defaultScopeName));
@@ -750,7 +766,7 @@ export default function EventCreateEditForm({
       const payload = {
         name:             form.name.trim(),
         shortDescription: form.shortDescription.trim(),
-        fullDescription:  form.fullDescription.trim(),
+        fullDescription:  isEmptyHtml(form.fullDescription) ? "" : form.fullDescription.trim(),
         category:         form.category || undefined,
         scope:            form.scope || undefined,
         status:           currentStatus,
@@ -881,12 +897,12 @@ export default function EventCreateEditForm({
         </FieldWrap>
 
         <FieldWrap label="Full Description" hint="Detailed event description shown in the event modal">
-          <textarea
+          <SiteHtmlEditor
+            key={event?.id ?? "new"}
             value={form.fullDescription}
-            rows={5}
-            onChange={(e) => set("fullDescription", e.target.value)}
-            placeholder="Full event details, schedule, rules, etc…"
-            className={TEXTAREA_CLS}
+            onChange={(html) => set("fullDescription", html)}
+            imageCategory={form.clubId.trim() ? `clubs/${form.clubId.trim()}/events` : form.associationId.trim() ? `associations/${form.associationId.trim()}` : undefined}
+            minHeight={220}
           />
         </FieldWrap>
 
@@ -1120,6 +1136,8 @@ export default function EventCreateEditForm({
   }
 
   function renderLocation() {
+    // Wait for the person to stop typing before the map re-centres.
+    const mapPlace = debouncedPlace && hasMappablePlace(debouncedPlace) ? debouncedPlace : null;
     return (
       <div className="space-y-5">
         <SectionHeading>Location</SectionHeading>
@@ -1175,6 +1193,13 @@ export default function EventCreateEditForm({
                 <input type="text" value={form.venuePostcode} onChange={(e) => set("venuePostcode", e.target.value)} placeholder="4305" maxLength={4} className={INPUT_CLS} />
               </FieldWrap>
             </div>
+
+            {mapPlace && (
+              <div>
+                <p className="mb-2 text-xs font-black uppercase tracking-wider text-slate-500">Map preview — shown on the event page</p>
+                <EventMap place={mapPlace} />
+              </div>
+            )}
           </>
         )}
       </div>

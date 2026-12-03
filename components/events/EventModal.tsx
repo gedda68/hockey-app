@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { sanitizeHtml } from "@/lib/utils/sanitize";
+import EventMap from "@/components/events/EventMap";
+import ClubRichText from "@/components/clubs/ClubRichText";
+import { descriptionToHtml } from "@/lib/utils/richText";
 import {
   X,
   Calendar,
@@ -288,17 +291,20 @@ export default function EventModal({
                   {/* Description */}
                   <div className="prose prose-slate max-w-none mb-6">
                     {event.fullDescription ? (
-                      <div
-                        dangerouslySetInnerHTML={{
-                          __html: sanitizeHtml(event.fullDescription),
-                        }}
-                      />
+                      <ClubRichText html={sanitizeHtml(descriptionToHtml(event.fullDescription))} />
                     ) : (
                       <p className="text-slate-600 text-lg">
                         {event.shortDescription}
                       </p>
                     )}
                   </div>
+
+
+                  <EventMap
+                    className="mb-6"
+                    place={{ name: event.venue?.name, address: event.venue?.address, suburb: event.venue?.suburb, state: event.venue?.state, postcode: event.venue?.postcode }}
+                    height={200}
+                  />
 
                   {/* Registration Button */}
                   {event.requiresRegistration &&
