@@ -157,3 +157,18 @@ describe("stays on the customer's own domain", () => {
     expect(front).toContain("Taking you to payment");
   });
 });
+
+describe("payment page methods and return banners", () => {
+  const pay = readFileSync("app/(website)/shop-order/[orderId]/page.tsx", "utf8");
+  it("lists every common method, with what to expect and the details needed", () => {
+    for (const s of ["Credit or debit card", "processed by Stripe", "PayPal", "PayID", "Bank transfer", "Cash", "What you will need", "Not set up for this club or association yet"]) expect(pay).toContain(s);
+  });
+  it("shows success, failed, cancelled and confirming banners when back from the provider", () => {
+    for (const s of ["Payment successful", "Payment failed:", "Payment cancelled, you have not been charged", "We are confirming your payment"]) expect(pay).toContain(s);
+  });
+  it("the order API returns every method with whether it is set up, and the manual details", () => {
+    const api = readFileSync("app/api/public/shop-orders/[orderId]/route.ts", "utf8");
+    expect(api).toContain("METHODS.map");
+    expect(api).toContain("manualInstructions(id, settings, reference");
+  });
+});
