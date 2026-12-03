@@ -72,7 +72,7 @@ describe("admin events list and public hero", () => {
   });
   it("puts the map in the event header on wide layouts", () => {
     const page = readFileSync("app/(website)/competitions/events/[slug]/page.tsx", "utf8");
-    expect(page).toContain("hidden @xl:block w-72 shrink-0");
+    expect(page).toContain("hidden @xl:block w-[22rem] shrink-0");
     expect(page).toContain("@xl:hidden");
   });
 });
