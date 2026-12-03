@@ -23,7 +23,8 @@ export const isListKey = (k: unknown): k is ListKey => typeof k === "string" && 
 export interface ListItem { id: string; name: string; isActive: boolean }
 
 const items = (rows: [string, string][]): ListItem[] => rows.map(([id, name]) => ({ id, name, isActive: true }));
-export const BUILT_IN: Record<"state" | "membershipStatus" | "insurer", ListItem[]> = {
+export const BUILT_IN: Record<"state" | "membershipStatus" | "insurer" | "membershipRole", ListItem[]> = {
+  membershipRole: items([["role-player", "Player"], ["role-coach", "Coach"], ["role-umpire", "Umpire"], ["role-technical-official", "Technical official"], ["role-manager", "Manager"], ["role-volunteer", "Volunteer"]]),
   state: items([["QLD", "Queensland"], ["NSW", "New South Wales"], ["VIC", "Victoria"], ["SA", "South Australia"], ["WA", "Western Australia"], ["TAS", "Tasmania"], ["NT", "Northern Territory"], ["ACT", "Australian Capital Territory"]]),
   membershipStatus: items([["Active", "Active"], ["Inactive", "Inactive"], ["Suspended", "Suspended"], ["Life", "Life Member"]]),
   insurer: items(["Bupa", "Medibank", "HCF", "nib", "ahm", "HBF", "Australian Unity", "Teachers Health", "Other"].map((n) => [n, n] as [string, string])),
@@ -68,7 +69,7 @@ export async function platformLists(db: Db): Promise<Record<ListKey, ListItem[]>
   ]);
   return {
     salutation: fromPick(base.salutations), gender: fromPick(base.genders), relationship: fromPick(base.relationships),
-    state: BUILT_IN.state, membershipType, membershipRole, membershipStatus: BUILT_IN.membershipStatus, insurer: insurer.length ? insurer : BUILT_IN.insurer,
+    state: BUILT_IN.state, membershipType, membershipRole: membershipRole.length ? membershipRole : BUILT_IN.membershipRole, membershipStatus: BUILT_IN.membershipStatus, insurer: insurer.length ? insurer : BUILT_IN.insurer,
   };
 }
 

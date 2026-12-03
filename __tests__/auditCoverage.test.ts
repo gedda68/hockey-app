@@ -19,6 +19,8 @@ const EXEMPT: Record<string, string> = {
   "test-level": "dev-only",
   "umpire/respond": "token response, recorded on the assignment itself with a timestamp",
   "registration": "public registration form steps",
+  "clubs/[clubId]/registration-fees": "public fee quote; reads only, nothing is changed",
+  "clubs/[clubId]/registration-photo": "public sign-up photo; the new member record that uses it is audited",
   "upload": "file upload; the owning record's change is what gets audited",
 };
 
