@@ -116,9 +116,9 @@ describe("early birds and member line on the pay page", () => {
     expect(admin).toContain("Super early bird");
   });
   it("the pay page itemises the member discount only when there is one", () => {
-    const pay = readFileSync("app/shop-order/[orderId]/page.tsx", "utf8");
+    const pay = readFileSync("app/(website)/shop-order/[orderId]/page.tsx", "utf8");
     expect(pay).toContain("Member discount ({MEMBER_DISCOUNT_PERCENT}%)");
-    expect(pay).toContain("m > 0 ?");
+    expect(pay).toContain("memberOff > 0 &&");
   });
 });
 
@@ -135,5 +135,15 @@ describe("shopping cart page", () => {
     expect(front).toContain("sessionStorage.setItem(cartKey0");
     expect(front).toContain("How many ${p.name}");
     expect(front).toContain("Continue shopping");
+  });
+});
+
+describe("payment page", () => {
+  const pay = readFileSync("app/(website)/shop-order/[orderId]/page.tsx", "utf8");
+  it("sits inside the site frame and shows details, a full summary and every common payment method", () => {
+    for (const s of ["Your details", "Order summary", "Total to pay", "GST included", "Payment method", "stripe:", "paypal:", "payid:", "transfer:", "cash:"]) expect(pay).toContain(s);
+  });
+  it("is no longer outside the website route group", () => {
+    expect(() => readFileSync("app/shop-order/[orderId]/page.tsx", "utf8")).toThrow();
   });
 });

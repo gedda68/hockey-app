@@ -13,5 +13,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const pay = o.paymentId ? await db.collection("payments").findOne({ paymentId: o.paymentId }) : null;
   const methods = pay?.status === "pending" ? methodsFor(await settingsFor(db, [pay])) : [];
   const tickets = (await db.collection(TICKETS).find({ orderId, status: { $ne: "void" } }).toArray()).map((t) => ({ code: String(t.code), label: `${t.eventName}, ${t.variantLabel}` }));
-  return NextResponse.json({ orderId, tickets, status: o.status, totalCents: o.totalCents, lines: o.lines, methods: methods.map((id) => ({ id, label: LABELS[id] })), manual: pay?.manualMethod ?? null });
+  return NextResponse.json({ orderId, tickets, status: o.status, totalCents: o.totalCents, subtotalCents: o.subtotalCents, shippingCents: o.shippingCents ?? 0, gstCents: o.gstCents ?? 0, fulfilment: o.fulfilment ?? "pickup", address: o.address ?? null, note: o.note ?? "", buyer: { name: String(o.buyer?.name ?? ""), email: String(o.buyer?.email ?? ""), isMember: o.buyer?.isMember === true }, scopeType: o.scopeType, scopeId: o.scopeId, createdAt: o.createdAt, lines: o.lines, methods: methods.map((id) => ({ id, label: LABELS[id] })), manual: pay?.manualMethod ?? null });
 }
