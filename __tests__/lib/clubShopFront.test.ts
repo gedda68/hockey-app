@@ -42,3 +42,20 @@ describe("club website Shop page", () => {
     expect(page).toContain("redirect(url)");
   });
 });
+
+describe("photo lightbox", () => {
+  it("steps through photos and wraps round", async () => {
+    const { stepIndex } = await import("@/components/shop/ShopFront");
+    expect(stepIndex(0, 1, 3)).toBe(1);
+    expect(stepIndex(2, 1, 3)).toBe(0);
+    expect(stepIndex(0, -1, 3)).toBe(2);
+    expect(stepIndex(0, 1, 0)).toBe(0);
+  });
+  it("opens on click, has arrows for several photos, keyboard control, and is drawn on the page body", () => {
+    expect(front).toContain('aria-label="Enlarge photo"');
+    expect(front).toContain('aria-label={dir === "prev" ? "Previous photo" : "Next photo"}');
+    expect(front).toContain('"ArrowLeft"');
+    expect(front).toContain("createPortal(");
+    expect(front).toContain("images.length > 1");
+  });
+});
