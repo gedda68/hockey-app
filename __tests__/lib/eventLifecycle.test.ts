@@ -83,3 +83,11 @@ describe("admin event route", () => {
     expect(src).toContain("export async function GET");
   });
 });
+
+describe("event page container queries", () => {
+  it("declares the containers the hero and details map rely on", () => {
+    const page = readFileSync("app/(website)/competitions/events/[slug]/page.tsx", "utf8");
+    expect(page).toContain('className="@container relative w-full overflow-hidden"');
+    expect(page).toContain('"@container max-w-4xl');
+  });
+});
