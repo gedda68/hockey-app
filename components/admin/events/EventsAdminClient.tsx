@@ -97,8 +97,9 @@ export default function EventsAdminClient({
           const body = await res.json().catch(() => ({}));
           throw new Error(body?.message ?? `Server error: ${res.status}`);
         }
-        const data: Event[] = await res.json();
-        setEvents(data);
+        // The API answers { events, count }; accept a bare array too.
+        const body = (await res.json()) as Event[] | { events?: Event[] };
+        setEvents(Array.isArray(body) ? body : (body.events ?? []));
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load events.");
       } finally {
