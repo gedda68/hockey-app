@@ -3,6 +3,7 @@
 // open nominations, sponsors and a photo gallery. Public data only: no member lists, no counts, no admin tools.
 // Each part is loaded on its own, so one failing never blanks the page.
 
+import { completePastEvents, startOfBrisbaneDay } from "@/lib/events/autoComplete";
 import type { Db } from "mongodb";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
@@ -86,8 +87,8 @@ export async function loadClubSiteData(key: string, tenant: PublicTenantPayload 
 
 export async function queryEvents(db: Db, or: Record<string, unknown>[], now: Date, limit = 6): Promise<SiteEvent[]> {
   // Events are stored by date, so keep today's on the list all day (start of today in Brisbane, UTC+10).
-  const dayMs = 24 * 3600e3, tz = 10 * 3600e3;
-  const fromDay = new Date(Math.floor((now.getTime() + tz) / dayMs) * dayMs - tz);
+  await completePastEvents(db, now);
+  const fromDay = startOfBrisbaneDay(now);
   const rows = await db.collection("events").find({ deleted: { $ne: true }, status: { $in: ["scheduled", "postponed"] }, visibility: "public", startDate: { $gte: fromDay }, $or: or }).sort({ startDate: 1 }).limit(limit).toArray();
   return rows.map((e) => ({ id: String(e.id ?? e._id), slug: typeof e.slug === "string" && e.slug ? e.slug : undefined, title: String(e.name ?? e.title ?? "Event"), start: iso(e.startDate), location: typeof e.location === "string" ? e.location : (e.location as { name?: string } | undefined)?.name, category: typeof e.category === "string" ? e.category : undefined }));
 }

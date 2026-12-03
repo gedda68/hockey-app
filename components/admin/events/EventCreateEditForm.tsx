@@ -705,6 +705,13 @@ export default function EventCreateEditForm({
 
   const [activeTab, setActiveTab] = useState<TabId>("general");
   const [errors, setErrors]       = useState<FormErrors>({});
+  // Once saved the form locks and offers Edit / Postpone / Cancel; "Edit" unlocks it again.
+  const [saved, setSaved] = useState<{ id: string; slug?: string } | null>(null);
+  const [locked, setLocked] = useState(isEditing);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [lifecycle, setLifecycle] = useState<null | "postpone" | "cancel">(null);
+  const [lifeDate, setLifeDate] = useState("");
+  const [lifeReason, setLifeReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [featuredImageFile, setFeaturedImageFile] = useState<File | null>(null);
   const [flyerFile, setFlyerFile] = useState<File | null>(null);
@@ -767,10 +774,13 @@ export default function EventCreateEditForm({
       if (validationErrors.name)               setActiveTab("general");
       else if (validationErrors.startDate)     setActiveTab("schedule");
       else if (validationErrors.orgType || validationErrors.orgName) setActiveTab("organisation");
-      toast.error("Please fix the errors before saving.");
+      const msg = `Can't save yet: ${Object.values(validationErrors).join("; ")}.`;
+      setSaveError(msg);
+      toast.error(msg);
       return;
     }
 
+    setSaveError(null);
     setSubmitting(true);
 
     try {
@@ -856,8 +866,9 @@ export default function EventCreateEditForm({
       if (featuredImageFile) fd.append("featuredImage", featuredImageFile);
       if (flyerFile)         fd.append("flyer", flyerFile);
 
-      const url    = isEditing ? `/api/admin/events/${event!.id}` : "/api/admin/events";
-      const method = isEditing ? "PUT" : "POST";
+      const existingId = saved?.id ?? event?.id;
+      const url    = existingId ? `/api/admin/events/${existingId}` : "/api/admin/events";
+      const method = existingId ? "PUT" : "POST";
 
       const res = await fetch(url, { method, body: fd });
 
@@ -866,14 +877,50 @@ export default function EventCreateEditForm({
         throw new Error(body?.error ?? `Request failed (${res.status})`);
       }
 
-      const data = await res.json() as { id?: string; event?: { id: string } };
-      const savedId = data.id ?? data.event?.id ?? event?.id ?? "";
+      const data = await res.json() as { id?: string; slug?: string; event?: { id: string } };
+      const savedId = data.id ?? data.event?.id ?? existingId ?? "";
 
-      toast.success(isEditing ? "Event updated successfully!" : "Event created successfully!");
-      onSaved?.(savedId);
+      setForm((f) => ({ ...f, status: currentStatus as EventStatus }));
+      setSaved({ id: savedId, slug: data.slug ?? saved?.slug });
+      setLocked(true);
+      toast.success(existingId ? "Event updated." : "Event saved.");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "An unexpected error occurred";
+      setSaveError(`Not saved: ${message}`);
       toast.error(message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  // ── Postpone / cancel a saved event ─────────────────────────────────────────
+
+  async function applyLifecycle() {
+    const id = saved?.id ?? event?.id;
+    if (!id || !lifecycle) return;
+    if (lifecycle === "postpone" && !lifeDate) { toast.error("Choose the new date."); return; }
+    setSubmitting(true);
+    try {
+      const body = lifecycle === "postpone"
+        ? { status: "postponed", postponedTo: lifeDate, postponeReason: lifeReason.trim() || undefined }
+        : { status: "cancelled", cancelReason: lifeReason.trim() || undefined };
+      const res = await fetch(`/api/admin/events/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!res.ok) {
+        const b = await res.json().catch(() => ({}));
+        throw new Error(b?.error ?? `Request failed (${res.status})`);
+      }
+      setForm((f) => ({
+        ...f,
+        status: lifecycle === "postpone" ? "postponed" : "cancelled",
+        ...(lifecycle === "postpone" ? { startDate: lifeDate, endDate: lifeDate } : { cancelReason: lifeReason.trim() }),
+      }));
+      setSaved((sv) => sv ?? { id });
+      setLocked(true);
+      setLifecycle(null);
+      setLifeReason("");
+      toast.success(lifecycle === "postpone" ? "Event postponed." : "Event cancelled.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Could not update the event");
     } finally {
       setSubmitting(false);
     }
@@ -1552,11 +1599,46 @@ export default function EventCreateEditForm({
 
         {/* ── Tab content card ─────────────────────────────────────────── */}
         <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-4">
-          <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8">
+          {saveError && (
+            <div role="alert" className="mb-4 rounded-2xl border border-red-300 bg-red-50 px-5 py-3 text-sm font-bold text-red-700">{saveError}</div>
+          )}
+          {locked && saved && (
+            <div className="mb-4 rounded-2xl border border-green-300 bg-green-50 px-5 py-3 text-sm font-bold text-green-800">
+              Saved as <span className="uppercase">{form.status}</span>.
+              {form.status === "scheduled" || form.status === "postponed" ? " It now shows on the club's public events list and in the admin events list." : form.status === "draft" ? " Drafts stay hidden from the public until scheduled." : ""}
+              {saved.slug && form.status !== "draft" && (
+                <> <a href={`/competitions/events/${saved.slug}`} target="_blank" rel="noopener noreferrer" className="underline">View public page ↗</a></>
+              )}
+            </div>
+          )}
+          <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8" inert={locked} aria-disabled={locked}>
             {renderTabContent()}
           </div>
         </div>
       </div>
+
+      {lifecycle && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <h2 className="text-lg font-black uppercase text-[#06054e]">{lifecycle === "postpone" ? "Postpone event" : "Cancel event"}</h2>
+            {lifecycle === "postpone" && (
+              <label className="mt-4 block text-xs font-black uppercase tracking-wider text-slate-500">New date
+                <input type="date" value={lifeDate} onChange={(e) => setLifeDate(e.target.value)} className={INPUT_CLS + " mt-1"} />
+              </label>
+            )}
+            <label className="mt-4 block text-xs font-black uppercase tracking-wider text-slate-500">Reason (optional)
+              <textarea value={lifeReason} onChange={(e) => setLifeReason(e.target.value)} rows={3} className={INPUT_CLS + " mt-1"} />
+            </label>
+            <div className="mt-5 flex justify-end gap-3">
+              <button type="button" onClick={() => setLifecycle(null)} disabled={submitting} className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-black uppercase text-slate-600">Back</button>
+              <button type="button" onClick={applyLifecycle} disabled={submitting}
+                className={`px-5 py-2 rounded-xl text-sm font-black uppercase text-white ${lifecycle === "cancel" ? "bg-red-600" : "bg-amber-600"} disabled:opacity-50`}>
+                {submitting ? "Saving…" : lifecycle === "postpone" ? "Postpone" : "Cancel event"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Sticky action bar ────────────────────────────────────────────── */}
       <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-sm border-t border-slate-200 shadow-2xl">
@@ -1571,7 +1653,23 @@ export default function EventCreateEditForm({
             Cancel
           </button>
 
-          {/* Right: draft + save */}
+          {/* Right: save / after saving: edit, postpone, cancel */}
+          {locked ? (
+            <div className="flex items-center gap-3 flex-wrap">
+              <button type="button" onClick={() => setLocked(false)} disabled={submitting}
+                className="px-5 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-black uppercase text-slate-600 hover:border-[#06054e] hover:text-[#06054e] disabled:opacity-50">Edit</button>
+              {form.status !== "cancelled" && form.status !== "completed" && (
+                <>
+                  <button type="button" onClick={() => { setLifeDate(form.startDate); setLifecycle("postpone"); }} disabled={submitting}
+                    className="px-5 py-2.5 rounded-xl border-2 border-amber-400 text-sm font-black uppercase text-amber-700 hover:bg-amber-50 disabled:opacity-50">Postpone</button>
+                  <button type="button" onClick={() => setLifecycle("cancel")} disabled={submitting}
+                    className="px-5 py-2.5 rounded-xl border-2 border-red-400 text-sm font-black uppercase text-red-600 hover:bg-red-50 disabled:opacity-50">Cancel event</button>
+                </>
+              )}
+              <button type="button" onClick={() => onSaved?.(saved?.id ?? event?.id ?? "")}
+                className="px-6 py-2.5 rounded-xl bg-[#06054e] text-white text-sm font-black uppercase tracking-wide hover:opacity-90">Done</button>
+            </div>
+          ) : (
           <div className="flex items-center gap-3 flex-wrap">
             <button
               type="button"
@@ -1603,11 +1701,12 @@ export default function EventCreateEditForm({
               ) : (
                 <>
                   <CheckCircle2 size={15} />
-                  {isEditing ? "Update Event" : "Save Event"}
+                  Save
                 </>
               )}
             </button>
           </div>
+          )}
         </div>
       </div>
     </>

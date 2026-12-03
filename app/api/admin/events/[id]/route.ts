@@ -89,6 +89,19 @@ export async function PUT(
       updatedAt: new Date(),
     };
 
+    // Postponing moves the event to its new date (the original is kept) so it stays on the public list.
+    if (updateData.status === "postponed" && typeof updateData.postponedTo === "string" && updateData.postponedTo) {
+      const to = new Date(updateData.postponedTo);
+      if (!Number.isNaN(to.getTime())) {
+        update.postponedTo = to;
+        update.startDate = to;
+        update.endDate = to;
+        update.originalStartDate = existing.originalStartDate ?? existing.startDate;
+        delete updateData.startDate;
+        delete updateData.endDate;
+      }
+    }
+
     if (updateData.startDate != null && updateData.startDate !== "") {
       update.startDate = new Date(String(updateData.startDate));
     }
@@ -119,7 +132,7 @@ export async function PUT(
   } catch (error) {
     console.error("Error updating event:", error);
     return NextResponse.json(
-      { error: "Failed to update event" },
+      { error: `Failed to update event: ${error instanceof Error ? error.message : String(error)}` },
       { status: 500 },
     );
   } finally {

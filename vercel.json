@@ -11,6 +11,10 @@
   },
   "crons": [
     {
+      "path": "/api/cron/events-complete",
+      "schedule": "15 14 * * *"
+    },
+    {
       "path": "/api/cron/archive-reports",
       "schedule": "0 18 1-5 * *"
     },

@@ -1,0 +1,55 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import { completePastEvents, startOfBrisbaneDay } from "@/lib/events/autoComplete";
+
+describe("startOfBrisbaneDay", () => {
+  it("is midnight Brisbane (UTC+10) for the current Brisbane day", () => {
+    // 2026-12-03 10:59 Brisbane = 00:59 UTC
+    expect(startOfBrisbaneDay(new Date("2026-12-03T00:59:00Z")).toISOString()).toBe("2026-12-02T14:00:00.000Z");
+    // 2026-12-03 23:30 Brisbane is still the 3rd
+    expect(startOfBrisbaneDay(new Date("2026-12-03T13:30:00Z")).toISOString()).toBe("2026-12-02T14:00:00.000Z");
+    // just after midnight on the 4th
+    expect(startOfBrisbaneDay(new Date("2026-12-03T14:05:00Z")).toISOString()).toBe("2026-12-03T14:00:00.000Z");
+  });
+});
+
+describe("completePastEvents", () => {
+  it("completes scheduled events whose last day is before today", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ modifiedCount: 2 });
+    const db = { collection: () => ({ updateMany }) } as never;
+    const now = new Date("2026-12-03T00:59:00Z");
+    expect(await completePastEvents(db, now)).toBe(2);
+    const [filter, update] = updateMany.mock.calls[0];
+    expect(filter.status).toBe("scheduled");
+    expect(filter.$expr.$lt[1].toISOString()).toBe("2026-12-02T14:00:00.000Z");
+    expect(update.$set.status).toBe("completed");
+  });
+  it("never throws", async () => {
+    const db = { collection: () => ({ updateMany: () => Promise.reject(new Error("x")) }) } as never;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await completePastEvents(db)).toBe(0);
+  });
+});
+
+describe("event form after saving", () => {
+  const src = readFileSync("components/admin/events/EventCreateEditForm.tsx", "utf8");
+  it("offers Edit, Postpone and Cancel once saved, and shows save errors", () => {
+    expect(src).toContain(">Edit</button>");
+    expect(src).toContain(">Postpone</button>");
+    expect(src).toContain(">Cancel event</button>");
+    expect(src).toContain("Not saved:");
+  });
+  it("keeps updating the same event after the first save", () => {
+    expect(src).toContain("const existingId = saved?.id ?? event?.id;");
+  });
+});
+
+describe("event routes", () => {
+  it("fill the club's real id and name on create, and move postponed events to the new date", () => {
+    const post = readFileSync("app/api/admin/events/route.ts", "utf8");
+    expect(post).toContain("completePastEvents");
+    expect(post).toContain('db.collection("clubs").findOne');
+    const put = readFileSync("app/api/admin/events/[id]/route.ts", "utf8");
+    expect(put).toContain("originalStartDate");
+  });
+});
