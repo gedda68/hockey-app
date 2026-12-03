@@ -6,11 +6,32 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
+import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
 import { ageOn, bestTier, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
 
 type Var = Product["variants"][number] & { remaining: number | null };
 type Item = Omit<Product, "variants"> & { variants: Var[]; state: "open" | "not_yet" | "closed" };
 interface CartLine { productId: string; variantId: string; qty: number; dob: string }
+
+/** Pill for an option's stock: nothing for unlimited / plenty, "Low stock" under 10, "Sold out" at 0. Never the count. */
+export function stockBadge(remaining: number | null): { text: string; tone: "red" | "amber" } | undefined {
+  if (remaining === null) return undefined;
+  if (remaining <= 0) return { text: "Sold out", tone: "red" };
+  if (remaining < 10) return { text: "Low stock", tone: "amber" };
+  return undefined;
+}
+
+export type ShopSection = { key: string; title: string; items: Item[] };
+/** Playing kit, merchandise, event tickets and fundraising, in that order; empty ones are left out. */
+export function sections(products: Item[]): ShopSection[] {
+  const defs: { key: string; title: string; test: (p: Item) => boolean }[] = [
+    { key: "kit", title: "Playing kit", test: (p) => p.kind !== "event" && p.categoryId === "inc-uniform" },
+    { key: "merch", title: "Merchandise", test: (p) => p.kind !== "event" && p.categoryId !== "inc-uniform" && p.categoryId !== "inc-fundraising" },
+    { key: "events", title: "Event tickets", test: (p) => p.kind === "event" },
+    { key: "fundraising", title: "Fundraising", test: (p) => p.kind !== "event" && p.categoryId === "inc-fundraising" },
+  ];
+  return defs.map((d) => ({ key: d.key, title: d.title, items: products.filter(d.test) })).filter((x) => x.items.length > 0);
+}
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
@@ -85,8 +106,14 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
       {done && <div role="status" className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">Order <b>{done.orderId}</b> placed, total {money(done.totalCents)}. {done.payMode === "online" ? <>Pay it now: <a className="underline" href={done.payUrl}>choose card, PayPal, PayID, transfer or cash</a>.</> : "Pay when you collect it or at the door."} We have emailed you the details.{done.tickets && done.tickets.length > 0 && <ul className="mt-2 list-disc pl-5">{done.tickets.map((t) => <li key={t.code}><a className="underline" href={`/ticket/${t.code}`}>Ticket: {t.label}</a></li>)}</ul>}</div>}
       {data && !data.viewer.isMember && <p className="text-xs font-semibold text-slate-500">{data.viewer.signedIn ? "Your account isn't a member of this organisation, so you'll see the non-member prices." : "Members: sign in first to get member prices and pay through your fees."}</p>}
 
-      <div className="grid gap-4 @xl:grid-cols-2">
-        {data?.products.map((p) => {
+      {data && sections(data.products).map((sec) => (
+        <details key={sec.key} open className="group rounded-2xl border-2 border-slate-100 bg-slate-50/60">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-black uppercase tracking-wide text-[#06054e] [&::-webkit-details-marker]:hidden">
+            <span>{sec.title} <span className="ml-1 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-500">{sec.items.length}</span></span>
+            <span aria-hidden="true" className="text-slate-400 transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <div className="grid gap-4 p-3 pt-0 @xl:grid-cols-2">
+        {sec.items.map((p) => {
           const s = pick[p.productId] ?? { variantId: (p.variants.find((x) => x.remaining !== 0) ?? p.variants[0]).variantId, qty: "1", dob: "" };
           const set = (k: string, v: string) => setPick({ ...pick, [p.productId]: { ...s, [k]: v } });
           const hasAge = p.tiers.some((t) => t.minAge !== undefined || t.maxAge !== undefined);
@@ -104,20 +131,15 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
               {p.state === "open" && !p.variants.every((x) => x.remaining === 0) && (
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <div className="col-span-3">
-                    <span className={labelCls} id={`vl-${p.productId}`}>{p.kind === "event" ? "Ticket" : "Option"}</span>
-                    <div role="radiogroup" aria-labelledby={`vl-${p.productId}`} className="flex flex-wrap gap-2">
-                      {p.variants.map((x) => {
-                        const out = x.remaining === 0, on = x.variantId === v.variantId;
-                        return (
-                          <button key={x.variantId} type="button" role="radio" aria-checked={on && !out} disabled={out} onClick={() => set("variantId", x.variantId)}
-                            className={`inline-flex items-center gap-2 rounded-xl border-2 px-3 py-1.5 text-sm font-bold ${out ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400" : on ? "border-[#06054e] bg-[#06054e] text-white" : "border-slate-200 bg-white text-slate-800 hover:border-slate-400"}`}>
-                            {x.label}
-                            {out ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-red-700">Sold out</span>
-                              : x.remaining !== null ? <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${on ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{x.remaining} left</span> : null}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <span className={labelCls}>{p.kind === "event" ? "Ticket" : "Option"}</span>
+                    <TypeaheadSelect
+                      ariaLabel={p.kind === "event" ? "Ticket" : "Option"}
+                      placeholder="Type to search…"
+                      value={v.variantId}
+                      onChange={(id) => { if (id) set("variantId", id); }}
+                      options={p.variants.map((x) => ({ value: x.variantId, label: x.label, disabled: x.remaining === 0, badge: stockBadge(x.remaining) }))}
+                    />
+                    {stockBadge(v.remaining)?.text === "Low stock" && <p className="mt-1"><span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-amber-800">Low stock</span></p>}
                   </div>
                   <div><label className={labelCls} htmlFor={`q-${p.productId}`}>How many</label><input id={`q-${p.productId}`} type="number" min={1} max={p.maxPerOrder} className={inputCls} value={s.qty} onChange={(e) => set("qty", e.target.value)} /></div>
                   {hasAge && <div className="col-span-2"><label className={labelCls} htmlFor={`a-${p.productId}`}>Date of birth of the person</label><input id={`a-${p.productId}`} type="date" max={today} className={inputCls} value={s.dob} onChange={(e) => set("dob", e.target.value)} /></div>}
@@ -125,8 +147,10 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
                 </div>)}
             </section>);
         })}
-        {data && data.products.length === 0 && <p className="text-sm font-semibold text-slate-600">Nothing is on sale right now.</p>}
-      </div>
+          </div>
+        </details>
+      ))}
+      {data && data.products.length === 0 && <p className="text-sm font-semibold text-slate-600">Nothing is on sale right now.</p>}
 
       {cart.length > 0 && (
         <form onSubmit={submit} className="space-y-3 rounded-2xl border-2 border-slate-200 bg-white p-4">

@@ -14,6 +14,10 @@ import { createPortal } from "react-dom";
 export interface TypeaheadOption {
   value: string;
   label: string;
+  /** Not selectable (shown muted). */
+  disabled?: boolean;
+  /** A small pill after the label, e.g. "Sold out". */
+  badge?: { text: string; tone: "red" | "amber" };
 }
 
 // Used when the caller passes no className: a visible, full-width box with a chevron so it
@@ -96,6 +100,7 @@ export default function TypeaheadSelect({
   }, []);
 
   const pick = (o: TypeaheadOption | null) => {
+    if (o?.disabled) return;
     onChange(o ? o.value : "");
     setQuery(null);
     setOpen(false);
@@ -184,9 +189,11 @@ export default function TypeaheadSelect({
                     pick(o);
                   }}
                   onMouseEnter={() => setHi(i)}
-                  className={`cursor-pointer px-3 py-2 ${compact ? "text-[13px]" : "text-sm"} font-bold ${variant === "dark" ? `${i === hi ? "bg-white/15" : ""} ${o.value === value ? "text-white" : "text-white/80"}` : `${i === hi ? "bg-yellow-100" : ""} ${o.value === value ? "text-[#06054e]" : "text-slate-700"}`}`}
+                  aria-disabled={o.disabled || undefined}
+                  className={`${o.disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} flex items-center justify-between gap-2 px-3 py-2 ${compact ? "text-[13px]" : "text-sm"} font-bold ${variant === "dark" ? `${i === hi ? "bg-white/15" : ""} ${o.value === value ? "text-white" : "text-white/80"}` : `${i === hi ? "bg-yellow-100" : ""} ${o.value === value ? "text-[#06054e]" : "text-slate-700"}`}`}
                 >
-                  {o.label}
+                  <span>{o.label}</span>
+                  {o.badge && <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${o.badge.tone === "red" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}>{o.badge.text}</span>}
                 </li>
               ))
             )}
