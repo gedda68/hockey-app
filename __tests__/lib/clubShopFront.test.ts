@@ -193,3 +193,18 @@ describe("club categories", () => {
     for (const s of ["Reset to platform list", "Add", "Save"]) expect(page).toContain(s);
   });
 });
+
+describe("detailed public registration", () => {
+  const page = readFileSync("app/(website)/clubs/[clubId]/register/page.tsx", "utf8");
+  it("has the same steps as Add Member and uses the club's own type-ahead lists", () => {
+    for (const s of ["Personal", "Contact", "Emergency", "Address", "Membership", "Medical", "Review", "/registration-lists", "TypeaheadSelect", "Health insurance provider", "Membership type", "Membership role"]) expect(page).toContain(s);
+    for (const k of ['pick("salutation"', 'pick("gender"', 'pick("relationship"', 'pick("state"', 'pick("insurer"']) expect(page).toContain(k);
+  });
+  it("the server checks every choice against the club's lists and needs the declaration", () => {
+    const api = readFileSync("app/api/clubs/[clubId]/register/route.ts", "utf8");
+    expect(api).toContain("activeLists(db, canonicalClubId)");
+    expect(api).toContain("isn't one of this club's options");
+    expect(api).toContain("Please confirm the declaration to register.");
+    expect(api).toContain("requestedMembershipRoles");
+  });
+});
