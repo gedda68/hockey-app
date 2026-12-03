@@ -128,7 +128,7 @@ describe("shopping cart page", () => {
     expect(front).toContain("`/shop/${scopeType}/${scopeId}/cart`");
     expect(front).toContain('mode === "cart" && cart.length > 0');
     expect(front).toContain("window.location.assign(j.order.payUrl)");
-    const page = readFileSync("app/shop/[scopeType]/[scopeId]/cart/page.tsx", "utf8");
+    const page = readFileSync("app/(website)/shop/[scopeType]/[scopeId]/cart/page.tsx", "utf8");
     expect(page).toContain('mode="cart"');
   });
   it("the cart follows the customer between pages and can be edited", () => {
