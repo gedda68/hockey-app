@@ -59,10 +59,12 @@ export async function GET(request: NextRequest) {
         { "references.associationId": associationId },
       ];
     } else if (clubId) {
+      // A club can be named by its id or its slug (older events used the slug) — accept both, comma-separated.
+      const clubKeys = clubId.split(",").map((k) => k.trim()).filter(Boolean);
       query.$or = [
-        { "organization.type": "club", "organization.id": clubId },
-        { "organization.clubId": clubId },
-        { "references.clubId": clubId },
+        { "organization.type": "club", "organization.id": { $in: clubKeys } },
+        { "organization.clubId": { $in: clubKeys } },
+        { "references.clubId": { $in: clubKeys } },
       ];
     } else if (teamId) {
       query.$or = [

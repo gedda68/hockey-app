@@ -74,7 +74,7 @@ export async function loadClubSiteData(key: string, tenant: PublicTenantPayload 
       }
       return items.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 6);
     }),
-    part<SiteEvent[]>([], async () => queryEvents(db, [{ "organization.id": club.id }, { "organization.clubId": club.id }, { "references.clubId": club.id }], now)),
+    part<SiteEvent[]>([], async () => queryEvents(db, [{ "organization.id": club.id }, { "organization.clubId": club.id }, { "references.clubId": { $in: [club.id, club.slug] } }], now)),
     part<SiteEvent[]>([], async () => club.associationId
       ? queryEvents(db, [{ "organization.id": club.associationId }, { "references.associationId": club.associationId, calendarPropagation: { $in: ["global", "association", "club"] } }], now)
       : []),
@@ -86,5 +86,5 @@ export async function loadClubSiteData(key: string, tenant: PublicTenantPayload 
 
 export async function queryEvents(db: Db, or: Record<string, unknown>[], now: Date, limit = 6): Promise<SiteEvent[]> {
   const rows = await db.collection("events").find({ deleted: { $ne: true }, status: { $in: ["scheduled", "postponed"] }, visibility: "public", startDate: { $gte: now }, $or: or }).sort({ startDate: 1 }).limit(limit).toArray();
-  return rows.map((e) => ({ id: String(e.id ?? e._id), slug: typeof e.slug === "string" && e.slug ? e.slug : undefined, title: String(e.title ?? "Event"), start: iso(e.startDate), location: typeof e.location === "string" ? e.location : (e.location as { name?: string } | undefined)?.name, category: typeof e.category === "string" ? e.category : undefined }));
+  return rows.map((e) => ({ id: String(e.id ?? e._id), slug: typeof e.slug === "string" && e.slug ? e.slug : undefined, title: String(e.name ?? e.title ?? "Event"), start: iso(e.startDate), location: typeof e.location === "string" ? e.location : (e.location as { name?: string } | undefined)?.name, category: typeof e.category === "string" ? e.category : undefined }));
 }
