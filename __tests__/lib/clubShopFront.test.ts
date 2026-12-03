@@ -92,3 +92,19 @@ describe("gender on playing kit and merchandise", () => {
     expect(front).toContain("GENDERS.find");
   });
 });
+
+describe("sale and member discount in the shop", () => {
+  it("shows the old price crossed out with a red line, the new price, and a sale pill", () => {
+    expect(front).toContain("decoration-red-600");
+    expect(front).toContain("salePrice(t.cents, p.salePercent)");
+    expect(front).toContain("Sale {p.salePercent}% off");
+  });
+  it("itemises the member discount in the order summary", () => {
+    expect(front).toContain("Member discount ({MEMBER_DISCOUNT_PERCENT}%)");
+  });
+  it("the admin form has a Sale tick box with a whole-number percent", () => {
+    const admin = readFileSync("app/(admin)/admin/shop/page.tsx", "utf8");
+    expect(admin).toContain("Sale</label>");
+    expect(admin).toContain('id="p-salepct"');
+  });
+});

@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
-import { GENDERS, ageOn, bestTier, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
+import { GENDERS, MEMBER_DISCOUNT_PERCENT, ageOn, bestTier, lineAmounts, salePrice, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
 
 type Var = Product["variants"][number] & { remaining: number | null };
 type Item = Omit<Product, "variants"> & { variants: Var[]; state: "open" | "not_yet" | "closed" };
@@ -129,7 +129,11 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
   const byId = useMemo(() => new Map((data?.products ?? []).map((p) => [p.productId, p])), [data]);
   const isMember = !!data?.viewer.isMember;
   const priceOf = (l: CartLine) => { const p = byId.get(l.productId); if (!p) return null; const refDay = p.kind === "event" && p.eventDate ? p.eventDate.slice(0, 10) : today; const a = l.dob ? ageOn(l.dob, refDay) : undefined; return bestTier(p, l.variantId, { isMember, age: a }, today); };
-  const total = cart.reduce((s, l) => s + (priceOf(l)?.cents ?? 0) * l.qty, 0);
+  const amountsOf = (l: CartLine) => { const p = byId.get(l.productId), t = priceOf(l); return p && t ? lineAmounts(p, t.cents, l.qty, isMember) : null; };
+  // Itemised: sale prices first, then the member discount as its own line, so the order adds up in front of the buyer.
+  const beforeMember = cart.reduce((s, l) => { const a = amountsOf(l); return s + (a ? a.unitCents * l.qty : 0); }, 0);
+  const memberOff = cart.reduce((s, l) => s + (amountsOf(l)?.memberDiscountCents ?? 0), 0);
+  const total = beforeMember - memberOff;
   const cartProducts = cart.map((l) => byId.get(l.productId)).filter((p): p is Item => !!p);
   const canShip = cartProducts.length > 0 && cartProducts.every((p) => p.shipping), canPickup = cartProducts.length > 0 && cartProducts.every((p) => p.pickup);
   const effective: Fulfilment = fulfilment === "ship" && canShip ? "ship" : "pickup";
@@ -163,7 +167,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
       {!hideHeading && <h1 className="text-2xl font-black text-slate-900">{data?.name ?? "Shop"}: shop</h1>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
       {done && <div role="status" className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">Order <b>{done.orderId}</b> placed, total {money(done.totalCents)}. {done.payMode === "online" ? <>Pay it now: <a className="underline" href={done.payUrl}>choose card, PayPal, PayID, transfer or cash</a>.</> : "Pay when you collect it or at the door."} We have emailed you the details.{done.tickets && done.tickets.length > 0 && <ul className="mt-2 list-disc pl-5">{done.tickets.map((t) => <li key={t.code}><a className="underline" href={`/ticket/${t.code}`}>Ticket: {t.label}</a></li>)}</ul>}</div>}
-      {data && !data.viewer.isMember && <p className="text-xs font-semibold text-slate-500">{data.viewer.signedIn ? "Your account isn't a member of this organisation, so you'll see the non-member prices." : "Members: sign in first to get member prices and pay through your fees."}</p>}
+      {data && !data.viewer.isMember && <p className="text-xs font-semibold text-slate-500">{data.viewer.signedIn ? "Your account isn't a member of this organisation, so you'll see the non-member prices." : `Members: sign in first for member prices, ${MEMBER_DISCOUNT_PERCENT}% off merchandise and kit, and to pay through your fees.`}</p>}
 
       {data && sections(data.products).map((sec) => (
         <details key={sec.key} open className="group rounded-2xl border-2 border-slate-100 bg-slate-50/60">
@@ -181,12 +185,12 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
           return (
             <section key={p.productId} className="rounded-2xl border-2 border-slate-100 bg-white p-4">
               {p.images?.length > 0 && <div className="mb-3"><PhotoStrip images={p.images} /></div>}
-              <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-black text-slate-900">{p.name}</h2>{p.kind !== "event" && p.gender && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-slate-600">{GENDERS.find((g) => g.value === p.gender)?.label}</span>}{p.variants.every((x) => x.remaining === 0) && <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-red-700">Sold out</span>}</div>
+              <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-black text-slate-900">{p.name}</h2>{p.onSale && p.salePercent ? <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-white">Sale {p.salePercent}% off</span> : null}{p.kind !== "event" && p.gender && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-slate-600">{GENDERS.find((g) => g.value === p.gender)?.label}</span>}{p.variants.every((x) => x.remaining === 0) && <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-red-700">Sold out</span>}</div>
               {p.kind === "event" && <p className="text-xs font-bold text-slate-500">{when(p.eventDate)}{p.eventPlace ? `, ${p.eventPlace}` : ""}</p>}
               {p.description && <p className="mt-1 text-sm font-semibold text-slate-600">{p.description}</p>}
               {p.state === "not_yet" && <p className="mt-2 text-xs font-black uppercase text-amber-700">Orders open {when(p.opensAt)}</p>}
               {p.state === "open" && p.closesAt && <p className="mt-2 text-xs font-bold text-slate-500">Orders close {when(p.closesAt)}</p>}
-              <ul className="mt-2 space-y-0.5 text-sm font-semibold text-slate-700">{shown.map((t) => <li key={t.tierId}>{t.label}: <b>{money(t.cents)}</b>{t.who !== "anyone" ? ` (${t.who})` : ""}{t.minAge !== undefined || t.maxAge !== undefined ? ` (ages ${t.minAge ?? 0}${t.maxAge !== undefined ? `-${t.maxAge}` : "+"})` : ""}{t.validTo ? ` until ${t.validTo}` : ""}</li>)}</ul>
+              <ul className="mt-2 space-y-0.5 text-sm font-semibold text-slate-700">{shown.map((t) => <li key={t.tierId}>{t.label}: {p.onSale && p.salePercent ? <><s className="text-slate-400 decoration-red-600 decoration-2">{money(t.cents)}</s> <b className="text-red-700">{money(salePrice(t.cents, p.salePercent))}</b></> : <b>{money(t.cents)}</b>}{t.who !== "anyone" ? ` (${t.who})` : ""}{t.minAge !== undefined || t.maxAge !== undefined ? ` (ages ${t.minAge ?? 0}${t.maxAge !== undefined ? `-${t.maxAge}` : "+"})` : ""}{t.validTo ? ` until ${t.validTo}` : ""}</li>)}</ul>
               {p.state === "open" && !p.variants.every((x) => x.remaining === 0) && (
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <div className="col-span-3">
@@ -214,7 +218,8 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
       {cart.length > 0 && (
         <form onSubmit={submit} className="space-y-3 rounded-2xl border-2 border-slate-200 bg-white p-4">
           <h2 className="text-lg font-black text-slate-900">Your order</h2>
-          <ul className="space-y-1 text-sm font-semibold">{cart.map((l, i) => { const p = byId.get(l.productId)!, t = priceOf(l); return <li key={i} className="flex justify-between gap-2"><span>{l.qty} x {p.name} ({p.variants.find((v) => v.variantId === l.variantId)?.label}){t ? `, ${t.label}` : ""}</span><span className="flex gap-3">{t ? money(t.cents * l.qty) : <span className="text-red-700">no price for you</span>}<button type="button" className="text-xs font-black uppercase text-red-700 underline" onClick={() => setCart(cart.filter((_, j) => j !== i))}>Remove</button></span></li>; })}</ul>
+          <ul className="space-y-1 text-sm font-semibold">{cart.map((l, i) => { const p = byId.get(l.productId)!, t = priceOf(l), a = amountsOf(l); return <li key={i} className="flex justify-between gap-2"><span>{l.qty} x {p.name} ({p.variants.find((v) => v.variantId === l.variantId)?.label}){t ? `, ${t.label}` : ""}{a && a.salePercent > 0 && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-black uppercase text-red-700">{a.salePercent}% off sale</span>}</span><span className="flex gap-3">{a ? <span>{a.salePercent > 0 && <s className="mr-1.5 text-slate-400 decoration-red-600 decoration-2">{money(a.listUnitCents * l.qty)}</s>}{money(a.unitCents * l.qty)}</span> : <span className="text-red-700">no price for you</span>}<button type="button" className="text-xs font-black uppercase text-red-700 underline" onClick={() => setCart(cart.filter((_, j) => j !== i))}>Remove</button></span></li>; })}
+            {memberOff > 0 && <li className="flex justify-between gap-2 text-emerald-800"><span>Member discount ({MEMBER_DISCOUNT_PERCENT}%)</span><span>-{money(memberOff)}</span></li>}</ul>
           {effective === "ship" && <p className="flex justify-between text-sm font-semibold"><span>Postage{quote.cents === null ? " (estimate until you enter your state and postcode)" : ""}</span><span>{money(postage)}</span></p>}
           {quote.error && effective === "ship" && <p role="alert" className="text-sm font-bold text-red-700">{quote.error}</p>}
           <p className="flex justify-between border-t pt-2 text-base font-black"><span>Total (GST included where it applies)</span><span>{money(total + postage)}</span></p>
