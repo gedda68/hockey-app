@@ -23,6 +23,8 @@ interface EventCardProps {
   onEdit: (event: Event) => void;
   onDelete: (event: Event) => void;
   onView: (event: Event) => void;
+  onPostpone?: (event: Event) => void;
+  onCancelEvent?: (event: Event) => void;
 }
 
 // ── Badge colour maps ────────────────────────────────────────────────────────
@@ -113,7 +115,7 @@ function PropagationIcon({ propagation }: { propagation: CalendarPropagation }) 
 
 // ── Component ────────────────────────────────────────────────────────────────
 
-export default function EventCard({ event, onEdit, onDelete, onView }: EventCardProps) {
+export default function EventCard({ event, onEdit, onDelete, onView, onPostpone, onCancelEvent }: EventCardProps) {
   const { day, month, year } = parseDateParts(event.startDate);
   const categoryClass = CATEGORY_BADGE[event.category] ?? CATEGORY_BADGE.other;
   const statusClass   = STATUS_BADGE[event.status]     ?? STATUS_BADGE.draft;
@@ -218,6 +220,20 @@ export default function EventCard({ event, onEdit, onDelete, onView }: EventCard
         >
           <Edit size={16} />
         </button>
+
+        {/* Postpone / cancel (not for events that are already over) */}
+        {onPostpone && event.status !== "cancelled" && event.status !== "completed" && (
+          <button type="button" onClick={() => onPostpone(event)} title="Postpone event"
+            className="px-2 py-1.5 rounded-xl text-[11px] font-black uppercase text-amber-700 hover:bg-amber-50 transition-colors duration-150">
+            Postpone
+          </button>
+        )}
+        {onCancelEvent && event.status !== "cancelled" && event.status !== "completed" && (
+          <button type="button" onClick={() => onCancelEvent(event)} title="Cancel event"
+            className="px-2 py-1.5 rounded-xl text-[11px] font-black uppercase text-red-600 hover:bg-red-50 transition-colors duration-150">
+            Cancel
+          </button>
+        )}
 
         {/* Delete */}
         <button

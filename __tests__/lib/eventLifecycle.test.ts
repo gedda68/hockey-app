@@ -60,3 +60,19 @@ describe("event form action bar", () => {
     expect(src).toContain("fixed bottom-0 inset-x-0 md:left-64 z-[1000]");
   });
 });
+
+describe("admin events list and public hero", () => {
+  it("re-fetches when the scope arrives and offers Postpone / Cancel per row", () => {
+    const list = readFileSync("components/admin/events/EventsAdminClient.tsx", "utf8");
+    expect(list).toContain("[paramKey]");
+    expect(list).toContain("EventLifecycleDialog");
+    const card = readFileSync("components/admin/events/EventCard.tsx", "utf8");
+    expect(card).toContain("Postpone");
+    expect(card).toContain("onCancelEvent");
+  });
+  it("puts the map in the event header on wide layouts", () => {
+    const page = readFileSync("app/(website)/competitions/events/[slug]/page.tsx", "utf8");
+    expect(page).toContain("hidden @xl:block w-72 shrink-0");
+    expect(page).toContain("@xl:hidden");
+  });
+});

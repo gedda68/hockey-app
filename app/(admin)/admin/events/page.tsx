@@ -24,7 +24,8 @@ export default function AdminEventsPage() {
   ) {
     const clubRef = user.clubId ?? user.clubSlug ?? "";
     if (clubRef) {
-      apiParams.clubId = clubRef;
+      // Events can be linked by the club's id or its slug: ask for both.
+      apiParams.clubId = [user.clubId, user.clubSlug].filter(Boolean).join(",");
       createQueryString = `scope=club&scopeId=${clubRef}&scopeName=${encodeURIComponent(user.clubName ?? "")}`;
     }
   }
