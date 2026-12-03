@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import EventMap from "@/components/events/EventMap";
+import EventMap, { hasMappablePlace } from "@/components/events/EventMap";
 import ClubRichText from "@/components/clubs/ClubRichText";
 import { descriptionToHtml } from "@/lib/utils/richText";
 import Link from "next/link";
@@ -385,6 +385,9 @@ export default function EventDetailPage() {
         background: "linear-gradient(135deg, #06054e 0%, #1e1b4b 50%, #312e81 100%)",
       };
 
+  const mapPlace = { name: event.venue?.name, address: event.venue?.address, suburb: event.venue?.suburb, state: event.venue?.state, postcode: event.venue?.postcode, location: event.location };
+  const hasMap = hasMappablePlace(mapPlace);
+
   const eventSlugOrId = (event as unknown as { slug?: string }).slug || event.id;
 
   return (
@@ -407,7 +410,7 @@ export default function EventDetailPage() {
       {/* ------------------------------------------------------------------ */}
       <div
         className="relative w-full overflow-hidden"
-        style={{ height: "40vh", minHeight: 240, ...heroStyle }}
+        style={{ height: "40vh", minHeight: hasMap ? 320 : 240, ...heroStyle }}
       >
         {hasFeaturedImage && (
           <Image
@@ -423,7 +426,8 @@ export default function EventDetailPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
 
         {/* Hero content */}
-        <div className="absolute inset-0 flex flex-col justify-end px-6 pb-8 max-w-4xl mx-auto w-full left-0 right-0">
+        <div className="absolute inset-0 flex flex-col justify-end gap-4 px-6 pb-8 max-w-4xl mx-auto w-full left-0 right-0 @xl:flex-row @xl:items-end @xl:justify-between @xl:gap-6">
+          <div className="min-w-0 flex-1">
           {/* Badges row */}
           <div className="flex flex-wrap gap-2 mb-3">
             <CategoryBadge category={event.category} />
@@ -441,6 +445,14 @@ export default function EventDetailPage() {
             <p className="text-amber-400 font-bold text-base">
               {event.organization.name}
             </p>
+          )}
+          </div>
+
+          {/* Map beside the title (wide layouts); narrow layouts show it in the details card */}
+          {hasMap && (
+            <div className="hidden @xl:block w-72 shrink-0 shadow-2xl rounded-2xl">
+              <EventMap place={mapPlace} height={170} />
+            </div>
           )}
         </div>
       </div>
@@ -615,11 +627,10 @@ export default function EventDetailPage() {
                   </div>
                 )}
 
-                {/* Map */}
-                <EventMap
-                  place={{ name: event.venue?.name, address: event.venue?.address, suburb: event.venue?.suburb, state: event.venue?.state, postcode: event.venue?.postcode, location: event.location }}
-                  height={220}
-                />
+                {/* Map (narrow layouts; wide ones show it in the header) */}
+                <div className="@xl:hidden">
+                  <EventMap place={mapPlace} height={220} />
+                </div>
 
                 {/* Cost */}
                 <div className="flex items-start gap-3">

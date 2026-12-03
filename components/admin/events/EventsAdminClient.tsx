@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import type { Event } from "@/types/event";
 import EventCalendar from "@/components/events/EventCalendar";
+import EventLifecycleDialog from "@/components/admin/events/EventLifecycleDialog";
 import EventCard from "@/components/admin/events/EventCard";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -77,6 +78,7 @@ export default function EventsAdminClient({
 
   // ── UI state ────────────────────────────────────────────────────────────────
   const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [lifecycle, setLifecycle] = useState<null | { mode: "postpone" | "cancel"; event: Event }>(null);
 
   // ── Filter state ────────────────────────────────────────────────────────────
   const [search, setSearch] = useState("");
@@ -86,12 +88,14 @@ export default function EventsAdminClient({
   const [dateTo, setDateTo] = useState("");
 
   // ── Fetch events ────────────────────────────────────────────────────────────
+  // Re-fetch whenever the scope changes (the club / user details often arrive after the first render).
+  const paramKey = new URLSearchParams(apiParams).toString();
   useEffect(() => {
     const fetchEvents = async () => {
       setLoading(true);
       setError(null);
       try {
-        const params = new URLSearchParams(apiParams);
+        const params = new URLSearchParams(paramKey);
         const res = await fetch(`/api/admin/events?${params.toString()}`);
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
@@ -107,8 +111,7 @@ export default function EventsAdminClient({
       }
     };
     fetchEvents();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [paramKey]);
 
   // ── Client-side filtering ───────────────────────────────────────────────────
   const filteredEvents = useMemo(() => {
@@ -382,6 +385,8 @@ export default function EventsAdminClient({
                       onEdit={handleEdit}
                       onDelete={handleDelete}
                       onView={handleView}
+                      onPostpone={(e) => setLifecycle({ mode: "postpone", event: e })}
+                      onCancelEvent={(e) => setLifecycle({ mode: "cancel", event: e })}
                     />
                   ))}
                 </div>
@@ -403,6 +408,17 @@ export default function EventsAdminClient({
             </div>
           )}
         </>
+      )}
+      {lifecycle && (
+        <EventLifecycleDialog
+          mode={lifecycle.mode}
+          event={lifecycle.event}
+          onClose={() => setLifecycle(null)}
+          onDone={(patch) => {
+            setEvents((prev) => prev.map((e) => (e.id === lifecycle.event.id ? ({ ...e, ...patch } as Event) : e)));
+            setLifecycle(null);
+          }}
+        />
       )}
     </div>
   );
