@@ -28,6 +28,7 @@ import type { Db } from "mongodb";
 import clientPromise, { getDatabaseName } from "@/lib/mongodb";
 import { ROLE_DEFINITIONS, getRoleLabel } from "@/lib/types/roles";
 import { resolveFeeWithFallback, buildFeeDescription } from "@/lib/fees/feeSchedule";
+import { activeLists } from "@/lib/registration/clubLists";
 import { rateLimitResponse } from "@/lib/rateLimit";
 import { loadOpenRegistration, OPEN_REGISTRATION_ROLES } from "@/lib/registration/openRegistration";
 import { sendEmail } from "@/lib/email/client";
@@ -159,6 +160,28 @@ async function POST_handler(
     const canonicalClubId = club.id as string;
     const clubName = club.name as string;
 
+    // ── The extra detail from the detailed form, checked against this club's own lists (Admin > Categories) ──
+    const extra = body as SelfRegistrationBody & { membership?: { membershipTypeId?: string; membershipRoleId?: string }; medical?: Record<string, unknown>; consent?: boolean };
+    const lists = await activeLists(db, canonicalClubId);
+    const inList = (key: keyof typeof lists, v: unknown) => v === undefined || v === null || v === "" || lists[key].length === 0 || lists[key].some((o) => o.id === v || o.name === v);
+    const badList =
+      !inList("salutation", personalInfo.salutation) ? "Salutation" :
+      !inList("gender", personalInfo.gender) ? "Gender" :
+      !inList("relationship", contact.emergencyContact.relationship) ? "Emergency contact relationship" :
+      !inList("state", address?.state) ? "State" :
+      !inList("membershipType", extra.membership?.membershipTypeId) ? "Membership type" :
+      !inList("membershipRole", extra.membership?.membershipRoleId) ? "Membership role" :
+      !inList("insurer", (extra.medical?.privateHealth as { provider?: string } | undefined)?.provider) ? "Insurance provider" : null;
+    if (badList) return NextResponse.json({ error: `${badList} isn't one of this club's options. Please choose from the list.` }, { status: 400 });
+    if (extra.consent !== true) return NextResponse.json({ error: "Please confirm the declaration to register." }, { status: 400 });
+    const text = (v: unknown, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const ph = (extra.medical?.privateHealth ?? {}) as Record<string, unknown>;
+    const medical = extra.medical ? {
+      conditions: text(extra.medical.conditions), medications: text(extra.medical.medications), allergies: text(extra.medical.allergies),
+      doctorName: text(extra.medical.doctorName, 100), doctorPhone: text(extra.medical.doctorPhone, 30),
+      privateHealth: { provider: text(ph.provider, 100), memberNumber: text(ph.memberNumber, 40) },
+    } : null;
+
     // ── Duplicate email guard (within this club) ───────────────────────────────
     const emailLower = contact.email.trim().toLowerCase();
     const existingMember = await db.collection("members").findOne({
@@ -227,7 +250,7 @@ async function POST_handler(
         clubId:          canonicalClubId,
         associationId,
         joinDate:        now,
-        membershipTypes: [],
+        membershipTypes: extra.membership?.membershipTypeId ? [extra.membership.membershipTypeId] : [],
         status:          "Active",
         expiryDate:      null,
         renewalDate:     null,
@@ -236,7 +259,10 @@ async function POST_handler(
       roles:   [],
       teams:   [],
       userId:  null,
-      medical: null,
+      medical,
+      // What they asked for; the club confirms roles when it approves the registration.
+      requestedMembershipRoles: extra.membership?.membershipRoleId ? [extra.membership.membershipRoleId] : [],
+      consent: { acceptedAt: now },
       notes:   null,
 
       // Source tracking — distinguishes self-registered from admin-created
