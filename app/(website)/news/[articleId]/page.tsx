@@ -11,7 +11,7 @@ import {
 import { plainTextExcerpt } from "@/lib/seo/plainTextExcerpt";
 import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import { requestMetadataBase } from "@/lib/tenant/requestMetadataBase";
-import { sanitizeHtml } from "@/lib/utils/sanitize";
+import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
 export const dynamic = "force-dynamic";
 
@@ -129,7 +129,7 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
           <div
             className="prose prose-slate max-w-none mt-8 [&>p]:mb-3 [&>h2]:text-xl [&>h2]:font-bold [&>h2]:mt-6 [&>h2]:mb-2 [&>h3]:text-lg [&>h3]:font-bold [&>h3]:mt-4 [&>h3]:mb-2 [&>ul]:mb-3 [&>ol]:mb-3"
             dangerouslySetInnerHTML={{
-              __html: sanitizeHtml(item.content),
+              __html: sanitizeSiteHtml(item.content),
             }}
           />
         ) : null}

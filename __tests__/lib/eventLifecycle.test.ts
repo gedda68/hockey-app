@@ -91,3 +91,11 @@ describe("event page container queries", () => {
     expect(page).toContain('"@container max-w-4xl');
   });
 });
+
+describe("news article page", () => {
+  it("is a server page, so it uses the server-side sanitiser", () => {
+    const src = readFileSync("app/(website)/news/[articleId]/page.tsx", "utf8");
+    expect(src).toContain("lib/utils/sanitizeServer");
+    expect(src).not.toContain("lib/utils/sanitize\"");
+  });
+});
