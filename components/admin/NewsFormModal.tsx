@@ -218,6 +218,60 @@ export default function NewsFormModal({
     document.execCommand(command, false, value);
   };
 
+  // ── Text colour and size ───────────────────────────────────────────────────
+  // The colour / size controls take focus, so remember the selection when they are pressed and restore it.
+  const fmtRange = useRef<Range | null>(null);
+  const rememberSelection = () => {
+    const sel = window.getSelection();
+    const el = contentRef.current;
+    fmtRange.current = sel && sel.rangeCount > 0 && el?.contains(sel.getRangeAt(0).commonAncestorContainer)
+      ? sel.getRangeAt(0).cloneRange()
+      : null;
+  };
+  const restoreSelection = (): boolean => {
+    const sel = window.getSelection();
+    const el = contentRef.current;
+    if (!sel || !el || !fmtRange.current) return false;
+    el.focus();
+    sel.removeAllRanges();
+    sel.addRange(fmtRange.current);
+    return !sel.isCollapsed;
+  };
+
+  // Native "change" fires once when the colour picker closes (React's onChange fires on every drag).
+  const colourRef = useRef<HTMLInputElement>(null);
+  const applyColourRef = useRef<(hex: string) => void>(() => {});
+  useEffect(() => {
+    const input = colourRef.current;
+    if (!input) return;
+    const onChange = () => applyColourRef.current(input.value);
+    input.addEventListener("change", onChange);
+    return () => input.removeEventListener("change", onChange);
+  }, []);
+
+  const applyColour = (hex: string) => {
+    if (!restoreSelection()) { toast.error("Select the text you want to colour first."); return; }
+    document.execCommand("styleWithCSS", false, "true");
+    document.execCommand("foreColor", false, hex);
+    handleContentChange();
+  };
+
+  useEffect(() => { applyColourRef.current = applyColour; });
+
+  const applySize = (px: string) => {
+    if (!px) return;
+    if (!restoreSelection()) { toast.error("Select the text you want to resize first."); return; }
+    document.execCommand("styleWithCSS", false, "false");
+    document.execCommand("fontSize", false, "7"); // marker size, swapped for an exact size below
+    contentRef.current?.querySelectorAll<HTMLElement>('font[size="7"]').forEach((f) => {
+      const span = document.createElement("span");
+      span.style.fontSize = `${px}px`;
+      span.append(...Array.from(f.childNodes));
+      f.replaceWith(span);
+    });
+    handleContentChange();
+  };
+
   // ── Links to other sites ──────────────────────────────────────────────────
   // "Link" opens a small form: the text people will see + the web address. The link is placed where the
   // cursor was (replacing any selected text); clicking inside an existing link and pressing Link edits it.
@@ -610,6 +664,33 @@ export default function NewsFormModal({
                       >
                         P
                       </button>
+                      <div className="w-px bg-slate-300 mx-1" />
+                      <select
+                        defaultValue=""
+                        aria-label="Text size"
+                        title="Text size (select text first)"
+                        onMouseDown={rememberSelection}
+                        onChange={(e) => { applySize(e.target.value); e.target.value = ""; }}
+                        className="px-2 py-1.5 bg-white border border-slate-300 rounded text-sm"
+                      >
+                        <option value="">Size</option>
+                        <option value="13">Small</option>
+                        <option value="16">Normal</option>
+                        <option value="20">Large</option>
+                        <option value="24">Larger</option>
+                        <option value="32">Huge</option>
+                      </select>
+                      <label className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-slate-300 rounded text-sm cursor-pointer" title="Text colour (select text first)">
+                        <span className="font-bold underline decoration-2">A</span>
+                        <input
+                          type="color"
+                          defaultValue="#06054e"
+                          aria-label="Text colour"
+                          ref={colourRef}
+                          onMouseDown={rememberSelection}
+                          className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0"
+                        />
+                      </label>
                       <div className="w-px bg-slate-300 mx-1" />
                       <button
                         type="button"

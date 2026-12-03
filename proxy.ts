@@ -139,6 +139,9 @@ function isPublicPath(path: string): boolean {
     "/icons",
     "/images",
     "/public",
+    // Files uploaded for the public site (news pictures, event documents) must load for signed-out visitors
+    "/uploads/news",
+    "/uploads/events",
   ];
 
   if (path === "/") return true;
