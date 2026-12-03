@@ -27,14 +27,13 @@ import { v4 as uuidv4 } from "uuid";
 import type { Db } from "mongodb";
 import clientPromise, { getDatabaseName } from "@/lib/mongodb";
 import { ROLE_DEFINITIONS, getRoleLabel } from "@/lib/types/roles";
-import { resolveFeeWithFallback, buildFeeDescription } from "@/lib/fees/feeSchedule";
 import { activeLists } from "@/lib/registration/clubLists";
+import { loadLevels, payable, primaryUserRole, quoteFor, roleKind } from "@/lib/registration/fees";
 import { rateLimitResponse } from "@/lib/rateLimit";
-import { loadOpenRegistration, OPEN_REGISTRATION_ROLES } from "@/lib/registration/openRegistration";
+import { loadOpenRegistration } from "@/lib/registration/openRegistration";
 import { sendEmail } from "@/lib/email/client";
 import { buildRegistrationConfirmationEmail } from "@/lib/email/templates/registrationConfirmation";
 import type { SelfRegistrationBody, RegistrationResult } from "@/types/inviteTokens";
-import type { FeeScheduleEntry } from "@/types/feeSchedule";
 
 // ── Shared memberId generator (mirrors app/api/admin/members/route.ts) ────────
 
@@ -73,7 +72,7 @@ async function POST_handler(
     const { clubId: clubSlug } = await params;
 
     const body = (await request.json()) as SelfRegistrationBody;
-    const { token, personalInfo, contact, address, selectedRole } = body;
+    const { token, personalInfo, contact, address } = body;
 
     // ── Basic field validation ─────────────────────────────────────────────────
     // No token = open registration from the club's Join page (unless the club is invite-only).
@@ -105,20 +104,12 @@ async function POST_handler(
       );
     }
 
-    if (!selectedRole) {
-      return NextResponse.json({ error: "selectedRole is required" }, { status: 400 });
-    }
-
-    const roleDef = ROLE_DEFINITIONS[selectedRole];
-    if (!roleDef) {
-      return NextResponse.json({ error: "Unknown role" }, { status: 400 });
-    }
-
     const client = await clientPromise;
     const db = client.db(getDatabaseName());
 
     // ── Re-validate the invite token, or check open registration ──────────────
     let inviteDoc: Record<string, unknown> | null = null;
+    let inviteRoles: string[] | undefined;
     let seasonYear: string;
     if (token) {
       inviteDoc = (await db.collection("club_invite_tokens").findOne({ token, clubSlug })) as Record<string, unknown> | null;
@@ -134,18 +125,11 @@ async function POST_handler(
       if (typeof inviteDoc.maxUses === "number" && (inviteDoc.useCount as number) >= inviteDoc.maxUses) {
         return NextResponse.json({ error: "This invite link has reached its maximum number of uses" }, { status: 410 });
       }
-      // Validate that the selected role is permitted by this token
-      const tokenRoles = inviteDoc.roles as string[] | undefined;
-      if (Array.isArray(tokenRoles) && tokenRoles.length > 0 && !tokenRoles.includes(selectedRole)) {
-        return NextResponse.json({ error: "The selected role is not permitted by this invite link" }, { status: 400 });
-      }
+      inviteRoles = inviteDoc.roles as string[] | undefined;
       seasonYear = inviteDoc.seasonYear as string;
     } else {
       const open = await loadOpenRegistration(db, clubSlug);
       if (!open.ok) return NextResponse.json({ error: open.error }, { status: open.status });
-      if (!OPEN_REGISTRATION_ROLES.includes(selectedRole)) {
-        return NextResponse.json({ error: "That membership type isn't available for online sign-up" }, { status: 400 });
-      }
       seasonYear = open.seasonYear;
     }
 
@@ -161,7 +145,9 @@ async function POST_handler(
     const clubName = club.name as string;
 
     // ── The extra detail from the detailed form, checked against this club's own lists (Admin > Categories) ──
-    const extra = body as SelfRegistrationBody & { membership?: { membershipTypeId?: string; membershipRoleId?: string }; medical?: Record<string, unknown>; consent?: boolean };
+    const roleIdsRaw = (body as { membership?: { membershipRoleIds?: unknown } }).membership?.membershipRoleIds;
+    const roleIds = Array.isArray(roleIdsRaw) ? [...new Set(roleIdsRaw.filter((x): x is string => typeof x === "string"))].slice(0, 10) : [];
+    const extra = body as SelfRegistrationBody & { membership?: { membershipTypeId?: string; membershipRoleIds?: string[] }; chosenFeeIds?: string[]; photoUrl?: string; medical?: Record<string, unknown>; consent?: boolean };
     const lists = await activeLists(db, canonicalClubId);
     const inList = (key: keyof typeof lists, v: unknown) => v === undefined || v === null || v === "" || lists[key].length === 0 || lists[key].some((o) => o.id === v || o.name === v);
     const badList =
@@ -170,9 +156,18 @@ async function POST_handler(
       !inList("relationship", contact.emergencyContact.relationship) ? "Emergency contact relationship" :
       !inList("state", address?.state) ? "State" :
       !inList("membershipType", extra.membership?.membershipTypeId) ? "Membership type" :
-      !inList("membershipRole", extra.membership?.membershipRoleId) ? "Membership role" :
+      !roleIds.every((id) => inList("membershipRole", id)) ? "Membership role" :
       !inList("insurer", (extra.medical?.privateHealth as { provider?: string } | undefined)?.provider) ? "Insurance provider" : null;
     if (badList) return NextResponse.json({ error: `${badList} isn't one of this club's options. Please choose from the list.` }, { status: 400 });
+    const lists0 = lists.membershipRole;
+    if (lists0.length > 0 && roleIds.length === 0) return NextResponse.json({ error: "Please choose what you will do at the club." }, { status: 400 });
+    const kinds = roleIds.map((id) => roleKind(lists0.find((o) => o.id === id)?.name ?? id));
+    const selectedRole = primaryUserRole(kinds);
+    const roleDef = ROLE_DEFINITIONS[selectedRole];
+    if (!roleDef) return NextResponse.json({ error: "Unknown role" }, { status: 400 });
+    if (inviteRoles && inviteRoles.length > 0 && !inviteRoles.includes(selectedRole)) {
+      return NextResponse.json({ error: "That isn't permitted by this invite link" }, { status: 400 });
+    }
     if (extra.consent !== true) return NextResponse.json({ error: "Please confirm the declaration to register." }, { status: 400 });
     const text = (v: unknown, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
     const ph = (extra.medical?.privateHealth ?? {}) as Record<string, unknown>;
@@ -223,7 +218,7 @@ async function POST_handler(
         displayName,
         dateOfBirth: personalInfo.dateOfBirth,
         gender:      personalInfo.gender,
-        photoUrl:    null,
+        photoUrl:    /^\/(uploads\/players\/reg-[A-Za-z0-9._-]{1,100}|avatars\/avatar-\d{1,2}\.svg)$/.test(String(extra.photoUrl ?? "")) ? extra.photoUrl : null,
       },
 
       contact: {
@@ -261,7 +256,7 @@ async function POST_handler(
       userId:  null,
       medical,
       // What they asked for; the club confirms roles when it approves the registration.
-      requestedMembershipRoles: extra.membership?.membershipRoleId ? [extra.membership.membershipRoleId] : [],
+      requestedMembershipRoles: roleIds,
       consent: { acceptedAt: now },
       notes:   null,
 
@@ -276,26 +271,17 @@ async function POST_handler(
     });
 
     // ── Resolve fee for the selected role ─────────────────────────────────────
-    let feeAmountCents: number | undefined;
-    let feeDescription: string | undefined;
-    let gstIncluded: boolean | undefined;
-
-    let assocFeeSchedule: FeeScheduleEntry[] | null = null;
-    if (associationId) {
-      const assoc = await db.collection("associations").findOne({ id: associationId });
-      assocFeeSchedule = (assoc?.feeSchedule as FeeScheduleEntry[] | undefined) ?? null;
-    }
-    const clubFeeSchedule = (club.feeSchedule as FeeScheduleEntry[] | undefined) ?? null;
-
-    const feeEntry = resolveFeeWithFallback(clubFeeSchedule, assocFeeSchedule, selectedRole, seasonYear);
-    if (roleDef.requiresFee && feeEntry) {
-      feeAmountCents = feeEntry.amountCents;
-      feeDescription = buildFeeDescription(feeEntry, getRoleLabel(selectedRole), clubName);
-      gstIncluded     = feeEntry.gstIncluded;
-    }
+    // Fees come from the fee schedule (club and every association above it) for what this member will do and their age.
+    const levels = await loadLevels(db, club);
+    const quote = quoteFor(levels, { kinds, dateOfBirth: personalInfo.dateOfBirth, season: Number(seasonYear) || new Date().getFullYear() });
+    const chosen = Array.isArray(extra.chosenFeeIds) ? extra.chosenFeeIds.filter((x): x is string => typeof x === "string") : undefined;
+    const pay = payable(quote, chosen);
+    const feeAmountCents: number | undefined = pay.lines.length ? Math.round(pay.totalDollars * 100) : undefined;
+    const feeDescription: string | undefined = pay.lines.length ? `${quote.categoryLabel} registration: ${pay.lines.map((l) => l.name).join(", ")}` : undefined;
+    const gstIncluded: boolean | undefined = pay.lines.length ? pay.lines.every((l) => l.gstIncluded) : undefined;
 
     // ── Create role request ───────────────────────────────────────────────────
-    const requiresFee = roleDef.requiresFee && feeAmountCents !== undefined;
+    const requiresFee = (feeAmountCents ?? 0) > 0;
     const requestStatus: "pending_payment" | "awaiting_approval" | "no_role_request" =
       roleDef.requiresApproval
         ? requiresFee
@@ -318,7 +304,9 @@ async function POST_handler(
         scopeName: clubName,
         seasonYear,
         status: requestStatus,
-        requiresFee: roleDef.requiresFee,
+        requiresFee,
+        registrationCategory: quote.category,
+        feeLines: pay.lines,
         ...(feeAmountCents !== undefined ? { feeAmountCents } : {}),
         ...(feeDescription !== undefined ? { feeDescription } : {}),
         ...(gstIncluded    !== undefined ? { gstIncluded }    : {}),

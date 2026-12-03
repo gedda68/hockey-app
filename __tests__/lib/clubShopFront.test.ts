@@ -197,7 +197,7 @@ describe("club categories", () => {
 describe("detailed public registration", () => {
   const page = readFileSync("app/(website)/clubs/[clubId]/register/page.tsx", "utf8");
   it("has the same steps as Add Member and uses the club's own type-ahead lists", () => {
-    for (const s of ["Personal", "Contact", "Emergency", "Address", "Membership", "Medical", "Review", "/registration-lists", "TypeaheadSelect", "Health insurance provider", "Membership type", "Membership role"]) expect(page).toContain(s);
+    for (const s of ["Personal", "Contact", "Emergency", "Address", "Membership", "Medical", "Review", "/registration-lists", "TypeaheadSelect", "Health insurance provider", "Membership type", "What will you do at the club?"]) expect(page).toContain(s);
     for (const k of ['pick("salutation"', 'pick("gender"', 'pick("relationship"', 'pick("state"', 'pick("insurer"']) expect(page).toContain(k);
   });
   it("the server checks every choice against the club's lists and needs the declaration", () => {
@@ -206,5 +206,20 @@ describe("detailed public registration", () => {
     expect(api).toContain("isn't one of this club's options");
     expect(api).toContain("Please confirm the declaration to register.");
     expect(api).toContain("requestedMembershipRoles");
+  });
+});
+
+describe("registration fees and photo", () => {
+  it("fees come from the fee schedule for what the member does, and the client sends only the choices", () => {
+    const api = readFileSync("app/api/clubs/[clubId]/register/route.ts", "utf8");
+    expect(api).toContain("quoteFor(levels");
+    expect(api).toContain("payable(quote, chosen)");
+    expect(readFileSync("app/(website)/clubs/[clubId]/register/page.tsx", "utf8")).toContain("/registration-fees");
+  });
+  it("a new member can upload a photo or pick an avatar", () => {
+    const page = readFileSync("app/(website)/clubs/[clubId]/register/page.tsx", "utf8");
+    for (const s of ["Upload a photo", "Or choose an avatar", "add one later in My Profile", "/registration-photo"]) expect(page).toContain(s);
+    expect(readFileSync("app/api/clubs/[clubId]/registration-photo/route.ts", "utf8")).toContain("sniffPublicFile");
+    expect(readFileSync("public/avatars/avatar-1.svg", "utf8")).toContain("<svg");
   });
 });

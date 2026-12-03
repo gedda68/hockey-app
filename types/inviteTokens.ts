@@ -101,7 +101,8 @@ export interface SelfRegistrationBody {
     country?:  string;
   };
   /** Role the registrant chose (or was pre-filled from the token) */
-  selectedRole: UserRole;
+  /** Optional and ignored: the role is worked out from what the member will do. */
+  selectedRole?: UserRole;
 }
 
 // ── API response shapes ───────────────────────────────────────────────────────

@@ -11,10 +11,9 @@
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { User, Mail, Phone, MapPin, Shield, Heart, ClipboardCheck, CheckCircle, AlertTriangle, ChevronRight, ChevronLeft, Loader2 } from "lucide-react";
+import { User, Mail, Phone, MapPin, Shield, Heart, ClipboardCheck, CheckCircle, AlertTriangle, ChevronRight, ChevronLeft, Loader2, Camera } from "lucide-react";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
-import type { TokenValidationResponse, ResolvedRoleOption } from "@/types/inviteTokens";
-import type { UserRole } from "@/lib/types/roles";
+import type { TokenValidationResponse } from "@/types/inviteTokens";
 import type { ClubLists } from "@/components/registration/ClubListsContext";
 
 const EMPTY_LISTS: ClubLists = { salutation: [], gender: [], relationship: [], state: [], membershipType: [], membershipRole: [], membershipStatus: [], insurer: [] };
@@ -28,15 +27,31 @@ interface Form {
   email: string; mobile: string; phone: string;
   ecName: string; ecRelationship: string; ecPhone: string; ecEmail: string;
   street: string; suburb: string; state: string; postcode: string; country: string;
-  membershipType: string; membershipRole: string; selectedRole: UserRole | "";
+  membershipType: string; membershipRoles: string[]; photoUrl: string;
   conditions: string; medications: string; allergies: string; doctorName: string; doctorPhone: string; insurer: string; insurerNumber: string;
   consent: boolean;
 }
 const BLANK: Form = {
   salutation: "", firstName: "", lastName: "", dateOfBirth: "", gender: "", email: "", mobile: "", phone: "",
   ecName: "", ecRelationship: "", ecPhone: "", ecEmail: "", street: "", suburb: "", state: "", postcode: "", country: "Australia",
-  membershipType: "", membershipRole: "", selectedRole: "", conditions: "", medications: "", allergies: "", doctorName: "", doctorPhone: "", insurer: "", insurerNumber: "", consent: false,
+  membershipType: "", membershipRoles: [], photoUrl: "", conditions: "", medications: "", allergies: "", doctorName: "", doctorPhone: "", insurer: "", insurerNumber: "", consent: false,
 };
+
+interface FeeLineQ { itemId: string; name: string; amount: number; gstIncluded: boolean; type: "club" | "association"; selectable: boolean }
+interface FeeQuote { category: string; categoryLabel: string; lines: FeeLineQ[]; totalDollars: number }
+const AVATARS = Array.from({ length: 8 }, (_, i) => `/avatars/avatar-${i + 1}.svg`);
+
+/** Shrinks a big photo in the browser before it is sent (long side 900px, JPEG). Falls back to the original. */
+async function shrinkPhoto(file: File): Promise<File> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d")?.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/jpeg", 0.85));
+    return blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
+  } catch { return file; }
+}
 
 interface RegistrationResult { memberId: string; requestId: string | null; status: string; requiresFee: boolean; feeAmountCents?: number; feeDescription?: string; clubName: string; seasonYear: string }
 
@@ -67,6 +82,12 @@ export default function ClubRegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<RegistrationResult | null>(null);
+  const [photoPreview, setPhotoPreview] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [quote, setQuote] = useState<FeeQuote | null>(null);
+  const [quoteError, setQuoteError] = useState("");
+  const [keptFees, setKeptFees] = useState<Record<string, boolean>>({});
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
 
   // With an invite link the link decides the roles and season; without one the club's open sign-up options are used.
@@ -89,8 +110,35 @@ export default function ClubRegisterPage() {
   useEffect(() => { void load(); }, [load]);
 
   const label = useCallback((key: keyof ClubLists, id: string) => lists[key].find((o) => o.id === id)?.name ?? id, [lists]);
-  const roleOptions: ResolvedRoleOption[] = tokenData?.roleOptions ?? [];
-  const selectedOption = roleOptions.find((o) => o.role === f.selectedRole);
+  const roleKey = f.membershipRoles.join(",");
+  const seasonForFees = tokenData?.seasonYear;
+  // The fees come from the fee schedule for what the member will do and their age.
+  useEffect(() => {
+    if (step !== 4 || !f.dateOfBirth) return;
+    let live = true;
+    fetch(`/api/clubs/${clubId}/registration-fees`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ membershipRoleIds: roleKey ? roleKey.split(",") : [], dateOfBirth: f.dateOfBirth, seasonYear: seasonForFees }) })
+      .then(async (r) => ({ ok: r.ok, j: await r.json().catch(() => ({})) }))
+      .then(({ ok, j }) => { if (!live) return; if (!ok) { setQuoteError(j.error ?? "Couldn't work out the fees."); setQuote(null); return; } setQuoteError(""); setQuote(j as FeeQuote); setKeptFees((k) => { const n: Record<string, boolean> = {}; for (const l of (j as FeeQuote).lines) n[l.itemId] = l.selectable ? k[l.itemId] ?? true : true; return n; }); })
+      .catch(() => { if (live) setQuoteError("Couldn't work out the fees."); });
+    return () => { live = false; };
+  }, [step, clubId, roleKey, f.dateOfBirth, seasonForFees]);
+  const payLines = (quote?.lines ?? []).filter((l) => keptFees[l.itemId] !== false);
+  const payTotal = payLines.reduce((s, l) => s + l.amount, 0);
+
+  async function choosePhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoError("");
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { setPhotoError("Please choose a JPEG, PNG or WebP photo."); return; }
+    setPhotoBusy(true);
+    try {
+      const small = await shrinkPhoto(file);
+      const fd = new FormData(); fd.append("file", small);
+      const r = await fetch(`/api/clubs/${clubId}/registration-photo`, { method: "POST", body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Couldn't upload the photo");
+      set("photoUrl", j.url); setPhotoPreview(URL.createObjectURL(small));
+    } catch (e) { setPhotoError(e instanceof Error ? e.message : "Couldn't upload the photo"); } finally { setPhotoBusy(false); }
+  }
   const typeOptions = useMemo(() => opts(lists.membershipType), [lists.membershipType]);
 
   function validate(s: number): Record<string, string> {
@@ -118,7 +166,8 @@ export default function ClubRegisterPage() {
     }
     if (s === 4) {
       if (typeOptions.length > 0 && !f.membershipType) e.membershipType = "Please choose a membership type";
-      if (!f.selectedRole) e.selectedRole = "Please choose a registration category";
+      if (lists.membershipRole.length > 0 && f.membershipRoles.length === 0) e.membershipRoles = "Please choose what you will do at the club";
+      if (!quote) e.fees = quoteError || "Waiting for your fees…";
     }
     if (s === 6 && !f.consent) e.consent = "Please confirm the declaration to register";
     return e;
@@ -129,7 +178,7 @@ export default function ClubRegisterPage() {
 
   async function submit() {
     const e = validate(6); setErrors(e);
-    if (Object.keys(e).length > 0 || !tokenData || !f.selectedRole) return;
+    if (Object.keys(e).length > 0 || !tokenData) return;
     setSubmitting(true); setSubmitError(null);
     try {
       const body = {
@@ -140,8 +189,9 @@ export default function ClubRegisterPage() {
           emergencyContact: { name: f.ecName.trim(), relationship: f.ecRelationship, phone: f.ecPhone.trim(), email: f.ecEmail.trim() || undefined },
         },
         address: { street: f.street.trim(), suburb: f.suburb.trim(), state: f.state, postcode: f.postcode, country: f.country.trim() || "Australia" },
-        selectedRole: f.selectedRole,
-        membership: { membershipTypeId: f.membershipType || undefined, membershipRoleId: f.membershipRole || undefined },
+        membership: { membershipTypeId: f.membershipType || undefined, membershipRoleIds: f.membershipRoles },
+        chosenFeeIds: (quote?.lines ?? []).filter((l) => l.selectable && keptFees[l.itemId] !== false).map((l) => l.itemId),
+        photoUrl: f.photoUrl || undefined,
         medical: { conditions: f.conditions, medications: f.medications, allergies: f.allergies, doctorName: f.doctorName, doctorPhone: f.doctorPhone, privateHealth: { provider: f.insurer ? label("insurer", f.insurer) : "", memberNumber: f.insurerNumber } },
         consent: true,
       };
@@ -225,6 +275,29 @@ export default function ClubRegisterPage() {
             {pick("salutation", "Salutation", f.salutation, (v) => set("salutation", v), "Search…")}
             <div className="grid gap-4 sm:grid-cols-2">{text("First name", "firstName", { required: true })}{text("Last name", "lastName", { required: true })}</div>
             <div className="grid gap-4 sm:grid-cols-2">{text("Date of birth", "dateOfBirth", { required: true, type: "date" })}{pick("gender", "Gender", f.gender, (v) => set("gender", v), "Search…", errors.gender, true)}</div>
+            <fieldset className="rounded-xl border border-slate-200 p-4">
+              <legend className="px-1 text-sm font-semibold text-slate-700">Your photo <span className="font-normal text-slate-400">(optional, you can add one later in My Profile)</span></legend>
+              <div className="flex flex-wrap items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a local preview or one of our own avatars */}
+                {f.photoUrl ? <img src={photoPreview || f.photoUrl} alt="Your chosen photo" className="h-20 w-20 rounded-full object-cover ring-2 ring-teal-500" /> : <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 text-slate-400"><Camera className="h-7 w-7" aria-hidden="true" /></div>}
+                <div className="space-y-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">
+                    {photoBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" aria-hidden="true" />}Upload a photo
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={photoBusy} onChange={(e) => { void choosePhoto(e.target.files?.[0]); e.target.value = ""; }} />
+                  </label>
+                  {f.photoUrl && <button type="button" onClick={() => { set("photoUrl", ""); setPhotoPreview(""); }} className="ml-2 text-xs font-bold text-red-600 underline">Remove</button>}
+                  {photoError && <p role="alert" className="text-xs text-red-600">{photoError}</p>}
+                </div>
+              </div>
+              <p className="mt-3 text-xs font-semibold text-slate-500">Or choose an avatar</p>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {AVATARS.map((a, i) => (
+                  <button key={a} type="button" aria-label={`Avatar ${i + 1}`} aria-pressed={f.photoUrl === a} onClick={() => { set("photoUrl", a); setPhotoPreview(""); }} className={`h-12 w-12 overflow-hidden rounded-full ${f.photoUrl === a ? "ring-2 ring-teal-500 ring-offset-2" : "opacity-80 hover:opacity-100"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- our own avatar files */}
+                    <img src={a} alt="" className="h-full w-full" />
+                  </button>))}
+              </div>
+            </fieldset>
           </>}
           {step === 1 && <>
             <h2 className="text-lg font-bold text-slate-800">Contact details</h2>
@@ -246,22 +319,33 @@ export default function ClubRegisterPage() {
           </>}
           {step === 4 && <>
             <h2 className="text-lg font-bold text-slate-800">Membership</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {typeOptions.length > 0 && pick("membershipType", "Membership type", f.membershipType, (v) => set("membershipType", v), "Search…", errors.membershipType, true)}
-              {lists.membershipRole.length > 0 && pick("membershipRole", "Membership role", f.membershipRole, (v) => set("membershipRole", v), "Search…")}
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-700 mb-2">Registration category<span className="text-red-500 ml-0.5">*</span></p>
-              <div className="space-y-3">
-                {roleOptions.map((opt) => { const on = f.selectedRole === opt.role; return (
-                  <button key={opt.role} type="button" onClick={() => set("selectedRole", opt.role as UserRole)} aria-pressed={on} className={`w-full text-left rounded-xl border-2 p-4 ${on ? "border-teal-500 bg-teal-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
-                    <p className={`font-semibold text-sm ${on ? "text-teal-800" : "text-slate-700"}`}>{opt.label}</p>
-                    {opt.requiresFee && opt.feeAmountCents !== undefined
-                      ? <p className="text-xs text-slate-500 mt-0.5">Registration fee: <strong>${(opt.feeAmountCents / 100).toFixed(2)} AUD</strong>{opt.gstIncluded === true ? " (incl. GST)" : ""}</p>
-                      : <p className="text-xs text-slate-400 mt-0.5">No registration fee</p>}
-                  </button>); })}
-              </div>
-              {errors.selectedRole && <p role="alert" className="mt-1 text-xs text-red-600">{errors.selectedRole}</p>}
+            {typeOptions.length > 0 && pick("membershipType", "Membership type", f.membershipType, (v) => set("membershipType", v), "Search…", errors.membershipType, true)}
+            {lists.membershipRole.length > 0 && (
+              <div>
+                <p className="text-sm font-semibold text-slate-700 mb-1">What will you do at the club?<span className="text-red-500 ml-0.5">*</span></p>
+                <p className="text-xs text-slate-500 mb-2">Choose everything that applies. Your fees depend on this and your age.</p>
+                <div className="flex flex-wrap gap-2">
+                  {lists.membershipRole.map((r) => { const on = f.membershipRoles.includes(r.id); return (
+                    <button key={r.id} type="button" aria-pressed={on} onClick={() => set("membershipRoles", on ? f.membershipRoles.filter((x) => x !== r.id) : [...f.membershipRoles, r.id])} className={`rounded-full border-2 px-4 py-1.5 text-sm font-bold ${on ? "border-teal-500 bg-teal-50 text-teal-800" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"}`}>{r.name}</button>); })}
+                </div>
+                {errors.membershipRoles && <p role="alert" className="mt-1 text-xs text-red-600">{errors.membershipRoles}</p>}
+              </div>)}
+            <div className="rounded-xl border border-slate-200 p-4" aria-live="polite">
+              <p className="text-sm font-bold text-slate-800">Your registration fees{quote ? <span className="ml-2 rounded-full bg-teal-100 px-2 py-0.5 text-xs text-teal-800">{quote.categoryLabel}</span> : null}</p>
+              {!quote && !quoteError && <p className="mt-2 flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Working out your fees…</p>}
+              {quoteError && <p role="alert" className="mt-2 text-sm text-red-600">{quoteError}</p>}
+              {quote && quote.lines.length === 0 && <p className="mt-2 text-sm text-slate-500">No registration fee applies.</p>}
+              {quote && quote.lines.length > 0 && <>
+                <ul className="mt-2 space-y-1.5 text-sm">
+                  {quote.lines.map((l) => (
+                    <li key={l.itemId} className="flex items-center justify-between gap-3">
+                      <label className="flex items-center gap-2 text-slate-700">{l.selectable ? <input type="checkbox" checked={keptFees[l.itemId] !== false} onChange={(e) => setKeptFees((k) => ({ ...k, [l.itemId]: e.target.checked }))} /> : <span className="w-4" />}{l.name}{!l.selectable && <span className="text-xs text-slate-400">(included)</span>}</label>
+                      <span className="font-semibold text-slate-800">${l.amount.toFixed(2)}</span>
+                    </li>))}
+                </ul>
+                <p className="mt-3 flex justify-between border-t pt-2 text-sm font-black text-slate-900"><span>Total{quote.lines.every((l) => l.gstIncluded) ? " (incl. GST)" : ""}</span><span>${payTotal.toFixed(2)} AUD</span></p>
+              </>}
+              {errors.fees && !quote && <p role="alert" className="mt-1 text-xs text-red-600">{errors.fees}</p>}
             </div>
           </>}
           {step === 5 && <>
@@ -280,9 +364,10 @@ export default function ClubRegisterPage() {
               {row("Email", f.email)}{row("Mobile", f.mobile)}{row("Phone", f.phone)}
               {row("Emergency contact", `${f.ecName} (${label("relationship", f.ecRelationship)}) ${f.ecPhone}`)}
               {row("Address", `${f.street}, ${f.suburb} ${f.state} ${f.postcode}`)}
-              {row("Membership type", f.membershipType ? label("membershipType", f.membershipType) : "")}{row("Membership role", f.membershipRole ? label("membershipRole", f.membershipRole) : "")}
-              {row("Category", selectedOption?.label ?? "")}
-              {row("Fee", selectedOption?.requiresFee && selectedOption.feeAmountCents !== undefined ? `$${(selectedOption.feeAmountCents / 100).toFixed(2)} AUD` : "No registration fee")}
+              {row("Membership type", f.membershipType ? label("membershipType", f.membershipType) : "")}{row("Doing at the club", f.membershipRoles.map((id) => label("membershipRole", id)).join(", "))}
+              {row("Fee category", quote?.categoryLabel ?? "")}
+              {row("Fees", payLines.length ? `${payLines.map((l) => l.name).join(", ")}: $${payTotal.toFixed(2)} AUD` : "No registration fee")}
+              {row("Photo", f.photoUrl ? (f.photoUrl.startsWith("/avatars/") ? "Avatar chosen" : "Photo uploaded") : "Add one later in My Profile")}
               {row("Health insurer", f.insurer ? label("insurer", f.insurer) : "")}
             </dl>
             <label className="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" className="mt-1" checked={f.consent} onChange={(e) => set("consent", e.target.checked)} />I confirm the details above are correct, and I agree to {clubName}&apos;s rules and to my details being kept by the club for my membership.</label>
