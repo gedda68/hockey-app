@@ -101,6 +101,7 @@ function PhotoStrip({ images }: { images: { imageId: string; alt: string }[] }) 
           <img src={`/api/public/shop-images/${cur.imageId}`} alt={cur.alt || "Product photo"} className="h-52 w-full rounded-xl object-cover" />
         </button>
         {images.length > 1 && <><Arrow dir="prev" onClick={() => go(-1)} /><Arrow dir="next" onClick={() => go(1)} /></>}
+        {images.length > 1 && <span aria-label={`${images.length} photos`} className="pointer-events-none absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-xs font-black text-white">{images.length}</span>}
       </div>
       {images.length > 1 && <div className="flex gap-1.5">{images.map((im, j) => <button key={im.imageId} type="button" aria-label={`Show photo ${j + 1}`} aria-pressed={j === i} onClick={() => setI(j)} className={`h-12 w-12 overflow-hidden rounded-lg border-2 ${j === i ? "border-[#06054e]" : "border-transparent"}`}><img src={`/api/public/shop-images/${im.imageId}`} alt="" className="h-full w-full object-cover" /></button>)}</div>}
       {open && <Lightbox images={images} start={i} onClose={() => setOpen(false)} />}
