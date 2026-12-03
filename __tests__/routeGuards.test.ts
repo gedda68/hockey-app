@@ -51,6 +51,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "clubs/[clubId]/register": "public club registration submission",
   "clubs/[clubId]/invites/[token]": "invite link, token is the credential",
   "clubs/[clubId]/registration-options": "public: what a new member can join as, and the fees",
+  "clubs/[clubId]/registration-lists": "public: the club drop-down options for member forms",
   "public/rsvp/[token]": "RSVP link, token is the credential",
   "public/surveys/[token]": "survey link, token is the credential",
   "payments/paypal/return": "PayPal sends the payer back here; the attempt id is looked up and PayPal itself confirms the money",

@@ -1,6 +1,7 @@
 // components/admin/members/wizard/AddressStep.tsx
 "use client";
 
+import { toOptions, useClubLists } from "@/components/registration/ClubListsContext";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
 
 const STATES = [
@@ -23,6 +24,8 @@ export default function AddressStep({
   onChange: (data: any) => void;
   errors: Record<string, string>;
 }) {
+  const clubLists = useClubLists();
+  const stateOptions = clubLists ? toOptions(clubLists.state, data.state) : STATES;
   return (
     <div className="space-y-6">
       {/* Street */}
@@ -74,7 +77,7 @@ export default function AddressStep({
           <TypeaheadSelect
             ariaLabel="State"
             placeholder="Search state..."
-            options={STATES}
+            options={stateOptions}
             value={data.state || ""}
             onChange={(v) => onChange({ ...data, state: v })}
           />

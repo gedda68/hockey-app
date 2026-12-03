@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 // Step Components
+import { ClubListsProvider } from "@/components/registration/ClubListsContext";
 import PersonalInfoStep from "@/components/admin/members/wizard/PersonalInfoStep";
 import ContactInfoStep from "@/components/admin/members/wizard/ContactInfoStep";
 import EmergencyContactStep from "@/components/admin/members/wizard/EmergencyContactStep";
@@ -421,6 +422,7 @@ export default function CreateMemberPage() {
           </div>
 
           {/* Render current step */}
+          <ClubListsProvider clubKey={formData.clubId}>
           {currentStep === 1 && (
             <PersonalInfoStep
               data={formData.personalInfo}
@@ -496,6 +498,7 @@ export default function CreateMemberPage() {
               onEdit={(step) => setCurrentStep(step)}
             />
           )}
+          </ClubListsProvider>
         </div>
 
         {/* Navigation Buttons */}

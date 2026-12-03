@@ -183,3 +183,13 @@ describe("club Join page without an invite link", () => {
     expect(api).toContain('rateLimitResponse(request, "club-register")');
   });
 });
+
+describe("club categories", () => {
+  it("the member steps read the club's own lists, and the admin has a Categories page and menu entry", () => {
+    for (const f of ["PersonalInfoStep", "EmergencyContactStep", "AddressStep", "MedicalStep", "MembershipStep"]) expect(readFileSync(`components/admin/members/wizard/${f}.tsx`, "utf8")).toContain("useClubLists");
+    expect(readFileSync("app/(admin)/admin/members/create/page.tsx", "utf8")).toContain("<ClubListsProvider clubKey={formData.clubId}>");
+    expect(readFileSync("app/(admin)/admin/global-config/menuConfig.ts", "utf8")).toContain('href: "/admin/categories"');
+    const page = readFileSync("app/(admin)/admin/categories/page.tsx", "utf8");
+    for (const s of ["Reset to platform list", "Add", "Save"]) expect(page).toContain(s);
+  });
+});

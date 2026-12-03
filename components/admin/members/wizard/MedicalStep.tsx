@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
+import { useClubLists } from "@/components/registration/ClubListsContext";
 
 const DEFAULT_PROVIDERS = [
   "Bupa",
@@ -31,8 +32,11 @@ export default function MedicalStep({
   const privateHealth = data.privateHealth || {};
 
   // Providers come from the private_health_providers collection; defaults are used if it is empty.
-  const [providers, setProviders] = useState<string[]>(DEFAULT_PROVIDERS);
+  const [fetchedProviders, setProviders] = useState<string[]>(DEFAULT_PROVIDERS);
+  const clubLists = useClubLists();
+  const providers = clubLists ? clubLists.insurer.map((i) => i.name) : fetchedProviders; // the club's own list (Admin > Categories) wins
   useEffect(() => {
+    if (clubLists !== null) return;
     (async () => {
       try {
         const res = await fetch("/api/admin/lookups/health-providers");
@@ -44,7 +48,7 @@ export default function MedicalStep({
         console.error(e);
       }
     })();
-  }, []);
+  }, [clubLists]);
   const providerOptions = useMemo(() => {
     const list = [...providers];
     const cur = privateHealth.provider;

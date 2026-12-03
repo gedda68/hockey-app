@@ -461,6 +461,13 @@ export const menuConfig: MenuItem[] = [
         description: "Register a new member",
         allowedRoles: REGISTRATION_ROLES,
       },
+      {
+        label: "Categories",
+        href: "/admin/categories",
+        icon: "🗂️",
+        description: "Your club's drop-down options for member forms",
+        allowedRoles: REGISTRATION_ROLES,
+      },
     ],
   },
   {
