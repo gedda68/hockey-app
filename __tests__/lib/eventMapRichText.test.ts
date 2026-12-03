@@ -66,3 +66,10 @@ describe("event form: saving publishes", () => {
     expect(src).toContain('form.status === "draft" ? "scheduled"');
   });
 });
+
+describe("admin events list", () => {
+  it("reads the { events } response the API sends", () => {
+    const src = readFileSync("components/admin/events/EventsAdminClient.tsx", "utf8");
+    expect(src).toContain("body.events");
+  });
+});
