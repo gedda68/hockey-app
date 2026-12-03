@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
+import { ensureOrgRoles } from "@/lib/access/orgMatrix";
 import { getMatrixRole } from "@/lib/access/matrix";
 import { effectiveAccess } from "@/lib/access/memberAccess";
 import { holdingFromAppointment, hasHolding, canAppoint, type RoleAppointment } from "@/lib/access/appointments";
@@ -26,6 +27,7 @@ async function POST_handler(request: NextRequest, { params }: { params: Promise<
     const db = await getDatabase();
     const appt = (await db.collection("role_appointments").findOne({ appointmentId: id }, { projection: { _id: 0 } })) as RoleAppointment | null;
     if (!appt) return NextResponse.json({ error: "Invitation not found" }, { status: 404 });
+    await ensureOrgRoles(db, appt.orgType, appt.orgId);
     if (appt.status !== "pending") return NextResponse.json({ error: `This invitation was already ${appt.status}` }, { status: 409 });
 
     const me = await resolveSessionMemberId(db, session);

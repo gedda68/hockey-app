@@ -2,6 +2,7 @@
 // Server helpers: load a member's matrix role holdings and compute the access for the organisation they are
 // currently working in.
 
+import { ensureOrgRoles } from "@/lib/access/orgMatrix";
 import type { Db } from "mongodb";
 import { ObjectId } from "mongodb";
 import type { SessionData } from "@/lib/auth/session";
@@ -45,6 +46,7 @@ export interface AccessPayload {
 export async function accessForSession(db: Db, session: SessionData): Promise<AccessPayload> {
   const { holdings, blueCardValid } = await loadMemberHoldings(db, session);
   const context = contextFromSession(session);
+  if (context.kind === "org") await ensureOrgRoles(db, context.orgType, context.orgId);
   const res = resolveAccess(holdings, context, { blueCardValid });
   return {
     context,
@@ -64,6 +66,7 @@ export async function accessForSession(db: Db, session: SessionData): Promise<Ac
 export async function effectiveAccess(db: Db, session: SessionData) {
   const { holdings, blueCardValid } = await loadMemberHoldings(db, session);
   const context = contextFromSession(session);
+  if (context.kind === "org") await ensureOrgRoles(db, context.orgType, context.orgId);
   const res = resolveAccess(holdings, context, { blueCardValid });
   const legacyAdmin = ["super-admin", "club-admin", "association-admin"].includes(session.role);
   if (res.roles.length === 0 && legacyAdmin && context.kind === "org") {

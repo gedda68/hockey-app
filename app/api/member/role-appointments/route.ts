@@ -13,7 +13,7 @@ import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { effectiveAccess } from "@/lib/access/memberAccess";
-import { getMatrixRole, codeAtLeast } from "@/lib/access/matrix";
+import { getMatrixRole, getOrgRole, codeAtLeast } from "@/lib/access/matrix";
 import { guardianIdsFor, isMinor, MINOR_MAX_ROLE_LEVEL } from "@/lib/access/guardians";
 import { canAppoint, missingScope, cleanIds, hasHolding, type RoleAppointment } from "@/lib/access/appointments";
 
@@ -65,10 +65,10 @@ async function POST_handler(request: NextRequest) {
     if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
 
     const db = await getDatabase();
-    const role = getMatrixRole(String(body.roleKey ?? ""));
+    const access = await effectiveAccess(db, session);
+    const role = access.context.kind === "org" ? getOrgRole(access.context.orgType, access.context.orgId, String(body.roleKey ?? "")) : undefined;
     if (!role) return NextResponse.json({ error: "Unknown role" }, { status: 400 });
 
-    const access = await effectiveAccess(db, session);
     const verdict = canAppoint({ access, isSuperAdmin: session.role === "super-admin" }, role);
     if (!verdict.ok) return NextResponse.json({ error: verdict.reason }, { status: 403 });
     if (access.context.kind !== "org") return NextResponse.json({ error: "Choose a club or association first" }, { status: 400 });
