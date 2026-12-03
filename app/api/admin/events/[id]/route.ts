@@ -1,5 +1,5 @@
 // app/api/admin/events/[id]/route.ts
-// Admin API - PUT update event, DELETE event
+// Admin API - GET one event, PUT update event, DELETE event
 
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
@@ -12,6 +12,40 @@ import path from "path";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
 const uri = process.env.MONGODB_URI!;
+
+// GET - One event (for the edit form)
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { response } = await requireRole(request, MEDIA_CONTENT_ADMIN_ROLES);
+  if (response) return response;
+
+  const { id } = await params;
+  const client = new MongoClient(uri);
+  try {
+    await client.connect();
+    const db = client.db(dbName());
+    const or: Record<string, unknown>[] = [{ id }];
+    if (ObjectId.isValid(id)) or.push({ _id: new ObjectId(id) });
+    const e = await db.collection("events").findOne({ $or: or, deleted: { $ne: true } });
+    if (!e) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    const iso = (v: unknown) => (v as Date | undefined)?.toISOString?.() ?? v;
+    return NextResponse.json({
+      ...e,
+      _id: e._id.toString(),
+      startDate: iso(e.startDate),
+      endDate: iso(e.endDate),
+      createdAt: iso(e.createdAt),
+      updatedAt: iso(e.updatedAt),
+    });
+  } catch (error) {
+    console.error("Error loading event:", error);
+    return NextResponse.json({ error: "Failed to load event" }, { status: 500 });
+  } finally {
+    await client.close();
+  }
+}
 
 // PUT - Update event
 export async function PUT(

@@ -76,3 +76,10 @@ describe("admin events list and public hero", () => {
     expect(page).toContain("@xl:hidden");
   });
 });
+
+describe("admin event route", () => {
+  it("has a GET so the edit page can load an event (was HTTP 405)", () => {
+    const src = readFileSync("app/api/admin/events/[id]/route.ts", "utf8");
+    expect(src).toContain("export async function GET");
+  });
+});
