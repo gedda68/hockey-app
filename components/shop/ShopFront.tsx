@@ -5,6 +5,7 @@
 // their fees; everyone else orders now and pays when they collect or at the door.
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
 import { ageOn, bestTier, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
@@ -38,14 +39,71 @@ const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2
 const labelCls = "mb-1 block text-xs font-black uppercase tracking-wide text-slate-500";
 const when = (s?: string) => (s ? new Date(s).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", dateStyle: "medium", timeStyle: "short" }) : "");
 
+/** Next/previous photo index, wrapping round. */
+export function stepIndex(i: number, delta: number, count: number): number {
+  return count <= 0 ? 0 : (((i + delta) % count) + count) % count;
+}
+
+function Arrow({ dir, onClick, big = false }: { dir: "prev" | "next"; onClick: () => void; big?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={dir === "prev" ? "Previous photo" : "Next photo"}
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      className={`absolute top-1/2 -translate-y-1/2 ${dir === "prev" ? "left-2" : "right-2"} flex ${big ? "h-12 w-12 text-2xl" : "h-8 w-8 text-lg"} items-center justify-center rounded-full bg-black/55 font-black text-white hover:bg-black/75 focus:outline-none focus:ring-2 focus:ring-white`}
+    >
+      {dir === "prev" ? "‹" : "›"}
+    </button>
+  );
+}
+
+function Lightbox({ images, start, onClose }: { images: { imageId: string; alt: string }[]; start: number; onClose: () => void }) {
+  const [i, setI] = useState(start);
+  const go = (d: number) => setI((x) => stepIndex(x, d, images.length));
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowLeft") go(-1);
+      else if (e.key === "ArrowRight") go(1);
+    };
+    window.addEventListener("keydown", key);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", key); document.body.style.overflow = prev; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const cur = images[i] ?? images[0];
+  // Drawn on document.body: the shop sits in a container, which would otherwise trap a fixed overlay.
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Product photos" className="fixed inset-0 z-[10050] flex items-center justify-center bg-black/85 p-4" onClick={onClose}>
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-2xl font-black text-white hover:bg-white/30">×</button>
+      <div className="relative flex max-h-full w-full max-w-4xl flex-col items-center gap-3" onClick={(e) => e.stopPropagation()}>
+        <div className="relative w-full">
+          <img src={`/api/public/shop-images/${cur.imageId}`} alt={cur.alt || "Product photo"} className="mx-auto max-h-[78vh] w-auto max-w-full rounded-xl object-contain" />
+          {images.length > 1 && <><Arrow dir="prev" big onClick={() => go(-1)} /><Arrow dir="next" big onClick={() => go(1)} /></>}
+        </div>
+        {images.length > 1 && <p className="text-sm font-bold text-white/80">{i + 1} of {images.length}</p>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 function PhotoStrip({ images }: { images: { imageId: string; alt: string }[] }) {
   const [i, setI] = useState(0);
+  const [open, setOpen] = useState(false);
   const cur = images[i] ?? images[0];
+  const go = (d: number) => setI((x) => stepIndex(x, d, images.length));
   return (
     <div className="space-y-1.5">
-      
-      <img src={`/api/public/shop-images/${cur.imageId}`} alt={cur.alt || "Product photo"} className="h-52 w-full rounded-xl object-cover" />
+      <div className="relative">
+        <button type="button" onClick={() => setOpen(true)} aria-label="Enlarge photo" className="block w-full cursor-zoom-in">
+          <img src={`/api/public/shop-images/${cur.imageId}`} alt={cur.alt || "Product photo"} className="h-52 w-full rounded-xl object-cover" />
+        </button>
+        {images.length > 1 && <><Arrow dir="prev" onClick={() => go(-1)} /><Arrow dir="next" onClick={() => go(1)} /></>}
+      </div>
       {images.length > 1 && <div className="flex gap-1.5">{images.map((im, j) => <button key={im.imageId} type="button" aria-label={`Show photo ${j + 1}`} aria-pressed={j === i} onClick={() => setI(j)} className={`h-12 w-12 overflow-hidden rounded-lg border-2 ${j === i ? "border-[#06054e]" : "border-transparent"}`}><img src={`/api/public/shop-images/${im.imageId}`} alt="" className="h-full w-full object-cover" /></button>)}</div>}
+      {open && <Lightbox images={images} start={i} onClose={() => setOpen(false)} />}
     </div>
   );
 }
