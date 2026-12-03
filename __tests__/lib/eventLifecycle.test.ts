@@ -53,3 +53,10 @@ describe("event routes", () => {
     expect(put).toContain("originalStartDate");
   });
 });
+
+describe("event form action bar", () => {
+  it("sits above the fixed partners bar so the buttons are visible", () => {
+    const src = readFileSync("components/admin/events/EventCreateEditForm.tsx", "utf8");
+    expect(src).toContain("fixed bottom-0 inset-x-0 md:left-64 z-[1000]");
+  });
+});
