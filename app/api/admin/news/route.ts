@@ -23,7 +23,7 @@ import {
 } from "@/lib/news/newsAttachments";
 import { parseVideoEmbed } from "@/lib/website/videoEmbeds";
 import { buildNewsAttachmentsFromFormData } from "@/lib/news/buildNewsAttachmentsFromForm";
-import { sanitizeRichText } from "@/lib/utils/sanitizeServer";
+import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
 // GET — list news visible to this admin (portal-scoped)
 export async function GET(request: NextRequest) {
@@ -112,7 +112,7 @@ async function POST_handler(request: NextRequest) {
     const scopeIdField = formData.get("scopeId") as string | null;
 
     // Sanitise rich-text HTML before storing — prevents stored XSS (S7)
-    const safeContent = sanitizeRichText(content);
+    const safeContent = sanitizeSiteHtml(content);
 
     if (!title || !safeContent || !publishDate || !expiryDate) {
       return NextResponse.json(

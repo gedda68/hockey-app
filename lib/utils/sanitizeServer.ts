@@ -125,6 +125,7 @@ const SITE_HTML_OPTIONS: sanitizeHtmlLib.IOptions = {
       "text-align": [/^(left|right|center|justify)$/],
       color: [/^#[0-9a-f]{3,8}$/i, /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i],
       "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i],
+      "font-size": [/^\d{1,3}(\.\d+)?(px|em|rem|%)$/],
       "font-weight": [/^(normal|bold|[1-9]00)$/],
       "font-style": [/^(normal|italic)$/],
       "text-decoration": [/^(none|underline|line-through)$/],
