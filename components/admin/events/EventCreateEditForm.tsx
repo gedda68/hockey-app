@@ -272,7 +272,7 @@ function buildInitialState(
   // Creating — apply defaultScope pre-fills
   const base: FormState = {
     name: "", shortDescription: "", fullDescription: "",
-    category: "", scope: "", status: "draft", visibility: "public",
+    category: "", scope: "", status: "scheduled", visibility: "public",
     tagsRaw: "", tags: [], ageGroup: "", gender: "",
     weatherDependent: false, cancelReason: "",
 
@@ -756,7 +756,8 @@ export default function EventCreateEditForm({
   // ── Submit ────────────────────────────────────────────────────────────────
 
   async function handleSubmit(asDraft = false) {
-    const currentStatus = asDraft ? "draft" : (form.status || "draft");
+    // "Save as Draft" keeps it hidden; "Save Event" publishes a draft (so it shows on the public site).
+    const currentStatus = asDraft ? "draft" : (!form.status || form.status === "draft" ? "scheduled" : form.status);
     const formToValidate = { ...form, status: currentStatus as EventStatus };
     const validationErrors = validate(formToValidate);
     setErrors(validationErrors);

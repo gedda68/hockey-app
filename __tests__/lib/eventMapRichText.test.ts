@@ -58,3 +58,11 @@ describe("event form: teams are free-text names", () => {
     expect(src).toContain("teamNames:");
   });
 });
+
+describe("event form: saving publishes", () => {
+  const src = readFileSync("components/admin/events/EventCreateEditForm.tsx", "utf8");
+  it("new events default to scheduled and Save Event publishes a draft", () => {
+    expect(src).toContain('status: "scheduled", visibility: "public"');
+    expect(src).toContain('form.status === "draft" ? "scheduled"');
+  });
+});
