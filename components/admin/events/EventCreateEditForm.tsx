@@ -230,8 +230,8 @@ function buildInitialState(
       orgName:            event.organization?.name ?? "",
       associationId:      event.references?.associationId ?? "",
       clubId:             event.references?.clubId ?? event.organization?.clubId ?? "",
-      teamIdsRaw:         (event.references?.teamIds ?? []).join(", "),
-      teamIds:            event.references?.teamIds ?? [],
+      teamIdsRaw:         (event.references?.teamNames ?? event.references?.teamIds ?? []).join(", "),
+      teamIds:            event.references?.teamNames ?? event.references?.teamIds ?? [],
       calendarPropagation: event.calendarPropagation ?? "none",
 
       currentFeaturedImage: event.images?.featured ?? "",
@@ -309,8 +309,8 @@ function buildInitialState(
   } else if (defaultScope === "team") {
     base.orgType   = "team";
     base.orgName   = defaultScopeName ?? "";
-    base.teamIdsRaw = defaultScopeId ?? "";
-    base.teamIds    = defaultScopeId ? [defaultScopeId] : [];
+    base.teamIdsRaw = defaultScopeName ?? "";
+    base.teamIds    = defaultScopeName ? [defaultScopeName] : [];
   }
 
   return base;
@@ -813,7 +813,9 @@ export default function EventCreateEditForm({
         references: {
           associationId: form.associationId.trim() || undefined,
           clubId:        form.clubId.trim()        || undefined,
-          teamIds:       form.teamIds.length > 0 ? form.teamIds : undefined,
+          teamNames:     form.teamIds.length > 0 ? form.teamIds : undefined,
+          // Older events keep the team ids they were saved with
+          teamIds:       event?.references?.teamIds,
         },
         calendarPropagation: form.calendarPropagation,
 
@@ -1247,12 +1249,12 @@ export default function EventCreateEditForm({
             />
           </FieldWrap>
 
-          <FieldWrap label="Team IDs" hint="Comma-separated — for events involving multiple teams" className="sm:col-span-2">
+          <FieldWrap label="Teams" hint="Optional. Type team or division names, separated by commas — e.g. Div 1, Div 2" className="sm:col-span-2">
             <input
               type="text"
               value={form.teamIdsRaw}
               onChange={(e) => handleTeamIdsChange(e.target.value)}
-              placeholder="teamId1, teamId2, teamId3…"
+              placeholder="Div 1, Div 2, Div 3…"
               className={INPUT_CLS}
             />
           </FieldWrap>

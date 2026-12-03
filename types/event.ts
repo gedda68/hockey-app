@@ -97,7 +97,8 @@ export interface EventDocument {
     clubId?: string; // Link to clubs collection
     competitionId?: string; // Link to competitions collection
     divisionId?: string; // Link to divisions
-    teamIds?: string[]; // Multiple teams involved
+    teamIds?: string[]; // Legacy: team ids (no longer set from the form)
+    teamNames?: string[]; // Free-text team names, e.g. "Div 1", "Div 2"
     associationId?: string; // Link to associations
   };
 

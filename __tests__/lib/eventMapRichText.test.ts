@@ -49,3 +49,12 @@ describe("event form: club defaults", () => {
     expect(site).toContain("$in: [club.id, club.slug]");
   });
 });
+
+describe("event form: teams are free-text names", () => {
+  const src = readFileSync("components/admin/events/EventCreateEditForm.tsx", "utf8");
+  it("labels the field Teams and saves names", () => {
+    expect(src).toContain('label="Teams"');
+    expect(src).not.toContain('label="Team IDs"');
+    expect(src).toContain("teamNames:");
+  });
+});
