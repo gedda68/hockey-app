@@ -1204,6 +1204,7 @@ export const menuConfig: MenuItem[] = [
     subItems: [
       { label: "Branding", href: "/admin/configuration/go/branding", icon: "🎨", description: "Colours, logo and name", allowedRoles: CONFIG_ROLES },
       { label: "Website", href: "/admin/configuration/go/website", icon: "🌐", description: "Header, menu names, pages and sponsors", allowedRoles: ["super-admin", "club-admin", "club-committee"] },
+      { label: "Roles & access", href: "/admin/configuration/roles", icon: "🛡️", description: "What each role can see and do; add or retire roles", allowedRoles: CONFIG_ROLES },
       { label: "Home page gallery", href: "/admin/settings/home-gallery", icon: "🖼️", description: "Pictures on the public home page", allowedRoles: CONFIG_ROLES },
     ],
   },

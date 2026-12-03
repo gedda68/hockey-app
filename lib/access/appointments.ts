@@ -3,7 +3,7 @@
 // the member accepts ("no one gets a role silently"). Pure rules here; the API routes do the I/O.
 
 import {
-  getMatrixRole, codeAtLeast, MATRIX_ROLES,
+  getMatrixRole, getOrgRole, orgRoles, codeAtLeast,
   type MatrixRole, type OrgType, type ResolvedAccess, type RoleHolding,
 } from "@/lib/access/matrix";
 
@@ -79,6 +79,7 @@ export function canAppoint(by: Appointer, role: MatrixRole): AppointVerdict {
   const ctx = by.access.context;
   if (ctx.kind !== "org") return { ok: false, reason: "Choose a club or association first" };
   if (ctx.orgType !== role.orgType) return { ok: false, reason: "That role belongs to a different kind of organisation" };
+  if (role.retired) return { ok: false, reason: "That role is no longer used here" };
   if (NOT_APPOINTABLE_CATEGORIES.has(role.category)) return { ok: false, reason: "That is a membership type, not an appointed role" };
   if (by.isSuperAdmin) return { ok: true };
   if (role.level > by.access.level) return { ok: false, reason: "You can't appoint someone above your own level" };
@@ -89,7 +90,9 @@ export function canAppoint(by: Appointer, role: MatrixRole): AppointVerdict {
 }
 
 export function appointableRoles(by: Appointer): MatrixRole[] {
-  return MATRIX_ROLES.filter((r) => canAppoint(by, r).ok);
+  const ctx = by.access.context;
+  if (ctx.kind !== "org") return [];
+  return orgRoles(ctx.orgType, ctx.orgId).filter((r) => canAppoint(by, r).ok);
 }
 
 /** The scope fields a role needs before it can be offered. */
@@ -129,4 +132,4 @@ export function cleanIds(v: unknown, max = 30): string[] | undefined {
   return out.length ? out : undefined;
 }
 
-export { getMatrixRole };
+export { getMatrixRole, getOrgRole };

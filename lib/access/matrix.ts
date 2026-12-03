@@ -97,6 +97,10 @@ export interface MatrixRole {
   scope: ScopeKind;
   blueCardRequired: boolean;
   access: Record<string, AccessCode>;
+  /** Added by one club or association (not in the standard list). */
+  custom?: boolean;
+  /** No longer offered for new appointments; people who already hold it keep it until it ends. */
+  retired?: boolean;
 }
 
 export function slugifyRole(name: string): string {
@@ -122,8 +126,33 @@ function build(orgType: OrgType, rows: MatrixRow[]): MatrixRole[] {
 export const MATRIX_ROLES: MatrixRole[] = [...build("club", CLUB_MATRIX), ...build("association", ASSOC_MATRIX)];
 const BY_KEY = new Map(MATRIX_ROLES.map((r) => [r.key, r]));
 
+// An organisation can change access codes, add its own roles and retire roles (see orgMatrix.ts). Its version of
+// the matrix is held here once loaded; anything not changed falls back to the standard list.
+const CUSTOM_ROLES = new Map<string, MatrixRole>();
+const ORG_ROLES = new Map<string, Map<string, MatrixRole>>();
+const orgKey = (orgType: OrgType, orgId: string) => `${orgType}|${orgId}`;
+
+/** Remember an organisation's own version of the roles (those it changed or added). */
+export function setOrgRoles(orgType: OrgType, orgId: string, roles: MatrixRole[]): void {
+  for (const r of ORG_ROLES.get(orgKey(orgType, orgId))?.values() ?? []) if (r.custom) CUSTOM_ROLES.delete(r.key);
+  ORG_ROLES.set(orgKey(orgType, orgId), new Map(roles.map((r) => [r.key, r])));
+  for (const r of roles) if (r.custom) CUSTOM_ROLES.set(r.key, r);
+}
+
+/** The role as this organisation has it (its own changes first, then the standard list). */
+export function getOrgRole(orgType: OrgType, orgId: string, key: string): MatrixRole | undefined {
+  return ORG_ROLES.get(orgKey(orgType, orgId))?.get(key) ?? BY_KEY.get(key) ?? CUSTOM_ROLES.get(key);
+}
+
+/** Every role this organisation has: the standard list with its changes, plus its own. */
+export function orgRoles(orgType: OrgType, orgId: string): MatrixRole[] {
+  const own = ORG_ROLES.get(orgKey(orgType, orgId));
+  const base = rolesForOrg(orgType).map((r) => own?.get(r.key) ?? r);
+  return [...base, ...[...(own?.values() ?? [])].filter((r) => r.custom)];
+}
+
 export function getMatrixRole(key: string): MatrixRole | undefined {
-  return BY_KEY.get(key);
+  return BY_KEY.get(key) ?? CUSTOM_ROLES.get(key);
 }
 export function rolesForOrg(orgType: OrgType): MatrixRole[] {
   return MATRIX_ROLES.filter((r) => r.orgType === orgType);
@@ -192,7 +221,7 @@ export function resolveAccess(holdings: RoleHolding[], context: AccessContext, o
 
   for (const h of holdings) {
     if (h.orgType !== context.orgType || h.orgId !== context.orgId) continue;
-    const role = getMatrixRole(h.roleKey);
+    const role = getOrgRole(h.orgType, h.orgId, h.roleKey);
     if (!role || role.orgType !== context.orgType) { inactive.push({ roleKey: h.roleKey, reason: "unknown-role" }); continue; }
     if (h.status && h.status !== "active") { inactive.push({ roleKey: h.roleKey, reason: "not-active" }); continue; }
     if (h.expiresAt && new Date(h.expiresAt) <= now) { inactive.push({ roleKey: h.roleKey, reason: "expired" }); continue; }
