@@ -1,6 +1,7 @@
 // components/admin/members/wizard/MembershipStep.tsx
 "use client";
 
+import { useClubLists } from "@/components/registration/ClubListsContext";
 import { useState, useEffect, useMemo } from "react";
 import { ChevronRight, Building2, MapPin } from "lucide-react";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
@@ -105,11 +106,19 @@ export default function MembershipStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingClubId, isLoading, associations, allClubs]);
 
+  // The club's own types, roles and statuses (Admin > Categories) win over the platform lists.
+  const clubLists = useClubLists();
   useEffect(() => {
-    if (selectedClub) {
-      fetchOptions();
+    if (!selectedClub || clubLists === undefined) return;
+    if (clubLists) {
+      const asPicks = (rows: { id: string; name: string }[]) => rows.map((r, i) => ({ id: r.id, name: r.name, isActive: true, displayOrder: i }));
+      setMembershipTypes(asPicks(clubLists.membershipType) as never);
+      setAvailableRoles(asPicks(clubLists.membershipRole) as never);
+      setAllRoles(asPicks(clubLists.membershipRole) as never);
+      return;
     }
-  }, [selectedClub]);
+    fetchOptions();
+  }, [selectedClub, clubLists]);
 
   const fetchOptions = async () => {
     try {
@@ -387,7 +396,7 @@ export default function MembershipStep({
               <TypeaheadSelect
                 ariaLabel="Status"
                 placeholder="Search status..."
-                options={STATUS_OPTIONS}
+                options={clubLists ? clubLists.membershipStatus.map((x) => ({ value: x.id, label: x.name })) : STATUS_OPTIONS}
                 value={membershipData.status || ""}
                 onChange={(v) =>
                   onMembershipChange({ ...membershipData, status: v })

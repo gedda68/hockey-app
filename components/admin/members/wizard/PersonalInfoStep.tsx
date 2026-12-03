@@ -1,6 +1,7 @@
 // components/admin/members/wizard/PersonalInfoStep.tsx
 "use client";
 
+import { useClubLists } from "@/components/registration/ClubListsContext";
 import TypeaheadSelect, { type TypeaheadOption } from "@/components/ui/TypeaheadSelect";
 import { DEFAULT_RELATIONSHIPS, activeOrDefault, buildOptions as buildRelOptions } from "@/lib/members/configOptions";
 import { useState, useEffect, useRef } from "react";
@@ -113,9 +114,17 @@ export default function PersonalInfoStep({
     Record<string, boolean>
   >({});
 
+  // The club's own lists (Admin > Categories) win; without them the platform lists are fetched as before.
+  const clubLists = useClubLists();
   useEffect(() => {
-    fetchConfigData();
-  }, []);
+    if (clubLists === undefined) return;
+    if (!clubLists) { fetchConfigData(); return; }
+    const asItems = (rows: { id: string; name: string }[], configType: string): ConfigItem[] => rows.map((r, i) => ({ configType, id: r.id, name: r.name, code: r.name, isActive: true, displayOrder: i + 1, createdAt: "", updatedAt: "" }));
+    setSalutations(asItems(clubLists.salutation, "salutation"));
+    setGenders(asItems(clubLists.gender, "gender"));
+    setRelationshipTypes(asItems(clubLists.relationship, "relationship-type"));
+    setIsLoading(false);
+  }, [clubLists]);
 
   const fetchConfigData = async () => {
     setIsLoading(true);

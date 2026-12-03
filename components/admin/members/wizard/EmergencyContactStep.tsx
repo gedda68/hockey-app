@@ -1,6 +1,7 @@
 // components/admin/members/wizard/EmergencyContactStep.tsx
 "use client";
 
+import { useClubLists } from "@/components/registration/ClubListsContext";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
 import { DEFAULT_RELATIONSHIPS, activeOrDefault, buildOptions } from "@/lib/members/configOptions";
 import { useState, useEffect } from "react";
@@ -42,9 +43,13 @@ export default function EmergencyContactStep({
   const [showResults, setShowResults] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
 
+  const clubLists = useClubLists();
   useEffect(() => {
-    fetchRelationshipTypes();
-  }, []);
+    if (clubLists === undefined) return;
+    if (!clubLists) { fetchRelationshipTypes(); return; }
+    setRelationshipTypes(clubLists.relationship.map((r) => ({ id: r.id, name: r.name, isActive: true })) as unknown as ConfigItem[]);
+    setIsLoading(false);
+  }, [clubLists]);
 
   const fetchRelationshipTypes = async () => {
     setIsLoading(true);
