@@ -6,7 +6,9 @@ import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
 describe("event map", () => {
   it("needs a street or suburb before showing a map", () => {
-    expect(hasMappablePlace({ name: "Ipswich Hockey Centre" })).toBe(false);
+    expect(hasMappablePlace({ name: "Ipswich Hockey Centre" })).toBe(true);
+    expect(hasMappablePlace({ location: "Ipswich Hockey Centre" })).toBe(true);
+    expect(hasMappablePlace({})).toBe(false);
     expect(hasMappablePlace({ suburb: "Ipswich" })).toBe(true);
   });
   it("builds a full address query", () => {

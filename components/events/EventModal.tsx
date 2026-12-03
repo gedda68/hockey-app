@@ -302,7 +302,7 @@ export default function EventModal({
 
                   <EventMap
                     className="mb-6"
-                    place={{ name: event.venue?.name, address: event.venue?.address, suburb: event.venue?.suburb, state: event.venue?.state, postcode: event.venue?.postcode }}
+                    place={{ name: event.venue?.name, address: event.venue?.address, suburb: event.venue?.suburb, state: event.venue?.state, postcode: event.venue?.postcode, location: event.location }}
                     height={200}
                   />
 
