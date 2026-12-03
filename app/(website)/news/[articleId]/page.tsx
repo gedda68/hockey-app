@@ -28,12 +28,12 @@ export async function generateMetadata({
   const sp = await searchParams;
   const tenant = await getPublicTenantForServerPage(sp);
   const item = await getPublicNewsItemById(articleId, tenant);
-  const metadataBase = await requestMetadataBase();
 
   if (!item) {
     return { title: "News" };
   }
 
+  const metadataBase = await requestMetadataBase();
   const path = `/news/${encodeURIComponent(articleId)}`;
   const canonical = canonicalFromPath(path, metadataBase);
   const description =
@@ -73,11 +73,10 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
 
   if (!item) notFound();
 
-  const metadataBase = await requestMetadataBase();
-  const hero = absolutizeOpenGraphUrl(
-    item.imageUrl || item.image,
-    metadataBase,
-  );
+  // Show the stored address as-is: uploads are relative ("/uploads/…") and work on every host.
+  // (The absolute form built for link previews points at the current host, which next/image rejects.)
+  const heroSrc = (item.imageUrl || item.image || "").trim();
+  const hero = heroSrc || null;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
@@ -113,6 +112,7 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
               width={1200}
               height={630}
               className="w-full h-auto object-cover max-h-[480px]"
+              unoptimized={!heroSrc.startsWith("/")}
               priority
             />
           </div>
