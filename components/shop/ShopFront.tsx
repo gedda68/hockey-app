@@ -232,7 +232,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
           {effective === "ship" && <div className="grid gap-3 sm:grid-cols-5">
             {([["name", "Deliver to"], ["line1", "Street address"], ["suburb", "Suburb"], ["state", "State"], ["postcode", "Postcode"]] as const).map(([k, l]) => <div key={k}><label className={labelCls} htmlFor={`ad-${k}`}>{l}</label><input id={`ad-${k}`} required className={inputCls} value={address[k]} onChange={(e) => setAddress({ ...address, [k]: e.target.value })} /></div>)}</div>}
           <div><label className={labelCls} htmlFor="c-note">Note (optional)</label><input id="c-note" maxLength={300} className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          <button type="submit" disabled={busy || cart.some((l) => !priceOf(l))} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy ? "Placing…" : "Place order"}</button>
+          <button type="submit" disabled={busy || cart.some((l) => !priceOf(l))} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy ? "Please wait…" : "Proceed to Cart"}</button>
         </form>)}
     </div>
   );
