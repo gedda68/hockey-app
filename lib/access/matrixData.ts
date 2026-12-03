@@ -8,6 +8,7 @@
 export type MatrixRow = [category: string, role: string, level: number, scope: string, blueCard: boolean, codes: string];
 
 export const CLUB_MATRIX: MatrixRow[] = [
+  ["Administration", "Super Admin", 6, "Club", false, "AAAAAAAAAAAAAAAAAAA"],
   ["Committee", "Patron", 1, "Self", false, "-V-O-VV--------V---"],
   ["Committee", "President", 5, "Club", false, "AARORRRRR-RRRREERAA"],
   ["Committee", "Vice President", 5, "Club", false, "EERORRRRR-RRRREERRR"],
@@ -83,6 +84,7 @@ export const CLUB_MATRIX: MatrixRow[] = [
 ];
 
 export const ASSOC_MATRIX: MatrixRow[] = [
+  ["Governance / Board", "Super Admin", 6, "Association", false, "AAAAAAAAAAAAAAAAAAA"],
   ["Governance / Board", "Patron", 1, "Self", false, "-VV-O-VV--V-----V--"],
   ["Governance / Board", "Life Member / Honorary Member", 1, "Self", false, "-RV-O-VV--V-----V--"],
   ["Governance / Board", "President / Chair", 5, "Association", false, "AARRORRRRRR-RRREEAA"],
