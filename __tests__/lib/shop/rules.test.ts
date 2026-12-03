@@ -61,7 +61,7 @@ describe("pricing an order", () => {
   });
   it("adds the highest postage fee once, with its GST", () => {
     const r = priceOrder([{ productId: "shirt", variantId: "m", qty: 2 }], products, member, "ship", NOW);
-    expect(r.ok && [r.value.shippingCents, r.value.totalCents, r.value.gstCents]).toEqual([990, 8800 + 990, 800 + 90]);
+    expect(r.ok && [r.value.shippingCents, r.value.totalCents, r.value.gstCents]).toEqual([990, 7920 + 990, 720 + 90]); // members: $88.00 less the 10% member discount, plus postage
   });
   it("refuses what can't be done", () => {
     const fail = (i: Parameters<typeof priceOrder>[0], b = member, f: "pickup" | "ship" = "pickup", n = NOW) => { const r = priceOrder(i, products, b, f, n); return r.ok ? "" : r.error; };
@@ -110,7 +110,7 @@ describe("addresses, contacts, payments and stock", () => {
     const r = priceOrder([{ productId: "shirt", variantId: "m", qty: 1 }], products, member, "ship", NOW);
     if (!r.ok) throw new Error(r.error);
     const club = paymentLines(r.value, { type: "club", id: "c1" });
-    expect(club).toEqual([expect.objectContaining({ type: "merchandise", clubId: "c1", amount: 44, gstIncluded: true, categoryId: "inc-merchandise" }), expect.objectContaining({ name: "Postage", amount: 9.9 })]);
+    expect(club).toEqual([expect.objectContaining({ type: "merchandise", clubId: "c1", amount: 39.6, gstIncluded: true, categoryId: "inc-merchandise" }), expect.objectContaining({ name: "Postage", amount: 9.9 })]);
     expect(paymentLines(r.value, { type: "association", id: "a1" }, "c9")[0]).toMatchObject({ type: "association", associationId: "a1", clubId: "c9" });
   });
   it("sums stock needs per variant", () => {
@@ -132,7 +132,7 @@ describe("date of birth, weight and photos", () => {
   });
   it("uses a worked-out postage figure in place of the flat fee", () => {
     const r = priceOrder([{ productId: "shirt", variantId: "m", qty: 1 }], products, member, "ship", NOW, { shippingCents: 1500 });
-    expect(r.ok && [r.value.shippingCents, r.value.totalCents]).toEqual([1500, 5900]);
+    expect(r.ok && [r.value.shippingCents, r.value.totalCents]).toEqual([1500, 3960 + 1500]); // $44.00 less 10% member discount
   });
   it("keeps only valid photo ids and a sensible weight", () => {
     const r = validProduct({ kind: "merch", name: "Cap", tiers: [{ label: "P", price: 5 }], weightGrams: "250.4", images: [{ imageId: "img-abc123xyz", alt: "Front" }, { imageId: "../../etc", alt: "x" }, { imageId: "img-a", alt: "short" }] });

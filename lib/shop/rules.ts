@@ -15,6 +15,7 @@ export interface Tier { tierId: string; label: string; cents: number; who: Who; 
 export interface Product {
   productId: string; scopeType: "club" | "association"; scopeId: string; kind: Kind; name: string; description: string; active: boolean;
   gstCode: GstCode; categoryId: string; payMode: PayMode;
+  onSale?: boolean; salePercent?: number; // sale: whole-number % (1-100) taken off every price of this item
   gender?: Gender; // playing kit and merchandise only; older items have none
   variants: Variant[]; tiers: Tier[];
   opensAt?: string; closesAt?: string; // ISO date-times when orders are accepted
@@ -84,9 +85,14 @@ export function validProduct(b: Record<string, unknown>): Checked<Omit<Product, 
   if (shippingCents < 0 || shippingCents > MAX_CENTS) return { ok: false, error: "The postage fee isn't valid." };
   const maxPerOrder = Math.min(50, Math.max(1, Math.round(Number(b.maxPerOrder) || 10)));
   const images: ProductImage[] = (Array.isArray(b.images) ? (b.images as Record<string, unknown>[]) : []).map((i) => ({ imageId: String(i?.imageId ?? ""), alt: String(i?.alt ?? "").trim().slice(0, 120) })).filter((i) => /^img-[A-Za-z0-9_-]{6,40}$/.test(i.imageId)).slice(0, 6);
+  let salePercent: number | null = null;
+  if (kind === "merch" && b.onSale === true) {
+    salePercent = validSalePercent(b.salePercent);
+    if (salePercent === null) return { ok: false, error: "For a sale, enter the discount as a whole number from 1 to 100." };
+  }
   const weightGrams = kind === "merch" ? Math.max(0, Math.min(30000, Math.round(Number(b.weightGrams) || 0))) : 0;
 
-  return { ok: true, value: { kind, name, description, active: b.active !== false, gstCode, categoryId: cat.id, payMode: b.payMode === "on_pickup" ? "on_pickup" : "online", ...(kind === "merch" ? { gender: GENDERS.some((g) => g.value === b.gender) ? (b.gender as Gender) : ("unisex" as Gender) } : {}), variants, tiers, ...(opensAt ? { opensAt } : {}), ...(closesAt ? { closesAt } : {}), ...(eventDate ? { eventDate } : {}), ...(b.eventPlace ? { eventPlace: String(b.eventPlace).trim().slice(0, 120) } : {}), pickup, shipping, shippingCents, ...(b.pickupNote ? { pickupNote: String(b.pickupNote).trim().slice(0, 200) } : {}), maxPerOrder, images, weightGrams } };
+  return { ok: true, value: { kind, name, description, active: b.active !== false, gstCode, categoryId: cat.id, payMode: b.payMode === "on_pickup" ? "on_pickup" : "online", ...(salePercent !== null ? { onSale: true, salePercent } : {}), ...(kind === "merch" ? { gender: GENDERS.some((g) => g.value === b.gender) ? (b.gender as Gender) : ("unisex" as Gender) } : {}), variants, tiers, ...(opensAt ? { opensAt } : {}), ...(closesAt ? { closesAt } : {}), ...(eventDate ? { eventDate } : {}), ...(b.eventPlace ? { eventPlace: String(b.eventPlace).trim().slice(0, 120) } : {}), pickup, shipping, shippingCents, ...(b.pickupNote ? { pickupNote: String(b.pickupNote).trim().slice(0, 200) } : {}), maxPerOrder, images, weightGrams } };
 }
 
 // ── Windows and prices ───────────────────────────────────────────────────────
@@ -100,6 +106,30 @@ export function windowState(p: Pick<Product, "opensAt" | "closesAt" | "active">,
 }
 /** Today in Brisbane, as a date, so an early-bird price ends at the end of the named day for the people buying. */
 export const todayBrisbane = (now: Date): string => new Date(now.getTime() + 10 * 3600_000).toISOString().slice(0, 10);
+
+// ── Sale and member discounts ────────────────────────────────────────────────
+
+/** Members who are signed in get this % off merchandise and playing kit at checkout (not event tickets, which have member prices). */
+export const MEMBER_DISCOUNT_PERCENT = 10;
+
+/** A price with a whole-number % taken off, rounded to the cent: $45.00 at 10% is $40.50. */
+export const salePrice = (cents: number, percent: number): number => Math.round((cents * (100 - percent)) / 100);
+
+/** A sale % is a whole number from 1 to 100. */
+export const validSalePercent = (v: unknown): number | null => {
+  const n = typeof v === "number" ? v : /^\s*\d{1,3}\s*$/.test(String(v ?? "")) ? Number(v) : NaN;
+  return Number.isInteger(n) && n >= 1 && n <= 100 ? n : null;
+};
+
+export interface LineAmounts { listUnitCents: number; unitCents: number; salePercent: number; memberDiscountCents: number; grossCents: number }
+/** What one order line costs: the list price, the sale price, the member discount taken off the sale total, and what is payable. */
+export function lineAmounts(p: Pick<Product, "kind" | "onSale" | "salePercent">, listUnitCents: number, qty: number, isMember: boolean): LineAmounts {
+  const salePercent = p.onSale && p.salePercent ? p.salePercent : 0;
+  const unitCents = salePercent ? salePrice(listUnitCents, salePercent) : listUnitCents;
+  const beforeMember = unitCents * qty;
+  const memberDiscountCents = isMember && p.kind !== "event" ? Math.round((beforeMember * MEMBER_DISCOUNT_PERCENT) / 100) : 0;
+  return { listUnitCents, unitCents, salePercent, memberDiscountCents, grossCents: beforeMember - memberDiscountCents };
+}
 
 export interface Buyer { isMember: boolean; age?: number }
 
@@ -125,9 +155,9 @@ export function bestTier(p: Pick<Product, "tiers">, variantId: string, buyer: Bu
 // ── Pricing an order ─────────────────────────────────────────────────────────
 
 export interface OrderLineInput { productId: string; variantId: string; qty: number; dob?: string } // dob: date of birth of the person this line is for, needed for age-based prices
-export interface PricedLine { productId: string; variantId: string; productName: string; variantLabel: string; tierId: string; tierLabel: string; qty: number; unitCents: number; grossCents: number; gstCents: number; dob?: string; age?: number; ageBased: boolean; categoryId: string; gstCode: GstCode }
+export interface PricedLine { productId: string; variantId: string; productName: string; variantLabel: string; tierId: string; tierLabel: string; qty: number; unitCents: number; grossCents: number; gstCents: number; listUnitCents?: number; salePercent?: number; memberDiscountCents?: number; dob?: string; age?: number; ageBased: boolean; categoryId: string; gstCode: GstCode }
 export type Fulfilment = "pickup" | "ship";
-export interface Priced { lines: PricedLine[]; shippingCents: number; shippingGstCents: number; subtotalCents: number; totalCents: number; gstCents: number; payMode: PayMode }
+export interface Priced { lines: PricedLine[]; memberDiscountCents?: number; shippingCents: number; shippingGstCents: number; subtotalCents: number; totalCents: number; gstCents: number; payMode: PayMode }
 
 export function priceOrder(inputs: OrderLineInput[], products: Map<string, Product>, buyer: { isMember: boolean; signedIn?: boolean }, fulfilment: Fulfilment, now: Date, opts: { shippingCents?: number } = {}): Checked<Priced> {
   if (!inputs.length) return { ok: false, error: "Your order is empty." };
@@ -161,8 +191,9 @@ export function priceOrder(inputs: OrderLineInput[], products: Map<string, Produ
       const ageBased = a === undefined && p.tiers.some((t) => (t.minAge !== undefined || t.maxAge !== undefined) && (!t.variantIds || t.variantIds.includes(v.variantId)));
       return { ok: false, error: ageBased ? `Enter the date of birth of the person for ${p.name} ${v.label}.` : `${p.name} ${v.label} isn't available at a price for you${p.tiers.some((t) => t.who === "members") && !buyer.isMember ? ". Members may be able to order it" : ""}.` };
     }
-    const gross = tier.cents * qty;
-    lines.push({ productId: p.productId, variantId: v.variantId, productName: p.name, variantLabel: v.label, tierId: tier.tierId, tierLabel: tier.label, qty, unitCents: tier.cents, grossCents: gross, gstCents: gstOf(gross, p.gstCode), ...(i.dob ? { dob: i.dob } : {}), ...(a !== undefined ? { age: a } : {}), ageBased: tier.minAge !== undefined || tier.maxAge !== undefined, categoryId: p.categoryId, gstCode: p.gstCode });
+    const amt = lineAmounts(p, tier.cents, qty, buyer.isMember);
+    const gross = amt.grossCents;
+    lines.push({ productId: p.productId, variantId: v.variantId, productName: p.name, variantLabel: v.label, tierId: tier.tierId, tierLabel: tier.label, qty, unitCents: amt.unitCents, grossCents: gross, gstCents: gstOf(gross, p.gstCode), listUnitCents: amt.listUnitCents, ...(amt.salePercent ? { salePercent: amt.salePercent } : {}), ...(amt.memberDiscountCents ? { memberDiscountCents: amt.memberDiscountCents } : {}), ...(i.dob ? { dob: i.dob } : {}), ...(a !== undefined ? { age: a } : {}), ageBased: tier.minAge !== undefined || tier.maxAge !== undefined, categoryId: p.categoryId, gstCode: p.gstCode });
     if (!used.includes(p)) used.push(p);
   }
   let shippingCents = 0, shippingGstCents = 0;
@@ -173,7 +204,7 @@ export function priceOrder(inputs: OrderLineInput[], products: Map<string, Produ
   } else if (used.some((p) => !p.pickup)) return { ok: false, error: "Something in your order can only be posted." };
   const subtotalCents = lines.reduce((s, l) => s + l.grossCents, 0);
   const payMode: PayMode = used.every((p) => p.payMode === "online") ? "online" : "on_pickup";
-  return { ok: true, value: { lines, shippingCents, shippingGstCents, subtotalCents, totalCents: subtotalCents + shippingCents, gstCents: lines.reduce((s, l) => s + l.gstCents, 0) + shippingGstCents, payMode } };
+  return { ok: true, value: { lines, memberDiscountCents: lines.reduce((m, l) => m + (l.memberDiscountCents ?? 0), 0), shippingCents, shippingGstCents, subtotalCents, totalCents: subtotalCents + shippingCents, gstCents: lines.reduce((s, l) => s + l.gstCents, 0) + shippingGstCents, payMode } };
 }
 
 export interface Address { name: string; line1: string; suburb: string; state: string; postcode: string }
@@ -196,7 +227,7 @@ export function validContact(c: unknown): Checked<Contact> {
 /** What the payment record's lines look like for this order (dollars, as the existing fee payments store them). */
 export function paymentLines(priced: Priced, scope: { type: "club" | "association"; id: string }, clubId?: string) {
   const base = scope.type === "club" ? { type: "merchandise", clubId: scope.id } : { type: "association", associationId: scope.id, ...(clubId ? { clubId } : {}) };
-  const out = priced.lines.map((l) => ({ ...base, name: `${l.productName} (${l.variantLabel}, ${l.tierLabel}) x${l.qty}`, amount: l.grossCents / 100, gstIncluded: l.gstCode === "GST", categoryId: l.categoryId }));
+  const out = priced.lines.map((l) => ({ ...base, name: `${l.productName} (${l.variantLabel}, ${l.tierLabel}) x${l.qty}${l.salePercent ? `, ${l.salePercent}% off sale` : ""}${l.memberDiscountCents ? `, member discount ${MEMBER_DISCOUNT_PERCENT}%` : ""}`, amount: l.grossCents / 100, gstIncluded: l.gstCode === "GST", categoryId: l.categoryId }));
   if (priced.shippingCents > 0) out.push({ ...base, name: "Postage", amount: priced.shippingCents / 100, gstIncluded: priced.shippingGstCents > 0, categoryId: priced.lines[0].categoryId });
   return out;
 }

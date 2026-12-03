@@ -84,7 +84,8 @@ describe("orders", () => {
     expect((await (await getShop(r("x"), p())).json()).viewer).toEqual({ signedIn: true, isMember: true });
     const { order } = await (await placeOrder(r("x", "POST", { lines: [{ productId: prod.productId, variantId: prod.variants[0].variantId, qty: 1 }] }), p())).json();
     expect(order.payMode).toBe("online");
-    expect(current.data.payments[0]).toMatchObject({ memberId: "m1", clubId: "c1", status: "pending", amount: 44, orderId: order.orderId });
+    expect(current.data.payments[0]).toMatchObject({ memberId: "m1", clubId: "c1", status: "pending", amount: 39.6, orderId: order.orderId }); // $44.00 less the 10% member discount
+    expect(current.data.shop_orders[0].lines[0]).toMatchObject({ unitCents: 4400, memberDiscountCents: 440, grossCents: 3960 });
     expect(current.data.shop_orders[0].buyer).toMatchObject({ name: "Sam Lee", email: "sam@x.com", isMember: true });
     current.data.payments[0].status = "paid";
     await settleShopOrders(current.db, [order.paymentId]);
