@@ -112,7 +112,7 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
               width={1200}
               height={630}
               className="w-full h-auto object-cover max-h-[480px]"
-              unoptimized={!heroSrc.startsWith("/")}
+              unoptimized
               priority
             />
           </div>

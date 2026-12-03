@@ -219,16 +219,39 @@ export default function NewsFormModal({
   };
 
   // ── Links to other sites ──────────────────────────────────────────────────
+  // "Link" opens a small form: the text people will see + the web address. The link is placed where the
+  // cursor was (replacing any selected text); clicking inside an existing link and pressing Link edits it.
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
+  const [linkText, setLinkText] = useState("");
   const savedRange = useRef<Range | null>(null);
+  const editingAnchor = useRef<HTMLAnchorElement | null>(null);
 
-  const openLinkBar = () => {
+  const anchorAt = (node: Node | null): HTMLAnchorElement | null => {
+    const el = contentRef.current;
+    let n: Node | null = node;
+    while (n && n !== el) {
+      if (n instanceof HTMLAnchorElement) return n;
+      n = n.parentNode;
+    }
+    return null;
+  };
+
+  const currentRange = (): Range | null => {
     const sel = window.getSelection();
     const el = contentRef.current;
-    savedRange.current =
-      sel && sel.rangeCount > 0 && el?.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
-    setLinkUrl("");
+    if (!sel || sel.rangeCount === 0 || !el) return null;
+    const r = sel.getRangeAt(0);
+    return el.contains(r.commonAncestorContainer) ? r : null;
+  };
+
+  const openLinkBar = () => {
+    const r = currentRange();
+    savedRange.current = r ? r.cloneRange() : null;
+    const a = r ? anchorAt(r.commonAncestorContainer) : null;
+    editingAnchor.current = a;
+    setLinkText(a ? a.textContent ?? "" : r ? r.toString() : "");
+    setLinkUrl(a ? a.getAttribute("href") ?? "" : "");
     setLinkOpen(true);
   };
 
@@ -236,27 +259,49 @@ export default function NewsFormModal({
     const el = contentRef.current;
     if (!el) return;
     let url = linkUrl.trim();
-    if (!url) { setLinkOpen(false); return; }
+    if (!url) { toast.error("Enter the web address to link to."); return; }
     if (!/^(https?:\/\/|mailto:|\/)/i.test(url)) url = `https://${url}`;
     if (/^javascript:/i.test(url)) { toast.error("That link isn't allowed."); return; }
-    el.focus();
-    const sel = window.getSelection();
-    if (savedRange.current && sel) { sel.removeAllRanges(); sel.addRange(savedRange.current); }
-    if (sel && sel.isCollapsed) {
-      // Nothing selected: insert the address itself as the clickable text
-      document.execCommand("insertHTML", false, `<a href="${url.replace(/"/g, "&quot;")}">${url.replace(/</g, "&lt;")}</a>&nbsp;`);
-    } else {
-      document.execCommand("createLink", false, url);
-    }
-    // External links open in a new tab
-    el.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
-      if (/^https?:/i.test(a.getAttribute("href") ?? "")) {
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
+    const text = linkText.trim() || url;
+
+    const a = editingAnchor.current ?? document.createElement("a");
+    a.setAttribute("href", url);
+    if (/^https?:/i.test(url)) { a.setAttribute("target", "_blank"); a.setAttribute("rel", "noopener noreferrer"); }
+    a.textContent = text;
+
+    if (!editingAnchor.current) {
+      const r = savedRange.current;
+      if (r && el.contains(r.commonAncestorContainer)) {
+        r.deleteContents();
+        r.insertNode(a);
+      } else {
+        el.appendChild(a); // no cursor in the box: add it at the end
       }
-    });
+      // keep typing after the link
+      const after = document.createTextNode("\u00A0");
+      a.after(after);
+      const sel = window.getSelection();
+      if (sel) { const nr = document.createRange(); nr.setStart(after, 1); nr.collapse(true); sel.removeAllRanges(); sel.addRange(nr); }
+    }
+    editingAnchor.current = null;
+    savedRange.current = null;
     setLinkOpen(false);
     setLinkUrl("");
+    setLinkText("");
+    handleContentChange();
+  };
+
+  // Remove the link under the cursor / inside the selection, keeping its text.
+  const removeLink = () => {
+    const el = contentRef.current;
+    const r = currentRange();
+    if (!el || !r) { toast.error("Click inside the link (or select it) first."); return; }
+    const found = new Set<HTMLAnchorElement>();
+    const here = anchorAt(r.commonAncestorContainer);
+    if (here) found.add(here);
+    el.querySelectorAll("a").forEach((a) => { if (r.intersectsNode(a)) found.add(a); });
+    if (found.size === 0) { toast.error("Click inside the link (or select it) first."); return; }
+    found.forEach((a) => a.replaceWith(...Array.from(a.childNodes)));
     handleContentChange();
   };
 
@@ -577,7 +622,7 @@ export default function NewsFormModal({
                       <button
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => { applyFormat("unlink"); handleContentChange(); }}
+                        onClick={removeLink}
                         className="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 text-sm"
                       >
                         Unlink
@@ -593,19 +638,32 @@ export default function NewsFormModal({
                     </div>
 
                     {linkOpen && (
-                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-yellow-300 bg-yellow-50 p-2">
-                        <input
-                          type="text"
-                          value={linkUrl}
-                          onChange={(e) => setLinkUrl(e.target.value)}
-                          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); insertLink(); } if (e.key === "Escape") setLinkOpen(false); }}
-                          placeholder="Paste the website address, e.g. https://example.com"
-                          autoFocus
-                          className="min-w-[16rem] flex-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm"
-                        />
-                        <button type="button" onClick={insertLink} className="rounded bg-[#06054e] px-3 py-1.5 text-sm font-bold text-white">Add link</button>
-                        <button type="button" onClick={() => setLinkOpen(false)} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm">Cancel</button>
-                        <p className="w-full text-xs text-slate-500">Select some text first to turn it into the link, or leave nothing selected to insert the address itself.</p>
+                      <div className="grid gap-2 rounded-lg border border-yellow-300 bg-yellow-50 p-3 sm:grid-cols-2">
+                        <label className="text-xs font-bold uppercase tracking-wide text-slate-600">Text to show
+                          <input
+                            type="text"
+                            value={linkText}
+                            onChange={(e) => setLinkText(e.target.value)}
+                            placeholder="e.g. Register here"
+                            className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-normal normal-case"
+                          />
+                        </label>
+                        <label className="text-xs font-bold uppercase tracking-wide text-slate-600">Web address
+                          <input
+                            type="text"
+                            value={linkUrl}
+                            onChange={(e) => setLinkUrl(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); insertLink(); } if (e.key === "Escape") setLinkOpen(false); }}
+                            placeholder="https://example.com"
+                            autoFocus
+                            className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm font-normal normal-case"
+                          />
+                        </label>
+                        <div className="flex items-center gap-2 sm:col-span-2">
+                          <button type="button" onClick={insertLink} className="rounded bg-[#06054e] px-4 py-1.5 text-sm font-bold text-white">{editingAnchor.current ? "Update link" : "Add link"}</button>
+                          <button type="button" onClick={() => setLinkOpen(false)} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm">Cancel</button>
+                          <p className="text-xs text-slate-500">Put the cursor where the link should go (or select text to replace). To change or remove one, click inside it first.</p>
+                        </div>
                       </div>
                     )}
 
