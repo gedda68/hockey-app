@@ -22,6 +22,7 @@ import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
+import { completePastEvents } from "@/lib/events/autoComplete";
 
 const uri = process.env.MONGODB_URI!;
 
@@ -89,6 +90,7 @@ export async function GET(request: NextRequest) {
 
     await client.connect();
     const db = client.db(dbName());
+    await completePastEvents(db);
 
     const events = await db
       .collection("events")
@@ -174,6 +176,25 @@ async function POST_handler(request: NextRequest) {
     await client.connect();
     const db = client.db(dbName());
 
+    // The form knows the club by the id/slug in its link: store the club's real id and fill in its name so the
+    // event shows on the club's public site and in the club's admin list.
+    const refs = (eventData.references && typeof eventData.references === "object" ? { ...(eventData.references as Record<string, unknown>) } : {}) as Record<string, unknown>;
+    const org = { ...(orgRaw as Record<string, unknown>) };
+    const clubKey = typeof refs.clubId === "string" ? refs.clubId.trim() : "";
+    if (clubKey) {
+      const club = await db.collection("clubs").findOne({ $or: [{ id: clubKey }, { slug: clubKey }] });
+      if (club) {
+        refs.clubId = String(club.id ?? clubKey);
+        if (!refs.associationId && club.associationId) refs.associationId = String(club.associationId);
+        if (org.type === "club") {
+          org.id = org.id ?? refs.clubId;
+          if (!String(org.name ?? "").trim()) org.name = String(club.name ?? "");
+        }
+      }
+    }
+    eventData.references = refs;
+    eventData.organization = org;
+
     const now = new Date();
     const event = {
       id: uuidv4(),
@@ -217,7 +238,8 @@ async function POST_handler(request: NextRequest) {
     });
   } catch (error) {
     console.error("Error creating event:", error);
-    return NextResponse.json({ error: "Failed to create event" }, { status: 500 });
+    const detail = error instanceof Error ? error.message : String(error);
+    return NextResponse.json({ error: `Failed to create event: ${detail}` }, { status: 500 });
   } finally {
     await client.close();
   }
