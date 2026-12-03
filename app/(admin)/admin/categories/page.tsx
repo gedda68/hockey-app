@@ -20,7 +20,7 @@ function Categories() {
   const [clubKey, setClubKey] = useState(qs.get("clubId") ?? "");
   const [clubs, setClubs] = useState<{ value: string; label: string }[]>([]);
   const [lists, setLists] = useState<ListInfo[]>([]);
-  const [current, setCurrent] = useState("salutation");
+  const [current, setCurrent] = useState(qs.get("list") ?? "salutation");
   const [draft, setDraft] = useState<Item[]>([]);
   const [dirty, setDirty] = useState(false);
   const [newName, setNewName] = useState("");
