@@ -27,11 +27,11 @@ function Categories() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => { if (!clubKey && user) setClubKey(user.clubId || user.clubSlug || ""); }, [user, clubKey]);
+  useEffect(() => { if (!clubKey && user) setClubKey(user.clubId || user.clubSlug || user.associationId || ""); }, [user, clubKey]);
   // People who are not in one club (association staff) choose which club to work on.
   useEffect(() => {
     if (!user || user.clubId || user.clubSlug) return;
-    fetch("/api/admin/clubs?limit=500").then((r) => r.json()).then((j) => { const rows = (Array.isArray(j) ? j : j.clubs ?? []) as { id: string; clubId?: string; name: string }[]; setClubs(rows.map((c) => ({ value: c.id, label: c.name }))); }).catch(() => {});
+    fetch("/api/admin/clubs?limit=500").then((r) => r.json()).then((j) => { const rows = (Array.isArray(j) ? j : j.clubs ?? []) as { id: string; clubId?: string; name: string }[]; setClubs([...(user.associationId ? [{ value: user.associationId, label: "My association" }] : []), ...rows.map((c) => ({ value: c.id, label: c.name }))]); }).catch(() => {});
   }, [user]);
 
   const load = useCallback(async (keep?: string) => {

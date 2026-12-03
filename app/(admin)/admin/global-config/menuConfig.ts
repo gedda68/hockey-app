@@ -1170,6 +1170,17 @@ export const menuConfig: MenuItem[] = [
     section: "personal",
   },
 
+  // ── Configuration hub: every list and setting in one place ─────────────────
+  {
+    label: "Lists & colours",
+    href: "/admin/configuration",
+    icon: "🎛️",
+    description: "Drop-down options (salutation, gender, relationship, state, membership types and roles, insurers), club colours and other settings",
+    color: "from-violet-500 to-violet-600",
+    section: "platform",
+    allowedRoles: ["super-admin", "association-admin", "assoc-committee", "club-admin", "club-committee", "registrar"],
+  },
+
   {
     label: "Training outbox",
     href: "/admin/training-outbox",

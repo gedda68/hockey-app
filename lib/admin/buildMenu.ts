@@ -67,7 +67,7 @@ const MENU_SECTION_LABELS: Record<string, string> = {
   reporting: "Reporting & data",
   personal: "My account",
   participation: "Get involved",
-  platform: "Platform",
+  platform: "Configuration",
   other: "More",
 };
 
