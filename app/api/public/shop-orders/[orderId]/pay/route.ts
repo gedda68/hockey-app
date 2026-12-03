@@ -1,4 +1,5 @@
 // POST /api/public/shop-orders/{orderId}/pay   { t, method }   start paying an order, signed in or not.
+import { requestOrigin } from "@/lib/shop/origin";
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimitResponse } from "@/lib/rateLimit";
 import { getDatabase } from "@/lib/mongodb";
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!o || !tokenOk(o.payToken, String(b.t ?? "")) || !o.paymentId) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const pay = await db.collection("payments").findOne({ paymentId: o.paymentId });
   if (!pay) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const r = await startCheckout(db, { payments: [pay], method: b.method, origin: request.nextUrl.origin, returnPath: `/shop-order/${orderId}?t=${encodeURIComponent(String(b.t))}`, payerEmail: String(o.buyer?.email ?? "") || undefined });
+  const r = await startCheckout(db, { payments: [pay], method: b.method, origin: requestOrigin(request), returnPath: `/shop-order/${orderId}?t=${encodeURIComponent(String(b.t))}`, payerEmail: String(o.buyer?.email ?? "") || undefined });
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: r.status });
   return NextResponse.json(r);
 }

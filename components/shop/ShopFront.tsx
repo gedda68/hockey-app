@@ -133,6 +133,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false, mod
   const [address, setAddress] = useState({ name: "", line1: "", suburb: "", state: "QLD", postcode: "" });
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [done, setDone] = useState<{ orderId: string; payMode: string; totalCents: number; payUrl?: string; tickets?: { code: string; label: string }[] } | null>(null);
 
   useEffect(() => { fetch(base).then(async (r) => { const j = await r.json().catch(() => ({})); if (r.ok) setData(j); else setError(j.error || "Couldn't load the shop"); }).catch(() => setError("Couldn't load the shop")); }, [base]);
@@ -170,7 +171,12 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false, mod
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "Couldn't place the order");
       setDone(j.order); setCart([]);
-      if (mode === "cart" && j.order?.payUrl) { window.location.assign(j.order.payUrl); return; }
+      if (mode === "cart" && j.order?.payUrl) {
+        // Stay on the domain the customer is on: use only the path of the payment link.
+        let to = String(j.order.payUrl);
+        try { const u = new URL(to, window.location.origin); to = `${u.pathname}${u.search}`; } catch { /* keep as is */ }
+        setRedirecting(true); window.location.assign(to); return;
+      }
     } catch (err) { setError(err instanceof Error ? err.message : "Couldn't place the order"); } finally { setBusy(false); }
   }
 
@@ -179,7 +185,8 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false, mod
     <div className="@container space-y-4">
       {mode === "cart" ? <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-black text-slate-900">Shopping cart{data?.name ? `: ${data.name}` : ""}</h1><Link href={backTo} className="text-sm font-black uppercase text-teal-700 underline">Continue shopping</Link></div> : !hideHeading && <h1 className="text-2xl font-black text-slate-900">{data?.name ?? "Shop"}: shop</h1>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
-      {done && <div role="status" className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">Order <b>{done.orderId}</b> placed, total {money(done.totalCents)}. {done.payMode === "online" ? <>Pay it now: <a className="underline" href={done.payUrl}>choose card, PayPal, PayID, transfer or cash</a>.</> : "Pay when you collect it or at the door."} We have emailed you the details.{done.tickets && done.tickets.length > 0 && <ul className="mt-2 list-disc pl-5">{done.tickets.map((t) => <li key={t.code}><a className="underline" href={`/ticket/${t.code}`}>Ticket: {t.label}</a></li>)}</ul>}</div>}
+      {redirecting && <p role="status" className="flex items-center gap-2 rounded-2xl border-2 border-slate-200 bg-white p-4 text-sm font-bold text-slate-700"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Taking you to payment…</p>}
+      {done && !redirecting && <div role="status" className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">Order <b>{done.orderId}</b> placed, total {money(done.totalCents)}. {done.payMode === "online" ? <>Pay it now: <a className="underline" href={done.payUrl}>choose card, PayPal, PayID, transfer or cash</a>.</> : "Pay when you collect it or at the door."} We have emailed you the details.{done.tickets && done.tickets.length > 0 && <ul className="mt-2 list-disc pl-5">{done.tickets.map((t) => <li key={t.code}><a className="underline" href={`/ticket/${t.code}`}>Ticket: {t.label}</a></li>)}</ul>}</div>}
       {data && !data.viewer.isMember && <p className="text-xs font-semibold text-slate-500">{data.viewer.signedIn ? "Your account isn't a member of this organisation, so you'll see the non-member prices." : `Members: sign in first for member prices, ${MEMBER_DISCOUNT_PERCENT}% off merchandise and kit, and to pay through your fees.`}</p>}
 
       {mode === "shop" && data && sections(data.products).map((sec) => (
@@ -251,7 +258,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false, mod
           {effective === "ship" && <div className="grid gap-3 sm:grid-cols-5">
             {([["name", "Deliver to"], ["line1", "Street address"], ["suburb", "Suburb"], ["state", "State"], ["postcode", "Postcode"]] as const).map(([k, l]) => <div key={k}><label className={labelCls} htmlFor={`ad-${k}`}>{l}</label><input id={`ad-${k}`} required className={inputCls} value={address[k]} onChange={(e) => setAddress({ ...address, [k]: e.target.value })} /></div>)}</div>}
           <div><label className={labelCls} htmlFor="c-note">Note (optional)</label><input id="c-note" maxLength={300} className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          <button type="submit" disabled={busy || cart.some((l) => !priceOf(l))} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy ? "Please wait…" : "Proceed to Payment"}</button>
+          <button type="submit" disabled={busy || redirecting || cart.some((l) => !priceOf(l))} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy ? "Please wait…" : "Proceed to Payment"}</button>
         </form>)}
     </div>
   );
