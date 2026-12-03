@@ -1641,7 +1641,7 @@ export default function EventCreateEditForm({
       )}
 
       {/* ── Sticky action bar ────────────────────────────────────────────── */}
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-sm border-t border-slate-200 shadow-2xl">
+      <div className="fixed bottom-0 inset-x-0 md:left-64 z-[1000] bg-white/95 backdrop-blur-sm border-t border-slate-200 shadow-2xl">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3 justify-between flex-wrap">
           {/* Left: cancel */}
           <button
