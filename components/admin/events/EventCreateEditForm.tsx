@@ -12,7 +12,6 @@ import {
 } from "react";
 import {
   ArrowLeft,
-  Info,
   Loader2,
   X,
   Upload,
@@ -101,14 +100,6 @@ const AU_TIMEZONES = [
   { value: "Australia/Perth",    label: "Western Australia (Perth) — AWST" },
   { value: "UTC",                label: "UTC" },
 ];
-
-const PROPAGATION_DESCRIPTIONS: Record<CalendarPropagation, string> = {
-  none:        "Only visible in the creating organisation's calendar",
-  team:        "Visible to all teams in this club",
-  club:        "Visible to all clubs in this association",
-  association: "Association-wide (same as club)",
-  global:      "All calendars under this association",
-};
 
 // ── Form state type ───────────────────────────────────────────────────────────
 
@@ -692,6 +683,26 @@ export default function EventCreateEditForm({
     buildInitialState(event, defaultScope, defaultScopeId, defaultScopeName),
   );
 
+  // Opened from a club's admin: fill in that club's name and real id (the link only carries its slug/id).
+  useEffect(() => {
+    if (isEditing || defaultScope !== "club" || !defaultScopeId) return;
+    let live = true;
+    fetch(`/api/admin/clubs/${encodeURIComponent(defaultScopeId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const c = data?.club as { id?: string; name?: string; associationId?: string } | undefined;
+        if (!live || !c) return;
+        setForm((f) => ({
+          ...f,
+          orgName: f.orgName.trim() ? f.orgName : (c.name ?? ""),
+          clubId: c.id || f.clubId,
+          associationId: f.associationId || c.associationId || "",
+        }));
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [isEditing, defaultScope, defaultScopeId]);
+
   const [activeTab, setActiveTab] = useState<TabId>("general");
   const [errors, setErrors]       = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -1207,16 +1218,6 @@ export default function EventCreateEditForm({
   }
 
   function renderOrganisation() {
-    const propagationLabels: Record<CalendarPropagation, string> = {
-      none:        "None — creating org only",
-      team:        "Team — all teams in this club",
-      club:        "Club — all clubs in this association",
-      association: "Association — association-wide",
-      global:      "Global — all calendars under association",
-    };
-
-    const calPropagation = form.calendarPropagation;
-
     return (
       <div className="space-y-5">
         <SectionHeading>Organisation Details</SectionHeading>
@@ -1236,7 +1237,7 @@ export default function EventCreateEditForm({
             </select>
           </FieldWrap>
 
-          <FieldWrap label="Organisation Name" required error={errors.orgName}>
+          <FieldWrap label={form.orgType === "club" ? "Club Name" : "Organisation Name"} required error={errors.orgName}>
             <input
               type="text"
               value={form.orgName}
@@ -1244,14 +1245,6 @@ export default function EventCreateEditForm({
               placeholder="Ipswich Hockey Association"
               className={[INPUT_CLS, errors.orgName ? "border-red-400 focus:ring-red-300 focus:border-red-400" : ""].join(" ")}
             />
-          </FieldWrap>
-
-          <FieldWrap label="Association ID">
-            <input type="text" value={form.associationId} onChange={(e) => set("associationId", e.target.value)} placeholder="MongoDB ObjectId" className={INPUT_CLS} />
-          </FieldWrap>
-
-          <FieldWrap label="Club ID">
-            <input type="text" value={form.clubId} onChange={(e) => set("clubId", e.target.value)} placeholder="MongoDB ObjectId" className={INPUT_CLS} />
           </FieldWrap>
 
           <FieldWrap label="Team IDs" hint="Comma-separated — for events involving multiple teams" className="sm:col-span-2">
@@ -1264,43 +1257,6 @@ export default function EventCreateEditForm({
             />
           </FieldWrap>
         </div>
-
-        <SectionHeading>Calendar Propagation</SectionHeading>
-
-        <FieldWrap label="Calendar Propagation" hint="Controls which calendars this event automatically appears in">
-          <select
-            value={calPropagation}
-            onChange={(e) => set("calendarPropagation", e.target.value as CalendarPropagation)}
-            className={SELECT_CLS}
-          >
-            {(["none", "team", "club", "association", "global"] as CalendarPropagation[]).map((v) => (
-              <option key={v} value={v}>
-                {propagationLabels[v]}
-              </option>
-            ))}
-          </select>
-        </FieldWrap>
-
-        {/* Description of selected option */}
-        <p className="text-xs text-slate-500 bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
-          <Info size={13} className="inline mr-1.5 text-slate-400 mb-0.5" />
-          {PROPAGATION_DESCRIPTIONS[calPropagation]}
-        </p>
-
-        {/* Propagation info box */}
-        {calPropagation !== "none" && (
-          <div className="flex items-start gap-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl">
-            <Info size={16} className="text-amber-500 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-black text-amber-800">
-                Calendar propagation is active
-              </p>
-              <p className="text-xs text-amber-700 mt-0.5">
-                This event will appear in calendars beyond the creating organisation ({calPropagation} level). Ensure the event details are accurate before publishing.
-              </p>
-            </div>
-          </div>
-        )}
       </div>
     );
   }

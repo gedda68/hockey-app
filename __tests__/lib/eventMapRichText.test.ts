@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { hasMappablePlace, mapQuery } from "@/components/events/EventMap";
 import { descriptionToHtml } from "@/lib/utils/richText";
@@ -26,5 +27,23 @@ describe("descriptionToHtml", () => {
     const out = sanitizeSiteHtml('<h2>Training</h2><p style="text-align:center"><strong>BYO water</strong></p><img src="/icons/clubs/x/events/a.png">');
     expect(out).toContain("<h2>");
     expect(out).toContain("<img");
+  });
+});
+
+describe("event form: club defaults", () => {
+  const src = readFileSync("components/admin/events/EventCreateEditForm.tsx", "utf8");
+  it("no longer asks for association/club ids or calendar propagation", () => {
+    expect(src).not.toContain('label="Association ID"');
+    expect(src).not.toContain('label="Club ID"');
+    expect(src).not.toContain("Calendar Propagation</SectionHeading>");
+  });
+  it("fills the club name from the current club", () => {
+    expect(src).toContain("/api/admin/clubs/");
+    expect(src).toContain('"Club Name"');
+  });
+  it("public club events read the saved name and match id or slug", () => {
+    const site = readFileSync("lib/public/clubSite.ts", "utf8");
+    expect(site).toContain("e.name ?? e.title");
+    expect(site).toContain("$in: [club.id, club.slug]");
   });
 });
