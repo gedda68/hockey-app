@@ -4,12 +4,13 @@
 // Stored as one document per organisation in `org_role_matrix`; only the differences are kept.
 
 import type { Db } from "mongodb";
+import { ROLE_DETAILS, ROLE_DETAIL_FIELDS } from "@/lib/access/roleDetails";
 import { AREAS, CODE_RANK, rolesForOrg, setOrgRoles, slugifyRole, type AccessCode, type MatrixRole, type OrgType, type ScopeKind } from "@/lib/access/matrix";
 
 export const ORG_MATRIX = "org_role_matrix";
 
-export interface RoleEdit { access?: Record<string, AccessCode>; retired?: boolean }
-export interface CustomRole { key: string; category: string; name: string; level: number; scope: ScopeKind; blueCardRequired: boolean; access: Record<string, AccessCode>; retired?: boolean }
+export interface RoleEdit { access?: Record<string, AccessCode>; retired?: boolean; scope?: ScopeKind; level?: number; details?: Record<string, string> }
+export interface CustomRole { key: string; category: string; name: string; level: number; scope: ScopeKind; blueCardRequired: boolean; access: Record<string, AccessCode>; retired?: boolean; details?: Record<string, string> }
 export interface OrgMatrixDoc { orgType: OrgType; orgId: string; edits: Record<string, RoleEdit>; custom: CustomRole[]; updatedAt?: string }
 
 const SCOPES: ScopeKind[] = ["public", "self", "selfChildren", "team", "ageGroup", "assignedMatches", "club", "ownClub", "repSquad", "association"];
@@ -26,9 +27,17 @@ export function cleanAccess(orgType: OrgType, v: unknown): Record<string, Access
 /** The roles an organisation actually has: standard list + its edits + its own roles. */
 export function applyOrgMatrix(orgType: OrgType, doc: Pick<OrgMatrixDoc, "edits" | "custom"> | null | undefined): MatrixRole[] {
   const edits = doc?.edits ?? {};
-  const changed = rolesForOrg(orgType).filter((r) => edits[r.key]).map((r) => {
-    const e = edits[r.key];
-    return { ...r, access: { ...r.access, ...(e.access ?? {}) }, ...(e.retired ? { retired: true } : {}) };
+  // Every standard role carries its written details; the roles the club changed carry the club's own wording too.
+  const changed = rolesForOrg(orgType).filter((r) => edits[r.key] || ROLE_DETAILS[r.key]).map((r) => {
+    const e = edits[r.key] ?? {};
+    return {
+      ...r,
+      access: { ...r.access, ...(e.access ?? {}) },
+      ...(e.scope ? { scope: e.scope } : {}),
+      ...(typeof e.level === "number" ? { level: e.level } : {}),
+      details: { ...(ROLE_DETAILS[r.key] ?? {}), ...(e.details ?? {}) },
+      ...(e.retired ? { retired: true } : {}),
+    };
   });
   const custom = (doc?.custom ?? []).map((c) => ({ ...c, orgType, custom: true as const, ...(c.retired ? { retired: true } : {}) }));
   return [...changed, ...custom];
@@ -61,6 +70,8 @@ export type RoleChange =
   | { action: "setAccess"; roleKey: string; access: Record<string, unknown> }
   | { action: "retire" | "restore"; roleKey: string }
   | { action: "reset"; roleKey: string }
+  | { action: "setScope"; roleKey: string; scope: string; level?: number }
+  | { action: "setDetails"; roleKey: string; details: Record<string, unknown> }
   | { action: "add"; name: string; category?: string; level?: number; scope?: string; blueCardRequired?: boolean; copyFrom?: string }
   | { action: "remove"; roleKey: string };
 
@@ -82,7 +93,7 @@ export function changeOrgMatrix(orgType: OrgType, orgId: string, doc: OrgMatrixD
     const scope = (SCOPES as string[]).includes(String(ch.scope)) ? (ch.scope as ScopeKind) : from?.scope ?? "club";
     const level = Math.min(6, Math.max(1, Math.round(Number(ch.level ?? from?.level ?? 3))));
     if (next.custom.length >= 100) return { ok: false, error: "Too many custom roles" };
-    next.custom.push({ key: `${orgType}:custom-${slugifyRole(orgId).slice(0, 30)}-${slugifyRole(name)}`, category: String(ch.category ?? from?.category ?? "Other").trim().slice(0, 60) || "Other", name, level, scope, blueCardRequired: !!(ch.blueCardRequired ?? from?.blueCardRequired), access });
+    next.custom.push({ key: `${orgType}:custom-${slugifyRole(orgId).slice(0, 30)}-${slugifyRole(name)}`, category: String(ch.category ?? from?.category ?? "Other").trim().slice(0, 60) || "Other", name, level, scope, blueCardRequired: !!(ch.blueCardRequired ?? from?.blueCardRequired), access, details: { ...(from?.details ?? {}) } });
     return { ok: true, doc: next };
   }
 
@@ -111,6 +122,29 @@ export function changeOrgMatrix(orgType: OrgType, orgId: string, doc: OrgMatrixD
     if (c) { c.retired = retired || undefined; return { ok: true, doc: next }; }
     next.edits[key] = { ...(next.edits[key] ?? {}), retired: retired || undefined };
     if (!retired && !Object.keys(next.edits[key].access ?? {}).length) delete next.edits[key];
+    return { ok: true, doc: next };
+  }
+  if (ch.action === "setScope") {
+    if (!(SCOPES as string[]).includes(String(ch.scope))) return { ok: false, error: "Unknown scope" };
+    const level = ch.level === undefined ? undefined : Math.min(6, Math.max(1, Math.round(Number(ch.level))));
+    if (c) { c.scope = ch.scope as ScopeKind; if (level) c.level = level; return { ok: true, doc: next }; }
+    const base = std(key)!;
+    const e = { ...(next.edits[key] ?? {}) };
+    if (ch.scope === base.scope) delete e.scope; else e.scope = ch.scope as ScopeKind;
+    if (level !== undefined) { if (level === base.level) delete e.level; else e.level = level; }
+    if (Object.keys(e).length) next.edits[key] = e; else delete next.edits[key];
+    return { ok: true, doc: next };
+  }
+  if (ch.action === "setDetails") {
+    const details: Record<string, string> = {};
+    for (const f of ROLE_DETAIL_FIELDS) { const v = (ch.details ?? {})[f.key]; if (typeof v === "string") details[f.key] = v.slice(0, 2000); }
+    if (c) { c.details = { ...(c.details ?? {}), ...details }; return { ok: true, doc: next }; }
+    const std0 = ROLE_DETAILS[key] as unknown as Record<string, string> | undefined;
+    const merged = { ...(next.edits[key]?.details ?? {}), ...details };
+    const onlyDiff = Object.fromEntries(Object.entries(merged).filter(([k, v]) => (std0?.[k] ?? "") !== v));
+    const e = { ...(next.edits[key] ?? {}) };
+    if (Object.keys(onlyDiff).length) e.details = onlyDiff; else delete e.details;
+    if (Object.keys(e).length) next.edits[key] = e; else delete next.edits[key];
     return { ok: true, doc: next };
   }
   if (ch.action === "reset") { delete next.edits[key]; return { ok: true, doc: next }; }

@@ -5,6 +5,21 @@ import type { Db } from "mongodb";
 import { rangeWithBand } from "@/types/nominations";
 import type { OpenOpportunity, TournamentGender } from "@/types/tournaments";
 
+/**
+ * The fee a nominated player pays. Association tournaments carry their own fee; a club-hosted tournament has none
+ * of its own and inherits the fee of the association's tournament for the same season and age group.
+ */
+export async function nominationFeeFor(db: Db, tournament: { hostType?: string; nominationFee?: number; season?: string; ageGroup?: string; brandingAssociationId?: string; gender?: string } | null): Promise<number> {
+  if (!tournament) return 0;
+  if (tournament.hostType !== "club") return tournament.nominationFee ?? 0;
+  const assoc = await db.collection("rep_tournaments").findOne({
+    hostType: "association", season: tournament.season, ageGroup: tournament.ageGroup,
+    ...(tournament.brandingAssociationId ? { hostId: tournament.brandingAssociationId } : {}),
+    ...(tournament.gender ? { gender: tournament.gender } : {}),
+  });
+  return (assoc?.nominationFee as number | undefined) ?? 0;
+}
+
 export async function loadOpenOpportunities(db: Db, season: string, now = new Date()): Promise<OpenOpportunity[]> {
   const today = now.toISOString().split("T")[0];
   const periods = await db
@@ -30,7 +45,7 @@ export async function loadOpenOpportunities(db: Db, season: string, now = new Da
       nominationPeriodStart: period.startDate,
       nominationPeriodEnd: period.endDate,
       daysRemaining,
-      nominationFee: tournament?.nominationFee ?? 0,
+      nominationFee: await nominationFeeFor(db, tournament as never),
       eligibilityRange: rangeWithBand(period.ageGroup, tournament as { minAge?: number | null; maxAge?: number | null } | null) ?? {
         minAge: 0, maxAge: null, divisionType: "opens", description: period.ageGroup,
       },

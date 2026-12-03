@@ -9,7 +9,7 @@ const assoc = (roleKey: string, orgId = "assoc-1"): RoleHolding => ({ roleKey, o
 
 describe("matrix data", () => {
   it("loads every role with a code for every area", () => {
-    expect(MATRIX_ROLES.filter((r) => r.orgType === "club")).toHaveLength(69);
+    expect(MATRIX_ROLES.filter((r) => r.orgType === "club")).toHaveLength(72);
     expect(MATRIX_ROLES.filter((r) => r.orgType === "association")).toHaveLength(92);
     for (const r of MATRIX_ROLES) {
       const areas = r.orgType === "club" ? CLUB_AREAS : ASSOC_AREAS;

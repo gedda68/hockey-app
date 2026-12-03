@@ -4,6 +4,7 @@
 // role can see and do, add roles of your own, or retire ones you don't use. Appointments, terms and approvals use this.
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import PageHeader from "@/components/admin/PageHeader";
@@ -12,7 +13,7 @@ import { useAuth } from "@/lib/auth/AuthContext";
 
 type Code = "-" | "V" | "O" | "R" | "E" | "A";
 interface Area { key: string; label: string }
-interface Role { key: string; name: string; category: string; level: number; scope: string; blueCardRequired: boolean; access: Record<string, Code>; custom: boolean; retired: boolean; changedAreas: string[] }
+interface Role { details?: Record<string, string>; scopeChanged?: boolean; key: string; name: string; category: string; level: number; scope: string; blueCardRequired: boolean; access: Record<string, Code>; custom: boolean; retired: boolean; changedAreas: string[] }
 interface Data { orgType: string; orgId: string; areas: Area[]; roles: Role[]; edited: number }
 
 const CODES: { v: Code; label: string }[] = [
@@ -21,7 +22,7 @@ const CODES: { v: Code; label: string }[] = [
 ];
 const SCOPES = [
   ["club", "Whole club"], ["team", "Own team(s)"], ["ageGroup", "Age group / program"], ["assignedMatches", "Assigned matches"],
-  ["self", "Self only"], ["selfChildren", "Self and children"], ["association", "Whole association"], ["repSquad", "Rep squad"],
+  ["self", "Self only"], ["selfChildren", "Self and children"], ["association", "Whole association"], ["repSquad", "Rep squad"], ["public", "Public"],
 ];
 
 function Roles() {
@@ -78,7 +79,7 @@ function Roles() {
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-4 p-4 sm:p-6">
-      <PageHeader eyebrow="Configuration" title="Roles & access" subtitle="What each role can see and do. Start from the standard list, then change it to suit your club." />
+      <PageHeader eyebrow="Configuration" title="Membership roles" subtitle="Every role with its scope and what it can see and do. Open a role for its full responsibilities. These settings decide the pages, menus and decisions each role gets." />
       {orgs.length > 0 && <div className="max-w-sm"><TypeaheadSelect value={orgKey} onChange={setOrgKey} options={orgs} placeholder="Choose a club or association" /></div>}
       {error && <p className="rounded bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {data && (
@@ -88,6 +89,7 @@ function Roles() {
             <label className="flex items-center gap-1"><input type="checkbox" checked={showRetired} onChange={(e) => setShowRetired(e.target.checked)} /> Show retired roles</label>
             <button className="ml-auto rounded bg-slate-900 px-3 py-1.5 text-white" onClick={() => setAdding((v) => !v)}>{adding ? "Cancel" : "Add a role"}</button>
           </div>
+          <p className="text-xs text-slate-500">The choices offered on registration forms (Player, Coach and so on) are a separate list: <Link className="underline" href={`/admin/categories?list=membershipRole&clubId=${encodeURIComponent(orgKey)}`}>registration role choices</Link>.</p>
           <p className="text-xs text-slate-500">Codes: — hidden · V view public · O own records · R read · E add and edit · A admin, approve and delete. Where a role is limited to own team(s) or assigned matches, the access applies only to those. People who already hold a retired role keep it until it ends.</p>
 
           {adding && (
@@ -110,18 +112,24 @@ function Roles() {
               <thead className="sticky top-0 bg-slate-50">
                 <tr>
                   <th className="sticky left-0 z-10 min-w-[220px] bg-slate-50 p-2 text-left">Role</th>
+                  <th className="min-w-[150px] p-2 text-left font-medium text-slate-600">Scope</th>
                   {data.areas.map((a) => <th key={a.key} className="min-w-[88px] p-2 text-left font-medium text-slate-600">{a.label}</th>)}
                   <th className="p-2" />
                 </tr>
               </thead>
               <tbody>
                 {grouped.map(([cat, roles]) => (
-                  <FragmentRows key={cat} cat={cat} cols={data.areas.length + 2}>
+                  <FragmentRows key={cat} cat={cat} cols={data.areas.length + 3}>
                     {roles.map((r) => (
                       <tr key={r.key} className={`border-t ${r.retired ? "opacity-50" : ""}`}>
                         <td className="sticky left-0 z-10 bg-white p-2">
-                          <div className="font-medium text-slate-900">{r.name}{r.custom && <span className="ml-1 rounded bg-violet-100 px-1 text-[10px] text-violet-700">yours</span>}{r.retired && <span className="ml-1 rounded bg-slate-200 px-1 text-[10px]">retired</span>}</div>
-                          <div className="text-[11px] text-slate-500">{SCOPES.find(([v]) => v === r.scope)?.[1] ?? r.scope}{r.blueCardRequired ? " · Blue Card" : ""}</div>
+                          <div className="font-medium text-slate-900"><Link className="underline decoration-dotted" href={`/admin/configuration/roles/${encodeURIComponent(r.key)}?clubId=${encodeURIComponent(orgKey)}`}>{r.name}</Link>{r.custom && <span className="ml-1 rounded bg-violet-100 px-1 text-[10px] text-violet-700">yours</span>}{r.retired && <span className="ml-1 rounded bg-slate-200 px-1 text-[10px]">retired</span>}</div>
+                          <div className="text-[11px] text-slate-500">{r.category}{r.blueCardRequired ? " · Blue Card" : ""}</div>
+                        </td>
+                        <td className={`p-1 ${r.scopeChanged ? "bg-amber-50" : ""}`}>
+                          <select disabled={busy || r.retired} className="w-full rounded border border-slate-200 bg-transparent px-1 py-1" value={r.scope} onChange={(e) => send({ action: "setScope", roleKey: r.key, scope: e.target.value })}>
+                            {SCOPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                          </select>
                         </td>
                         {data.areas.map((a) => (
                           <td key={a.key} className={`p-1 ${r.changedAreas.includes(a.key) ? "bg-amber-50" : ""}`}>

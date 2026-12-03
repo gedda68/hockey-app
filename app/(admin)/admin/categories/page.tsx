@@ -20,7 +20,7 @@ function Categories() {
   const [clubKey, setClubKey] = useState(qs.get("clubId") ?? "");
   const [clubs, setClubs] = useState<{ value: string; label: string }[]>([]);
   const [lists, setLists] = useState<ListInfo[]>([]);
-  const [current, setCurrent] = useState(qs.get("list") ?? "salutation");
+  const current = qs.get("list") ?? "salutation"; // the menu chooses which list this page shows
   const [draft, setDraft] = useState<Item[]>([]);
   const [dirty, setDirty] = useState(false);
   const [newName, setNewName] = useState("");
@@ -34,25 +34,21 @@ function Categories() {
     fetch("/api/admin/clubs?limit=500").then((r) => r.json()).then((j) => { const rows = (Array.isArray(j) ? j : j.clubs ?? []) as { id: string; clubId?: string; name: string }[]; setClubs([...(user.associationId ? [{ value: user.associationId, label: "My association" }] : []), ...rows.map((c) => ({ value: c.id, label: c.name }))]); }).catch(() => {});
   }, [user]);
 
-  const load = useCallback(async (keep?: string) => {
+  const load = useCallback(async () => {
     if (!clubKey) return;
     setError("");
     const r = await fetch(`/api/admin/clubs/${encodeURIComponent(clubKey)}/option-lists`);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { setError(j.error || "Couldn't load the lists."); return; }
     setLists(j.lists);
-    const l = (j.lists as ListInfo[]).find((x) => x.key === (keep ?? current)) ?? j.lists[0];
-    if (l) { setCurrent(l.key); setDraft(l.items.map((i: Item) => ({ ...i }))); setDirty(false); }
+    const l = (j.lists as ListInfo[]).find((x) => x.key === current) ?? j.lists[0];
+    if (l) { setDraft(l.items.map((i: Item) => ({ ...i }))); setDirty(false); setNewName(""); }
   }, [clubKey, current]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void load(); }, [clubKey]);
+  useEffect(() => { void load(); }, [clubKey, current]);
 
   const info = lists.find((l) => l.key === current);
-  const pick = (key: string) => {
-    if (dirty && !window.confirm("Leave without saving your changes?")) return;
-    const l = lists.find((x) => x.key === key);
-    if (l) { setCurrent(key); setDraft(l.items.map((i) => ({ ...i }))); setDirty(false); setNewName(""); }
-  };
+  const discard = () => { if (info) { setDraft(info.items.map((i) => ({ ...i }))); setDirty(false); setNewName(""); } };
   const edit = (next: Item[]) => { setDraft(next); setDirty(true); };
   const add = () => { const n = newName.trim(); if (!n) return; if (draft.some((d) => d.name.toLowerCase() === n.toLowerCase())) { toast.error(`"${n}" is already in the list`); return; } edit([...draft, { id: "", name: n, isActive: true }]); setNewName(""); };
   const move = (i: number, d: -1 | 1) => { const j = i + d; if (j < 0 || j >= draft.length) return; const c = [...draft]; [c[i], c[j]] = [c[j], c[i]]; edit(c); };
@@ -63,7 +59,7 @@ function Categories() {
       const r = await fetch(`/api/admin/clubs/${encodeURIComponent(clubKey)}/option-lists?key=${current}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: draft }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "Couldn't save");
-      toast.success(`${info?.label} saved`); await load(current);
+      toast.success(`${info?.label} saved`); await load();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); } finally { setBusy(false); }
   }
   async function reset() {
@@ -72,26 +68,18 @@ function Categories() {
     try {
       const r = await fetch(`/api/admin/clubs/${encodeURIComponent(clubKey)}/option-lists?key=${current}`, { method: "DELETE" });
       if (!r.ok) throw new Error("Couldn't reset");
-      toast.success("Back to the platform list"); await load(current);
+      toast.success("Back to the platform list"); await load();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't reset"); } finally { setBusy(false); }
   }
 
   const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none";
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Members" title="Categories" subtitle="The drop-down options on your club's member forms, including public registration. Each club can have its own." />
+      <PageHeader eyebrow="Lists" title={info?.label ?? "Lists"} subtitle="A drop-down list on your member forms, including public registration. Each club and association has its own." />
       {!clubKey && <div className="max-w-sm"><label className="mb-1 block text-xs font-black uppercase text-slate-500">Club</label><TypeaheadSelect options={clubs} value="" onChange={setClubKey} placeholder="Choose a club…" ariaLabel="Club" /></div>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
       {clubKey && lists.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-[16rem_1fr]">
-          <nav aria-label="Lists" className="space-y-1.5">
-            {lists.map((l) => (
-              <button key={l.key} type="button" onClick={() => pick(l.key)} className={`flex w-full items-center justify-between rounded-xl border-2 px-3 py-2 text-left text-sm font-black ${l.key === current ? "border-[#06054e] bg-[#06054e] text-white" : "border-slate-200 bg-white text-slate-800 hover:border-slate-300"}`}>
-                <span>{l.label}</span>
-                {l.custom && <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase ${l.key === current ? "bg-white/20" : "bg-emerald-100 text-emerald-800"}`}>Yours</span>}
-              </button>
-            ))}
-          </nav>
+        <div>
           {info && (
             <section className="space-y-3 rounded-2xl border-2 border-slate-100 bg-white p-4" aria-label={info.label}>
               <div><h2 className="text-lg font-black text-slate-900">{info.label}</h2><p className="text-xs font-semibold text-slate-500">{info.help}. {info.custom ? "This is your club's own list." : "Showing the platform list. Change anything below and save to make it your club's own."}</p></div>
@@ -108,7 +96,7 @@ function Categories() {
               <p className="text-xs font-semibold text-slate-500">Switch an option off to hide it from new forms without losing it on existing members. Removing one only affects the lists, never members already saved with it.</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={busy || !dirty} onClick={save} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white disabled:opacity-40">{busy ? "Saving…" : "Save"}</button>
-                {dirty && <button type="button" onClick={() => pick(current)} className="rounded-xl border-2 border-slate-200 px-5 py-2.5 text-sm font-black text-slate-700">Discard changes</button>}
+                {dirty && <button type="button" onClick={discard} className="rounded-xl border-2 border-slate-200 px-5 py-2.5 text-sm font-black text-slate-700">Discard changes</button>}
                 {info.custom && <button type="button" disabled={busy} onClick={reset} className="rounded-xl border-2 border-red-200 px-5 py-2.5 text-sm font-black text-red-700">Reset to platform list</button>}
               </div>
             </section>)}

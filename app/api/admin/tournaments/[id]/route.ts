@@ -202,7 +202,9 @@ export async function PUT(
       ...(body.endDate !== undefined && { endDate: body.endDate }),
       ...(body.location !== undefined && { location: body.location }),
       ...(body.additionalInfo !== undefined && { additionalInfo: body.additionalInfo }),
-      ...(body.nominationFee !== undefined && { nominationFee: body.nominationFee }),
+      // Representative fees are set by the association only; club-hosted tournaments inherit them.
+      ...(body.nominationFee !== undefined && (body.hostType ?? existing.hostType) !== "club" && { nominationFee: body.nominationFee }),
+      ...((body.hostType ?? existing.hostType) === "club" && { nominationFee: 0 }),
       ...(typeof body.minAge === "number" && { minAge: body.minAge, maxAge: typeof body.maxAge === "number" ? body.maxAge : null }),
       ...(body.season !== undefined && { season: body.season }),
       ...(body.ageGroup !== undefined && { ageGroup: body.ageGroup }),

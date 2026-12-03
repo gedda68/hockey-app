@@ -352,3 +352,24 @@ export function buildMenuForUser(user: User | null): MenuItem[] {
   return items;
 }
 
+
+/**
+ * Is this menu link the page being viewed? The path must match, and when the link carries a query
+ * (e.g. /admin/categories?list=gender) the page's query must match too, so each list highlights on its own.
+ */
+export function hrefActive(href: string, pathname: string, search: string = ""): boolean {
+  if (!href || href === "#") return false;
+  const [path, query = ""] = href.split("?");
+  if (!(pathname === path || pathname.startsWith(path + "/"))) return false;
+  if (!query) return true;
+  const want = new URLSearchParams(query);
+  const have = new URLSearchParams(search);
+  for (const [k, v] of want) if (have.get(k) !== v) return false;
+  return true;
+}
+
+/** True when the link or anything beneath it is the page being viewed. */
+export function itemActive(item: { href: string; subItems?: { href: string; subItems?: unknown[] }[] }, pathname: string, search: string = ""): boolean {
+  if (hrefActive(item.href, pathname, search)) return true;
+  return (item.subItems ?? []).some((s) => itemActive(s as never, pathname, search));
+}

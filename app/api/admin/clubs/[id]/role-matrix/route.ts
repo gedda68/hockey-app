@@ -39,7 +39,7 @@ async function payload(db: Awaited<ReturnType<typeof getDatabase>>, orgType: Org
   const roles = orgRoles(orgType, orgId).map((r) => {
     const base = standard.get(r.key);
     const changed = base ? Object.keys(r.access).filter((a) => r.access[a] !== base.access[a]) : [];
-    return { key: r.key, name: r.name, category: r.category, level: r.level, scope: r.scope, blueCardRequired: r.blueCardRequired, access: r.access, custom: !!r.custom, retired: !!r.retired, changedAreas: changed };
+    return { key: r.key, name: r.name, category: r.category, level: r.level, scope: r.scope, blueCardRequired: r.blueCardRequired, access: r.access, custom: !!r.custom, retired: !!r.retired, changedAreas: changed, details: r.details ?? {}, scopeChanged: !!base && r.scope !== base.scope };
   });
   return { orgType, orgId, areas: AREAS[orgType], roles, edited: Object.keys(doc.edits).length + doc.custom.length };
 }
