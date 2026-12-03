@@ -1,0 +1,151 @@
+"use client";
+/* eslint-disable @next/next/no-img-element -- photos and QR codes come from our own API, not a static asset */
+
+// The public shop for a club or association (the page at /shop/… and the Shop page of a club website): merchandise and event tickets. Members who are signed in pay through
+// their fees; everyone else orders now and pays when they collect or at the door.
+
+import { useEffect, useMemo, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { ageOn, bestTier, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
+
+type Var = Product["variants"][number] & { remaining: number | null };
+type Item = Omit<Product, "variants"> & { variants: Var[]; state: "open" | "not_yet" | "closed" };
+interface CartLine { productId: string; variantId: string; qty: number; dob: string }
+
+const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
+const labelCls = "mb-1 block text-xs font-black uppercase tracking-wide text-slate-500";
+const when = (s?: string) => (s ? new Date(s).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", dateStyle: "medium", timeStyle: "short" }) : "");
+
+function PhotoStrip({ images }: { images: { imageId: string; alt: string }[] }) {
+  const [i, setI] = useState(0);
+  const cur = images[i] ?? images[0];
+  return (
+    <div className="space-y-1.5">
+      
+      <img src={`/api/public/shop-images/${cur.imageId}`} alt={cur.alt || "Product photo"} className="h-52 w-full rounded-xl object-cover" />
+      {images.length > 1 && <div className="flex gap-1.5">{images.map((im, j) => <button key={im.imageId} type="button" aria-label={`Show photo ${j + 1}`} aria-pressed={j === i} onClick={() => setI(j)} className={`h-12 w-12 overflow-hidden rounded-lg border-2 ${j === i ? "border-[#06054e]" : "border-transparent"}`}><img src={`/api/public/shop-images/${im.imageId}`} alt="" className="h-full w-full object-cover" /></button>)}</div>}
+    </div>
+  );
+}
+
+export default function ShopFront({ scopeType, scopeId, hideHeading = false }: { scopeType: string; scopeId: string; hideHeading?: boolean }) {
+  const base = `/api/public/shop/${scopeType}/${scopeId}`;
+  const [data, setData] = useState<{ name: string; viewer: { signedIn: boolean; isMember: boolean }; products: Item[] } | null>(null);
+  const [error, setError] = useState("");
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [pick, setPick] = useState<Record<string, { variantId: string; qty: string; dob: string }>>({});
+  const [quote, setQuote] = useState<{ cents: number | null; error: string }>({ cents: null, error: "" });
+  const [fulfilment, setFulfilment] = useState<Fulfilment>("pickup");
+  const [contact, setContact] = useState({ name: "", email: "", phone: "" });
+  const [address, setAddress] = useState({ name: "", line1: "", suburb: "", state: "QLD", postcode: "" });
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ orderId: string; payMode: string; totalCents: number; payUrl?: string; tickets?: { code: string; label: string }[] } | null>(null);
+
+  useEffect(() => { fetch(base).then(async (r) => { const j = await r.json().catch(() => ({})); if (r.ok) setData(j); else setError(j.error || "Couldn't load the shop"); }).catch(() => setError("Couldn't load the shop")); }, [base]);
+
+  const today = todayBrisbane(new Date());
+  const byId = useMemo(() => new Map((data?.products ?? []).map((p) => [p.productId, p])), [data]);
+  const isMember = !!data?.viewer.isMember;
+  const priceOf = (l: CartLine) => { const p = byId.get(l.productId); if (!p) return null; const refDay = p.kind === "event" && p.eventDate ? p.eventDate.slice(0, 10) : today; const a = l.dob ? ageOn(l.dob, refDay) : undefined; return bestTier(p, l.variantId, { isMember, age: a }, today); };
+  const total = cart.reduce((s, l) => s + (priceOf(l)?.cents ?? 0) * l.qty, 0);
+  const cartProducts = cart.map((l) => byId.get(l.productId)).filter((p): p is Item => !!p);
+  const canShip = cartProducts.length > 0 && cartProducts.every((p) => p.shipping), canPickup = cartProducts.length > 0 && cartProducts.every((p) => p.pickup);
+  const effective: Fulfilment = fulfilment === "ship" && canShip ? "ship" : "pickup";
+  const flatPostage = effective === "ship" ? Math.max(...cartProducts.map((p) => p.shippingCents)) : 0;
+  const postage = effective === "ship" ? quote.cents ?? flatPostage : 0;
+  const cartKey = JSON.stringify(cart.map((l) => [l.productId, l.qty]));
+  useEffect(() => {
+    if (effective !== "ship" || !/^\d{4}$/.test(address.postcode) || !address.state) return;
+    const h = setTimeout(() => { fetch(`${base}/quote`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: cart.map((l) => ({ productId: l.productId, qty: l.qty })), address: { state: address.state, postcode: address.postcode } }) }).then(async (r) => { const j = await r.json().catch(() => ({})); setQuote(r.ok ? { cents: j.shippingCents, error: "" } : { cents: null, error: j.error || "" }); }).catch(() => undefined); }, 400);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effective, address.postcode, address.state, cartKey, base]);
+
+  function add(p: Item) {
+    const s = pick[p.productId] ?? { variantId: (p.variants.find((x) => x.remaining !== 0) ?? p.variants[0]).variantId, qty: "1", dob: "" };
+    setCart((c) => [...c, { productId: p.productId, variantId: s.variantId, qty: Math.max(1, Number(s.qty) || 1), dob: s.dob }]);
+  }
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setError("");
+    try {
+      const r = await fetch(`${base}/orders`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: cart.map((l) => ({ productId: l.productId, variantId: l.variantId, qty: l.qty, dob: l.dob || undefined })), fulfilment: effective, contact: data?.viewer.signedIn ? { ...contact } : contact, address: effective === "ship" ? address : undefined, note }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Couldn't place the order");
+      setDone(j.order); setCart([]);
+    } catch (err) { setError(err instanceof Error ? err.message : "Couldn't place the order"); } finally { setBusy(false); }
+  }
+
+  if (!data && !error) return <div className="flex justify-center p-16"><Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-label="Loading" /></div>;
+  return (
+    <div className="@container space-y-4">
+      {!hideHeading && <h1 className="text-2xl font-black text-slate-900">{data?.name ?? "Shop"}: shop</h1>}
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
+      {done && <div role="status" className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">Order <b>{done.orderId}</b> placed, total {money(done.totalCents)}. {done.payMode === "online" ? <>Pay it now: <a className="underline" href={done.payUrl}>choose card, PayPal, PayID, transfer or cash</a>.</> : "Pay when you collect it or at the door."} We have emailed you the details.{done.tickets && done.tickets.length > 0 && <ul className="mt-2 list-disc pl-5">{done.tickets.map((t) => <li key={t.code}><a className="underline" href={`/ticket/${t.code}`}>Ticket: {t.label}</a></li>)}</ul>}</div>}
+      {data && !data.viewer.isMember && <p className="text-xs font-semibold text-slate-500">{data.viewer.signedIn ? "Your account isn't a member of this organisation, so you'll see the non-member prices." : "Members: sign in first to get member prices and pay through your fees."}</p>}
+
+      <div className="grid gap-4 @xl:grid-cols-2">
+        {data?.products.map((p) => {
+          const s = pick[p.productId] ?? { variantId: (p.variants.find((x) => x.remaining !== 0) ?? p.variants[0]).variantId, qty: "1", dob: "" };
+          const set = (k: string, v: string) => setPick({ ...pick, [p.productId]: { ...s, [k]: v } });
+          const hasAge = p.tiers.some((t) => t.minAge !== undefined || t.maxAge !== undefined);
+          const v = p.variants.find((x) => x.variantId === s.variantId) ?? p.variants[0];
+          const shown = p.tiers.filter((t) => !t.variantIds || t.variantIds.includes(v.variantId));
+          return (
+            <section key={p.productId} className="rounded-2xl border-2 border-slate-100 bg-white p-4">
+              {p.images?.length > 0 && <div className="mb-3"><PhotoStrip images={p.images} /></div>}
+              <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-black text-slate-900">{p.name}</h2>{p.variants.every((x) => x.remaining === 0) && <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-red-700">Sold out</span>}</div>
+              {p.kind === "event" && <p className="text-xs font-bold text-slate-500">{when(p.eventDate)}{p.eventPlace ? `, ${p.eventPlace}` : ""}</p>}
+              {p.description && <p className="mt-1 text-sm font-semibold text-slate-600">{p.description}</p>}
+              {p.state === "not_yet" && <p className="mt-2 text-xs font-black uppercase text-amber-700">Orders open {when(p.opensAt)}</p>}
+              {p.state === "open" && p.closesAt && <p className="mt-2 text-xs font-bold text-slate-500">Orders close {when(p.closesAt)}</p>}
+              <ul className="mt-2 space-y-0.5 text-sm font-semibold text-slate-700">{shown.map((t) => <li key={t.tierId}>{t.label}: <b>{money(t.cents)}</b>{t.who !== "anyone" ? ` (${t.who})` : ""}{t.minAge !== undefined || t.maxAge !== undefined ? ` (ages ${t.minAge ?? 0}${t.maxAge !== undefined ? `-${t.maxAge}` : "+"})` : ""}{t.validTo ? ` until ${t.validTo}` : ""}</li>)}</ul>
+              {p.state === "open" && !p.variants.every((x) => x.remaining === 0) && (
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <div className="col-span-3">
+                    <span className={labelCls} id={`vl-${p.productId}`}>{p.kind === "event" ? "Ticket" : "Option"}</span>
+                    <div role="radiogroup" aria-labelledby={`vl-${p.productId}`} className="flex flex-wrap gap-2">
+                      {p.variants.map((x) => {
+                        const out = x.remaining === 0, on = x.variantId === v.variantId;
+                        return (
+                          <button key={x.variantId} type="button" role="radio" aria-checked={on && !out} disabled={out} onClick={() => set("variantId", x.variantId)}
+                            className={`inline-flex items-center gap-2 rounded-xl border-2 px-3 py-1.5 text-sm font-bold ${out ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400" : on ? "border-[#06054e] bg-[#06054e] text-white" : "border-slate-200 bg-white text-slate-800 hover:border-slate-400"}`}>
+                            {x.label}
+                            {out ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-red-700">Sold out</span>
+                              : x.remaining !== null ? <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${on ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{x.remaining} left</span> : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div><label className={labelCls} htmlFor={`q-${p.productId}`}>How many</label><input id={`q-${p.productId}`} type="number" min={1} max={p.maxPerOrder} className={inputCls} value={s.qty} onChange={(e) => set("qty", e.target.value)} /></div>
+                  {hasAge && <div className="col-span-2"><label className={labelCls} htmlFor={`a-${p.productId}`}>Date of birth of the person</label><input id={`a-${p.productId}`} type="date" max={today} className={inputCls} value={s.dob} onChange={(e) => set("dob", e.target.value)} /></div>}
+                  <button type="button" onClick={() => add(p)} disabled={v.remaining === 0} className="col-span-3 rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Add to order</button>
+                </div>)}
+            </section>);
+        })}
+        {data && data.products.length === 0 && <p className="text-sm font-semibold text-slate-600">Nothing is on sale right now.</p>}
+      </div>
+
+      {cart.length > 0 && (
+        <form onSubmit={submit} className="space-y-3 rounded-2xl border-2 border-slate-200 bg-white p-4">
+          <h2 className="text-lg font-black text-slate-900">Your order</h2>
+          <ul className="space-y-1 text-sm font-semibold">{cart.map((l, i) => { const p = byId.get(l.productId)!, t = priceOf(l); return <li key={i} className="flex justify-between gap-2"><span>{l.qty} x {p.name} ({p.variants.find((v) => v.variantId === l.variantId)?.label}){t ? `, ${t.label}` : ""}</span><span className="flex gap-3">{t ? money(t.cents * l.qty) : <span className="text-red-700">no price for you</span>}<button type="button" className="text-xs font-black uppercase text-red-700 underline" onClick={() => setCart(cart.filter((_, j) => j !== i))}>Remove</button></span></li>; })}</ul>
+          {effective === "ship" && <p className="flex justify-between text-sm font-semibold"><span>Postage{quote.cents === null ? " (estimate until you enter your state and postcode)" : ""}</span><span>{money(postage)}</span></p>}
+          {quote.error && effective === "ship" && <p role="alert" className="text-sm font-bold text-red-700">{quote.error}</p>}
+          <p className="flex justify-between border-t pt-2 text-base font-black"><span>Total (GST included where it applies)</span><span>{money(total + postage)}</span></p>
+          {canShip && canPickup && <div role="radiogroup" aria-label="How do you want it" className="flex gap-4 text-sm font-bold">{(["pickup", "ship"] as Fulfilment[]).map((f) => <label key={f} className="flex items-center gap-2"><input type="radio" name="ful" checked={effective === f} onChange={() => setFulfilment(f)} /> {f === "pickup" ? "Collect" : "Post it to me"}</label>)}</div>}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div><label className={labelCls} htmlFor="c-name">Name</label><input id="c-name" className={inputCls} value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} required={!data?.viewer.signedIn} /></div>
+            <div><label className={labelCls} htmlFor="c-email">Email</label><input id="c-email" type="email" className={inputCls} value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} required={!data?.viewer.signedIn} /></div>
+            <div><label className={labelCls} htmlFor="c-phone">Phone (optional)</label><input id="c-phone" className={inputCls} value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} /></div>
+          </div>
+          {effective === "ship" && <div className="grid gap-3 sm:grid-cols-5">
+            {([["name", "Deliver to"], ["line1", "Street address"], ["suburb", "Suburb"], ["state", "State"], ["postcode", "Postcode"]] as const).map(([k, l]) => <div key={k}><label className={labelCls} htmlFor={`ad-${k}`}>{l}</label><input id={`ad-${k}`} required className={inputCls} value={address[k]} onChange={(e) => setAddress({ ...address, [k]: e.target.value })} /></div>)}</div>}
+          <div><label className={labelCls} htmlFor="c-note">Note (optional)</label><input id="c-note" maxLength={300} className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          <button type="submit" disabled={busy || cart.some((l) => !priceOf(l))} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy ? "Placing…" : "Place order"}</button>
+        </form>)}
+    </div>
+  );
+}
