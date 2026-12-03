@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Download } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { CATEGORIES } from "@/lib/finance/books";
+import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
 import type { Order } from "@/lib/shop/server";
 
 type TierF = { tierId?: string; label: string; price: string; who: string; minAge: string; maxAge: string; validFrom: string; validTo: string };
@@ -149,7 +150,7 @@ function Shop() {
           <h2 className="text-base font-black">{editing ? "Edit" : form.kind === "event" ? "New event" : "New merchandise"}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className={labelCls} htmlFor="p-name">Name</label><input id="p-name" required maxLength={120} className={inputCls} value={form.name} onChange={(e) => up("name", e.target.value)} /></div>
-            <div><label className={labelCls} htmlFor="p-cat">Counts as income</label><select id="p-cat" className={inputCls} value={form.categoryId} onChange={(e) => up("categoryId", e.target.value)}>{CATEGORIES.filter((c) => c.direction === "income").map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
+            <div><span className={labelCls}>Counts as income</span><TypeaheadSelect ariaLabel="Counts as income" placeholder="Type to search…" value={form.categoryId} onChange={(v) => up("categoryId", v)} options={CATEGORIES.filter((c) => c.direction === "income").map((c) => ({ value: c.id, label: c.label }))} /></div>
             <div className="sm:col-span-2"><label className={labelCls} htmlFor="p-desc">Description</label><textarea id="p-desc" maxLength={2000} rows={2} className={inputCls} value={form.description} onChange={(e) => up("description", e.target.value)} /></div>
             {form.kind === "event" && <><div><label className={labelCls} htmlFor="p-date">Event date and time</label><input id="p-date" type="datetime-local" required className={inputCls} value={form.eventDate} onChange={(e) => up("eventDate", e.target.value)} /></div><div><label className={labelCls} htmlFor="p-place">Where</label><input id="p-place" className={inputCls} value={form.eventPlace} onChange={(e) => up("eventPlace", e.target.value)} /></div></>}
             <div><label className={labelCls} htmlFor="p-open">Orders open (optional)</label><input id="p-open" type="datetime-local" className={inputCls} value={form.opensAt} onChange={(e) => up("opensAt", e.target.value)} /></div>
