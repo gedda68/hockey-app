@@ -24,6 +24,10 @@ export interface RoleAppointment {
   repSquadIds?: string[];
   fixtureIds?: string[];
   season?: string;
+  /** When the position ends (the next AGM, say); the role stops by itself then. */
+  expiresAt?: string;
+  /** The meeting the appointment came from, e.g. "AGM 2026". */
+  termLabel?: string;
   message?: string;
   status: AppointmentStatus;
   createdAt: string;
@@ -117,6 +121,8 @@ export function holdingFromAppointment(a: RoleAppointment): RoleHolding & { appo
     ...(a.repSquadIds?.length ? { repSquadIds: a.repSquadIds } : {}),
     ...(a.fixtureIds?.length ? { fixtureIds: a.fixtureIds } : {}),
     season: a.season,
+    ...(a.expiresAt ? { expiresAt: a.expiresAt } : {}),
+    ...(a.termLabel ? { termLabel: a.termLabel } : {}),
     status: "active",
     appointmentId: a.appointmentId,
     acceptedAt: new Date().toISOString(),

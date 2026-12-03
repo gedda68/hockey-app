@@ -657,6 +657,16 @@ export const menuConfig: MenuItem[] = [
     areas: ["usersRoles"],
   },
   {
+    label: "AGM appointments",
+    href: "/admin/agm-appointments",
+    icon: "🗳️",
+    description: "Enter the positions elected at the AGM; roles end at the term end",
+    color: "from-teal-500 to-teal-600",
+    section: "governance",
+    allowedRoles: ROLE_MANAGERS,
+    areas: ["usersRoles"],
+  },
+  {
     label: "Role Holders",
     href: "/admin/role-holders",
     icon: "👥",
