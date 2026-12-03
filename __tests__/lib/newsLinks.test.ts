@@ -1,0 +1,19 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { sanitizeRichText, sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
+
+describe("news content links", () => {
+  it("the news editor has Link and Unlink", () => {
+    const src = readFileSync("components/admin/NewsFormModal.tsx", "utf8");
+    expect(src).toContain("<LinkIcon size={14} /> Link");
+    expect(src).toContain('applyFormat("unlink")');
+    expect(src).toContain('a.rel = "noopener noreferrer"');
+  });
+  it("external links survive saving and showing, javascript: ones do not", () => {
+    const html = '<p><a href="https://example.com/x" target="_blank" rel="noopener noreferrer">site</a> <a href="javascript:alert(1)">bad</a></p>';
+    for (const clean of [sanitizeRichText(html), sanitizeSiteHtml(html)]) {
+      expect(clean).toContain('href="https://example.com/x"');
+      expect(clean).not.toContain("javascript:");
+    }
+  });
+});
