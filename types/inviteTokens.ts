@@ -73,8 +73,8 @@ export interface GenerateInviteBody {
 
 /** Body for POST /api/clubs/[clubId]/register */
 export interface SelfRegistrationBody {
-  /** The raw token from the URL query string */
-  token: string;
+  /** The raw token from the URL query string; empty for open sign-up from the club's Join page */
+  token?: string;
   personalInfo: {
     salutation?: string;
     firstName:   string;

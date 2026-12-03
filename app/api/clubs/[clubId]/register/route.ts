@@ -28,6 +28,8 @@ import type { Db } from "mongodb";
 import clientPromise, { getDatabaseName } from "@/lib/mongodb";
 import { ROLE_DEFINITIONS, getRoleLabel } from "@/lib/types/roles";
 import { resolveFeeWithFallback, buildFeeDescription } from "@/lib/fees/feeSchedule";
+import { rateLimitResponse } from "@/lib/rateLimit";
+import { loadOpenRegistration, OPEN_REGISTRATION_ROLES } from "@/lib/registration/openRegistration";
 import { sendEmail } from "@/lib/email/client";
 import { buildRegistrationConfirmationEmail } from "@/lib/email/templates/registrationConfirmation";
 import type { SelfRegistrationBody, RegistrationResult } from "@/types/inviteTokens";
@@ -73,8 +75,10 @@ async function POST_handler(
     const { token, personalInfo, contact, address, selectedRole } = body;
 
     // ── Basic field validation ─────────────────────────────────────────────────
+    // No token = open registration from the club's Join page (unless the club is invite-only).
     if (!token) {
-      return NextResponse.json({ error: "invite token is required" }, { status: 400 });
+      const limited = rateLimitResponse(request, "club-register");
+      if (limited) return limited;
     }
 
     if (!personalInfo?.firstName?.trim() || !personalInfo?.lastName?.trim()) {
@@ -112,43 +116,36 @@ async function POST_handler(
     const client = await clientPromise;
     const db = client.db(getDatabaseName());
 
-    // ── Re-validate the invite token ──────────────────────────────────────────
-    const inviteDoc = await db
-      .collection("club_invite_tokens")
-      .findOne({ token, clubSlug });
-
-    if (!inviteDoc) {
-      return NextResponse.json(
-        { error: "Invite link not found or does not belong to this club" },
-        { status: 404 },
-      );
-    }
-
-    if (inviteDoc.status === "revoked") {
-      return NextResponse.json({ error: "This invite link has been revoked" }, { status: 410 });
-    }
-
-    if (new Date(inviteDoc.expiresAt as string) < new Date()) {
-      return NextResponse.json({ error: "This invite link has expired" }, { status: 410 });
-    }
-
-    if (
-      typeof inviteDoc.maxUses === "number" &&
-      (inviteDoc.useCount as number) >= inviteDoc.maxUses
-    ) {
-      return NextResponse.json(
-        { error: "This invite link has reached its maximum number of uses" },
-        { status: 410 },
-      );
-    }
-
-    // Validate that the selected role is permitted by this token
-    const tokenRoles = inviteDoc.roles as string[] | undefined;
-    if (Array.isArray(tokenRoles) && tokenRoles.length > 0 && !tokenRoles.includes(selectedRole)) {
-      return NextResponse.json(
-        { error: "The selected role is not permitted by this invite link" },
-        { status: 400 },
-      );
+    // ── Re-validate the invite token, or check open registration ──────────────
+    let inviteDoc: Record<string, unknown> | null = null;
+    let seasonYear: string;
+    if (token) {
+      inviteDoc = (await db.collection("club_invite_tokens").findOne({ token, clubSlug })) as Record<string, unknown> | null;
+      if (!inviteDoc) {
+        return NextResponse.json({ error: "Invite link not found or does not belong to this club" }, { status: 404 });
+      }
+      if (inviteDoc.status === "revoked") {
+        return NextResponse.json({ error: "This invite link has been revoked" }, { status: 410 });
+      }
+      if (new Date(inviteDoc.expiresAt as string) < new Date()) {
+        return NextResponse.json({ error: "This invite link has expired" }, { status: 410 });
+      }
+      if (typeof inviteDoc.maxUses === "number" && (inviteDoc.useCount as number) >= inviteDoc.maxUses) {
+        return NextResponse.json({ error: "This invite link has reached its maximum number of uses" }, { status: 410 });
+      }
+      // Validate that the selected role is permitted by this token
+      const tokenRoles = inviteDoc.roles as string[] | undefined;
+      if (Array.isArray(tokenRoles) && tokenRoles.length > 0 && !tokenRoles.includes(selectedRole)) {
+        return NextResponse.json({ error: "The selected role is not permitted by this invite link" }, { status: 400 });
+      }
+      seasonYear = inviteDoc.seasonYear as string;
+    } else {
+      const open = await loadOpenRegistration(db, clubSlug);
+      if (!open.ok) return NextResponse.json({ error: open.error }, { status: open.status });
+      if (!OPEN_REGISTRATION_ROLES.includes(selectedRole)) {
+        return NextResponse.json({ error: "That membership type isn't available for online sign-up" }, { status: 400 });
+      }
+      seasonYear = open.seasonYear;
     }
 
     // ── Resolve club ──────────────────────────────────────────────────────────
@@ -161,7 +158,6 @@ async function POST_handler(
 
     const canonicalClubId = club.id as string;
     const clubName = club.name as string;
-    const seasonYear = inviteDoc.seasonYear as string;
 
     // ── Duplicate email guard (within this club) ───────────────────────────────
     const emailLower = contact.email.trim().toLowerCase();
@@ -244,8 +240,8 @@ async function POST_handler(
       notes:   null,
 
       // Source tracking — distinguishes self-registered from admin-created
-      registeredViaToken: inviteDoc.tokenId,
-      registrationSource: "invite-link",
+      ...(inviteDoc ? { registeredViaToken: inviteDoc.tokenId } : {}),
+      registrationSource: inviteDoc ? "invite-link" : "public-join",
 
       createdAt: now,
       updatedAt: now,
@@ -300,8 +296,8 @@ async function POST_handler(
         ...(feeAmountCents !== undefined ? { feeAmountCents } : {}),
         ...(feeDescription !== undefined ? { feeDescription } : {}),
         ...(gstIncluded    !== undefined ? { gstIncluded }    : {}),
-        registrationSource: "invite-link",
-        inviteTokenId: inviteDoc.tokenId,
+        registrationSource: inviteDoc ? "invite-link" : "public-join",
+        ...(inviteDoc ? { inviteTokenId: inviteDoc.tokenId } : {}),
         notes: null,
         submittedAt: now,
         reviewedAt: null,
@@ -311,10 +307,12 @@ async function POST_handler(
     }
 
     // ── Increment token use count ─────────────────────────────────────────────
-    await db.collection("club_invite_tokens").updateOne(
-      { tokenId: inviteDoc.tokenId },
-      { $inc: { useCount: 1 } },
-    );
+    if (inviteDoc) {
+      await db.collection("club_invite_tokens").updateOne(
+        { tokenId: inviteDoc.tokenId },
+        { $inc: { useCount: 1 } },
+      );
+    }
 
     // ── Fire-and-forget confirmation email ────────────────────────────────────
     const emailPayload = buildRegistrationConfirmationEmail({

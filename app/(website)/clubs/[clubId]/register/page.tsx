@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * /clubs/[clubId]/register?token=<hex>
+ * /clubs/[clubId]/register            (open: the club's Join page)
+ * /clubs/[clubId]/register?token=<hex> (invite link)
  *
- * Self-registration wizard for new club members invited via a tokenised link.
+ * Self-registration wizard for new club members, with or without an invite link.
  *
  * Step 1 — Personal info   (name, DOB, gender)
  * Step 2 — Contact         (email, phone, address, emergency contact)
@@ -140,21 +141,17 @@ export default function ClubRegisterPage() {
   const [tokenError, setTokenError] = useState<string | null>(null);
 
   const validateToken = useCallback(async () => {
-    if (!token) {
-      setTokenError("No invite token was provided. Please use the link from your invitation email.");
-      setValidating(false);
-      return;
-    }
     try {
-      const res = await fetch(`/api/clubs/${clubId}/invites/${token}`);
+      // With an invite link the link decides the roles and season; without one the club's open sign-up options are used.
+      const res = await fetch(token ? `/api/clubs/${clubId}/invites/${token}` : `/api/clubs/${clubId}/registration-options`);
       const data = await res.json();
       if (data.valid) {
         setTokenData(data as TokenValidationResponse);
       } else {
-        setTokenError(data.reason ?? "Invalid or expired invite link.");
+        setTokenError(data.reason ?? (token ? "Invalid or expired invite link." : "Online sign-up isn't available for this club right now."));
       }
     } catch {
-      setTokenError("Could not verify your invite link. Please check your connection and try again.");
+      setTokenError("Could not load the sign-up form. Please check your connection and try again.");
     } finally {
       setValidating(false);
     }
@@ -278,7 +275,7 @@ export default function ClubRegisterPage() {
   // ── Success screen ─────────────────────────────────────────────────────────
   if (result) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-[60vh] rounded-3xl bg-slate-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
           <div className="w-16 h-16 bg-teal-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <CheckCircle className="w-9 h-9 text-teal-600" />
@@ -335,7 +332,7 @@ export default function ClubRegisterPage() {
   // ── Loading / error states ─────────────────────────────────────────────────
   if (validating) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-[60vh] rounded-3xl bg-slate-50 flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-teal-600 animate-spin" />
       </div>
     );
@@ -343,15 +340,15 @@ export default function ClubRegisterPage() {
 
   if (tokenError || !tokenData) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-[60vh] rounded-3xl bg-slate-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center">
           <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-7 h-7 text-red-500" />
           </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Invite link invalid</h2>
+          <h2 className="text-xl font-bold text-slate-800 mb-2">{token ? "Invite link invalid" : "Sign-up unavailable"}</h2>
           <p className="text-slate-500 text-sm">{tokenError}</p>
           <p className="mt-4 text-xs text-slate-400">
-            If you believe this is an error, please contact your club registrar for a new link.
+            {token ? "If you believe this is an error, please contact your club registrar for a new link." : "Please contact the club to join."}
           </p>
         </div>
       </div>
@@ -364,7 +361,7 @@ export default function ClubRegisterPage() {
 
   // ── Wizard ─────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4">
+    <div className="min-h-[60vh] rounded-3xl bg-slate-50 py-8 px-4">
       <div className="max-w-lg mx-auto">
 
         {/* Header */}

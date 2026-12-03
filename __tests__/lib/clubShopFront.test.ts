@@ -172,3 +172,14 @@ describe("payment page methods and return banners", () => {
     expect(api).toContain("manualInstructions(id, settings, reference");
   });
 });
+
+describe("club Join page without an invite link", () => {
+  it("opens the sign-up wizard from the club's own options instead of showing Invite link invalid", () => {
+    const page = readFileSync("app/(website)/clubs/[clubId]/register/page.tsx", "utf8");
+    expect(page).toContain("/registration-options");
+    expect(page).toContain('token ? "Invite link invalid" : "Sign-up unavailable"');
+    const api = readFileSync("app/api/clubs/[clubId]/register/route.ts", "utf8");
+    expect(api).toContain('"public-join"');
+    expect(api).toContain('rateLimitResponse(request, "club-register")');
+  });
+});
