@@ -72,3 +72,23 @@ describe("photo button and count", () => {
     expect(admin).toContain('type="file" className="sr-only"');
   });
 });
+
+import { validProduct } from "@/lib/shop/rules";
+describe("gender on playing kit and merchandise", () => {
+  const base = { kind: "merch", name: "Playing shirt", variants: [{ label: "M", limit: "" }], tiers: [{ label: "Price", price: 60 }] };
+  const gender = (b: Record<string, unknown>) => { const r = validProduct(b); return r.ok ? r.value.gender : "invalid"; };
+  it("accepts Male, Female and Unisex, defaulting to Unisex", () => {
+    expect(gender({ ...base, gender: "male" })).toBe("male");
+    expect(gender({ ...base, gender: "female" })).toBe("female");
+    expect(gender({ ...base, gender: "unisex" })).toBe("unisex");
+    expect(gender(base)).toBe("unisex");
+    expect(gender({ ...base, gender: "other" })).toBe("unisex");
+  });
+  it("is not stored on event tickets", () => {
+    expect(gender({ ...base, kind: "event", gender: "male", eventDate: "2026-12-20T09:00:00.000Z" })).toBeUndefined();
+  });
+  it("is chosen in the admin form and shown on the public card", () => {
+    expect(readFileSync("app/(admin)/admin/shop/page.tsx", "utf8")).toContain('ariaLabel="Gender"');
+    expect(front).toContain("GENDERS.find");
+  });
+});

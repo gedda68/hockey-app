@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
-import { ageOn, bestTier, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
+import { GENDERS, ageOn, bestTier, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
 
 type Var = Product["variants"][number] & { remaining: number | null };
 type Item = Omit<Product, "variants"> & { variants: Var[]; state: "open" | "not_yet" | "closed" };
@@ -181,7 +181,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
           return (
             <section key={p.productId} className="rounded-2xl border-2 border-slate-100 bg-white p-4">
               {p.images?.length > 0 && <div className="mb-3"><PhotoStrip images={p.images} /></div>}
-              <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-black text-slate-900">{p.name}</h2>{p.variants.every((x) => x.remaining === 0) && <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-red-700">Sold out</span>}</div>
+              <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-black text-slate-900">{p.name}</h2>{p.kind !== "event" && p.gender && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-slate-600">{GENDERS.find((g) => g.value === p.gender)?.label}</span>}{p.variants.every((x) => x.remaining === 0) && <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-red-700">Sold out</span>}</div>
               {p.kind === "event" && <p className="text-xs font-bold text-slate-500">{when(p.eventDate)}{p.eventPlace ? `, ${p.eventPlace}` : ""}</p>}
               {p.description && <p className="mt-1 text-sm font-semibold text-slate-600">{p.description}</p>}
               {p.state === "not_yet" && <p className="mt-2 text-xs font-black uppercase text-amber-700">Orders open {when(p.opensAt)}</p>}

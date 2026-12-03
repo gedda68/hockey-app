@@ -7,11 +7,15 @@ export type Kind = "merch" | "event";
 export type Who = "anyone" | "members" | "non-members";
 export type PayMode = "online" | "on_pickup"; // online = added to the member's fees; on_pickup = pay when collected, or at the door
 
+export type Gender = "male" | "female" | "unisex";
+export const GENDERS: { value: Gender; label: string }[] = [{ value: "male", label: "Male" }, { value: "female", label: "Female" }, { value: "unisex", label: "Unisex" }];
+
 export interface Variant { variantId: string; label: string; limit: number | null } // limit null = unlimited
 export interface Tier { tierId: string; label: string; cents: number; who: Who; minAge?: number; maxAge?: number; validFrom?: string; validTo?: string; variantIds?: string[] }
 export interface Product {
   productId: string; scopeType: "club" | "association"; scopeId: string; kind: Kind; name: string; description: string; active: boolean;
   gstCode: GstCode; categoryId: string; payMode: PayMode;
+  gender?: Gender; // playing kit and merchandise only; older items have none
   variants: Variant[]; tiers: Tier[];
   opensAt?: string; closesAt?: string; // ISO date-times when orders are accepted
   eventDate?: string; eventPlace?: string;
@@ -82,7 +86,7 @@ export function validProduct(b: Record<string, unknown>): Checked<Omit<Product, 
   const images: ProductImage[] = (Array.isArray(b.images) ? (b.images as Record<string, unknown>[]) : []).map((i) => ({ imageId: String(i?.imageId ?? ""), alt: String(i?.alt ?? "").trim().slice(0, 120) })).filter((i) => /^img-[A-Za-z0-9_-]{6,40}$/.test(i.imageId)).slice(0, 6);
   const weightGrams = kind === "merch" ? Math.max(0, Math.min(30000, Math.round(Number(b.weightGrams) || 0))) : 0;
 
-  return { ok: true, value: { kind, name, description, active: b.active !== false, gstCode, categoryId: cat.id, payMode: b.payMode === "on_pickup" ? "on_pickup" : "online", variants, tiers, ...(opensAt ? { opensAt } : {}), ...(closesAt ? { closesAt } : {}), ...(eventDate ? { eventDate } : {}), ...(b.eventPlace ? { eventPlace: String(b.eventPlace).trim().slice(0, 120) } : {}), pickup, shipping, shippingCents, ...(b.pickupNote ? { pickupNote: String(b.pickupNote).trim().slice(0, 200) } : {}), maxPerOrder, images, weightGrams } };
+  return { ok: true, value: { kind, name, description, active: b.active !== false, gstCode, categoryId: cat.id, payMode: b.payMode === "on_pickup" ? "on_pickup" : "online", ...(kind === "merch" ? { gender: GENDERS.some((g) => g.value === b.gender) ? (b.gender as Gender) : ("unisex" as Gender) } : {}), variants, tiers, ...(opensAt ? { opensAt } : {}), ...(closesAt ? { closesAt } : {}), ...(eventDate ? { eventDate } : {}), ...(b.eventPlace ? { eventPlace: String(b.eventPlace).trim().slice(0, 120) } : {}), pickup, shipping, shippingCents, ...(b.pickupNote ? { pickupNote: String(b.pickupNote).trim().slice(0, 200) } : {}), maxPerOrder, images, weightGrams } };
 }
 
 // ── Windows and prices ───────────────────────────────────────────────────────
