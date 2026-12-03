@@ -96,7 +96,7 @@ describe("gender on playing kit and merchandise", () => {
 describe("sale and member discount in the shop", () => {
   it("shows the old price crossed out with a red line, the new price, and a sale pill", () => {
     expect(front).toContain("decoration-red-600");
-    expect(front).toContain("salePrice(t.cents, p.salePercent)");
+    expect(front).toContain("salePrice(t.cents, pct)");
     expect(front).toContain("Sale {p.salePercent}% off");
   });
   it("itemises the member discount in the order summary", () => {
@@ -106,5 +106,18 @@ describe("sale and member discount in the shop", () => {
     const admin = readFileSync("app/(admin)/admin/shop/page.tsx", "utf8");
     expect(admin).toContain("Sale</label>");
     expect(admin).toContain('id="p-salepct"');
+  });
+});
+
+describe("early birds and member line on the pay page", () => {
+  it("the admin form has early bird and super early bird offers", () => {
+    const admin = readFileSync("app/(admin)/admin/shop/page.tsx", "utf8");
+    expect(admin).toContain("Early bird discounts");
+    expect(admin).toContain("Super early bird");
+  });
+  it("the pay page itemises the member discount only when there is one", () => {
+    const pay = readFileSync("app/shop-order/[orderId]/page.tsx", "utf8");
+    expect(pay).toContain("Member discount ({MEMBER_DISCOUNT_PERCENT}%)");
+    expect(pay).toContain("m > 0 ?");
   });
 });

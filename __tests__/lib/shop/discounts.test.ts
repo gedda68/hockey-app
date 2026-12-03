@@ -79,3 +79,21 @@ describe("pricing an order", () => {
     expect(lines[0].name).toContain("member discount");
   });
 });
+
+describe("early bird tickets", () => {
+  const ev = { kind: "event", onSale: false, earlyBirds: [{ kind: "early", percent: 10, until: "2026-12-10" }, { kind: "super", percent: 20, until: "2026-12-05" }] } as unknown as Product;
+  it("the biggest offer still running applies, then none after the last day", () => {
+    expect(lineAmounts(ev, 5000, 2, false, "2026-12-05")).toMatchObject({ unitCents: 4000, grossCents: 8000, earlyBird: { kind: "super" } });
+    expect(lineAmounts(ev, 5000, 2, false, "2026-12-06")).toMatchObject({ unitCents: 4500, earlyBird: { kind: "early" } });
+    expect(lineAmounts(ev, 5000, 2, false, "2026-12-11")).toMatchObject({ unitCents: 5000, earlyBird: null });
+  });
+  it("members get no extra 10% on tickets", () => {
+    expect(lineAmounts(ev, 5000, 1, true, "2026-12-01").memberDiscountCents).toBe(0);
+  });
+  it("validates whole-number percent and a last day, and keeps blank offers out", () => {
+    const base = { kind: "event", name: "Dinner", eventDate: "2026-12-20T09:00:00.000Z", variants: [{ label: "Ticket", limit: "" }], tiers: [{ label: "Price", price: 50 }] };
+    expect(validProduct({ ...base, earlyBirds: [{ kind: "super", percent: "20", until: "2026-12-05" }, { kind: "early", percent: "", until: "" }] })).toMatchObject({ ok: true, value: { earlyBirds: [{ kind: "super", percent: 20, until: "2026-12-05" }] } });
+    expect(validProduct({ ...base, earlyBirds: [{ kind: "early", percent: "10.5", until: "2026-12-05" }] }).ok).toBe(false);
+    expect(validProduct({ ...base, earlyBirds: [{ kind: "early", percent: "10", until: "" }] }).ok).toBe(false);
+  });
+});
