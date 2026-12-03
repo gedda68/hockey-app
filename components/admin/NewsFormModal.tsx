@@ -218,6 +218,48 @@ export default function NewsFormModal({
     document.execCommand(command, false, value);
   };
 
+  // ── Links to other sites ──────────────────────────────────────────────────
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const savedRange = useRef<Range | null>(null);
+
+  const openLinkBar = () => {
+    const sel = window.getSelection();
+    const el = contentRef.current;
+    savedRange.current =
+      sel && sel.rangeCount > 0 && el?.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+    setLinkUrl("");
+    setLinkOpen(true);
+  };
+
+  const insertLink = () => {
+    const el = contentRef.current;
+    if (!el) return;
+    let url = linkUrl.trim();
+    if (!url) { setLinkOpen(false); return; }
+    if (!/^(https?:\/\/|mailto:|\/)/i.test(url)) url = `https://${url}`;
+    if (/^javascript:/i.test(url)) { toast.error("That link isn't allowed."); return; }
+    el.focus();
+    const sel = window.getSelection();
+    if (savedRange.current && sel) { sel.removeAllRanges(); sel.addRange(savedRange.current); }
+    if (sel && sel.isCollapsed) {
+      // Nothing selected: insert the address itself as the clickable text
+      document.execCommand("insertHTML", false, `<a href="${url.replace(/"/g, "&quot;")}">${url.replace(/</g, "&lt;")}</a>&nbsp;`);
+    } else {
+      document.execCommand("createLink", false, url);
+    }
+    // External links open in a new tab
+    el.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((a) => {
+      if (/^https?:/i.test(a.getAttribute("href") ?? "")) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      }
+    });
+    setLinkOpen(false);
+    setLinkUrl("");
+    handleContentChange();
+  };
+
   const handleContentChange = () => {
     if (!contentRef.current) return;
     const html = contentRef.current.innerHTML;
@@ -526,12 +568,46 @@ export default function NewsFormModal({
                       <div className="w-px bg-slate-300 mx-1" />
                       <button
                         type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={openLinkBar}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 text-sm"
+                      >
+                        <LinkIcon size={14} /> Link
+                      </button>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => { applyFormat("unlink"); handleContentChange(); }}
+                        className="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-slate-100 text-sm"
+                      >
+                        Unlink
+                      </button>
+                      <div className="w-px bg-slate-300 mx-1" />
+                      <button
+                        type="button"
                         onClick={() => applyFormat("removeFormat")}
                         className="px-3 py-1.5 bg-white border border-slate-300 rounded hover:bg-red-50 hover:border-red-300 text-sm text-red-600"
                       >
                         Clear
                       </button>
                     </div>
+
+                    {linkOpen && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-yellow-300 bg-yellow-50 p-2">
+                        <input
+                          type="text"
+                          value={linkUrl}
+                          onChange={(e) => setLinkUrl(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); insertLink(); } if (e.key === "Escape") setLinkOpen(false); }}
+                          placeholder="Paste the website address, e.g. https://example.com"
+                          autoFocus
+                          className="min-w-[16rem] flex-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                        />
+                        <button type="button" onClick={insertLink} className="rounded bg-[#06054e] px-3 py-1.5 text-sm font-bold text-white">Add link</button>
+                        <button type="button" onClick={() => setLinkOpen(false)} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm">Cancel</button>
+                        <p className="w-full text-xs text-slate-500">Select some text first to turn it into the link, or leave nothing selected to insert the address itself.</p>
+                      </div>
+                    )}
 
                     <div
                       ref={contentRef}
