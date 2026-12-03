@@ -154,14 +154,6 @@ function Shop() {
             <div><label className={labelCls} htmlFor="p-name">Name</label><input id="p-name" required maxLength={120} className={inputCls} value={form.name} onChange={(e) => up("name", e.target.value)} /></div>
             <div><span className={labelCls}>Counts as income</span><TypeaheadSelect ariaLabel="Counts as income" placeholder="Type to search…" value={form.categoryId} onChange={(v) => up("categoryId", v)} options={CATEGORIES.filter((c) => c.direction === "income").map((c) => ({ value: c.id, label: c.label }))} /></div>
             {form.kind === "merch" && <div><span className={labelCls}>Gender</span><TypeaheadSelect ariaLabel="Gender" placeholder="Type to search…" value={form.gender} onChange={(v) => { if (v) up("gender", v as Gender); }} options={GENDERS.map((g) => ({ value: g.value, label: g.label }))} /></div>}
-            {form.kind === "merch" && <div className="sm:col-span-2">
-              <label className="flex items-center gap-2 text-sm font-black uppercase text-slate-700"><input type="checkbox" checked={form.onSale} onChange={(e) => up("onSale", e.target.checked)} /> Sale</label>
-              {form.onSale && <div className="mt-2 flex flex-wrap items-center gap-2">
-                <label className={labelCls + " !mb-0"} htmlFor="p-salepct">Discount %</label>
-                <input id="p-salepct" inputMode="numeric" pattern="[0-9]*" maxLength={3} className={inputCls + " !w-24"} value={form.salePercent} onChange={(e) => up("salePercent", e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="10" required />
-                <span className="text-xs font-semibold text-slate-500">Whole number, 1 to 100. Taken off every price of this item; the old price is crossed out on the shop.{(() => { const n = Number(form.salePercent), first = Number(form.tiers[0]?.price); return n >= 1 && n <= 100 && first > 0 ? ` e.g. $${first.toFixed(2)} becomes $${(Math.round(first * 100 * (100 - n) / 100) / 100).toFixed(2)}.` : ""; })()}</span>
-              </div>}
-            </div>}
             <div className="sm:col-span-2"><label className={labelCls} htmlFor="p-desc">Description</label><textarea id="p-desc" maxLength={2000} rows={2} className={inputCls} value={form.description} onChange={(e) => up("description", e.target.value)} /></div>
             {form.kind === "event" && <><div><label className={labelCls} htmlFor="p-date">Event date and time</label><input id="p-date" type="datetime-local" required className={inputCls} value={form.eventDate} onChange={(e) => up("eventDate", e.target.value)} /></div><div><label className={labelCls} htmlFor="p-place">Where</label><input id="p-place" className={inputCls} value={form.eventPlace} onChange={(e) => up("eventPlace", e.target.value)} /></div></>}
             <div><label className={labelCls} htmlFor="p-open">Orders open (optional)</label><input id="p-open" type="datetime-local" className={inputCls} value={form.opensAt} onChange={(e) => up("opensAt", e.target.value)} /></div>
@@ -214,7 +206,15 @@ function Shop() {
             <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.shipping} onChange={(e) => up("shipping", e.target.checked)} /> Can be posted</label>
             {form.shipping && <div><label className={labelCls} htmlFor="p-ship">Flat postage if no rates are set ($)</label><input id="p-ship" type="number" step="0.01" min="0" className={inputCls} value={form.shippingFee} onChange={(e) => up("shippingFee", e.target.value)} /></div>}
             <div><label className={labelCls} htmlFor="p-max">Most per order</label><input id="p-max" type="number" min="1" max="50" className={inputCls} value={form.maxPerOrder} onChange={(e) => up("maxPerOrder", e.target.value)} /></div></div>}
-          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.active} onChange={(e) => up("active", e.target.checked)} /> On sale</label>
+          {form.kind === "merch" && <div className="rounded-xl border-2 border-slate-100 p-3">
+              <label className="flex items-center gap-2 text-sm font-black text-slate-800"><input type="checkbox" checked={form.onSale} onChange={(e) => up("onSale", e.target.checked)} /> On sale (take a % off this item)</label>
+              {form.onSale && <div className="mt-2 flex flex-wrap items-center gap-2">
+                <label className={labelCls + " !mb-0"} htmlFor="p-salepct">Discount %</label>
+                <input id="p-salepct" inputMode="numeric" pattern="[0-9]*" maxLength={3} className={inputCls + " !w-24"} value={form.salePercent} onChange={(e) => up("salePercent", e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="10" required />
+                <span className="text-xs font-semibold text-slate-500">Whole number, 1 to 100. Taken off every price of this item; the old price is crossed out on the shop.{(() => { const n = Number(form.salePercent), first = Number(form.tiers[0]?.price); return n >= 1 && n <= 100 && first > 0 ? ` e.g. $${first.toFixed(2)} becomes $${(Math.round(first * 100 * (100 - n) / 100) / 100).toFixed(2)}.` : ""; })()}</span>
+              </div>}
+          </div>}
+          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.active} onChange={(e) => up("active", e.target.checked)} /> Listed in the shop (untick to hide it)</label>
           <div className="flex gap-2"><button type="submit" disabled={busy} className="rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save</button><button type="button" className="rounded-xl border-2 border-slate-300 px-4 py-2.5 text-sm font-black text-slate-700" onClick={() => { setForm(null); setEditing(null); }}>Cancel</button></div>
         </form>)}
 
