@@ -24,3 +24,24 @@ describe("effectiveLists", () => {
     expect(mine.find((l) => l.key === "gender")?.custom).toBe(false);
   });
 });
+
+describe("platform lists in the database", () => {
+  it("won't let the app's own statuses be removed or switched off, but allows renaming", () => {
+    const all = [{ id: "Active", name: "Current", isActive: true }, { id: "Inactive", name: "Inactive", isActive: true }, { id: "Suspended", name: "Suspended", isActive: true }];
+    expect(validItems(all, "membershipStatus").ok).toBe(true);
+    expect(validItems(all.slice(1), "membershipStatus").ok).toBe(false);
+    expect(validItems([{ ...all[0], isActive: false }, ...all.slice(1)], "membershipStatus").ok).toBe(false);
+    expect(validItems([{ name: "Anything" }], "gender").ok).toBe(true);
+  });
+
+  it("uses the stored platform list over the built-in one, and marks locked statuses", async () => {
+    const { platformLists, clearPlatformListCache } = await import("@/lib/registration/clubLists");
+    clearPlatformListCache();
+    const stored = [{ clubId: "platform", key: "state", items: [{ id: "QLD", name: "Queensland only", isActive: true }] }];
+    const db = { collection: (n: string) => ({ find: (f?: { clubId?: string }) => ({ toArray: async () => (n === "club_option_lists" && f?.clubId === "platform" ? stored : []), sort: () => ({ limit: () => ({ toArray: async () => [] }) }), limit: () => ({ toArray: async () => [] }) }) }) } as never;
+    const p = await platformLists(db);
+    expect(p.state).toEqual([{ id: "QLD", name: "Queensland only", isActive: true }]);
+    expect(p.membershipStatus.find((i) => i.id === "Active")?.locked).toBe(true);
+    clearPlatformListCache();
+  });
+});

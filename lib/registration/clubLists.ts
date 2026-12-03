@@ -20,7 +20,14 @@ export type ListKey = (typeof LISTS)[number]["key"];
 export const LIST_KEYS = LISTS.map((l) => l.key) as ListKey[];
 export const isListKey = (k: unknown): k is ListKey => typeof k === "string" && (LIST_KEYS as string[]).includes(k);
 
-export interface ListItem { id: string; name: string; isActive: boolean }
+export interface ListItem { id: string; name: string; isActive: boolean; /** Part of the app's own rules (e.g. Active, Suspended): can be renamed but not removed or switched off. */ locked?: boolean }
+
+/** The id the platform-wide lists are stored under in the same collection as each club's own lists. */
+export const PLATFORM_ID = "platform";
+
+/** Membership statuses the app's rules rely on. */
+export const LOCKED_IDS: Partial<Record<ListKey, string[]>> = { membershipStatus: ["Active", "Inactive", "Suspended"] };
+const lock = (key: ListKey, rows: ListItem[]): ListItem[] => rows.map((r) => ((LOCKED_IDS[key] ?? []).includes(r.id) ? { ...r, locked: true } : r));
 
 const items = (rows: [string, string][]): ListItem[] => rows.map(([id, name]) => ({ id, name, isActive: true }));
 export const BUILT_IN: Record<"state" | "membershipStatus" | "insurer" | "membershipRole", ListItem[]> = {
@@ -33,7 +40,7 @@ export const BUILT_IN: Record<"state" | "membershipStatus" | "insurer" | "member
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
 
 /** Tidies a list from the editor: names trimmed and unique, ids kept (or made up for new rows), order as sent. */
-export function validItems(raw: unknown): Checked<ListItem[]> {
+export function validItems(raw: unknown, key?: ListKey): Checked<ListItem[]> {
   if (!Array.isArray(raw)) return { ok: false, error: "Send the list as an array." };
   if (raw.length > 200) return { ok: false, error: "A list can have at most 200 options." };
   const out: ListItem[] = [], names = new Set<string>(), ids = new Set<string>();
@@ -49,13 +56,18 @@ export function validItems(raw: unknown): Checked<ListItem[]> {
     ids.add(id);
     out.push({ id, name, isActive: r?.isActive !== false });
   }
+  // Items the app's rules rely on must stay, switched on.
+  for (const id of (key ? LOCKED_IDS[key] : undefined) ?? []) {
+    const it = out.find((o) => o.id === id);
+    if (!it) return { ok: false, error: `"${id}" is used by the app's own rules and can't be removed. You can rename it.` };
+    if (!it.isActive) return { ok: false, error: `"${it.name}" is used by the app's own rules and can't be switched off.` };
+  }
   return { ok: true, value: out };
 }
 
 const fromPick = (rows: { value: string; label: string }[]): ListItem[] => rows.map((r) => ({ id: r.value, name: r.label, isActive: true }));
 
-/** The platform-wide lists, used by every club that has not customised its own. */
-export async function platformLists(db: Db): Promise<Record<ListKey, ListItem[]>> {
+const derivedPlatformLists = async (db: Db): Promise<Record<ListKey, ListItem[]>> => {
   const base = await loadPickLists(db);
   const safe = async <T,>(f: () => Promise<T>, d: T): Promise<T> => { try { return await f(); } catch { return d; } };
   const picks = async (names: string[], idKeys: string[]) => {
@@ -71,6 +83,35 @@ export async function platformLists(db: Db): Promise<Record<ListKey, ListItem[]>
     salutation: fromPick(base.salutations), gender: fromPick(base.genders), relationship: fromPick(base.relationships),
     state: BUILT_IN.state, membershipType, membershipRole: membershipRole.length ? membershipRole : BUILT_IN.membershipRole, membershipStatus: BUILT_IN.membershipStatus, insurer: insurer.length ? insurer : BUILT_IN.insurer,
   };
+};
+
+let platformCache: { at: number; value: Record<ListKey, ListItem[]> } | null = null;
+const PLATFORM_TTL_MS = 30_000;
+export const clearPlatformListCache = () => { platformCache = null; };
+
+/**
+ * The platform-wide lists, used by every club that has not customised its own. Held in the database (stored under
+ * the id "platform" in the same collection as each club's lists); anything not stored yet falls back to the older
+ * collections and the app's built-in starting lists. Cached briefly.
+ */
+export async function platformLists(db: Db): Promise<Record<ListKey, ListItem[]>> {
+  if (platformCache && Date.now() - platformCache.at < PLATFORM_TTL_MS) return platformCache.value;
+  const [derived, stored] = await Promise.all([derivedPlatformLists(db), db.collection(OPTION_LISTS).find({ clubId: PLATFORM_ID }).toArray()]);
+  const byKey = new Map(stored.map((d) => [String(d.key), d.items as ListItem[]]));
+  const value = Object.fromEntries(LISTS.map((l) => [l.key, lock(l.key, byKey.get(l.key) ?? derived[l.key])])) as Record<ListKey, ListItem[]>;
+  platformCache = { at: Date.now(), value };
+  return value;
+}
+
+/** Store every platform list that is not in the database yet (from the older collections and built-in lists). */
+export async function seedPlatformLists(db: Db): Promise<number> {
+  const [derived, stored] = await Promise.all([derivedPlatformLists(db), db.collection(OPTION_LISTS).find({ clubId: PLATFORM_ID }, { projection: { key: 1 } }).toArray()]);
+  const have = new Set(stored.map((d) => String(d.key)));
+  const missing = LISTS.filter((l) => !have.has(l.key));
+  const now = new Date().toISOString();
+  for (const l of missing) await db.collection(OPTION_LISTS).updateOne({ clubId: PLATFORM_ID, key: l.key }, { $setOnInsert: { clubId: PLATFORM_ID, key: l.key, items: derived[l.key].map(({ id, name, isActive }) => ({ id, name, isActive })), updatedAt: now } }, { upsert: true });
+  if (missing.length) clearPlatformListCache();
+  return missing.length;
 }
 
 export const OPTION_LISTS = "club_option_lists";
@@ -80,8 +121,9 @@ export interface EffectiveList { key: ListKey; label: string; help: string; cust
 /** Every list as this club sees it, with whether the club has customised it. */
 export async function effectiveLists(db: Db, clubId: string): Promise<EffectiveList[]> {
   const [platform, own] = await Promise.all([platformLists(db), db.collection(OPTION_LISTS).find({ clubId }).toArray()]);
+  // For the platform itself the "list" is the stored one, so it counts as customised once stored.
   const byKey = new Map(own.map((d) => [String(d.key), d.items as ListItem[]]));
-  return LISTS.map((l) => { const mine = byKey.get(l.key); return { key: l.key, label: l.label, help: l.help, custom: !!mine, items: mine ?? platform[l.key] }; });
+  return LISTS.map((l) => { const mine = byKey.get(l.key); return { key: l.key, label: l.label, help: l.help, custom: !!mine, items: mine ? lock(l.key, mine) : platform[l.key] }; });
 }
 
 /** The same, for the forms people fill in: only the options that are switched on. */
