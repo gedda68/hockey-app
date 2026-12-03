@@ -410,7 +410,7 @@ export default function EventDetailPage() {
       {/* ------------------------------------------------------------------ */}
       <div
         className="@container relative w-full overflow-hidden"
-        style={{ height: "40vh", minHeight: hasMap ? 320 : 240, ...heroStyle }}
+        style={{ height: "40vh", minHeight: hasMap ? 340 : 240, ...heroStyle }}
       >
         {hasFeaturedImage && (
           <Image
@@ -426,7 +426,7 @@ export default function EventDetailPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
 
         {/* Hero content */}
-        <div className="absolute inset-0 flex flex-col justify-end gap-4 px-6 pb-8 max-w-4xl mx-auto w-full left-0 right-0 @xl:flex-row @xl:items-end @xl:justify-between @xl:gap-6">
+        <div className="absolute inset-0 flex flex-col justify-end gap-4 px-6 pb-8 max-w-4xl mx-auto w-full left-0 right-0 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-6 @xl:py-6">
           <div className="min-w-0 flex-1">
           {/* Badges row */}
           <div className="flex flex-wrap gap-2 mb-3">
@@ -436,7 +436,7 @@ export default function EventDetailPage() {
           </div>
 
           {/* Event name */}
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white leading-tight mb-1">
+          <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight mb-1">
             {event.name}
           </h1>
 
@@ -450,8 +450,8 @@ export default function EventDetailPage() {
 
           {/* Map beside the title (wide layouts); narrow layouts show it in the details card */}
           {hasMap && (
-            <div className="hidden @xl:block w-72 shrink-0 shadow-2xl rounded-2xl">
-              <EventMap place={mapPlace} height={170} />
+            <div className="hidden @xl:block w-[22rem] shrink-0 shadow-2xl rounded-2xl">
+              <EventMap place={mapPlace} height={230} />
             </div>
           )}
         </div>
