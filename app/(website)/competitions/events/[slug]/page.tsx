@@ -409,7 +409,7 @@ export default function EventDetailPage() {
       {/* HERO                                                                */}
       {/* ------------------------------------------------------------------ */}
       <div
-        className="relative w-full overflow-hidden"
+        className="@container relative w-full overflow-hidden"
         style={{ height: "40vh", minHeight: hasMap ? 320 : 240, ...heroStyle }}
       >
         {hasFeaturedImage && (
@@ -460,7 +460,7 @@ export default function EventDetailPage() {
       {/* ------------------------------------------------------------------ */}
       {/* CONTENT                                                             */}
       {/* ------------------------------------------------------------------ */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 -mt-8 relative z-10 pb-20">
+      <div className="@container max-w-4xl mx-auto px-4 sm:px-6 -mt-8 relative z-10 pb-20">
         <div className="flex flex-col lg:flex-row gap-8 items-start">
 
           {/* ============================================================== */}
