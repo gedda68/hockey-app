@@ -1,5 +1,5 @@
 // Map with a pin for an event, from its venue address (or the short location text). Uses the same keyless Google
-// Maps embed as the club contact card. Shows nothing until there is an address to look up.
+// Maps embed as the club contact card. Shows nothing until there is a place to look up (address, suburb, venue name or location text).
 
 export interface EventMapPlace {
   name?: string;
@@ -20,7 +20,7 @@ export function mapQuery(p: EventMapPlace): string {
 }
 
 export function hasMappablePlace(p: EventMapPlace): boolean {
-  return Boolean(p.address?.trim() || p.suburb?.trim());
+  return Boolean(p.address?.trim() || p.suburb?.trim() || p.location?.trim() || p.name?.trim());
 }
 
 export default function EventMap({ place, height = 260, className = "" }: { place: EventMapPlace; height?: number; className?: string }) {
