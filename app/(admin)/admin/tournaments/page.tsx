@@ -974,7 +974,13 @@ function TournamentModal({
             />
           </div>
 
-          {/* Nomination Fee */}
+          {/* Nomination Fee: set by the association only */}
+          {form.hostType === "club" ? (
+            <div>
+              <label className="block text-xs font-black uppercase text-slate-500 mb-1">Nomination Fee</label>
+              <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">Representative fees are set by the association and inherited here. Clubs do not set them.</p>
+            </div>
+          ) : (
           <div>
             <label className="block text-xs font-black uppercase text-slate-500 mb-1">
               Nomination Fee (AUD)
@@ -993,6 +999,7 @@ function TournamentModal({
             </div>
             <p className="text-xs text-slate-400 mt-1">Enter 0 if there is no nomination fee.</p>
           </div>
+          )}
 
           {/* D2 — Entry rules */}
           <div className="rounded-2xl border-2 border-emerald-100 bg-emerald-50/40 p-4 space-y-4">

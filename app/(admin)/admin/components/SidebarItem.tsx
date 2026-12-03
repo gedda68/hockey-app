@@ -1,10 +1,12 @@
 import Link from "next/link";
 import SidebarSubItem from "./SidebarSubItem";
+import { hrefActive, itemActive } from "@/lib/admin/buildMenu";
 import type { MenuItem } from "../global-config/menuConfig";
 
 interface SidebarItemProps {
   item: MenuItem;
   pathname: string;
+  search?: string;
   expandedMenus: string[];
   toggleMenu: (label: string) => void;
   expandedSubMenus: string[];
@@ -16,6 +18,7 @@ interface SidebarItemProps {
 export default function SidebarItem({
   item,
   pathname,
+  search = "",
   expandedMenus,
   toggleMenu,
   expandedSubMenus,
@@ -24,9 +27,10 @@ export default function SidebarItem({
 }: SidebarItemProps) {
   const row = compact ? "px-4 py-2" : "px-6 py-3";
   const iconCls = compact ? "text-base" : "text-xl";
-  const isActive = pathname.startsWith(item.href);
+  const isActive = hrefActive(item.href, pathname, search) || (item.subItems ?? []).some((s) => itemActive(s, pathname, search));
+  const childActive = (item.subItems ?? []).some((s) => itemActive(s, pathname, search));
   const hasSubItems = item.subItems && item.subItems.length > 0;
-  const expanded = expandedMenus.includes(item.label);
+  const expanded = expandedMenus.includes(item.label) || childActive;
 
   return (
     <li>
@@ -71,6 +75,7 @@ export default function SidebarItem({
               key={sub.label}
               item={sub}
               pathname={pathname}
+              search={search}
               expandedSubMenus={expandedSubMenus}
               toggleSubMenu={toggleSubMenu}
             />

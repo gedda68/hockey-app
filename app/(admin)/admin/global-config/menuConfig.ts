@@ -1185,10 +1185,11 @@ export const menuConfig: MenuItem[] = [
     section: "platform",
     allowedRoles: CONFIG_ROLES,
     subItems: [
-      ...["salutation:Salutation:🎩", "gender:Gender:👤", "relationship:Relationship:❤️", "state:State:📍", "membershipType:Membership type:🎫", "membershipRole:Membership role:🏑", "membershipStatus:Membership status:✅", "insurer:Insurance provider:🩺"].map((x) => {
+      ...["salutation:Salutation:🎩", "gender:Gender:👤", "relationship:Relationship:❤️", "state:State:📍", "membershipType:Membership type:🎫", "membershipStatus:Membership status:✅", "insurer:Insurance provider:🩺"].map((x) => {
         const [key, label, icon] = x.split(":");
         return { label, href: `/admin/categories?list=${key}`, icon, description: `${label} options`, allowedRoles: CONFIG_ROLES };
       }),
+      { label: "Membership role", href: "/admin/configuration/roles", icon: "🏑", description: "Every role with its scope, access matrix and responsibilities", allowedRoles: CONFIG_ROLES },
       { label: "Committee positions", href: "/admin/settings/committee-positions", icon: "👔", description: "Committee role positions", allowedRoles: ["super-admin", "association-admin", "assoc-committee"] },
       { label: "Platform defaults", href: "/admin/config/gender", icon: "🌐", description: "The starting lists every club and association copies (super administrator)", allowedRoles: ["super-admin"] },
     ],
@@ -1204,7 +1205,6 @@ export const menuConfig: MenuItem[] = [
     subItems: [
       { label: "Branding", href: "/admin/configuration/go/branding", icon: "🎨", description: "Colours, logo and name", allowedRoles: CONFIG_ROLES },
       { label: "Website", href: "/admin/configuration/go/website", icon: "🌐", description: "Header, menu names, pages and sponsors", allowedRoles: ["super-admin", "club-admin", "club-committee"] },
-      { label: "Roles & access", href: "/admin/configuration/roles", icon: "🛡️", description: "What each role can see and do; add or retire roles", allowedRoles: CONFIG_ROLES },
       { label: "Home page gallery", href: "/admin/settings/home-gallery", icon: "🖼️", description: "Pictures on the public home page", allowedRoles: CONFIG_ROLES },
     ],
   },
@@ -1219,7 +1219,7 @@ export const menuConfig: MenuItem[] = [
     subItems: [
       { label: "Fee schedule", href: "/admin/configuration/go/fee-schedule", icon: "💰", description: "What each kind of member pays", allowedRoles: FINANCE_ROLES },
       { label: "Fee categories", href: "/admin/settings/fee-categories", icon: "🏷️", description: "Fee category types", allowedRoles: SETTINGS_ROLES },
-      { label: "Representative fees", href: "/admin/fees", icon: "🏆", description: "Representative nomination fees and payments", allowedRoles: FINANCE_ROLES },
+      { label: "Representative fees", href: "/admin/fees", icon: "🏆", description: "Representative nomination fees and payments, set by the association", allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-registrar"] },
     ],
   },
 ];

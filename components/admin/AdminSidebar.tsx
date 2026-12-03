@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown, LogOut } from "lucide-react";
 import SidebarItem from "../../app/(admin)/admin/components/SidebarItem";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -13,6 +13,7 @@ import AdminPersonaSwitcher from "@/components/admin/AdminPersonaSwitcher";
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   const { user, logout } = useAuth();
   const { brand: branding } = useBrand();
 
@@ -98,7 +99,7 @@ export default function AdminSidebar() {
         {/* Navigation: your organisation and the dashboard stay as links; everything else sits in collapsible groups */}
         <nav className="flex-1 overflow-y-auto pt-8 pb-4 md:pt-10" aria-label="Admin menu">
           {visibleMenu.map((group) => {
-            const itemProps = { pathname, expandedMenus, toggleMenu, expandedSubMenus, toggleSubMenu };
+            const itemProps = { pathname, search, expandedMenus, toggleMenu, expandedSubMenus, toggleSubMenu };
             if (PINNED_SECTIONS.has(group.key)) {
               return (
                 <ul key={group.key} className="mb-1 space-y-1">

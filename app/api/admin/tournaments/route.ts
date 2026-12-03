@@ -153,7 +153,8 @@ async function POST_handler(request: NextRequest) {
       endDate,
       location,
       additionalInfo: additionalInfo ?? "",
-      nominationFee: body.nominationFee ?? 0,
+      // Representative fees are set by the association; a club-hosted tournament carries none and inherits.
+      nominationFee: hostNorm.hostType === "club" ? 0 : body.nominationFee ?? 0,
       ...(typeof body.minAge === "number" ? { minAge: body.minAge, maxAge: typeof body.maxAge === "number" ? body.maxAge : null } : {}),
       hostType: hostNorm.hostType,
       hostId: hostNorm.hostId,

@@ -97,6 +97,8 @@ export interface MatrixRole {
   scope: ScopeKind;
   blueCardRequired: boolean;
   access: Record<string, AccessCode>;
+  /** Written description of the role (see roleDetails.ts), with the organisation's own wording applied. */
+  details?: Record<string, string>;
   /** Added by one club or association (not in the standard list). */
   custom?: boolean;
   /** No longer offered for new appointments; people who already hold it keep it until it ends. */

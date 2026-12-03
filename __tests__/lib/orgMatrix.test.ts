@@ -47,3 +47,34 @@ describe("per-club roles matrix", () => {
     expect(changeOrgMatrix("club", "club-a", empty(), { action: "remove", roleKey: "club:head-coach" }).ok).toBe(false);
   });
 });
+
+describe("role scope and written details", () => {
+  it("changes a role's scope for one club and records only the difference", async () => {
+    const { changeOrgMatrix: ch, applyOrgMatrix: ap } = await import("@/lib/access/orgMatrix");
+    let d = ch("club", "club-a", { orgType: "club", orgId: "club-a", edits: {}, custom: [] }, { action: "setScope", roleKey: "club:selector", scope: "team" });
+    if (!d.ok) throw new Error(d.error);
+    expect(d.doc.edits["club:selector"].scope).toBe("team");
+    expect(ap("club", d.doc).find((r) => r.key === "club:selector")?.scope).toBe("team");
+    d = ch("club", "club-a", d.doc, { action: "setScope", roleKey: "club:selector", scope: "club" });
+    if (!d.ok) throw new Error(d.error);
+    expect(d.doc.edits["club:selector"]).toBeUndefined();
+  });
+
+  it("carries the spreadsheet wording and lets a club reword it", async () => {
+    const { changeOrgMatrix: ch, applyOrgMatrix: ap } = await import("@/lib/access/orgMatrix");
+    const base = ap("club", null).find((r) => r.key === "club:head-coach");
+    expect(base?.details?.neverView).toMatch(/Other teams/);
+    const d = ch("club", "club-a", { orgType: "club", orgId: "club-a", edits: {}, custom: [] }, { action: "setDetails", roleKey: "club:head-coach", details: { description: "Our own words" } });
+    if (!d.ok) throw new Error(d.error);
+    expect(ap("club", d.doc).find((r) => r.key === "club:head-coach")?.details?.description).toBe("Our own words");
+  });
+});
+
+describe("menu highlighting", () => {
+  it("matches the list in the query so only the chosen list is highlighted", async () => {
+    const { hrefActive } = await import("@/lib/admin/buildMenu");
+    expect(hrefActive("/admin/categories?list=gender", "/admin/categories", "list=gender")).toBe(true);
+    expect(hrefActive("/admin/categories?list=state", "/admin/categories", "list=gender")).toBe(false);
+    expect(hrefActive("/admin/configuration/roles", "/admin/configuration/roles/club%3Ahead-coach", "")).toBe(true);
+  });
+});
