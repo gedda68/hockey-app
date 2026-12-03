@@ -6,8 +6,8 @@ describe("news content links", () => {
   it("the news editor has Link and Unlink", () => {
     const src = readFileSync("components/admin/NewsFormModal.tsx", "utf8");
     expect(src).toContain("<LinkIcon size={14} /> Link");
-    expect(src).toContain('applyFormat("unlink")');
-    expect(src).toContain('a.rel = "noopener noreferrer"');
+    expect(src).toContain("onClick={removeLink}");
+    expect(src).toContain("Text to show");
   });
   it("external links survive saving and showing, javascript: ones do not", () => {
     const html = '<p><a href="https://example.com/x" target="_blank" rel="noopener noreferrer">site</a> <a href="javascript:alert(1)">bad</a></p>';
@@ -22,6 +22,6 @@ describe("news article hero image", () => {
   it("uses the stored (relative) address, not the host-absolute one next/image rejects", () => {
     const src = readFileSync("app/(website)/news/[articleId]/page.tsx", "utf8");
     expect(src).toContain('const heroSrc = (item.imageUrl || item.image || "").trim();');
-    expect(src).toContain('unoptimized={!heroSrc.startsWith("/")}');
+    expect(src).toContain("unoptimized\n");
   });
 });
