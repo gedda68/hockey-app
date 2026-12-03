@@ -12,10 +12,14 @@ export const GENDERS: { value: Gender; label: string }[] = [{ value: "male", lab
 
 export interface Variant { variantId: string; label: string; limit: number | null } // limit null = unlimited
 export interface Tier { tierId: string; label: string; cents: number; who: Who; minAge?: number; maxAge?: number; validFrom?: string; validTo?: string; variantIds?: string[] }
+/** An early-bird offer on event tickets: a whole-number % off every price until the end of the named day. */
+export interface EarlyBird { kind: "super" | "early"; percent: number; until: string }
+export const EARLY_BIRD_LABELS: Record<EarlyBird["kind"], string> = { super: "Super early bird", early: "Early bird" };
 export interface Product {
   productId: string; scopeType: "club" | "association"; scopeId: string; kind: Kind; name: string; description: string; active: boolean;
   gstCode: GstCode; categoryId: string; payMode: PayMode;
   onSale?: boolean; salePercent?: number; // sale: whole-number % (1-100) taken off every price of this item
+  earlyBirds?: EarlyBird[]; // event tickets: whole-number % off until a date (Brisbane), best one that is still running applies
   gender?: Gender; // playing kit and merchandise only; older items have none
   variants: Variant[]; tiers: Tier[];
   opensAt?: string; closesAt?: string; // ISO date-times when orders are accepted
@@ -90,9 +94,20 @@ export function validProduct(b: Record<string, unknown>): Checked<Omit<Product, 
     salePercent = validSalePercent(b.salePercent);
     if (salePercent === null) return { ok: false, error: "For a sale, enter the discount as a whole number from 1 to 100." };
   }
+  const earlyBirds: EarlyBird[] = [];
+  if (kind === "event" && Array.isArray(b.earlyBirds)) {
+    for (const raw of b.earlyBirds as Record<string, unknown>[]) {
+      if (raw?.kind !== "super" && raw?.kind !== "early") continue;
+      const pct = raw.percent === "" || raw.percent === undefined || raw.percent === null ? null : validSalePercent(raw.percent);
+      const until = String(raw.until ?? "");
+      if (pct === null && !until) continue; // left blank: no offer
+      if (pct === null || !/^\d{4}-\d{2}-\d{2}$/.test(until) || Number.isNaN(Date.parse(until))) return { ok: false, error: `For ${EARLY_BIRD_LABELS[raw.kind].toLowerCase()}, enter the discount as a whole number from 1 to 100 and the last day it applies.` };
+      if (!earlyBirds.some((e) => e.kind === raw.kind)) earlyBirds.push({ kind: raw.kind, percent: pct, until });
+    }
+  }
   const weightGrams = kind === "merch" ? Math.max(0, Math.min(30000, Math.round(Number(b.weightGrams) || 0))) : 0;
 
-  return { ok: true, value: { kind, name, description, active: b.active !== false, gstCode, categoryId: cat.id, payMode: b.payMode === "on_pickup" ? "on_pickup" : "online", ...(salePercent !== null ? { onSale: true, salePercent } : {}), ...(kind === "merch" ? { gender: GENDERS.some((g) => g.value === b.gender) ? (b.gender as Gender) : ("unisex" as Gender) } : {}), variants, tiers, ...(opensAt ? { opensAt } : {}), ...(closesAt ? { closesAt } : {}), ...(eventDate ? { eventDate } : {}), ...(b.eventPlace ? { eventPlace: String(b.eventPlace).trim().slice(0, 120) } : {}), pickup, shipping, shippingCents, ...(b.pickupNote ? { pickupNote: String(b.pickupNote).trim().slice(0, 200) } : {}), maxPerOrder, images, weightGrams } };
+  return { ok: true, value: { kind, name, description, active: b.active !== false, gstCode, categoryId: cat.id, payMode: b.payMode === "on_pickup" ? "on_pickup" : "online", ...(salePercent !== null ? { onSale: true, salePercent } : {}), ...(earlyBirds.length ? { earlyBirds } : {}), ...(kind === "merch" ? { gender: GENDERS.some((g) => g.value === b.gender) ? (b.gender as Gender) : ("unisex" as Gender) } : {}), variants, tiers, ...(opensAt ? { opensAt } : {}), ...(closesAt ? { closesAt } : {}), ...(eventDate ? { eventDate } : {}), ...(b.eventPlace ? { eventPlace: String(b.eventPlace).trim().slice(0, 120) } : {}), pickup, shipping, shippingCents, ...(b.pickupNote ? { pickupNote: String(b.pickupNote).trim().slice(0, 200) } : {}), maxPerOrder, images, weightGrams } };
 }
 
 // ── Windows and prices ───────────────────────────────────────────────────────
@@ -121,14 +136,22 @@ export const validSalePercent = (v: unknown): number | null => {
   return Number.isInteger(n) && n >= 1 && n <= 100 ? n : null;
 };
 
-export interface LineAmounts { listUnitCents: number; unitCents: number; salePercent: number; memberDiscountCents: number; grossCents: number }
+/** The early-bird offer running today (the biggest %), if any. Only event tickets have them. */
+export function activeEarlyBird(p: Pick<Product, "kind" | "earlyBirds">, today: string): EarlyBird | null {
+  if (p.kind !== "event") return null;
+  return (p.earlyBirds ?? []).filter((e) => today <= e.until).sort((a, b) => b.percent - a.percent)[0] ?? null;
+}
+
+export interface LineAmounts { listUnitCents: number; unitCents: number; salePercent: number; earlyBird: EarlyBird | null; memberDiscountCents: number; grossCents: number }
 /** What one order line costs: the list price, the sale price, the member discount taken off the sale total, and what is payable. */
-export function lineAmounts(p: Pick<Product, "kind" | "onSale" | "salePercent">, listUnitCents: number, qty: number, isMember: boolean): LineAmounts {
+export function lineAmounts(p: Pick<Product, "kind" | "onSale" | "salePercent" | "earlyBirds">, listUnitCents: number, qty: number, isMember: boolean, today = todayBrisbane(new Date())): LineAmounts {
   const salePercent = p.onSale && p.salePercent ? p.salePercent : 0;
-  const unitCents = salePercent ? salePrice(listUnitCents, salePercent) : listUnitCents;
+  const earlyBird = activeEarlyBird(p, today);
+  const off = earlyBird ? earlyBird.percent : salePercent;
+  const unitCents = off ? salePrice(listUnitCents, off) : listUnitCents;
   const beforeMember = unitCents * qty;
   const memberDiscountCents = isMember && p.kind !== "event" ? Math.round((beforeMember * MEMBER_DISCOUNT_PERCENT) / 100) : 0;
-  return { listUnitCents, unitCents, salePercent, memberDiscountCents, grossCents: beforeMember - memberDiscountCents };
+  return { listUnitCents, unitCents, salePercent, earlyBird, memberDiscountCents, grossCents: beforeMember - memberDiscountCents };
 }
 
 export interface Buyer { isMember: boolean; age?: number }
@@ -155,7 +178,7 @@ export function bestTier(p: Pick<Product, "tiers">, variantId: string, buyer: Bu
 // ── Pricing an order ─────────────────────────────────────────────────────────
 
 export interface OrderLineInput { productId: string; variantId: string; qty: number; dob?: string } // dob: date of birth of the person this line is for, needed for age-based prices
-export interface PricedLine { productId: string; variantId: string; productName: string; variantLabel: string; tierId: string; tierLabel: string; qty: number; unitCents: number; grossCents: number; gstCents: number; listUnitCents?: number; salePercent?: number; memberDiscountCents?: number; dob?: string; age?: number; ageBased: boolean; categoryId: string; gstCode: GstCode }
+export interface PricedLine { productId: string; variantId: string; productName: string; variantLabel: string; tierId: string; tierLabel: string; qty: number; unitCents: number; grossCents: number; gstCents: number; listUnitCents?: number; salePercent?: number; earlyBirdKind?: EarlyBird["kind"]; earlyBirdPercent?: number; memberDiscountCents?: number; dob?: string; age?: number; ageBased: boolean; categoryId: string; gstCode: GstCode }
 export type Fulfilment = "pickup" | "ship";
 export interface Priced { lines: PricedLine[]; memberDiscountCents?: number; shippingCents: number; shippingGstCents: number; subtotalCents: number; totalCents: number; gstCents: number; payMode: PayMode }
 
@@ -191,9 +214,9 @@ export function priceOrder(inputs: OrderLineInput[], products: Map<string, Produ
       const ageBased = a === undefined && p.tiers.some((t) => (t.minAge !== undefined || t.maxAge !== undefined) && (!t.variantIds || t.variantIds.includes(v.variantId)));
       return { ok: false, error: ageBased ? `Enter the date of birth of the person for ${p.name} ${v.label}.` : `${p.name} ${v.label} isn't available at a price for you${p.tiers.some((t) => t.who === "members") && !buyer.isMember ? ". Members may be able to order it" : ""}.` };
     }
-    const amt = lineAmounts(p, tier.cents, qty, buyer.isMember);
+    const amt = lineAmounts(p, tier.cents, qty, buyer.isMember, today);
     const gross = amt.grossCents;
-    lines.push({ productId: p.productId, variantId: v.variantId, productName: p.name, variantLabel: v.label, tierId: tier.tierId, tierLabel: tier.label, qty, unitCents: amt.unitCents, grossCents: gross, gstCents: gstOf(gross, p.gstCode), listUnitCents: amt.listUnitCents, ...(amt.salePercent ? { salePercent: amt.salePercent } : {}), ...(amt.memberDiscountCents ? { memberDiscountCents: amt.memberDiscountCents } : {}), ...(i.dob ? { dob: i.dob } : {}), ...(a !== undefined ? { age: a } : {}), ageBased: tier.minAge !== undefined || tier.maxAge !== undefined, categoryId: p.categoryId, gstCode: p.gstCode });
+    lines.push({ productId: p.productId, variantId: v.variantId, productName: p.name, variantLabel: v.label, tierId: tier.tierId, tierLabel: tier.label, qty, unitCents: amt.unitCents, grossCents: gross, gstCents: gstOf(gross, p.gstCode), listUnitCents: amt.listUnitCents, ...(amt.salePercent ? { salePercent: amt.salePercent } : {}), ...(amt.earlyBird ? { earlyBirdKind: amt.earlyBird.kind, earlyBirdPercent: amt.earlyBird.percent } : {}), ...(amt.memberDiscountCents ? { memberDiscountCents: amt.memberDiscountCents } : {}), ...(i.dob ? { dob: i.dob } : {}), ...(a !== undefined ? { age: a } : {}), ageBased: tier.minAge !== undefined || tier.maxAge !== undefined, categoryId: p.categoryId, gstCode: p.gstCode });
     if (!used.includes(p)) used.push(p);
   }
   let shippingCents = 0, shippingGstCents = 0;
@@ -227,7 +250,7 @@ export function validContact(c: unknown): Checked<Contact> {
 /** What the payment record's lines look like for this order (dollars, as the existing fee payments store them). */
 export function paymentLines(priced: Priced, scope: { type: "club" | "association"; id: string }, clubId?: string) {
   const base = scope.type === "club" ? { type: "merchandise", clubId: scope.id } : { type: "association", associationId: scope.id, ...(clubId ? { clubId } : {}) };
-  const out = priced.lines.map((l) => ({ ...base, name: `${l.productName} (${l.variantLabel}, ${l.tierLabel}) x${l.qty}${l.salePercent ? `, ${l.salePercent}% off sale` : ""}${l.memberDiscountCents ? `, member discount ${MEMBER_DISCOUNT_PERCENT}%` : ""}`, amount: l.grossCents / 100, gstIncluded: l.gstCode === "GST", categoryId: l.categoryId }));
+  const out = priced.lines.map((l) => ({ ...base, name: `${l.productName} (${l.variantLabel}, ${l.tierLabel}) x${l.qty}${l.salePercent ? `, ${l.salePercent}% off sale` : ""}${l.earlyBirdPercent && l.earlyBirdKind ? `, ${EARLY_BIRD_LABELS[l.earlyBirdKind].toLowerCase()} ${l.earlyBirdPercent}% off` : ""}${l.memberDiscountCents ? `, member discount ${MEMBER_DISCOUNT_PERCENT}%` : ""}`, amount: l.grossCents / 100, gstIncluded: l.gstCode === "GST", categoryId: l.categoryId }));
   if (priced.shippingCents > 0) out.push({ ...base, name: "Postage", amount: priced.shippingCents / 100, gstIncluded: priced.shippingGstCents > 0, categoryId: priced.lines[0].categoryId });
   return out;
 }

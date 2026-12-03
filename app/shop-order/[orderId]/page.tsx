@@ -5,8 +5,9 @@
 import { Suspense, useCallback, useEffect, useState, use } from "react";
 import { useSearchParams } from "next/navigation";
 
-interface OrderInfo { orderId: string; status: string; totalCents: number; lines: { qty: number; productName: string; variantLabel: string; grossCents: number }[]; methods: { id: string; label: string }[]; manual: string | null }
+interface OrderInfo { orderId: string; status: string; totalCents: number; lines: { qty: number; productName: string; variantLabel: string; grossCents: number; unitCents?: number; listUnitCents?: number; salePercent?: number; earlyBirdKind?: "super" | "early"; earlyBirdPercent?: number; memberDiscountCents?: number }[]; methods: { id: string; label: string }[]; manual: string | null }
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+import { MEMBER_DISCOUNT_PERCENT } from "@/lib/shop/rules";
 
 function Pay({ orderId }: { orderId: string }) {
   const qs = useSearchParams();
@@ -38,7 +39,7 @@ function Pay({ orderId }: { orderId: string }) {
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
       {qs.get("cancelled") && !paid && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">Payment cancelled. You can try again below.</p>}
       {info && <>
-        <ul className="space-y-1 rounded-2xl border-2 border-slate-100 bg-white p-4 text-sm font-semibold">{info.lines.map((l, i) => <li key={i} className="flex justify-between"><span>{l.qty} x {l.productName} ({l.variantLabel})</span><span>{money(l.grossCents)}</span></li>)}<li className="flex justify-between border-t pt-2 font-black"><span>Total</span><span>{money(info.totalCents)}</span></li></ul>
+        <ul className="space-y-1 rounded-2xl border-2 border-slate-100 bg-white p-4 text-sm font-semibold">{info.lines.map((l, i) => { const off = l.earlyBirdPercent ?? l.salePercent ?? 0; return <li key={i} className="flex justify-between"><span>{l.qty} x {l.productName} ({l.variantLabel}){off > 0 && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-black uppercase text-red-700">{l.earlyBirdPercent ? `${l.earlyBirdKind === "super" ? "Super early bird" : "Early bird"} ${off}% off` : `${off}% off sale`}</span>}</span><span>{off > 0 && l.listUnitCents ? <s className="mr-1.5 text-slate-400 decoration-red-600 decoration-2">{money(l.listUnitCents * l.qty)}</s> : null}{money((l.unitCents ?? 0) * l.qty || l.grossCents + (l.memberDiscountCents ?? 0))}</span></li>; })}{(() => { const m = info.lines.reduce((s, l) => s + (l.memberDiscountCents ?? 0), 0); return m > 0 ? <li className="flex justify-between text-emerald-800"><span>Member discount ({MEMBER_DISCOUNT_PERCENT}%)</span><span>-{money(m)}</span></li> : null; })()}<li className="flex justify-between border-t pt-2 font-black"><span>Total</span><span>{money(info.totalCents)}</span></li></ul>
         {paid && <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900">Paid. Thank you.</p>}
         {info.status === "refunded" && <p className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700">This order was refunded.</p>}
         {info.status === "cancelled" && <p className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700">This order was cancelled.</p>}
