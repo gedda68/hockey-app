@@ -121,3 +121,19 @@ describe("early birds and member line on the pay page", () => {
     expect(pay).toContain("m > 0 ?");
   });
 });
+
+describe("shopping cart page", () => {
+  it("Proceed to Cart goes to a cart page that holds the order form and starts payment", () => {
+    expect(front).toContain('router.push(cartPath)');
+    expect(front).toContain("`/shop/${scopeType}/${scopeId}/cart`");
+    expect(front).toContain('mode === "cart" && cart.length > 0');
+    expect(front).toContain("window.location.assign(j.order.payUrl)");
+    const page = readFileSync("app/shop/[scopeType]/[scopeId]/cart/page.tsx", "utf8");
+    expect(page).toContain('mode="cart"');
+  });
+  it("the cart follows the customer between pages and can be edited", () => {
+    expect(front).toContain("sessionStorage.setItem(cartKey0");
+    expect(front).toContain("How many ${p.name}");
+    expect(front).toContain("Continue shopping");
+  });
+});

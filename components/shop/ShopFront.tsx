@@ -6,6 +6,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
 import { EARLY_BIRD_LABELS, GENDERS, MEMBER_DISCOUNT_PERCENT, activeEarlyBird, ageOn, bestTier, lineAmounts, salePrice, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
@@ -109,11 +111,21 @@ function PhotoStrip({ images }: { images: { imageId: string; alt: string }[] }) 
   );
 }
 
-export default function ShopFront({ scopeType, scopeId, hideHeading = false }: { scopeType: string; scopeId: string; hideHeading?: boolean }) {
+/** The shop shows products and adds them to the cart; the cart page ("cart") is where the order is checked, details entered and payment started. */
+export default function ShopFront({ scopeType, scopeId, hideHeading = false, mode = "shop" }: { scopeType: string; scopeId: string; hideHeading?: boolean; mode?: "shop" | "cart" }) {
   const base = `/api/public/shop/${scopeType}/${scopeId}`;
+  const router = useRouter();
+  const cartKey0 = `hockey-shop-cart:${scopeType}:${scopeId}`, returnKey = `hockey-shop-return:${scopeType}:${scopeId}`;
+  const cartPath = `/shop/${scopeType}/${scopeId}/cart`;
   const [data, setData] = useState<{ name: string; viewer: { signedIn: boolean; isMember: boolean }; products: Item[] } | null>(null);
   const [error, setError] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
+  const [cartLoaded, setCartLoaded] = useState(false);
+  const [backTo, setBackTo] = useState(`/shop/${scopeType}/${scopeId}`);
+  useEffect(() => { try { const r = sessionStorage.getItem(returnKey); if (r && r.startsWith("/") && !r.startsWith("//")) setBackTo(r); } catch { /* ignore */ } }, [returnKey]);
+  // The cart lives in this browser tab's storage so it follows the customer from the shop to the cart page.
+  useEffect(() => { try { const raw = sessionStorage.getItem(cartKey0); if (raw) { const v = JSON.parse(raw); if (Array.isArray(v)) setCart(v.filter((l) => l && typeof l.productId === "string" && typeof l.variantId === "string" && Number(l.qty) >= 1).map((l) => ({ productId: l.productId, variantId: l.variantId, qty: Math.round(Number(l.qty)), dob: typeof l.dob === "string" ? l.dob : "" }))); } } catch { /* storage unavailable: the cart lasts this page only */ } setCartLoaded(true); }, [cartKey0]);
+  useEffect(() => { if (!cartLoaded) return; try { sessionStorage.setItem(cartKey0, JSON.stringify(cart)); } catch { /* ignore */ } }, [cart, cartLoaded, cartKey0]);
   const [pick, setPick] = useState<Record<string, { variantId: string; qty: string; dob: string }>>({});
   const [quote, setQuote] = useState<{ cents: number | null; error: string }>({ cents: null, error: "" });
   const [fulfilment, setFulfilment] = useState<Fulfilment>("pickup");
@@ -158,18 +170,19 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "Couldn't place the order");
       setDone(j.order); setCart([]);
+      if (mode === "cart" && j.order?.payMode === "online" && j.order?.payUrl) window.location.assign(j.order.payUrl);
     } catch (err) { setError(err instanceof Error ? err.message : "Couldn't place the order"); } finally { setBusy(false); }
   }
 
   if (!data && !error) return <div className="flex justify-center p-16"><Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-label="Loading" /></div>;
   return (
     <div className="@container space-y-4">
-      {!hideHeading && <h1 className="text-2xl font-black text-slate-900">{data?.name ?? "Shop"}: shop</h1>}
+      {mode === "cart" ? <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-2xl font-black text-slate-900">Shopping cart{data?.name ? `: ${data.name}` : ""}</h1><Link href={backTo} className="text-sm font-black uppercase text-teal-700 underline">Continue shopping</Link></div> : !hideHeading && <h1 className="text-2xl font-black text-slate-900">{data?.name ?? "Shop"}: shop</h1>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
       {done && <div role="status" className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">Order <b>{done.orderId}</b> placed, total {money(done.totalCents)}. {done.payMode === "online" ? <>Pay it now: <a className="underline" href={done.payUrl}>choose card, PayPal, PayID, transfer or cash</a>.</> : "Pay when you collect it or at the door."} We have emailed you the details.{done.tickets && done.tickets.length > 0 && <ul className="mt-2 list-disc pl-5">{done.tickets.map((t) => <li key={t.code}><a className="underline" href={`/ticket/${t.code}`}>Ticket: {t.label}</a></li>)}</ul>}</div>}
       {data && !data.viewer.isMember && <p className="text-xs font-semibold text-slate-500">{data.viewer.signedIn ? "Your account isn't a member of this organisation, so you'll see the non-member prices." : `Members: sign in first for member prices, ${MEMBER_DISCOUNT_PERCENT}% off merchandise and kit, and to pay through your fees.`}</p>}
 
-      {data && sections(data.products).map((sec) => (
+      {mode === "shop" && data && sections(data.products).map((sec) => (
         <details key={sec.key} open className="group rounded-2xl border-2 border-slate-100 bg-slate-50/60">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-black uppercase tracking-wide text-[#06054e] [&::-webkit-details-marker]:hidden">
             <span>{sec.title} <span className="ml-1 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-500">{sec.items.length}</span></span>
@@ -213,12 +226,18 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
           </div>
         </details>
       ))}
-      {data && data.products.length === 0 && <p className="text-sm font-semibold text-slate-600">Nothing is on sale right now.</p>}
+      {mode === "shop" && data && data.products.length === 0 && <p className="text-sm font-semibold text-slate-600">Nothing is on sale right now.</p>}
 
-      {cart.length > 0 && (
+      {mode === "shop" && cart.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-200 bg-white p-4">
+          <p className="text-sm font-black text-slate-900">{cart.reduce((n, l) => n + l.qty, 0)} item{cart.reduce((n, l) => n + l.qty, 0) === 1 ? "" : "s"} in your cart{memberOff > 0 ? <span className="ml-2 font-semibold text-emerald-800">(includes member discount)</span> : null}</p>
+          <button type="button" onClick={() => { try { sessionStorage.setItem(returnKey, window.location.pathname); } catch { /* ignore */ } router.push(cartPath); }} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white">Proceed to Cart</button>
+        </div>)}
+      {mode === "cart" && cartLoaded && cart.length === 0 && !done && <div className="rounded-2xl border-2 border-slate-100 bg-white p-6 text-center"><p className="text-sm font-semibold text-slate-600">Your cart is empty.</p><Link href={`/shop/${scopeType}/${scopeId}`} className="mt-3 inline-block rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white">Back to the shop</Link></div>}
+      {mode === "cart" && cart.length > 0 && (
         <form onSubmit={submit} className="space-y-3 rounded-2xl border-2 border-slate-200 bg-white p-4">
-          <h2 className="text-lg font-black text-slate-900">Your order</h2>
-          <ul className="space-y-1 text-sm font-semibold">{cart.map((l, i) => { const p = byId.get(l.productId)!, t = priceOf(l), a = amountsOf(l); return <li key={i} className="flex justify-between gap-2"><span>{l.qty} x {p.name} ({p.variants.find((v) => v.variantId === l.variantId)?.label}){t ? `, ${t.label}` : ""}{a && a.salePercent > 0 && !a.earlyBird && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-black uppercase text-red-700">{a.salePercent}% off sale</span>}{a?.earlyBird && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-black uppercase text-red-700">{EARLY_BIRD_LABELS[a.earlyBird.kind]} {a.earlyBird.percent}% off</span>}</span><span className="flex gap-3">{a ? <span>{(a.salePercent > 0 || a.earlyBird) && <s className="mr-1.5 text-slate-400 decoration-red-600 decoration-2">{money(a.listUnitCents * l.qty)}</s>}{money(a.unitCents * l.qty)}</span> : <span className="text-red-700">no price for you</span>}<button type="button" className="text-xs font-black uppercase text-red-700 underline" onClick={() => setCart(cart.filter((_, j) => j !== i))}>Remove</button></span></li>; })}
+          <h2 className="text-lg font-black text-slate-900">Your cart</h2>
+          <ul className="space-y-1 text-sm font-semibold">{cart.map((l, i) => { const p = byId.get(l.productId)!, t = priceOf(l), a = amountsOf(l); return <li key={i} className="flex justify-between gap-2"><span>{<input type="number" min={1} max={p.maxPerOrder} aria-label={`How many ${p.name}`} className="mr-1.5 w-14 rounded-lg border-2 border-slate-200 px-1.5 py-0.5 text-sm font-bold" value={l.qty} onChange={(e) => setCart(cart.map((x, j) => (j === i ? { ...x, qty: Math.min(p.maxPerOrder, Math.max(1, Math.round(Number(e.target.value)) || 1)) } : x)))} />} x {p.name} ({p.variants.find((v) => v.variantId === l.variantId)?.label}){t ? `, ${t.label}` : ""}{a && a.salePercent > 0 && !a.earlyBird && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-black uppercase text-red-700">{a.salePercent}% off sale</span>}{a?.earlyBird && <span className="ml-1.5 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-black uppercase text-red-700">{EARLY_BIRD_LABELS[a.earlyBird.kind]} {a.earlyBird.percent}% off</span>}</span><span className="flex gap-3">{a ? <span>{(a.salePercent > 0 || a.earlyBird) && <s className="mr-1.5 text-slate-400 decoration-red-600 decoration-2">{money(a.listUnitCents * l.qty)}</s>}{money(a.unitCents * l.qty)}</span> : <span className="text-red-700">no price for you</span>}<button type="button" className="text-xs font-black uppercase text-red-700 underline" onClick={() => setCart(cart.filter((_, j) => j !== i))}>Remove</button></span></li>; })}
             {memberOff > 0 && <li className="flex justify-between gap-2 text-emerald-800"><span>Member discount ({MEMBER_DISCOUNT_PERCENT}%)</span><span>-{money(memberOff)}</span></li>}</ul>
           {effective === "ship" && <p className="flex justify-between text-sm font-semibold"><span>Postage{quote.cents === null ? " (estimate until you enter your state and postcode)" : ""}</span><span>{money(postage)}</span></p>}
           {quote.error && effective === "ship" && <p role="alert" className="text-sm font-bold text-red-700">{quote.error}</p>}
@@ -232,7 +251,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false }: {
           {effective === "ship" && <div className="grid gap-3 sm:grid-cols-5">
             {([["name", "Deliver to"], ["line1", "Street address"], ["suburb", "Suburb"], ["state", "State"], ["postcode", "Postcode"]] as const).map(([k, l]) => <div key={k}><label className={labelCls} htmlFor={`ad-${k}`}>{l}</label><input id={`ad-${k}`} required className={inputCls} value={address[k]} onChange={(e) => setAddress({ ...address, [k]: e.target.value })} /></div>)}</div>}
           <div><label className={labelCls} htmlFor="c-note">Note (optional)</label><input id="c-note" maxLength={300} className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          <button type="submit" disabled={busy || cart.some((l) => !priceOf(l))} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy ? "Please wait…" : "Proceed to Cart"}</button>
+          <button type="submit" disabled={busy || cart.some((l) => !priceOf(l))} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy ? "Please wait…" : cartProducts.some((p) => p.payMode === "online") ? "Continue to payment" : "Place order"}</button>
         </form>)}
     </div>
   );
