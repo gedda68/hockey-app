@@ -74,14 +74,14 @@ function Categories() {
 
   const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none";
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
       <PageHeader eyebrow="Lists" title={info?.label ?? "Lists"} subtitle="A drop-down list on your member forms, including public registration. Each club and association has its own." />
       {!clubKey && <div className="max-w-sm"><label className="mb-1 block text-xs font-black uppercase text-slate-500">Club</label><TypeaheadSelect options={clubs} value="" onChange={setClubKey} placeholder="Choose a club…" ariaLabel="Club" /></div>}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
       {clubKey && lists.length > 0 && (
         <div>
           {info && (
-            <section className="space-y-3 rounded-2xl border-2 border-slate-100 bg-white p-4" aria-label={info.label}>
+            <section className="space-y-4 rounded-2xl border-2 border-slate-100 bg-white p-5 sm:p-6" aria-label={info.label}>
               <div><h2 className="text-lg font-black text-slate-900">{info.label}</h2><p className="text-xs font-semibold text-slate-500">{info.help}. {info.custom ? "This is your club's own list." : "Showing the platform list. Change anything below and save to make it your club's own."}</p></div>
               <ul className="space-y-2">
                 {draft.map((d, i) => (
