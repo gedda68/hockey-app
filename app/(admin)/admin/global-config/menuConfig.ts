@@ -95,6 +95,8 @@ const REPORTING_ROLES = [
 ];
 
 /** Roles with access to org settings */
+const CONFIG_ROLES = ["super-admin", "association-admin", "assoc-committee", "club-admin", "club-committee", "registrar"];
+
 const SETTINGS_ROLES = [
   "super-admin",
   "association-admin", "assoc-committee", "media-marketing",
@@ -461,13 +463,6 @@ export const menuConfig: MenuItem[] = [
         description: "Register a new member",
         allowedRoles: REGISTRATION_ROLES,
       },
-      {
-        label: "Categories",
-        href: "/admin/categories",
-        icon: "🗂️",
-        description: "Your club's drop-down options for member forms",
-        allowedRoles: REGISTRATION_ROLES,
-      },
     ],
   },
   {
@@ -587,18 +582,6 @@ export const menuConfig: MenuItem[] = [
       },
       // Future: /admin/clubs/profiles, /admin/clubs/stats
     ],
-  },
-
-  // ── Club website (public site: header, menu names, pages, sponsors) ──────────
-  {
-    label: "Club website",
-    href: "/admin/clubs",
-    areas: ["clubSettings"],
-    icon: "🌐",
-    description: "Edit your public club site: header picture, menu, pages and sponsors",
-    color: "from-sky-500 to-sky-600",
-    section: "content",
-    allowedRoles: ["club-admin", "club-committee"],
   },
 
   // ── Finance / Fees ───────────────────────────────────────────────────────────
@@ -1170,17 +1153,6 @@ export const menuConfig: MenuItem[] = [
     section: "personal",
   },
 
-  // ── Configuration hub: every list and setting in one place ─────────────────
-  {
-    label: "Lists & colours",
-    href: "/admin/configuration",
-    icon: "🎛️",
-    description: "Drop-down options (salutation, gender, relationship, state, membership types and roles, insurers), club colours and other settings",
-    color: "from-violet-500 to-violet-600",
-    section: "platform",
-    allowedRoles: ["super-admin", "association-admin", "assoc-committee", "club-admin", "club-committee", "registrar"],
-  },
-
   {
     label: "Training outbox",
     href: "/admin/training-outbox",
@@ -1203,57 +1175,50 @@ export const menuConfig: MenuItem[] = [
     // Sub-items (users/roles, users/activity) to be built
   },
 
-  // ── Settings ─────────────────────────────────────────────────────────────────
+  // ── Configuration: three tidy groups (Lists, Club Config, Fees) ─────────────
   {
-    label: "Settings",
-    href: "/admin/settings/fee-categories",
-    icon: "⚙️",
-    description: "System configuration",
-    color: "from-slate-500 to-slate-600",
-    section: "platform",
-    allowedRoles: SETTINGS_ROLES,
-    subItems: [
-      {
-        label: "Fee Categories",
-        href: "/admin/settings/fee-categories",
-        icon: "💰",
-        description: "Manage fee category types",
-        allowedRoles: SETTINGS_ROLES,
-      },
-      {
-        label: "Committee Positions",
-        href: "/admin/settings/committee-positions",
-        icon: "👔",
-        description: "Define committee role positions",
-        allowedRoles: ["super-admin", "association-admin", "assoc-committee"],
-      },
-      {
-        label: "Gender Options",
-        href: "/admin/settings/gender",
-        icon: "👤",
-        description: "Manage gender classification options",
-        allowedRoles: ["super-admin"],
-      },
-      // Future: email templates, notifications, database
-    ],
-  },
-
-  // ── Global Config (super-admin only) ─────────────────────────────────────────
-  {
-    label: "Global Config",
-    href: "/admin/config/gender",
-    icon: "🎛️",
-    description: "System-wide configuration lists",
+    label: "Lists",
+    href: "/admin/configuration/lists",
+    icon: "🗂️",
+    description: "Every drop-down list: gender, salutation, relationship, state, membership types and roles, insurers",
     color: "from-violet-500 to-violet-600",
     section: "platform",
-    allowedRoles: ["super-admin"],
+    allowedRoles: CONFIG_ROLES,
     subItems: [
-      { label: "Gender Options",     href: "/admin/config/gender",           icon: "👤", description: "Manage gender types",              allowedRoles: ["super-admin"] },
-      { label: "Relationship Types", href: "/admin/config/relationship-type",icon: "❤️", description: "Manage relationship types",        allowedRoles: ["super-admin"] },
-      { label: "Salutations",        href: "/admin/config/salutation",       icon: "🎩", description: "Manage name titles (Mr, Mrs, etc)", allowedRoles: ["super-admin"] },
-      { label: "Membership Types",   href: "/admin/config/membership-type",  icon: "🎫", description: "Manage membership categories",      allowedRoles: ["super-admin"] },
-      { label: "Member Roles",       href: "/admin/config/member-roles",     icon: "🏑", description: "Manage member role types",          allowedRoles: ["super-admin"] },
-      // Future: fee-categories, role-types, skill-levels
+      ...["salutation:Salutation:🎩", "gender:Gender:👤", "relationship:Relationship:❤️", "state:State:📍", "membershipType:Membership type:🎫", "membershipRole:Membership role:🏑", "membershipStatus:Membership status:✅", "insurer:Insurance provider:🩺"].map((x) => {
+        const [key, label, icon] = x.split(":");
+        return { label, href: `/admin/categories?list=${key}`, icon, description: `${label} options`, allowedRoles: CONFIG_ROLES };
+      }),
+      { label: "Committee positions", href: "/admin/settings/committee-positions", icon: "👔", description: "Committee role positions", allowedRoles: ["super-admin", "association-admin", "assoc-committee"] },
+      { label: "Platform defaults", href: "/admin/config/gender", icon: "🌐", description: "The starting lists every club and association copies (super administrator)", allowedRoles: ["super-admin"] },
+    ],
+  },
+  {
+    label: "Club Config",
+    href: "/admin/configuration/club",
+    icon: "🎨",
+    description: "Branding (colours, logo, name), website, home-page gallery",
+    color: "from-sky-500 to-sky-600",
+    section: "platform",
+    allowedRoles: CONFIG_ROLES,
+    subItems: [
+      { label: "Branding", href: "/admin/configuration/go/branding", icon: "🎨", description: "Colours, logo and name", allowedRoles: CONFIG_ROLES },
+      { label: "Website", href: "/admin/configuration/go/website", icon: "🌐", description: "Header, menu names, pages and sponsors", allowedRoles: ["super-admin", "club-admin", "club-committee"] },
+      { label: "Home page gallery", href: "/admin/settings/home-gallery", icon: "🖼️", description: "Pictures on the public home page", allowedRoles: CONFIG_ROLES },
+    ],
+  },
+  {
+    label: "Fee Config",
+    href: "/admin/configuration/fees",
+    icon: "💵",
+    description: "All fees and costs charged to players and members, by division",
+    color: "from-green-500 to-green-600",
+    section: "platform",
+    allowedRoles: FINANCE_ROLES,
+    subItems: [
+      { label: "Fee schedule", href: "/admin/configuration/go/fee-schedule", icon: "💰", description: "What each kind of member pays", allowedRoles: FINANCE_ROLES },
+      { label: "Fee categories", href: "/admin/settings/fee-categories", icon: "🏷️", description: "Fee category types", allowedRoles: SETTINGS_ROLES },
+      { label: "Representative fees", href: "/admin/fees", icon: "🏆", description: "Representative nomination fees and payments", allowedRoles: FINANCE_ROLES },
     ],
   },
 ];
