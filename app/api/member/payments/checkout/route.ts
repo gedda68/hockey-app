@@ -1,6 +1,7 @@
 // POST /api/member/payments/checkout   { paymentIds: string[], method }
 // GET  /api/member/payments/checkout?ids=a,b   which ways of paying are open for these payments
 // A signed-in member pays their own pending payments by card, PayPal, PayID, bank transfer or cash.
+import { requestOrigin } from "@/lib/shop/origin";
 import { NextRequest, NextResponse } from "next/server";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { getSession } from "@/lib/auth/session";
@@ -30,7 +31,7 @@ async function POST_handler(request: NextRequest): Promise<NextResponse> {
   const m = await mine(ids);
   if (!m.ok) return m.res;
   if (!m.payments.length) return NextResponse.json({ error: "Payment not found." }, { status: 404 });
-  const r = await startCheckout(m.db, { payments: m.payments, method: b.method, origin: request.nextUrl.origin, returnPath: "/admin/my-fees" });
+  const r = await startCheckout(m.db, { payments: m.payments, method: b.method, origin: requestOrigin(request), returnPath: "/admin/my-fees" });
   if ("error" in r) return NextResponse.json({ error: r.error }, { status: r.status });
   return NextResponse.json(r);
 }

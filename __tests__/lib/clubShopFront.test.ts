@@ -127,7 +127,7 @@ describe("shopping cart page", () => {
     expect(front).toContain('router.push(cartPath)');
     expect(front).toContain("`/shop/${scopeType}/${scopeId}/cart`");
     expect(front).toContain('mode === "cart" && cart.length > 0');
-    expect(front).toContain("window.location.assign(j.order.payUrl)");
+    expect(front).toContain("window.location.assign(to)");
     expect(front).toContain("\"Proceed to Payment\"");
     const page = readFileSync("app/(website)/shop/[scopeType]/[scopeId]/cart/page.tsx", "utf8");
     expect(page).toContain('mode="cart"');
@@ -146,5 +146,14 @@ describe("payment page", () => {
   });
   it("is no longer outside the website route group", () => {
     expect(() => readFileSync("app/shop-order/[orderId]/page.tsx", "utf8")).toThrow();
+  });
+});
+
+describe("stays on the customer's own domain", () => {
+  it("the order, pay and email links use the request's host, and the cart redirects by path", () => {
+    expect(readFileSync("app/api/public/shop/[scopeType]/[scopeId]/orders/route.ts", "utf8")).toContain("requestOrigin(request)");
+    expect(readFileSync("app/api/public/shop-orders/[orderId]/pay/route.ts", "utf8")).toContain("requestOrigin(request)");
+    expect(front).toContain("`${u.pathname}${u.search}`");
+    expect(front).toContain("Taking you to payment");
   });
 });

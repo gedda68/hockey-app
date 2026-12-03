@@ -1,6 +1,7 @@
 // POST /api/public/shop/{club|association}/{id}/orders
 // Body: { lines: [{ productId, variantId, qty, age? }], fulfilment: "pickup"|"ship", contact?, address?, note? }
 // Anyone can order. Members who are signed in pay through their fees; everyone else pays when they collect or at the door.
+import { requestOrigin } from "@/lib/shop/origin";
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimitResponse } from "@/lib/rateLimit";
 import { MEMBER_DISCOUNT_PERCENT, orderWeight, priceOrder, stockNeeds, validAddress, validContact, type Fulfilment, type OrderLineInput } from "@/lib/shop/rules";
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const money = (c: number) => `$${(c / 100).toFixed(2)}`;
   const memberOff = order.lines.reduce((m, l) => m + (l.memberDiscountCents ?? 0), 0);
-  const payUrl = `${request.nextUrl.origin}/shop-order/${order.orderId}?t=${order.payToken}`;
+  const payUrl = `${requestOrigin(request)}/shop-order/${order.orderId}?t=${order.payToken}`;
   void sendEmail({
     to: order.buyer.email, subject: `Your order ${order.orderId}`,
     html: `<p>Thanks ${order.buyer.name.replace(/[<>&]/g, "")}, we have your order <b>${order.orderId}</b>.</p><ul>${order.lines.map((l) => `<li>${l.qty} x ${l.productName.replace(/[<>&]/g, "")} (${l.variantLabel.replace(/[<>&]/g, "")}) ${money(l.unitCents * l.qty)}${l.salePercent ? ` (${l.salePercent}% off sale)` : ""}</li>`).join("")}${memberOff > 0 ? `<li>Member discount (${MEMBER_DISCOUNT_PERCENT}%) -${money(memberOff)}</li>` : ""}</ul>${tickets.length ? `<p>Your tickets (show the QR code at the door):</p><ul>${tickets.map((t) => `<li><a href="${request.nextUrl.origin}/ticket/${t.code}">${t.eventName.replace(/[<>&]/g, "")}, ${t.variantLabel.replace(/[<>&]/g, "")}</a></li>`).join("")}</ul>` : ""}<p>Total ${money(order.totalCents)}. ${order.payMode === "online" ? `Pay it here: <a href="${payUrl}">${payUrl}</a>${order.buyer.memberId ? " (or from My Fees)" : ""}.` : "Pay when you collect it or at the door."}</p>`,
