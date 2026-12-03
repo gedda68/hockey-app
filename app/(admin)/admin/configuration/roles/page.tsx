@@ -133,8 +133,16 @@ function Roles() {
                     {roles.map((r) => (
                       <tr key={r.key} className={`border-t ${r.retired ? "opacity-50" : ""}`}>
                         <td className="sticky left-0 z-10 bg-white p-2">
-                          <div className="font-medium text-slate-900"><Link className="underline decoration-dotted" href={`/admin/configuration/roles/${encodeURIComponent(r.key)}?clubId=${encodeURIComponent(orgKey)}`}>{r.name}</Link>{r.custom && <span className="ml-1 rounded bg-violet-100 px-1 text-[10px] text-violet-700">yours</span>}{r.retired && <span className="ml-1 rounded bg-slate-200 px-1 text-[10px]">retired</span>}</div>
-                          <div className="text-[11px] text-slate-500">{r.category}{r.blueCardRequired ? " · Blue Card" : ""}</div>
+                          <Link
+                            href={`/admin/configuration/roles/${encodeURIComponent(r.key)}?clubId=${encodeURIComponent(orgKey)}`}
+                            className="flex items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-sm transition hover:border-slate-900 hover:bg-slate-900 hover:text-white group"
+                          >
+                            <span>
+                              <span className="block font-semibold">{r.name}{r.custom && <span className="ml-1 rounded bg-violet-100 px-1 text-[10px] font-normal text-violet-700">yours</span>}{r.retired && <span className="ml-1 rounded bg-slate-200 px-1 text-[10px] font-normal text-slate-700">retired</span>}</span>
+                              <span className="block text-[11px] font-normal text-slate-500 group-hover:text-slate-300">{r.category}{r.blueCardRequired ? " · Blue Card" : ""}</span>
+                            </span>
+                            <span aria-hidden="true" className="text-lg">›</span>
+                          </Link>
                         </td>
                         <td className={`p-1 ${r.scopeChanged ? "bg-amber-50" : ""}`}>
                           <select disabled={busy || r.retired} className="w-full rounded border border-slate-200 bg-transparent px-1 py-1" value={r.scope} onChange={(e) => send({ action: "setScope", roleKey: r.key, scope: e.target.value })}>
