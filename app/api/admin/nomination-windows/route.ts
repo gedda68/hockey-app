@@ -3,6 +3,7 @@
  * POST /api/admin/nomination-windows  — create a new window
  */
 
+import { classifyPosition } from "@/lib/nominations/clubPositions";
 import { resolveWindowScope } from "@/lib/nominations/scopeResolve";
 import { cleanFee } from "@/lib/nominations/fee";
 import { resolveRequirements } from "@/lib/credentials/windowRequirements";
@@ -82,6 +83,9 @@ async function POST_handler(req: NextRequest) {
   const { scopeType, scopeId, scopeName } = sc;
 
   // Validation
+  if (category === "club-position" && ["committee", "admin"].includes(classifyPosition({ positionRole, positionTitle, title }))) {
+    return NextResponse.json({ error: "Committee and administration positions are nominated and elected at an AGM or special meeting. Use Meetings & Elections." }, { status: 400 });
+  }
   if (!category || !workflow || !title || !seasonYear || !openDate || !closeDate) {
     return NextResponse.json(
       { error: "category, workflow, title, seasonYear, openDate, closeDate are required" },

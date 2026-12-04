@@ -2,6 +2,7 @@
 // Role appointments: someone with authority invites a member to a matrix role; the role is only created when
 // the member accepts ("no one gets a role silently"). Pure rules here; the API routes do the I/O.
 
+import { POSITION_CATEGORIES } from "@/lib/meetings/meetings";
 import {
   getMatrixRole, getOrgRole, orgRoles, codeAtLeast,
   type MatrixRole, type OrgType, type ResolvedAccess, type RoleHolding,
@@ -96,7 +97,8 @@ export function canAppoint(by: Appointer, role: MatrixRole): AppointVerdict {
 export function appointableRoles(by: Appointer): MatrixRole[] {
   const ctx = by.access.context;
   if (ctx.kind !== "org") return [];
-  return orgRoles(ctx.orgType, ctx.orgId).filter((r) => canAppoint(by, r).ok);
+  // Committee and administration positions come from a general meeting (Meetings & Elections), not a direct invitation.
+  return orgRoles(ctx.orgType, ctx.orgId).filter((r) => canAppoint(by, r).ok && (by.isSuperAdmin || !POSITION_CATEGORIES.has(r.category)));
 }
 
 /** The scope fields a role needs before it can be offered. */

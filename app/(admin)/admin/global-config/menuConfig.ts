@@ -647,20 +647,20 @@ export const menuConfig: MenuItem[] = [
 
   // ── Role management ──────────────────────────────────────────────────────────
   {
-    label: "Appoint Roles",
+    label: "Appoint Team Roles",
     href: "/admin/role-appointments",
     icon: "🪪",
-    description: "Invite members to club and association roles",
+    description: "Invite members to coaching, management, match-day and other roles (committee positions come from meetings)",
     color: "from-teal-500 to-teal-600",
     section: "governance",
     allowedRoles: ROLE_MANAGERS,
     areas: ["usersRoles"],
   },
   {
-    label: "AGM appointments",
-    href: "/admin/agm-appointments",
+    label: "Meetings & Elections",
+    href: "/admin/meetings",
     icon: "🗳️",
-    description: "Enter the positions elected at the AGM; roles end at the term end",
+    description: "Call an AGM or special meeting, take nominations, check eligibility and declare results",
     color: "from-teal-500 to-teal-600",
     section: "governance",
     allowedRoles: ROLE_MANAGERS,
@@ -993,6 +993,14 @@ export const menuConfig: MenuItem[] = [
     description: "Upcoming matches, deadlines and events, and what you want to hear about",
     color: "from-red-400 to-red-500",
     section: "personal",
+  },
+  {
+    label: "My Meetings",
+    href: "/admin/my-meetings",
+    icon: "📣",
+    description: "AGMs and special meetings: reply, add to your calendar and nominate",
+    color: "from-teal-400 to-teal-500",
+    section: "participation",
   },
   {
     label: "My Appointments",

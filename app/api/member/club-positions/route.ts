@@ -54,7 +54,8 @@ export async function GET() {
       .find({ memberId: memberKey, windowId: { $in: wins.map((w) => w.windowId) }, status: { $ne: "withdrawn" } }).toArray();
     const nominated = new Set(mine.map((n) => n.windowId));
 
-    const positions = wins.map((w) => {
+    // Committee and administration posts are elected at a meeting (Meetings & Elections), so old windows for them are hidden.
+    const positions = wins.filter((w) => !["committee", "admin"].includes(classifyPosition(w as Doc))).map((w) => {
       const verdict = evaluateClubPosition({ dateOfBirth: member.personalInfo?.dateOfBirth }, w as Doc, parseInt(String(w.seasonYear), 10) || new Date().getFullYear());
       const done = nominated.has(w.windowId);
       return {
