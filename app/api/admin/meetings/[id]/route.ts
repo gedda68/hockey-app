@@ -8,7 +8,8 @@
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { after, NextRequest, NextResponse } from "next/server";
 import { deliverMeetingNotice } from "@/lib/meetings/notice";
-import { managerContext, MEETINGS, NOMINATIONS, RSVPS, evaluateNomination } from "@/lib/meetings/server";
+import { managerContext, MEETINGS, NOMINATIONS, RSVPS, evaluateNomination, isFinancial, nameOf } from "@/lib/meetings/server";
+import { clubRefsFor } from "@/lib/meetings/people";
 import { checkNotice, nominationsCloseAt, type MeetingPurpose } from "@/lib/meetings/meetings";
 import { evaluateNewPerson, managerView, type MeetingDoc, type NominationDoc } from "@/lib/meetings/nominate";
 import { cleanPositions } from "@/lib/meetings/server";
@@ -120,12 +121,22 @@ async function PATCH_handler(request: NextRequest, { params }: Ctx) {
         if (!meeting.eligibilityCheckedAt) return NextResponse.json({ error: "Run the eligibility check before publishing the candidate list" }, { status: 400 });
         await done({ candidatesPublishedAt: new Date().toISOString() });
         return NextResponse.json({ ok: true });
-      case "set-minutes":
+      case "set-minutes": {
+        let chairId = "", chair = "";
+        if (b.chairId) {
+          chairId = String(b.chairId);
+          const covered = await clubRefsFor(c.db, meeting.orgId);
+          const mem = await c.db.collection("members").findOne({ memberId: chairId, $or: [{ clubId: { $in: covered } }, { "membership.clubId": { $in: covered } }] }, { projection: { personalInfo: 1, membership: 1 } });
+          if (!mem) return NextResponse.json({ error: "The Chair must be a member of this club" }, { status: 400 });
+          if (!(await isFinancial(c.db, chairId))) return NextResponse.json({ error: "The Chair must be a current, active member" }, { status: 400 });
+          chair = nameOf(mem);
+        }
         await done({
           minutesUrl: String(b.minutesUrl ?? "").slice(0, 500), minutesConfirmedAt: b.confirmed ? new Date().toISOString() : null,
-          attendance: Math.max(0, Math.round(Number(b.attendance) || 0)), chair: String(b.chair ?? "").slice(0, 120), quorumConfirmed: !!b.quorumConfirmed,
+          attendance: Math.max(0, Math.round(Number(b.attendance) || 0)), chair, chairId, quorumConfirmed: !!b.quorumConfirmed,
         });
         return NextResponse.json({ ok: true });
+      }
       default:
         return NextResponse.json({ error: "Unknown action" }, { status: 400 });
     }
