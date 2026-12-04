@@ -40,17 +40,18 @@ describe("the menu never offers a page the route rules refuse", () => {
   });
 });
 
-describe("Appoint Roles / Role Holders", () => {
+describe("Appoint Team Roles / Role Holders", () => {
   const has = (role: string, label: string) => flat(filterMenuForRole(role, [role])).some((i) => i.label === label);
   it("are offered to roles that manage people", () => {
     for (const r of ["association-admin", "club-admin", "club-committee", "registrar", "assoc-registrar"]) {
-      expect(has(r, "Appoint Roles"), r).toBe(true);
+      expect(has(r, "Appoint Team Roles"), r).toBe(true);
+      expect(has(r, "Meetings & Elections"), r).toBe(true);
       expect(has(r, "Role Holders"), r).toBe(true);
     }
   });
   it("are hidden from roles that cannot use them", () => {
     for (const r of ["coach", "manager", "team-selector", "umpire", "technical-official", "volunteer", "media-marketing", "assoc-coach", "assoc-selector"]) {
-      expect(has(r, "Appoint Roles"), r).toBe(false);
+      expect(has(r, "Appoint Team Roles"), r).toBe(false);
       expect(has(r, "Role Holders"), r).toBe(false);
     }
   });

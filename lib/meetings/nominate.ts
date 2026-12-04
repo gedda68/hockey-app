@@ -1,0 +1,76 @@
+// lib/meetings/nominate.ts — recording a nomination for a meeting position (shared by members and the Returning Officer).
+
+import type { Db } from "mongodb";
+import type { OrgType } from "@/lib/access/matrix";
+import { checkPeople, meetingPhase, type MeetingPosition, type MeetingKind, type MeetingStatus } from "@/lib/meetings/meetings";
+import { evaluateNomination, isFinancial, newId, nameOf, NOMINATIONS } from "@/lib/meetings/server";
+
+export interface MeetingDoc {
+  meetingId: string; orgType: OrgType; orgId: string; kind: MeetingKind; purpose: string; title: string; meetingAt: string;
+  status: MeetingStatus; nominationsCloseAt?: string; positions: MeetingPosition[];
+  eligibilityCheckedAt?: string; candidatesPublishedAt?: string; resultsDeclaredAt?: string;
+  [k: string]: unknown;
+}
+
+export interface NominationDoc {
+  nominationId: string; meetingId: string; positionId: string; roleKey: string;
+  nomineeId: string; nomineeName: string; nominatorId: string; nominatorName: string; seconderId: string; seconderName: string;
+  route: "notified" | "floor"; consent: "pending" | "given" | "declined"; seconded: boolean;
+  status: "active" | "withdrawn";
+  /** Private: the reason never leaves the server for a register match. */
+  eligibility: { eligible: boolean; code: string } | null;
+  createdAt: string; createdBy: string;
+}
+
+/** A nomination counts at the meeting only when consented, seconded, eligible and still standing. */
+export const isValid = (n: Pick<NominationDoc, "status" | "consent" | "seconded" | "eligibility">) =>
+  n.status === "active" && n.consent === "given" && n.seconded && n.eligibility?.eligible === true;
+
+export async function submitNomination(
+  db: Db,
+  meeting: MeetingDoc,
+  input: { positionId: string; nomineeId: string; nominatorId: string; seconderId: string; route: "notified" | "floor"; asManager: boolean; by: string },
+): Promise<{ ok: true; nomination: NominationDoc } | { ok: false; status: number; error: string }> {
+  const pos = meeting.positions.find((p) => p.positionId === input.positionId);
+  if (!pos) return { ok: false, status: 404, error: "That position isn't on this meeting" };
+  if (meeting.resultsDeclaredAt) return { ok: false, status: 409, error: "Results have been declared" };
+  const phase = meetingPhase(meeting);
+  if (input.route === "notified" && !input.asManager && phase !== "nominations-open") return { ok: false, status: 409, error: "Nominations are not open" };
+  if (input.route === "floor" && !input.asManager) return { ok: false, status: 403, error: "Only the Returning Officer records floor nominations" };
+  if (meeting.status === "cancelled" || meeting.status === "draft") return { ok: false, status: 409, error: "This meeting hasn't been called yet" };
+
+  const bad = checkPeople(input);
+  if (bad) return { ok: false, status: 400, error: bad };
+  for (const id of [input.nominatorId, input.seconderId]) {
+    if (!(await isFinancial(db, id))) return { ok: false, status: 400, error: "The nominator and seconder must be financial members" };
+  }
+  const existing = await db.collection(NOMINATIONS).findOne({ meetingId: meeting.meetingId, positionId: pos.positionId, nomineeId: input.nomineeId, status: "active" });
+  if (existing) return { ok: false, status: 409, error: "They are already nominated for this position" };
+
+  const ev = await evaluateNomination(db, { orgType: meeting.orgType, orgId: meeting.orgId }, meeting, pos, input.nomineeId);
+  if (!ev) return { ok: false, status: 404, error: "Nominee not found" };
+  const people = await db.collection("members").find({ memberId: { $in: [input.nominatorId, input.seconderId] } }, { projection: { memberId: 1, personalInfo: 1 } }).toArray();
+  const nm = (id: string) => nameOf(people.find((p) => p.memberId === id));
+  const floor = input.route === "floor";
+  const nomination: NominationDoc = {
+    nominationId: newId("NOM"), meetingId: meeting.meetingId, positionId: pos.positionId, roleKey: pos.roleKey,
+    nomineeId: input.nomineeId, nomineeName: ev.name, nominatorId: input.nominatorId, nominatorName: nm(input.nominatorId),
+    seconderId: input.seconderId, seconderName: nm(input.seconderId), route: input.route,
+    // On the floor the mover, seconder and nominee are in the room: consent is given in person.
+    consent: floor ? "given" : "pending", seconded: floor,
+    status: "active", eligibility: { eligible: ev.eligible, code: ev.code }, createdAt: new Date().toISOString(), createdBy: input.by,
+  };
+  await db.collection(NOMINATIONS).insertOne({ ...nomination });
+  return { ok: true, nomination };
+}
+
+/** What a manager sees: the reason is hidden when it comes from the Disciplinary Register. */
+export function managerView(n: NominationDoc) {
+  const { eligibility, ...rest } = n;
+  return {
+    ...rest,
+    valid: isValid(n),
+    eligible: eligibility ? eligibility.eligible : null,
+    reason: eligibility && !eligibility.eligible && eligibility.code !== "REGISTER" ? eligibility.code : null,
+  };
+}

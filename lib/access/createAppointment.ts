@@ -6,6 +6,7 @@ import type { Db } from "mongodb";
 import { getOrgRole } from "@/lib/access/matrix";
 import { guardianIdsFor, isMinor, MINOR_MAX_ROLE_LEVEL } from "@/lib/access/guardians";
 import { canAppoint, missingScope, cleanIds, hasHolding, type RoleAppointment } from "@/lib/access/appointments";
+import { POSITION_CATEGORIES, POSITION_MESSAGE } from "@/lib/meetings/meetings";
 import { cleanTermEnd } from "@/lib/access/agm";
 import type { effectiveAccess } from "@/lib/access/memberAccess";
 
@@ -18,12 +19,13 @@ export async function createAppointment(
   db: Db,
   by: { access: Awaited<ReturnType<typeof effectiveAccess>>; isSuperAdmin: boolean; memberId?: string | null; name?: string },
   body: Record<string, unknown>,
-  defaults: { termLabel?: string; expiresAt?: string } = {},
+  defaults: { termLabel?: string; expiresAt?: string; fromMeeting?: boolean } = {},
 ): Promise<CreateResult> {
   const { access } = by;
   if (access.context.kind !== "org") return { ok: false, status: 400, error: "Choose a club or association first" };
   const role = getOrgRole(access.context.orgType, access.context.orgId, String(body.roleKey ?? ""));
   if (!role) return { ok: false, status: 400, error: "Unknown role" };
+  if (!defaults.fromMeeting && !by.isSuperAdmin && POSITION_CATEGORIES.has(role.category)) return { ok: false, status: 400, error: POSITION_MESSAGE };
   const verdict = canAppoint({ access, isSuperAdmin: by.isSuperAdmin }, role);
   if (!verdict.ok) return { ok: false, status: 403, error: verdict.reason };
 

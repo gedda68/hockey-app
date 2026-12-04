@@ -200,7 +200,7 @@ const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/nominate(\/|$)/, allowedRoles: SELF_SERVICE },
   // Who may appoint which role is decided by the matrix in the API; the page just needs to open.
   { pattern: /^\/admin\/role-appointments(\/|$)/, allowedRoles: ANY_ADMIN },
-  { pattern: /^\/admin\/agm-appointments(\/|$)/, allowedRoles: ANY_ADMIN },
+  { pattern: /^\/admin\/meetings(\/|$)/, allowedRoles: ANY_ADMIN },
   { pattern: /^\/admin\/role-holders(\/|$)/, allowedRoles: ANY_ADMIN },
   { pattern: /^\/admin\/social(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"] },
   { pattern: /^\/admin\/announcements(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"] },
@@ -315,7 +315,7 @@ const ROUTE_RULES: RouteRule[] = [
   // Limited member view for club/association admins — the API enforces scope per member.
   { pattern: /^\/admin\/registrations(\/|$)/, allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-registrar", "club-admin", "club-committee", "registrar"] },
   { pattern: /^\/admin\/my-fees(\/|$)/, allowedRoles: SELF_SERVICE },
-  { pattern: /^\/admin\/(my-appointments|my-duties|my-availability|my-children|guardian-approvals|notifications)(\/|$)/, allowedRoles: SELF_SERVICE },
+  { pattern: /^\/admin\/(my-appointments|my-meetings|my-duties|my-availability|my-children|guardian-approvals|notifications)(\/|$)/, allowedRoles: SELF_SERVICE },
   // Levels (none/own/read/edit/admin) are checked inside the /api/records routes, so the pages open to everyone signed in.
   { pattern: /^\/admin\/(training|injuries|incidents)(\/|$)/, allowedRoles: SELF_SERVICE },
 
