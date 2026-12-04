@@ -326,8 +326,11 @@ export default function ClubRegisterPage() {
                 <p className="text-xs text-slate-500 mb-2">Choose everything that applies. Your fees depend on this and your age.</p>
                 <div className="flex flex-wrap gap-2">
                   {lists.membershipRole.map((r) => { const on = f.membershipRoles.includes(r.id); return (
-                    <button key={r.id} type="button" aria-pressed={on} onClick={() => set("membershipRoles", on ? f.membershipRoles.filter((x) => x !== r.id) : [...f.membershipRoles, r.id])} className={`rounded-full border-2 px-4 py-1.5 text-sm font-bold ${on ? "border-teal-500 bg-teal-50 text-teal-800" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"}`}>{r.name}</button>); })}
+                    <button key={r.id} type="button" title={r.description || undefined} aria-pressed={on} onClick={() => set("membershipRoles", on ? f.membershipRoles.filter((x) => x !== r.id) : [...f.membershipRoles, r.id])} className={`rounded-full border-2 px-4 py-1.5 text-sm font-bold ${on ? "border-teal-500 bg-teal-50 text-teal-800" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"}`}>{r.name}</button>); })}
                 </div>
+                {f.membershipRoles.map((id) => lists.membershipRole.find((r) => r.id === id)?.description).filter(Boolean).length > 0 && (
+                  <ul className="mt-2 space-y-0.5 text-xs text-slate-500">{f.membershipRoles.map((id) => { const r = lists.membershipRole.find((x) => x.id === id); return r?.description ? <li key={id}><span className="font-semibold">{r.name}:</span> {r.description}</li> : null; })}</ul>
+                )}
                 {errors.membershipRoles && <p role="alert" className="mt-1 text-xs text-red-600">{errors.membershipRoles}</p>}
               </div>)}
             <div className="rounded-xl border border-slate-200 p-4" aria-live="polite">

@@ -11,8 +11,8 @@ import PageHeader from "@/components/admin/PageHeader";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
 import { useAuth } from "@/lib/auth/AuthContext";
 
-interface Item { id: string; name: string; isActive: boolean; locked?: boolean }
-interface ListInfo { key: string; label: string; help: string; custom: boolean; items: Item[] }
+interface Item { id: string; name: string; isActive: boolean; locked?: boolean; description?: string }
+interface ListInfo { describe?: boolean; key: string; label: string; help: string; custom: boolean; items: Item[] }
 
 function Categories() {
   const { user } = useAuth();
@@ -88,6 +88,7 @@ function Categories() {
                   <li key={d.id || `new-${i}`} className="flex items-center gap-2">
                     <div className="flex flex-col"><button type="button" aria-label={`Move ${d.name} up`} disabled={i === 0} onClick={() => move(i, -1)} className="text-slate-400 hover:text-slate-800 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button><button type="button" aria-label={`Move ${d.name} down`} disabled={i === draft.length - 1} onClick={() => move(i, 1)} className="text-slate-400 hover:text-slate-800 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button></div>
                     <input aria-label={`Name of option ${i + 1}`} className={inputCls} maxLength={60} value={d.name} onChange={(e) => edit(draft.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                    {info.describe && <input aria-label={`Description of ${d.name || `option ${i + 1}`}`} placeholder="Description (shown beside the option)" className={inputCls} maxLength={200} value={d.description ?? ""} onChange={(e) => edit(draft.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />}
                     <label className="flex shrink-0 items-center gap-1.5 text-xs font-black uppercase text-slate-600"><input type="checkbox" checked={d.isActive} disabled={d.locked} title={d.locked ? "Used by the app's own rules" : undefined} onChange={(e) => edit(draft.map((x, j) => (j === i ? { ...x, isActive: e.target.checked } : x)))} />On</label>
                     <button type="button" aria-label={`Remove ${d.name}`} disabled={d.locked} title={d.locked ? "Used by the app's own rules: rename only" : undefined} onClick={() => edit(draft.filter((_, j) => j !== i))} className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-30 disabled:hover:bg-transparent"><Trash2 className="h-4 w-4" /></button>
                   </li>))}

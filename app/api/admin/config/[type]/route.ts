@@ -6,6 +6,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId, type Document } from "mongodb";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
+import { CONFIG_TYPE_TO_LIST, changePlatformItem, listItemsFor, toConfigRow } from "@/lib/registration/listCompat";
+import { dbName } from "@/lib/dbName";
 
 // Single collection name
 const COLLECTION_NAME = "config";
@@ -86,6 +88,16 @@ export async function GET(
     );
     if (authRes) return authRes;
 
+    // Lists (gender, salutation, relationship, membership type and role) live in the one list store.
+    const listKey = CONFIG_TYPE_TO_LIST[type];
+    if (listKey) {
+      const db = (await clientPromise).db(dbName());
+      const sp = new URL(request.url).searchParams;
+      let rows = await listItemsFor(db, listKey, sp.get("clubId"));
+      if (sp.get("activeOnly") === "true") rows = rows.filter((r) => r.isActive);
+      return NextResponse.json(rows.map((r, i) => toConfigRow(r, i, type)));
+    }
+
     const mapping =
       CONFIG_TYPE_MAPPING[type as keyof typeof CONFIG_TYPE_MAPPING];
     if (!mapping) {
@@ -139,6 +151,16 @@ export async function POST(
       "system.settings",
     );
     if (authRes) return authRes;
+
+    const listKey = CONFIG_TYPE_TO_LIST[type];
+    if (listKey) {
+      const body = await request.json().catch(() => ({}));
+      if (!String(body.name ?? "").trim()) return NextResponse.json({ error: "Name is required" }, { status: 400 });
+      const db = (await clientPromise).db(dbName());
+      const r = await changePlatformItem(db, listKey, { add: { name: String(body.name), description: body.description, isActive: body.isActive } });
+      if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+      return NextResponse.json({ success: true, items: r.value.map((x, i) => toConfigRow(x, i, type)) });
+    }
 
     const mapping =
       CONFIG_TYPE_MAPPING[type as keyof typeof CONFIG_TYPE_MAPPING];
@@ -216,6 +238,16 @@ export async function PUT(
     );
     if (authRes) return authRes;
 
+    const listKey = CONFIG_TYPE_TO_LIST[type];
+    if (listKey) {
+      const body = await request.json().catch(() => ({}));
+      if (!body.id) return NextResponse.json({ error: "ID is required" }, { status: 400 });
+      const db = (await clientPromise).db(dbName());
+      const r = await changePlatformItem(db, listKey, { update: { id: String(body.id), name: body.name, description: body.description, isActive: body.isActive, displayOrder: body.displayOrder } });
+      if (!r.ok) return NextResponse.json({ error: r.error }, { status: "status" in r ? r.status : 400 });
+      return NextResponse.json({ success: true, items: r.value.map((x, i) => toConfigRow(x, i, type)) });
+    }
+
     const mapping =
       CONFIG_TYPE_MAPPING[type as keyof typeof CONFIG_TYPE_MAPPING];
     if (!mapping) {
@@ -290,6 +322,16 @@ export async function DELETE(
       "system.settings",
     );
     if (authRes) return authRes;
+
+    const listKey = CONFIG_TYPE_TO_LIST[type];
+    if (listKey) {
+      const id = new URL(request.url).searchParams.get("id");
+      if (!id) return NextResponse.json({ error: "ID is required" }, { status: 400 });
+      const db = (await clientPromise).db(dbName());
+      const r = await changePlatformItem(db, listKey, { remove: id });
+      if (!r.ok) return NextResponse.json({ error: r.error }, { status: "status" in r ? r.status : 400 });
+      return NextResponse.json({ success: true });
+    }
 
     const mapping =
       CONFIG_TYPE_MAPPING[type as keyof typeof CONFIG_TYPE_MAPPING];

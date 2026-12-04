@@ -12,6 +12,7 @@
     "lint:strict": "eslint . --max-warnings 0",
     "migrate:clubs": "tsx scripts/migrate-clubs.ts --replace",
     "setup:indexes": "tsx scripts/setup-indexes.ts",
+    "seed:lists": "tsx scripts/seed-option-lists.ts",
     "privacy:coverage": "tsx scripts/privacy-coverage.ts",
     "setup:schema": "tsx scripts/setup-schema.ts",
     "reset:passwords": "tsx scripts/reset-passwords.ts",
