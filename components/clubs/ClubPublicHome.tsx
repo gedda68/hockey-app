@@ -62,24 +62,17 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
   return (
     <div className="space-y-6">
       {/* Welcome */}
-      <section className="grid gap-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100 md:grid-cols-[1fr_auto] md:items-center">
-        <div>
-          <p className="text-xs font-black uppercase tracking-widest text-slate-400">Welcome to</p>
-          <h2 className="mt-1 text-3xl font-black text-[#06054e]">{club.name}</h2>
-          {club.tagline && <p className="mt-1 font-bold italic text-slate-500">{club.tagline}</p>}
-          <div className="mt-3 max-w-3xl">
-            <PageSections mainLabel="Home" main={welcome.html} sections={welcome.sections} className="max-w-3xl">
-              <p className="text-sm leading-relaxed text-slate-600">
-                {club.about ?? `${club.name} is a hockey club${club.associationName ? ` in ${club.associationName}` : ""}. Find our latest results, news and events below, or join us for the season.`}
-              </p>
-            </PageSections>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 md:flex-col">
+      <PageSections kicker="Welcome to" title={club.name} heading={welcome.heading} subtitle={club.tagline ?? undefined} colors={club.colors} mainLabel="Home" main={welcome.html} sections={welcome.sections} className="max-w-3xl"
+        after={
+        <div className="flex flex-wrap gap-2">
           <Link href={`${base}/register`} className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-black uppercase tracking-wide text-white shadow" style={{ backgroundColor: club.colors.primary }}><UserRoundPlus size={16} />Join the club</Link>
           <Link href="/login" className="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 px-5 py-3 text-sm font-black uppercase tracking-wide text-[#06054e] hover:bg-slate-50">Club login</Link>
         </div>
-      </section>
+        }>
+        <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
+          {club.about ?? `${club.name} is a hockey club${club.associationName ? ` in ${club.associationName}` : ""}. Find our latest results, news and events below, or join us for the season.`}
+        </p>
+      </PageSections>
 
       <div className="space-y-6">
         <div className="min-w-0 space-y-6">

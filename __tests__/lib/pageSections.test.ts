@@ -10,6 +10,8 @@ describe("page sections", () => {
     expect(r[0].html).toBe("<p>x</p>");
     expect(cleanSections(Array.from({ length: 12 }, (_, i) => ({ label: `L${i}` }))).length).toBe(8);
     expect(cleanSections("nope")).toEqual([]);
+    expect(cleanSections([{ label: "History", heading: "  CHC   History ", html: "" }])[0].heading).toBe("  CHC   History ".trim());
+    expect(cleanSections([{ label: "A" }])[0].heading).toBe("");
   });
 });
 

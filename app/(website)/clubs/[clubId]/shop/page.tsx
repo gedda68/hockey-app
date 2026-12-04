@@ -20,11 +20,11 @@ export default async function ClubShopPage({ params }: { params: Promise<{ clubI
   if (/^https?:\/\//i.test(url)) redirect(url);
   const page = await loadBuiltinPage(club.id, "shop");
   return (
-    <section className="space-y-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-      <h1 className="text-3xl font-black text-[#06054e]">{club.name} shop</h1>
-      {(page.html || page.sections.length > 0) && <PageSections mainLabel="Shop" main={page.html} sections={page.sections} />}
+    <PageSections title={`${club.name} shop`} heading={page.heading} colors={club.colors} mainLabel="Shop" main={page.html} sections={page.sections}
+      after={<>
       <ShopFront scopeType="club" scopeId={club.id} hideHeading />
       <Link href={`/clubs/${encodeURIComponent(club.slug)}/contact`} className="inline-block rounded-xl px-5 py-3 text-sm font-black uppercase tracking-wide text-white" style={{ backgroundColor: club.colors.primary }}>Questions? Contact the club</Link>
-    </section>
+      </>}
+    />
   );
 }

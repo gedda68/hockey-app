@@ -17,9 +17,6 @@ export default async function ClubCustomPage({ params }: { params: Promise<{ clu
   const page = await loadCustomPage(club.id, slug);
   if (!page) notFound();
   return (
-    <article className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100 sm:p-8">
-      <h1 className="mb-4 text-3xl font-black text-[#06054e]">{page.title}</h1>
-      <PageSections mainLabel={page.title} main={page.html} sections={page.sections} />
-    </article>
+    <PageSections title={page.title} heading={page.heading} colors={club.colors} mainLabel={page.title} main={page.html} sections={page.sections} />
   );
 }
