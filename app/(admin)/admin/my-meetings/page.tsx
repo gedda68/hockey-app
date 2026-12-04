@@ -112,8 +112,8 @@ function MeetingCard({ m, openNominate, reload }: { m: Meeting; openNominate: bo
                   {m.positions.map((p) => <option key={p.positionId} value={p.positionId}>{p.title}</option>)}
                 </select></label>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div><p className="mb-1 text-sm font-medium">Nominee</p><PersonPicker value={nominee} onChange={setNominee} /></div>
-                <div><p className="mb-1 text-sm font-medium">Seconder</p><PersonPicker value={seconder} onChange={setSeconder} /></div>
+                <div><p className="mb-1 text-sm font-medium">Nominee</p><PersonPicker meetingId={m.meetingId} value={nominee} onChange={setNominee} /></div>
+                <div><p className="mb-1 text-sm font-medium">Seconder</p><PersonPicker meetingId={m.meetingId} value={seconder} onChange={setSeconder} /></div>
               </div>
               <div className="flex gap-2"><button disabled={busy} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" onClick={nominate}>Send nomination</button><button className="rounded-lg border px-4 py-2 text-sm" onClick={() => setShowForm(false)}>Cancel</button></div>
             </div>
