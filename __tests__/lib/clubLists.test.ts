@@ -45,3 +45,10 @@ describe("platform lists in the database", () => {
     clearPlatformListCache();
   });
 });
+
+describe("descriptions", () => {
+  it("keeps a trimmed description and drops empty ones", () => {
+    const r = validItems([{ name: "Player", description: "  Plays   in a team " }, { name: "Coach", description: "  " }]);
+    expect(r).toEqual({ ok: true, value: [{ id: "player", name: "Player", isActive: true, description: "Plays in a team" }, { id: "coach", name: "Coach", isActive: true }] });
+  });
+});

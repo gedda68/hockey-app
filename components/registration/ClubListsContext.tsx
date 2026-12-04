@@ -5,7 +5,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-export interface ClubOption { id: string; name: string }
+export interface ClubOption { id: string; name: string; description?: string }
 export type ClubLists = Record<"salutation" | "gender" | "relationship" | "state" | "membershipType" | "membershipRole" | "membershipStatus" | "insurer", ClubOption[]>;
 
 const Ctx = createContext<ClubLists | null | undefined>(null); // no provider = platform lists

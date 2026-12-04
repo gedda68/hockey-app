@@ -8,14 +8,14 @@ import { getSession } from "@/lib/auth/session";
 import {
   DEFAULT_GENDER_ROWS, DEFAULT_RELATIONSHIPS, DEFAULT_SALUTATION_ROWS, mergeOptions, namesToOptions,
 } from "@/lib/members/profileOptions";
-import { loadPickLists } from "@/lib/members/profileOptionsServer";
+import { pickListsFromStore } from "@/lib/registration/listCompat";
 
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   try {
     const db = (await clientPromise).db(dbName());
-    return NextResponse.json(await loadPickLists(db));
+    return NextResponse.json(await pickListsFromStore(db, session.clubId));
   } catch {
     return NextResponse.json({
       salutations: mergeOptions(DEFAULT_SALUTATION_ROWS, []),
