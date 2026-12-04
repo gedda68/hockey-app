@@ -28,7 +28,7 @@ export default function PersonPicker({ value, onChange, placeholder }: { value: 
   }
   return (
     <div className="relative">
-      <input className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder={placeholder ?? "Type a name or member number…"} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input autoComplete="off" name="member-search" data-lpignore="true" className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder={placeholder ?? "Type a name or member number…"} value={q} onChange={(e) => setQ(e.target.value)} />
       {results.length > 0 && (
         <ul className="absolute z-20 mt-1 max-h-52 w-full overflow-auto rounded-lg border bg-white shadow-lg">
           {results.map((p) => (

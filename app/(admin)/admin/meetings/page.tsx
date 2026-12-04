@@ -14,11 +14,11 @@ interface Position { positionId: string; roleKey: string; title: string; seats: 
 interface Meeting {
   meetingId: string; kind: string; purpose: string; title: string; meetingAt: string; location?: string; onlineLink?: string; description?: string; quorum?: number;
   status: string; nominationsCloseAt?: string; positions: Position[]; eligibilityCheckedAt?: string; candidatesPublishedAt?: string; resultsDeclaredAt?: string;
-  results?: { positionId: string; title: string; method: string; elected: { memberId: string; name?: string; status: string; error?: string }[] }[];
+  results?: { positionId: string; title: string; method: string; elected: { memberId: string; nominationId?: string; name?: string; status: string; error?: string }[] }[];
   minutesUrl?: string; chair?: string; attendance?: number; quorumConfirmed?: boolean; minutesConfirmedAt?: string | null;
   noticeDelivery?: { pending?: boolean; emailed?: number; noEmail?: number; failed?: number };
 }
-interface Nom { nominationId: string; positionId: string; nomineeId: string; nomineeName: string; nominatorName: string; seconderName: string; route: string; consent: string; seconded: boolean; status: string; valid: boolean; eligible: boolean | null; reason: string | null }
+interface Nom { nominationId: string; positionId: string; nomineeId: string; nominee?: { name: string; email?: string; mobile?: string }; nomineeName: string; nominatorName: string; seconderName: string; route: string; consent: string; seconded: boolean; status: string; valid: boolean; eligible: boolean | null; reason: string | null }
 interface Vacancy { vacancyId: string; roleKey: string; title: string; formerHolderName: string; reasonCode: string; publicMinutes: string; vacatedOn: string; remainderEnds: string | null; status: string; futureEligibility: string; handoverBy: string }
 interface Term { termId: string; roleKey: string; memberName: string; startDate: string; scheduledEndDate: string; endDate: string | null; method: string; isCasualVacancyFill: boolean; endReason: string | null }
 interface Due { roleKey: string; title: string; executive: boolean; holders: { name: string; expiresAt: string | null }[]; vacant: boolean; due: boolean }
@@ -172,6 +172,8 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
   const [noms, setNoms] = useState<Nom[]>([]);
   const [rsvps, setRsvps] = useState<Record<string, number>>({});
   const [form, setForm] = useState<{ positionId: string; nominee: Person | null; nominator: Person | null; seconder: Person | null; route: string; signed: boolean }>({ positionId: "", nominee: null, nominator: null, seconder: null, route: "notified", signed: true });
+  const [fresh, setFresh] = useState({ on: false, name: "", email: "", mobile: "", dob: "" });
+  const [link, setLink] = useState<Record<string, Person | null>>({});
   const [picks, setPicks] = useState<Record<string, string[]>>({});
   const base = `/api/admin/meetings/${encodeURIComponent(id)}`;
 
@@ -194,13 +196,14 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
   }
   async function addNomination() {
     const { nominee, nominator, seconder } = form;
-    if (!nominee || !nominator || !seconder) { toast.error("Choose the nominee, nominator and seconder"); return; }
-    const r = await send(`${base}/nominations`, "POST", { positionId: form.positionId, nomineeId: nominee.memberId, nominatorId: nominator.memberId, seconderId: seconder.memberId, route: form.route, signedForm: form.signed });
+    if ((!fresh.on && !nominee) || !nominator || !seconder) { toast.error("Choose the nominee, nominator and seconder"); return; }
+    const who = fresh.on ? { newPerson: { name: fresh.name, email: fresh.email, mobile: fresh.mobile, dateOfBirth: fresh.dob } } : { nomineeId: nominee!.memberId };
+    const r = await send(`${base}/nominations`, "POST", { positionId: form.positionId, ...who, nominatorId: nominator.memberId, seconderId: seconder.memberId, route: form.route, signedForm: form.signed });
     const d = await r.json();
     if (!r.ok) { toast.error(d.error ?? "Failed"); return; }
     if (d.nomination.eligible === false) toast.error(`Not eligible${d.nomination.reason ? `: ${REASON[d.nomination.reason] ?? d.nomination.reason}` : ""}. Rule them out without stating a reason publicly.`);
     else toast.success("Nomination recorded");
-    setForm((f) => ({ ...f, nominee: null, nominator: null, seconder: null })); load();
+    setForm((f) => ({ ...f, nominee: null, nominator: null, seconder: null })); setFresh({ on: false, name: "", email: "", mobile: "", dob: "" }); load();
   }
   async function declare() {
     if (!m) return;
@@ -212,7 +215,7 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
     if (!confirm("Declare these results? Each person elected is invited to their role. This can't be undone.")) return;
     const r = await send(`${base}/results`, "POST", { results });
     const d = await r.json();
-    if (r.ok) { toast.success(`Results declared. ${d.vacant ? `${d.vacant} position(s) need filling at a special meeting.` : ""}`); load(); } else toast.error(d.error ?? "Failed");
+    if (r.ok) { toast.success(`Results declared.${d.vacant ? ` ${d.vacant} position(s) need filling at a special meeting.` : ""}${d.needMembership ? ` ${d.needMembership} elected ${d.needMembership === 1 ? "person needs" : "people need"} to join the club first.` : ""}`); load(); } else toast.error(d.error ?? "Failed");
   }
 
   if (!m) return <p className="text-sm text-slate-500">Loading…</p>;
@@ -251,7 +254,7 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
                     <ul className="mt-1 divide-y rounded-lg border text-sm">
                       {list.map((n) => (
                         <li key={n.nominationId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                          <span><b>{n.nomineeName}</b> <span className="text-slate-500">nominated by {n.nominatorName}, seconded by {n.seconderName} · {n.route}</span></span>
+                          <span><b>{n.nomineeName}</b>{!n.nomineeId && <span className="ml-1 rounded bg-amber-100 px-1.5 text-xs text-amber-900">not a member yet</span>} <span className="text-slate-500">nominated by {n.nominatorName}, seconded by {n.seconderName} · {n.route}</span></span>
                           <span className="flex items-center gap-2">
                             <span className={n.consent === "given" ? "text-emerald-700" : "text-amber-700"}>Consent {n.consent}</span>
                             <span className={n.seconded ? "text-emerald-700" : "text-amber-700"}>{n.seconded ? "Seconded" : "Not seconded"}</span>
@@ -275,9 +278,25 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm font-medium">Position<select className={input + " mt-1"} value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })}>{m.positions.map((p) => <option key={p.positionId} value={p.positionId}>{p.title}</option>)}</select></label>
                 <label className="text-sm font-medium">How<select className={input + " mt-1"} value={form.route} onChange={(e) => setForm({ ...form, route: e.target.value })}><option value="notified">Notified (signed form received)</option>{!draft && <option value="floor">From the floor (at the meeting)</option>}</select></label>
-                <div><p className="mb-1 text-sm font-medium">Nominee</p><PersonPicker value={form.nominee} onChange={(p) => setForm({ ...form, nominee: p })} /></div>
-                <div><p className="mb-1 text-sm font-medium">{form.route === "floor" ? "Mover" : "Nominator"}</p><PersonPicker value={form.nominator} onChange={(p) => setForm({ ...form, nominator: p })} /></div>
-                <div><p className="mb-1 text-sm font-medium">Seconder</p><PersonPicker value={form.seconder} onChange={(p) => setForm({ ...form, seconder: p })} /></div>
+                <div>
+                  <p className="mb-1 flex items-center justify-between text-sm font-medium">Nominee
+                    <span className="text-xs font-normal">
+                      <button type="button" className={fresh.on ? "text-slate-500 underline" : "font-semibold"} onClick={() => setFresh({ ...fresh, on: false })}>Current member</button>{" · "}
+                      <button type="button" className={fresh.on ? "font-semibold" : "text-slate-500 underline"} onClick={() => setFresh({ ...fresh, on: true })}>New person</button></span></p>
+                  {fresh.on ? (
+                    <div className="space-y-2 rounded-lg border border-dashed p-3">
+                      <input autoComplete="off" className={input} placeholder="Full name" value={fresh.name} onChange={(e) => setFresh({ ...fresh, name: e.target.value })} />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input autoComplete="off" className={input} placeholder="Email" value={fresh.email} onChange={(e) => setFresh({ ...fresh, email: e.target.value })} />
+                        <input autoComplete="off" className={input} placeholder="Mobile" value={fresh.mobile} onChange={(e) => setFresh({ ...fresh, mobile: e.target.value })} />
+                      </div>
+                      <label className="block text-xs text-slate-600">Date of birth (checked for 18+ on executive roles)<input type="date" className={input + " mt-1"} value={fresh.dob} onChange={(e) => setFresh({ ...fresh, dob: e.target.value })} /></label>
+                      <p className="text-xs text-slate-500">Not a member yet. If elected, they must join the club and pay before they take the role.</p>
+                    </div>
+                  ) : <PersonPicker value={form.nominee} onChange={(p) => setForm({ ...form, nominee: p })} />}
+                </div>
+                <div><p className="mb-1 text-sm font-medium">{form.route === "floor" ? "Mover" : "Nominator"} (current member)</p><PersonPicker value={form.nominator} onChange={(p) => setForm({ ...form, nominator: p })} /></div>
+                <div><p className="mb-1 text-sm font-medium">Seconder (current member)</p><PersonPicker value={form.seconder} onChange={(p) => setForm({ ...form, seconder: p })} /></div>
               </div>
               {form.route === "notified" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.signed} onChange={(e) => setForm({ ...form, signed: e.target.checked })} /> The signed form with the nominee&apos;s consent and the seconder&apos;s signature is on file</label>}
               <button className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white" onClick={addNomination}>Add nomination</button>
@@ -298,7 +317,7 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
                 <div key={p.positionId} className="rounded-lg border px-3 py-2 text-sm">
                   <p className="font-medium">{p.title} <span className="font-normal text-slate-500">· {p.seats} seat{p.seats > 1 ? "s" : ""}</span></p>
                   {valid.length === 0 ? <p className="text-slate-500">No valid nominee: vacant unless nominated from the floor.</p> : valid.map((n) => (
-                    <label key={n.nominationId} className="mr-4 inline-flex items-center gap-1"><input type="checkbox" checked={sel.includes(n.nomineeId)} onChange={(e) => setPicks({ ...picks, [p.positionId]: e.target.checked ? [...sel, n.nomineeId].slice(0, p.seats) : sel.filter((x) => x !== n.nomineeId) })} />{n.nomineeName}</label>
+                    <label key={n.nominationId} className="mr-4 inline-flex items-center gap-1"><input type="checkbox" checked={sel.includes(n.nomineeId || `nom:${n.nominationId}`)} onChange={(e) => { const key = n.nomineeId || `nom:${n.nominationId}`; setPicks({ ...picks, [p.positionId]: e.target.checked ? [...sel, key].slice(0, p.seats) : sel.filter((x) => x !== key) }); }} />{n.nomineeName}{!n.nomineeId ? " (not a member yet)" : ""}</label>
                   ))}
                 </div>
               );
@@ -314,6 +333,19 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
         <div className={card}>
           <h3 className="text-lg font-bold">Results declared</h3>
           <ul className="mt-2 space-y-1 text-sm">{m.results.map((r) => <li key={r.positionId}><b>{r.title}</b> · {r.method}: {r.elected.length ? r.elected.map((e) => `${e.name ?? e.memberId} (${e.status}${e.error ? `: ${e.error}` : ""})`).join(", ") : "vacant"}</li>)}</ul>
+          {m.results.flatMap((r) => r.elected.filter((e) => e.status === "needs-membership").map((e) => (
+            <div key={e.nominationId} className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+              <p><b>{e.name}</b> was elected {r.title} but isn&apos;t a member yet. They need to join the club and pay, then link their membership here to give them the role.</p>
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <div className="w-64"><PersonPicker value={link[e.nominationId!] ?? null} onChange={(p) => setLink({ ...link, [e.nominationId!]: p })} placeholder="Find their new membership…" /></div>
+                <button className="rounded-lg bg-slate-900 px-4 py-2 text-white" onClick={async () => {
+                  const who = link[e.nominationId!];
+                  if (!who) { toast.error("Find their membership first"); return; }
+                  const res = await send(`${base}/results/complete`, "POST", { nominationId: e.nominationId, memberId: who.memberId });
+                  const d = await res.json(); if (res.ok) { toast.success("Role offered. They accept it from My Appointments."); load(); } else toast.error(d.error ?? "Failed");
+                }}>Give them the role</button>
+              </div>
+            </div>)))}
           <p className="mt-2 text-xs text-slate-500">Each person elected has been invited to the role and it starts when they accept. Returning holders carry on to the new term.</p>
         </div>
       )}

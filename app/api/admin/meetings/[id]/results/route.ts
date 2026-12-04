@@ -7,10 +7,10 @@
  */
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
-import { managerContext, MEETINGS, NOMINATIONS, POSITION_TERMS, VACANCIES, newId } from "@/lib/meetings/server";
+import { managerContext, MEETINGS, NOMINATIONS } from "@/lib/meetings/server";
 import { isValid, type MeetingDoc, type NominationDoc } from "@/lib/meetings/nominate";
-import { termEnd, electionOrder, type ElectionMethod } from "@/lib/meetings/meetings";
-import { createAppointment } from "@/lib/access/createAppointment";
+import { electionOrder, type ElectionMethod } from "@/lib/meetings/meetings";
+import { electPerson } from "@/lib/meetings/elect";
 
 type Ctx = { params: Promise<{ id: string }> };
 type Row = { positionId?: string; method?: ElectionMethod; electedIds?: string[]; voteCounts?: Record<string, number> };
@@ -29,7 +29,7 @@ async function POST_handler(request: NextRequest, { params }: Ctx) {
     const noms = (await c.db.collection(NOMINATIONS).find({ meetingId: meeting.meetingId }).toArray()) as unknown as NominationDoc[];
     const by = { access: c.access, isSuperAdmin: c.isSuper, memberId: c.me, name: c.session.name };
     const ordered = electionOrder(meeting.positions);
-    const out: { positionId: string; title: string; method: string; elected: { memberId: string; name?: string; status: string; error?: string }[] }[] = [];
+    const out: { positionId: string; title: string; method: string; elected: { memberId: string; nominationId?: string; name?: string; status: string; error?: string }[] }[] = [];
 
     for (const pos of ordered) {
       const row = b.results.find((r) => r.positionId === pos.positionId);
@@ -37,36 +37,14 @@ async function POST_handler(request: NextRequest, { params }: Ctx) {
       const ids = [...new Set((row.electedIds ?? []).map(String))];
       if (ids.length > pos.seats) return NextResponse.json({ error: `${pos.title}: only ${pos.seats} seat(s)` }, { status: 400 });
       const method: ElectionMethod = ids.length === 0 ? "vacant" : (row.method ?? "unopposed");
-      const result = { positionId: pos.positionId, title: pos.title, method, elected: [] as { memberId: string; name?: string; status: string; error?: string }[] };
+      const result = { positionId: pos.positionId, title: pos.title, method, elected: [] as { memberId: string; nominationId?: string; name?: string; status: string; error?: string }[] };
       for (const id of ids) {
-        const n = noms.find((x) => x.positionId === pos.positionId && x.nomineeId === id && isValid(x));
+        // A nominee who isn't a member yet is chosen as "nom:<nominationId>"; they get the role once they have joined.
+        const n = noms.find((x) => x.positionId === pos.positionId && isValid(x) && (id.startsWith("nom:") ? `nom:${x.nominationId}` === id : x.nomineeId === id));
         if (!n) { result.elected.push({ memberId: id, status: "failed", error: "Not a valid nominee for this position" }); continue; }
-        const end = termEnd(meeting.meetingAt, pos);
-        const holding = await c.db.collection("members").findOne({ memberId: id, roleHoldings: { $elemMatch: { roleKey: pos.roleKey, orgId: meeting.orgId, status: { $in: [null, "active"] } } } }, { projection: { memberId: 1 } });
-        let status = "invited";
-        if (holding) {
-          // Returning holder: carry the role on to the new term.
-          await c.db.collection("members").updateOne(
-            { memberId: id },
-            { $set: { "roleHoldings.$[h].expiresAt": new Date(end + "T23:59:59.000Z").toISOString(), "roleHoldings.$[h].termLabel": meeting.title } },
-            { arrayFilters: [{ "h.roleKey": pos.roleKey, "h.orgId": meeting.orgId }] },
-          );
-          status = "re-elected";
-        } else {
-          const r = await createAppointment(c.db, by, { roleKey: pos.roleKey, memberId: id }, { termLabel: meeting.title, expiresAt: end, fromMeeting: true });
-          if (!r.ok) { result.elected.push({ memberId: id, name: n.nomineeName, status: "failed", error: r.error }); continue; }
-        }
-        await c.db.collection(POSITION_TERMS).updateMany(
-          { orgId: meeting.orgId, roleKey: pos.roleKey, memberId: { $ne: id }, endDate: null, scheduledEndDate: { $lte: new Date(new Date(meeting.meetingAt).getTime() + 86_400_000).toISOString() } },
-          { $set: { endDate: meeting.meetingAt, endReason: "TERM_EXPIRED" } },
-        );
-        await c.db.collection(POSITION_TERMS).insertOne({
-          termId: newId("TRM"), orgType: meeting.orgType, orgId: meeting.orgId, roleKey: pos.roleKey, positionId: pos.positionId, memberId: id, memberName: n.nomineeName,
-          startDate: meeting.meetingAt, scheduledEndDate: new Date(end + "T23:59:59.000Z").toISOString(), endDate: null,
-          appointedAt: meeting.meetingId, method, isCasualVacancyFill: !!pos.remainderEnds, endReason: null, createdAt: new Date().toISOString(), createdBy: c.me,
-        });
-        if (pos.vacancyId) await c.db.collection(VACANCIES).updateOne({ vacancyId: pos.vacancyId }, { $set: { status: "filled", filledAt: new Date().toISOString(), filledByMeetingId: meeting.meetingId, filledById: id } });
-        result.elected.push({ memberId: id, name: n.nomineeName, status });
+        if (!n.nomineeId) { result.elected.push({ memberId: "", nominationId: n.nominationId, name: n.nomineeName, status: "needs-membership" }); continue; }
+        const r = await electPerson(c.db, by, c.me, meeting, pos, n.nomineeId, n.nomineeName, method);
+        result.elected.push(r.status === "failed" ? { memberId: id, name: n.nomineeName, status: "failed", error: r.error } : { memberId: id, name: n.nomineeName, status: r.status });
       }
       out.push(result);
     }
@@ -75,7 +53,7 @@ async function POST_handler(request: NextRequest, { params }: Ctx) {
       status: "held", resultsDeclaredAt: new Date().toISOString(), declaredBy: c.me,
       results: out.map((r) => ({ ...r, voteCounts: b.results!.find((x) => x.positionId === r.positionId)?.voteCounts ?? null })),
     } });
-    return NextResponse.json({ ok: true, results: out, vacant: out.filter((r) => r.method === "vacant" || r.elected.some((e) => e.status === "failed")).length });
+    return NextResponse.json({ ok: true, results: out, vacant: out.filter((r) => r.method === "vacant" || r.elected.some((e) => e.status === "failed")).length, needMembership: out.flatMap((r) => r.elected).filter((e) => e.status === "needs-membership").length });
   } catch (e) {
     console.error("meeting results error:", e);
     return NextResponse.json({ error: "Failed to record the results" }, { status: 500 });
