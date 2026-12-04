@@ -22,3 +22,20 @@ describe("link dialog html", () => {
     expect(out).toContain("noopener");
   });
 });
+
+import { linkTypeOf, withLinkType } from "@/lib/public/linkHtml";
+describe("link types", () => {
+  it("detects the kind of link", () => {
+    expect(linkTypeOf("mailto:a@b.org")).toBe("mailto");
+    expect(linkTypeOf("tel:+61")).toBe("tel");
+    expect(linkTypeOf("/clubs/x")).toBe("site");
+    expect(linkTypeOf("https://x.org")).toBe("https");
+    expect(linkTypeOf("")).toBe("https");
+  });
+  it("switches kind while keeping what was typed", () => {
+    expect(withLinkType("https://a@b.org", "mailto")).toBe("mailto:a@b.org");
+    expect(withLinkType("mailto:+6171", "tel")).toBe("tel:+6171");
+    expect(withLinkType("https://", "http")).toBe("http://");
+    expect(withLinkType("https://clubs/x", "site")).toBe("/clubs/x");
+  });
+});

@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { videoHtml } from "@/lib/public/videoEmbed";
-import { cleanLinkUrl, linkHtml } from "@/lib/public/linkHtml";
+import { LINK_TYPES, cleanLinkUrl, linkHtml, linkTypeOf, withLinkType, type LinkTypeId } from "@/lib/public/linkHtml";
 import {
   AlignCenter, AlignLeft, AlignRight, Bold, FileUp, Film, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Redo2,
   RemoveFormatting, Strikethrough, Table, Underline, Undo2,
@@ -152,7 +152,15 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <div className="space-y-2 border-b border-slate-200 bg-sky-50 p-3 text-sm" role="group" aria-label="Link">
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="text-xs font-bold text-slate-600">Display text<input autoFocus className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" placeholder="What people click, e.g. Join us" value={dlg.text} onChange={(e) => setDlg({ ...dlg, text: e.target.value })} /></label>
-            <label className="text-xs font-bold text-slate-600">Link address<input className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" placeholder="https://…" value={dlg.url} onChange={(e) => setDlg({ ...dlg, url: e.target.value })} /></label>
+            <label className="text-xs font-bold text-slate-600">Type of link
+              <select className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" value={linkTypeOf(dlg.url)} onChange={(e) => setDlg({ ...dlg, url: withLinkType(dlg.url, e.target.value as LinkTypeId) })}>
+                {LINK_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label} — starts with {t.prefix}</option>)}
+              </select>
+            </label>
+            <label className="text-xs font-bold text-slate-600 sm:col-span-2">Link address
+              <input className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" placeholder={LINK_TYPES.find((t) => t.id === linkTypeOf(dlg.url))?.example} value={dlg.url} onChange={(e) => setDlg({ ...dlg, url: e.target.value })} />
+              <span className="mt-1 block font-normal text-slate-500">e.g. {LINK_TYPES.find((t) => t.id === linkTypeOf(dlg.url))?.example}</span>
+            </label>
           </div>
           <label className="flex items-center gap-2 text-xs font-bold text-slate-700"><input type="checkbox" checked={dlg.newPage} onChange={(e) => setDlg({ ...dlg, newPage: e.target.checked })} /> Open in a new page</label>
           <div className="flex flex-wrap gap-2">
