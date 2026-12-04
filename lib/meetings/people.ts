@@ -33,3 +33,20 @@ export async function searchClubMembers(db: Db, clubRefs: string[], q: string) {
 }
 
 export { audienceRefs };
+
+/** Every id must be a current, active member of the club(s); returns their names or says who isn't. */
+export async function activeClubMembers(db: Db, clubRefs: string[], ids: string[]): Promise<{ ok: true; names: Map<string, string> } | { ok: false; error: string }> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const docs = await db.collection("members").find({ memberId: { $in: unique }, $or: [{ clubId: { $in: clubRefs } }, { "membership.clubId": { $in: clubRefs } }] }, { projection: { memberId: 1, personalInfo: 1, membership: 1 } }).toArray();
+  const names = new Map<string, string>();
+  const notActive: string[] = [];
+  for (const m of docs) {
+    const name = `${m.personalInfo?.firstName ?? ""} ${m.personalInfo?.lastName ?? ""}`.trim() || String(m.memberId);
+    const st = String(m.membership?.status ?? "").toLowerCase();
+    if (st === "financial" || st === "active") names.set(String(m.memberId), name); else notActive.push(name);
+  }
+  if (notActive.length) return { ok: false, error: `Not a current, active member: ${notActive.slice(0, 5).join(", ")}${notActive.length > 5 ? "…" : ""}` };
+  const missing = unique.filter((id) => !docs.some((m) => m.memberId === id));
+  if (missing.length) return { ok: false, error: `Not a member of this club: ${missing.slice(0, 5).join(", ")}` };
+  return { ok: true, names };
+}

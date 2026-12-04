@@ -8,8 +8,8 @@
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { after, NextRequest, NextResponse } from "next/server";
 import { deliverMeetingNotice } from "@/lib/meetings/notice";
-import { managerContext, MEETINGS, NOMINATIONS, RSVPS, evaluateNomination, isFinancial, nameOf } from "@/lib/meetings/server";
-import { clubRefsFor } from "@/lib/meetings/people";
+import { managerContext, MEETINGS, NOMINATIONS, RSVPS, evaluateNomination } from "@/lib/meetings/server";
+import { activeClubMembers, clubRefsFor } from "@/lib/meetings/people";
 import { checkNotice, nominationsCloseAt, type MeetingPurpose } from "@/lib/meetings/meetings";
 import { evaluateNewPerson, managerView, type MeetingDoc, type NominationDoc } from "@/lib/meetings/nominate";
 import { cleanPositions } from "@/lib/meetings/server";
@@ -122,20 +122,21 @@ async function PATCH_handler(request: NextRequest, { params }: Ctx) {
         await done({ candidatesPublishedAt: new Date().toISOString() });
         return NextResponse.json({ ok: true });
       case "set-minutes": {
-        let chairId = "", chair = "";
-        if (b.chairId) {
-          chairId = String(b.chairId);
-          const covered = await clubRefsFor(c.db, meeting.orgId);
-          const mem = await c.db.collection("members").findOne({ memberId: chairId, $or: [{ clubId: { $in: covered } }, { "membership.clubId": { $in: covered } }] }, { projection: { personalInfo: 1, membership: 1 } });
-          if (!mem) return NextResponse.json({ error: "The Chair must be a member of this club" }, { status: 400 });
-          if (!(await isFinancial(c.db, chairId))) return NextResponse.json({ error: "The Chair must be a current, active member" }, { status: 400 });
-          chair = nameOf(mem);
-        }
+        const chairId = String(b.chairId ?? "");
+        const attendeeIds = Array.isArray(b.attendeeIds) ? (b.attendeeIds as unknown[]).map(String).slice(0, 3000) : [];
+        const all = [...new Set([...attendeeIds, ...(chairId ? [chairId] : [])])];
+        const check = await activeClubMembers(c.db, await clubRefsFor(c.db, meeting.orgId), all);
+        if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+        const attendees = [...new Set(attendeeIds)].map((id) => ({ memberId: id, name: check.names.get(id) ?? id }));
+        // Members present counts everyone listed plus the Chair, once each.
+        const attendance = all.length;
+        const quorum = Number(meeting.quorum ?? 0);
         await done({
           minutesUrl: String(b.minutesUrl ?? "").slice(0, 500), minutesConfirmedAt: b.confirmed ? new Date().toISOString() : null,
-          attendance: Math.max(0, Math.round(Number(b.attendance) || 0)), chair, chairId, quorumConfirmed: !!b.quorumConfirmed,
+          attendees, attendance, chairId, chair: chairId ? check.names.get(chairId) ?? "" : "",
+          quorumConfirmed: quorum > 0 ? attendance >= quorum : !!b.quorumConfirmed,
         });
-        return NextResponse.json({ ok: true });
+        return NextResponse.json({ ok: true, attendance });
       }
       default:
         return NextResponse.json({ error: "Unknown action" }, { status: 400 });
