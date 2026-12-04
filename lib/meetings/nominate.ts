@@ -2,6 +2,7 @@
 
 import type { Db } from "mongodb";
 import type { OrgType } from "@/lib/access/matrix";
+import { clubRefsFor } from "@/lib/meetings/people";
 import { checkNominee, checkPeople, meetingPhase, type MeetingPosition, type MeetingKind, type MeetingStatus } from "@/lib/meetings/meetings";
 import { evaluateNomination, isFinancial, newId, nameOf, NOMINATIONS } from "@/lib/meetings/server";
 
@@ -63,6 +64,10 @@ export async function submitNomination(
   }
   const bad = checkPeople({ ...input, nomineeId: input.nomineeId || (np ? `new:${np.name.trim().toLowerCase()}` : "") });
   if (bad) return { ok: false, status: 400, error: bad };
+  const covered = await clubRefsFor(db, meeting.orgId);
+  const ids = [input.nominatorId, input.seconderId, ...(np ? [] : [input.nomineeId])];
+  const inClub = await db.collection("members").countDocuments({ memberId: { $in: ids }, $or: [{ clubId: { $in: covered } }, { "membership.clubId": { $in: covered } }] });
+  if (inClub !== new Set(ids).size) return { ok: false, status: 400, error: "The nominee, nominator and seconder must all be members of this club" };
   for (const id of [input.nominatorId, input.seconderId]) {
     if (!(await isFinancial(db, id))) return { ok: false, status: 400, error: "The nominator and seconder must be financial members" };
   }

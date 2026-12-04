@@ -219,11 +219,11 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
   }
 
   if (!m) return <p className="text-sm text-slate-500">Loading…</p>;
-  if (editing) return <div className="space-y-4"><button className="text-sm underline" onClick={() => setEditing(false)}>← Back to the meeting</button><NewMeeting roles={roles} purposes={purposes} existing={m} onDone={() => { setEditing(false); load(); }} /></div>;
+  if (editing) return <div className="space-y-4"><button className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold shadow-sm hover:bg-slate-50" onClick={() => setEditing(false)}>← Back to the meeting</button><NewMeeting roles={roles} purposes={purposes} existing={m} onDone={() => { setEditing(false); load(); }} /></div>;
   const draft = m.status === "draft", noticed = m.status === "noticed", closed = m.status === "held" || m.status === "cancelled";
   return (
     <div className="space-y-5">
-      <button className="text-sm underline" onClick={onBack}>← All meetings</button>
+      <button className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold shadow-sm hover:bg-slate-50" onClick={onBack}>← Back to meetings list</button>
       <div className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="text-xl font-bold">{m.title}</h2><p className="text-sm text-slate-600">{fmt(m.meetingAt)}{m.location ? ` · ${m.location}` : ""}</p>
@@ -293,10 +293,10 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
                       <label className="block text-xs text-slate-600">Date of birth (checked for 18+ on executive roles)<input type="date" className={input + " mt-1"} value={fresh.dob} onChange={(e) => setFresh({ ...fresh, dob: e.target.value })} /></label>
                       <p className="text-xs text-slate-500">Not a member yet. If elected, they must join the club and pay before they take the role.</p>
                     </div>
-                  ) : <PersonPicker value={form.nominee} onChange={(p) => setForm({ ...form, nominee: p })} />}
+                  ) : <PersonPicker meetingId={m.meetingId} value={form.nominee} onChange={(p) => setForm({ ...form, nominee: p })} />}
                 </div>
-                <div><p className="mb-1 text-sm font-medium">{form.route === "floor" ? "Mover" : "Nominator"} (current member)</p><PersonPicker value={form.nominator} onChange={(p) => setForm({ ...form, nominator: p })} /></div>
-                <div><p className="mb-1 text-sm font-medium">Seconder (current member)</p><PersonPicker value={form.seconder} onChange={(p) => setForm({ ...form, seconder: p })} /></div>
+                <div><p className="mb-1 text-sm font-medium">{form.route === "floor" ? "Mover" : "Nominator"} (current member)</p><PersonPicker meetingId={m.meetingId} value={form.nominator} onChange={(p) => setForm({ ...form, nominator: p })} /></div>
+                <div><p className="mb-1 text-sm font-medium">Seconder (current member)</p><PersonPicker meetingId={m.meetingId} value={form.seconder} onChange={(p) => setForm({ ...form, seconder: p })} /></div>
               </div>
               {form.route === "notified" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.signed} onChange={(e) => setForm({ ...form, signed: e.target.checked })} /> The signed form with the nominee&apos;s consent and the seconder&apos;s signature is on file</label>}
               <button className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white" onClick={addNomination}>Add nomination</button>
@@ -337,7 +337,7 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
             <div key={e.nominationId} className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
               <p><b>{e.name}</b> was elected {r.title} but isn&apos;t a member yet. They need to join the club and pay, then link their membership here to give them the role.</p>
               <div className="mt-2 flex flex-wrap items-end gap-2">
-                <div className="w-64"><PersonPicker value={link[e.nominationId!] ?? null} onChange={(p) => setLink({ ...link, [e.nominationId!]: p })} placeholder="Find their new membership…" /></div>
+                <div className="w-64"><PersonPicker meetingId={m.meetingId} value={link[e.nominationId!] ?? null} onChange={(p) => setLink({ ...link, [e.nominationId!]: p })} placeholder="Find their new membership…" /></div>
                 <button className="rounded-lg bg-slate-900 px-4 py-2 text-white" onClick={async () => {
                   const who = link[e.nominationId!];
                   if (!who) { toast.error("Find their membership first"); return; }
