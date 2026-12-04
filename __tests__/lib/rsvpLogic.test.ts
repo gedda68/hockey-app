@@ -102,7 +102,7 @@ describe("rsvp notification and email", () => {
   });
 });
 
-import { countAnswers, inNotYetSelected, pickedButOut } from "@/lib/rsvp/lineup";
+import { countAnswers, inNotYetSelected, pickedButOut } from "@/lib/rsvp/lineupLogic";
 
 describe("lineup helpers", () => {
   const answers = { a: { answer: "in" as const }, b: { answer: "in" as const }, c: { answer: "out" as const }, d: { answer: "maybe" as const }, e: { answer: null } };

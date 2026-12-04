@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Lock, LockOpen, Search, Star, Users } from "lucide-react";
-import { countAnswers, inNotYetSelected, pickedButOut, type LineupRsvp } from "@/lib/rsvp/lineup";
+import { countAnswers, inNotYetSelected, pickedButOut, type LineupRsvp } from "@/lib/rsvp/lineupLogic";
 
 interface Win { open: boolean; closesAt: string | null; requiresReason: boolean; reason: string | null }
 interface Match {
