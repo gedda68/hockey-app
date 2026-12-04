@@ -81,8 +81,11 @@ export function resolveNav(
 
 
 /** Extra content on a page, shown by a small centred button under the heading (e.g. "History" on the Home page). */
-export interface PageSection { id: string; label: string; html: string }
+export interface PageSection { id: string; label: string; /** Heading shown in the banner while this button is chosen ("" = the page's usual heading). */ heading: string; html: string }
 export const MAX_SECTIONS = 8;
+
+/** Banner heading override for a page ("" = use the default). */
+export function cleanHeading(v: unknown): string { return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 80) : ""; }
 
 /** Keep only well-formed sections: a short label, an id, and html (sanitised by the server before it is stored). */
 export function cleanSections(raw: unknown, sanitize: (html: string) => string = (h) => h): PageSection[] {
@@ -97,7 +100,7 @@ export function cleanSections(raw: unknown, sanitize: (html: string) => string =
     let id = typeof o.id === "string" && /^[a-z0-9-]{1,40}$/.test(o.id) ? o.id : slugify(label);
     for (let i = 2; seen.has(id); i++) id = `${slugify(label)}-${i}`;
     seen.add(id);
-    out.push({ id, label, html: sanitize(typeof o.html === "string" ? o.html.slice(0, 200_000) : "") });
+    out.push({ id, label, heading: typeof o.heading === "string" ? o.heading.trim().slice(0, 80) : "", html: sanitize(typeof o.html === "string" ? o.html.slice(0, 200_000) : "") });
   }
   return out;
 }

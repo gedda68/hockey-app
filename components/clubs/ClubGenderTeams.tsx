@@ -37,11 +37,7 @@ export default async function ClubGenderTeams({ clubKey, side }: { clubKey: stri
 
   return (
     <div className="space-y-6">
-      <header className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-        <h1 className="text-3xl font-black text-[#06054e]">{title}</h1>
-        <p className="mt-1 text-sm font-semibold text-slate-500">{current.length} team{current.length === 1 ? "" : "s"}{latestSeason ? ` in ${latestSeason}` : ""}</p>
-        {(intro.html || intro.sections.length > 0) && <div className="mt-4"><PageSections mainLabel="Teams" main={intro.html} sections={intro.sections} /></div>}
-      </header>
+      <PageSections title={title} heading={intro.heading} subtitle={`${current.length} team${current.length === 1 ? "" : "s"}${latestSeason ? ` in ${latestSeason}` : ""}`} colors={{ primary: club.colors?.primaryColor || club.colors?.primary || "#06054e", secondary: club.colors?.secondaryColor || club.colors?.secondary || "#090836" }} mainLabel="Teams" main={intro.html} sections={intro.sections} />
       {groups.length === 0 && <p className="rounded-3xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-100">No {side === "men" ? "men’s" : "women’s"} teams are listed for this season yet.</p>}
       {groups.map(([cat, list]) => (
         <section key={cat} className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
