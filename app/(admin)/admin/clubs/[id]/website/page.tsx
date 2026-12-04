@@ -208,9 +208,9 @@ export default function ClubWebsitePage() {
               )}
             </div>
             <label className="mt-3 block text-xs font-bold text-slate-600">
-              Heading in the banner {sec >= 0 && editing.sections[sec] ? `when “${editing.sections[sec].label || "this button"}” is chosen` : "for the main content"}
+              Banner heading (the big title in the coloured banner) {sec >= 0 && editing.sections[sec] ? `when “${editing.sections[sec].label || "this button"}” is chosen` : "for the main content"}
               <input className={`${input} mt-1 w-full max-w-md`} maxLength={80}
-                placeholder={sec >= 0 && editing.sections[sec] ? "e.g. CHC History (leave blank to keep the page heading)" : "Leave blank to keep the usual heading"}
+                placeholder={sec >= 0 && editing.sections[sec] ? `Blank shows the button name: ${editing.sections[sec].label || "…"}` : "Blank shows the usual page heading"}
                 value={sec >= 0 && editing.sections[sec] ? editing.sections[sec].heading ?? "" : editing.heading}
                 onChange={(e) => setEditing(sec >= 0 && editing.sections[sec] ? { ...editing, sections: editing.sections.map((x, i) => (i === sec ? { ...x, heading: e.target.value } : x)) } : { ...editing, heading: e.target.value })} />
             </label>

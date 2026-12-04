@@ -24,7 +24,8 @@ export default function PageSections({
   const current = sections.find((s) => s.id === active);
   const primary = colors?.primary || "#06054e";
   const secondary = colors?.secondary || "#090836";
-  const shown = current ? current.heading || title : heading || title;
+  // A button with no heading of its own shows its button name in the banner, never the main page heading.
+  const shown = current ? current.heading || current.label : heading || title;
   return (
     <section className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
       <header className="px-6 pb-5 pt-6 text-white" style={{ background: `linear-gradient(135deg, ${primary} 0%, ${secondary} 100%)` }}>
