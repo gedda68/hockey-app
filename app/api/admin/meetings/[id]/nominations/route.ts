@@ -19,7 +19,7 @@ async function POST_handler(request: NextRequest, { params }: Ctx) {
     if (!meeting) return NextResponse.json({ error: "Meeting not found" }, { status: 404 });
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const r = await submitNomination(c.db, meeting, {
-      positionId: String(b.positionId ?? ""), nomineeId: String(b.nomineeId ?? ""), nominatorId: String(b.nominatorId ?? ""), seconderId: String(b.seconderId ?? ""),
+      positionId: String(b.positionId ?? ""), nomineeId: String(b.nomineeId ?? ""), newPerson: b.newPerson ? (b.newPerson as { name: string; email?: string; mobile?: string; dateOfBirth?: string }) : undefined, nominatorId: String(b.nominatorId ?? ""), seconderId: String(b.seconderId ?? ""),
       route: b.route === "floor" ? "floor" : "notified", asManager: true, by: c.me,
     });
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });

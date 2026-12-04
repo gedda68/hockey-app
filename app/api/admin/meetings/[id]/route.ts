@@ -10,7 +10,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { deliverMeetingNotice } from "@/lib/meetings/notice";
 import { managerContext, MEETINGS, NOMINATIONS, RSVPS, evaluateNomination } from "@/lib/meetings/server";
 import { checkNotice, nominationsCloseAt, type MeetingPurpose } from "@/lib/meetings/meetings";
-import { managerView, type MeetingDoc, type NominationDoc } from "@/lib/meetings/nominate";
+import { evaluateNewPerson, managerView, type MeetingDoc, type NominationDoc } from "@/lib/meetings/nominate";
 import { cleanPositions } from "@/lib/meetings/server";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -108,7 +108,7 @@ async function PATCH_handler(request: NextRequest, { params }: Ctx) {
         for (const n of noms) {
           const pos = meeting.positions.find((p) => p.positionId === n.positionId);
           if (!pos) continue;
-          const ev = await evaluateNomination(c.db, { orgType: meeting.orgType, orgId: meeting.orgId }, meeting, pos, n.nomineeId);
+          const ev = n.nomineeId ? await evaluateNomination(c.db, { orgType: meeting.orgType, orgId: meeting.orgId }, meeting, pos, n.nomineeId) : { name: n.nomineeName, ...evaluateNewPerson(pos, n.nominee?.dateOfBirth, meeting.meetingAt) };
           if (!ev) continue;
           if (!ev.eligible) ineligible++;
           await c.db.collection(NOMINATIONS).updateOne({ nominationId: n.nominationId }, { $set: { eligibility: { eligible: ev.eligible, code: ev.code }, checkedAt: new Date().toISOString() } });

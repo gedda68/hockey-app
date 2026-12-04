@@ -114,3 +114,20 @@ describe("amended notice", () => {
     expect(noticeEmail(m, "https://chc.example.com", "Capalaba Hockey Club").subject).toMatch(/^Notice/);
   });
 });
+
+import { evaluateNewPerson } from "@/lib/meetings/nominate";
+
+describe("nominee who is not a member yet", () => {
+  const exec = { positionId: "P1", roleKey: "club:treasurer", title: "Treasurer", seats: 1, termYears: 1, executive: true };
+  const annual = { ...exec, roleKey: "club:registrar", executive: false };
+  it("is checked on age only: 18+ for executive roles", () => {
+    expect(evaluateNewPerson(exec, "1990-04-05", "2027-10-30T09:00:00Z").eligible).toBe(true);
+    expect(evaluateNewPerson(exec, "2012-04-05", "2027-10-30T09:00:00Z").code).toBe("UNDER_AGE");
+    expect(evaluateNewPerson(exec, undefined, "2027-10-30T09:00:00Z").code).toBe("UNDER_AGE");
+    expect(evaluateNewPerson(annual, "2012-04-05", "2027-10-30T09:00:00Z").eligible).toBe(true);
+  });
+  it("turns 18 on the day of the meeting", () => {
+    expect(evaluateNewPerson(exec, "2009-10-30", "2027-10-30T09:00:00Z").eligible).toBe(true);
+    expect(evaluateNewPerson(exec, "2009-10-31", "2027-10-30T09:00:00Z").eligible).toBe(false);
+  });
+});

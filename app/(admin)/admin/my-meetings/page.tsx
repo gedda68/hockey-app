@@ -106,7 +106,7 @@ function MeetingCard({ m, openNominate, reload }: { m: Meeting; openNominate: bo
         <div className="mt-5">
           {!showForm ? <button className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ background: "var(--brand-primary, #06054e)" }} onClick={() => setShowForm(true)}>Nominate someone</button> : (
             <div className="space-y-3 rounded-xl border bg-slate-50 p-4">
-              <p className="text-sm text-slate-600">Closes {fmt(m.nominationsCloseAt)}. You are the nominator; the nominee gives consent and the seconder confirms, both from their own My meetings page.</p>
+              <p className="text-sm text-slate-600">Closes {fmt(m.nominationsCloseAt)}. You are the nominator; the nominee gives consent and the seconder confirms, both from their own My meetings page. The nominee, nominator and seconder must be current members. To nominate someone who isn&apos;t a member yet, give the Secretary a signed nomination form.</p>
               <label className="block text-sm font-medium">Position
                 <select className="mt-1 w-full rounded-lg border px-3 py-2" value={positionId} onChange={(e) => setPositionId(e.target.value)}>
                   {m.positions.map((p) => <option key={p.positionId} value={p.positionId}>{p.title}</option>)}
