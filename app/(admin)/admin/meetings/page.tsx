@@ -55,12 +55,12 @@ function NewMeeting({ roles, purposes, onDone, existing }: { roles: Role[]; purp
       .then((r) => (r.ok ? r.json() : { positions: [] })).then((d) => {
         setDue(d.positions ?? []);
         setPicked((cur) => { const next = { ...cur }; for (const x of d.positions ?? []) if (x.due && !next[x.roleKey]) next[x.roleKey] = { on: true, termYears: 1, seats: 1, remainderEnds: "" }; return next; });
-      });
+      }).catch(() => {});
   }, [meetingAt, purpose, isEdit]);
 
   useEffect(() => {
     let live = true;
-    fetch("/api/admin/vacancies", { credentials: "include" }).then((r) => (r.ok ? r.json() : { vacancies: [] })).then((d) => { if (live) setVacancies((d.vacancies ?? []).filter((v: Vacancy) => v.status === "open")); });
+    fetch("/api/admin/vacancies", { credentials: "include" }).then((r) => (r.ok ? r.json() : { vacancies: [] })).then((d) => { if (live) setVacancies((d.vacancies ?? []).filter((v: Vacancy) => v.status === "open")); }).catch(() => {});
     return () => { live = false; };
   }, []);
 
@@ -185,7 +185,7 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
       if (!live || !d) return;
       setM(d.meeting); setNoms(d.nominations ?? []); setRsvps(d.rsvps ?? {});
       setForm((f) => ({ ...f, positionId: f.positionId || d.meeting.positions[0]?.positionId || "" }));
-    });
+    }).catch(() => { /* network blip: keep what is shown */ });
     return () => { live = false; };
   }, [base, tick]);
 
@@ -370,7 +370,7 @@ function Vacancies() {
       if (!live) return;
       setList(v.vacancies ?? []);
       setHolders((p.positions ?? []).flatMap((x: { roleKey: string; title: string; holders: { memberId: string; name: string }[] }) => x.holders.map((h) => ({ key: `${x.roleKey}|${h.memberId}`, roleKey: x.roleKey, memberId: h.memberId, label: `${x.title}: ${h.name}` }))));
-    });
+    }).catch(() => {});
     return () => { live = false; };
   }, [tick]);
   async function record() {
@@ -426,7 +426,7 @@ function History() {
   const [terms, setTerms] = useState<Term[] | null>(null);
   useEffect(() => {
     let live = true;
-    fetch("/api/admin/position-terms", { credentials: "include" }).then((r) => (r.ok ? r.json() : { terms: [] })).then((d) => { if (live) setTerms(d.terms ?? []); });
+    fetch("/api/admin/position-terms", { credentials: "include" }).then((r) => (r.ok ? r.json() : { terms: [] })).then((d) => { if (live) setTerms(d.terms ?? []); }).catch(() => {});
     return () => { live = false; };
   }, []);
   const day = (s?: string | null) => (s ? s.slice(0, 10) : "");
@@ -456,7 +456,7 @@ export default function MeetingsPage() {
     fetch("/api/admin/meetings", { credentials: "include" }).then((r) => (r.ok ? r.json() : { meetings: [] })).then((d) => {
       if (!live) return;
       setMeetings(d.meetings ?? []); setRoles(d.roles ?? []); setPurposes(d.purposes ?? {});
-    });
+    }).catch(() => {});
     return () => { live = false; };
   }, [tick]);
   return (
