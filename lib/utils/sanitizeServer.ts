@@ -109,12 +109,15 @@ const SITE_HTML_OPTIONS: sanitizeHtmlLib.IOptions = {
   allowedTags: [
     "p", "br", "div", "hr", "blockquote", "pre", "h1", "h2", "h3", "h4",
     "b", "strong", "i", "em", "u", "s", "strike", "code", "mark", "span", "font", "sub", "sup",
-    "ul", "ol", "li", "a", "img", "figure", "figcaption",
+    "ul", "ol", "li", "a", "img", "figure", "figcaption", "video", "source", "iframe",
     "table", "thead", "tbody", "tfoot", "tr", "th", "td",
   ],
   allowedAttributes: {
     a: ["href", "target", "rel", "download"],
     img: ["src", "alt", "width", "height", "style"],
+    video: ["src", "controls", "poster", "width", "height", "preload", "playsinline"],
+    source: ["src", "type"],
+    iframe: ["src", "width", "height", "title", "allowfullscreen", "loading", "referrerpolicy"],
     font: ["color", "size"],
     "*": ["style", "align"],
     th: ["colspan", "rowspan"],
@@ -138,7 +141,9 @@ const SITE_HTML_OPTIONS: sanitizeHtmlLib.IOptions = {
   },
   // Images and links: our own uploads (relative) or https only.
   allowedSchemes: ["https", "mailto", "tel"],
-  allowedSchemesByTag: { img: ["https"] },
+  allowedSchemesByTag: { img: ["https"], video: ["https"], source: ["https"], iframe: ["https"] },
+  // Videos: only these embed hosts. Anything else in an iframe is dropped.
+  allowedIframeHostnames: ["www.youtube.com", "www.youtube-nocookie.com", "player.vimeo.com"],
   allowProtocolRelative: false,
   transformTags: {
     a: (tagName, attribs) => {
@@ -146,7 +151,9 @@ const SITE_HTML_OPTIONS: sanitizeHtmlLib.IOptions = {
       if (out.target === "_blank") out.rel = "noopener noreferrer";
       return { tagName, attribs: out };
     },
+    iframe: (tagName, attribs) => ({ tagName, attribs: { ...attribs, loading: "lazy", referrerpolicy: "no-referrer", allowfullscreen: "true" } }),
   },
+  exclusiveFilter: (frame) => (frame.tag === "iframe" && !frame.attribs?.src) || (frame.tag === "source" && !frame.attribs?.src),
   disallowedTagsMode: "discard",
 };
 

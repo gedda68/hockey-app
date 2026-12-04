@@ -79,3 +79,25 @@ export function resolveNav(
   return items;
 }
 
+
+/** Extra content on a page, shown by a small centred button under the heading (e.g. "History" on the Home page). */
+export interface PageSection { id: string; label: string; html: string }
+export const MAX_SECTIONS = 8;
+
+/** Keep only well-formed sections: a short label, an id, and html (sanitised by the server before it is stored). */
+export function cleanSections(raw: unknown, sanitize: (html: string) => string = (h) => h): PageSection[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: PageSection[] = [];
+  for (const r of raw.slice(0, MAX_SECTIONS)) {
+    if (!r || typeof r !== "object") continue;
+    const o = r as Record<string, unknown>;
+    const label = cleanLabel(o.label);
+    if (!label) continue;
+    let id = typeof o.id === "string" && /^[a-z0-9-]{1,40}$/.test(o.id) ? o.id : slugify(label);
+    for (let i = 2; seen.has(id); i++) id = `${slugify(label)}-${i}`;
+    seen.add(id);
+    out.push({ id, label, html: sanitize(typeof o.html === "string" ? o.html.slice(0, 200_000) : "") });
+  }
+  return out;
+}

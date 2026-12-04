@@ -9,6 +9,7 @@ const PROSE =
   "[&_a]:font-semibold [&_a]:text-[#06054e] [&_a]:underline " +
   "[&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:italic " +
   "[&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-xl " +
+  "[&_video]:my-3 [&_video]:w-full [&_video]:rounded-xl [&_iframe]:my-3 [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-xl " +
   "[&_hr]:my-5 [&_hr]:border-slate-200 " +
   "[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-200 [&_td]:p-2 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:p-2";
 

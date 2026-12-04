@@ -846,6 +846,16 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "registrar"],
   },
   {
+    label: "Website pages",
+    href: "/admin/configuration/go/website",
+    areas: ["commsMedia"],
+    icon: "📄",
+    description: "Every page of your public website: edit the text, pictures and videos, and add buttons such as History",
+    color: "from-indigo-500 to-indigo-600",
+    section: "content",
+    allowedRoles: ["super-admin", "club-admin", "club-committee"],
+  },
+  {
     label: "Social pages",
     href: "/admin/social",
     areas: ["commsMedia"],
