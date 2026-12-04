@@ -647,6 +647,16 @@ export const menuConfig: MenuItem[] = [
 
   // ── Role management ──────────────────────────────────────────────────────────
   {
+    label: "Disciplinary Register",
+    href: "/admin/disciplinary-register",
+    icon: "🔒",
+    description: "Restricted: President, Secretary and Member Protection Officer. Findings, ineligibility and disclosures",
+    color: "from-slate-600 to-slate-700",
+    section: "governance",
+    allowedRoles: ROLE_MANAGERS,
+    areas: ["usersRoles"],
+  },
+  {
     label: "Appoint Team Roles",
     href: "/admin/role-appointments",
     icon: "🪪",
