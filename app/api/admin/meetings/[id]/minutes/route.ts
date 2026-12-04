@@ -13,7 +13,7 @@ export async function GET(_r: NextRequest, { params }: { params: Promise<{ id: s
   try {
     const c = await managerContext();
     if ("error" in c) return c.error;
-    const m = (await c.db.collection(MEETINGS).findOne({ meetingId: (await params).id, orgType: c.org.orgType, orgId: c.org.orgId }, { projection: { _id: 0 } })) as (MeetingDoc & { chair?: string; attendees?: { name: string }[]; attendance?: number; quorum?: number; quorumConfirmed?: boolean; location?: string; results?: { positionId: string; title: string; method: string; elected: { name?: string; status: string }[] }[] }) | null;
+    const m = (await c.db.collection(MEETINGS).findOne({ meetingId: (await params).id, orgType: c.org.orgType, orgId: c.org.orgId }, { projection: { _id: 0 } })) as (MeetingDoc & { chair?: string; attendees?: { name: string }[]; apologies?: { name: string }[]; attendance?: number; quorum?: number; quorumConfirmed?: boolean; location?: string; results?: { positionId: string; title: string; method: string; elected: { name?: string; status: string }[] }[] }) | null;
     if (!m) return NextResponse.json({ error: "Meeting not found" }, { status: 404 });
     const [noms, replies, vacancies] = await Promise.all([
       c.db.collection(NOMINATIONS).find({ meetingId: m.meetingId, status: "active" }, { projection: { _id: 0 } }).toArray() as unknown as Promise<NominationDoc[]>,
@@ -28,6 +28,7 @@ export async function GET(_r: NextRequest, { params }: { params: Promise<{ id: s
       `Chair: ${m.chair || "(to be entered)"}`,
       `Attendance: ${m.attendance ?? 0} present (${rs.attending ?? 0} said they would attend, ${rs.apologies ?? 0} sent apologies). Quorum ${m.quorum ? `of ${m.quorum} ` : ""}${m.quorumConfirmed ? "confirmed" : "not yet confirmed"}.`,
       ...(m.attendees?.length ? [`Present: ${m.attendees.map((a) => a.name).sort().join(", ")}.`] : []),
+      `Apologies: ${m.apologies?.length ? m.apologies.map((a) => a.name).sort().join(", ") : "none recorded"}.`,
       "",
       "Elections",
       ...(m.results ?? []).flatMap((r) => {

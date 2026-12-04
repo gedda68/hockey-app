@@ -15,7 +15,7 @@ interface Meeting {
   meetingId: string; kind: string; purpose: string; title: string; meetingAt: string; location?: string; onlineLink?: string; description?: string; quorum?: number;
   status: string; nominationsCloseAt?: string; positions: Position[]; eligibilityCheckedAt?: string; candidatesPublishedAt?: string; resultsDeclaredAt?: string;
   results?: { positionId: string; title: string; method: string; elected: { memberId: string; nominationId?: string; name?: string; status: string; error?: string }[] }[];
-  minutesUrl?: string; chair?: string; chairId?: string; attendees?: { memberId: string; name: string }[]; attendance?: number; quorumConfirmed?: boolean; minutesConfirmedAt?: string | null;
+  minutesUrl?: string; chair?: string; chairId?: string; attendees?: { memberId: string; name: string }[]; apologies?: { memberId: string; name: string }[]; attendance?: number; quorumConfirmed?: boolean; minutesConfirmedAt?: string | null;
   noticeDelivery?: { pending?: boolean; emailed?: number; noEmail?: number; failed?: number };
 }
 interface Nom { nominationId: string; positionId: string; nomineeId: string; nominee?: { name: string; email?: string; mobile?: string }; nomineeName: string; nominatorName: string; seconderName: string; route: string; consent: string; seconded: boolean; status: string; valid: boolean; eligible: boolean | null; reason: string | null }
@@ -141,11 +141,13 @@ function Minutes({ id, m, onSaved }: { id: string; m: Meeting; onSaved: () => vo
   const [chair, setChair] = useState<Person | null>(m.chairId ? { memberId: m.chairId, name: m.chair ?? m.chairId } : null);
   const [people, setPeople] = useState<Person[]>(m.attendees ?? []);
   const [pk, setPk] = useState(0);
+  const [sorry, setSorry] = useState<Person[]>(m.apologies ?? []);
+  const [sk, setSk] = useState(0);
   const [f, setF] = useState({ quorumConfirmed: !!m.quorumConfirmed, minutesUrl: m.minutesUrl ?? "", confirmed: !!m.minutesConfirmedAt });
   const [text, setText] = useState("");
   const base = `/api/admin/meetings/${encodeURIComponent(id)}`;
   async function save() {
-    const r = await send(base, "PATCH", { action: "set-minutes", ...f, chairId: chair?.memberId ?? "", attendeeIds: people.map((p) => p.memberId) });
+    const r = await send(base, "PATCH", { action: "set-minutes", ...f, chairId: chair?.memberId ?? "", attendeeIds: people.map((p) => p.memberId), apologyIds: sorry.map((p) => p.memberId) });
     if (r.ok) { toast.success("Minutes record saved"); onSaved(); } else toast.error((await r.json()).error ?? "Failed");
   }
   const present = new Set([...people.map((p) => p.memberId), ...(chair ? [chair.memberId] : [])]).size;
@@ -153,8 +155,17 @@ function Minutes({ id, m, onSaved }: { id: string; m: Meeting; onSaved: () => vo
     if (!p) return;
     if (people.some((x) => x.memberId === p.memberId)) toast.info(`${p.name} is already listed`);
     else if (p.current === false) toast.error(`${p.name} is not a current, active member`);
+    else if (sorry.some((x) => x.memberId === p.memberId)) toast.error(`${p.name} is listed as an apology`);
     else setPeople([...people, p]);
     setPk(pk + 1);
+  }
+  function addApology(p: Person | null) {
+    if (!p) return;
+    if (sorry.some((x) => x.memberId === p.memberId)) toast.info(`${p.name} is already listed`);
+    else if (p.current === false) toast.error(`${p.name} is not a current, active member`);
+    else if (people.some((x) => x.memberId === p.memberId) || chair?.memberId === p.memberId) toast.error(`${p.name} is listed as present`);
+    else setSorry([...sorry, p]);
+    setSk(sk + 1);
   }
   async function extract() {
     const r = await fetch(`${base}/minutes`, { credentials: "include" });
@@ -175,6 +186,14 @@ function Minutes({ id, m, onSaved }: { id: string; m: Meeting; onSaved: () => vo
         {people.length > 0 && (
           <ul className="mt-2 flex max-h-48 flex-wrap gap-1.5 overflow-auto">
             {people.map((p) => <li key={p.memberId} className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs">{p.name}<button type="button" aria-label={`Remove ${p.name}`} className="text-slate-500 hover:text-red-600" onClick={() => setPeople(people.filter((x) => x.memberId !== p.memberId))}>×</button></li>)}
+          </ul>)}
+      </div>
+      <div>
+        <p className="mb-1 text-sm font-medium">Apologies ({sorry.length}) <span className="font-normal text-slate-500">current members who sent apologies</span></p>
+        <div className="max-w-md"><PersonPicker key={sk} meetingId={id} value={null} onChange={addApology} placeholder="Type a name or member number, pick to add…" /></div>
+        {sorry.length > 0 && (
+          <ul className="mt-2 flex max-h-48 flex-wrap gap-1.5 overflow-auto">
+            {sorry.map((p) => <li key={p.memberId} className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs">{p.name}<button type="button" aria-label={`Remove ${p.name}`} className="text-slate-500 hover:text-red-600" onClick={() => setSorry(sorry.filter((x) => x.memberId !== p.memberId))}>×</button></li>)}
           </ul>)}
       </div>
       <label className="block text-sm font-medium">Link to the signed minutes (PDF)<input className={input + " mt-1"} placeholder="https://…" value={f.minutesUrl} onChange={(e) => setF({ ...f, minutesUrl: e.target.value })} /></label>

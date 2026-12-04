@@ -125,7 +125,9 @@ async function PATCH_handler(request: NextRequest, { params }: Ctx) {
         const chairId = String(b.chairId ?? "");
         const attendeeIds = Array.isArray(b.attendeeIds) ? (b.attendeeIds as unknown[]).map(String).slice(0, 3000) : [];
         const all = [...new Set([...attendeeIds, ...(chairId ? [chairId] : [])])];
-        const check = await activeClubMembers(c.db, await clubRefsFor(c.db, meeting.orgId), all);
+        const apologyIds = Array.isArray(b.apologyIds) ? [...new Set((b.apologyIds as unknown[]).map(String))].slice(0, 3000) : [];
+        if (apologyIds.some((id) => all.includes(id))) return NextResponse.json({ error: "Someone is listed as both present and an apology" }, { status: 400 });
+        const check = await activeClubMembers(c.db, await clubRefsFor(c.db, meeting.orgId), [...all, ...apologyIds]);
         if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
         const attendees = [...new Set(attendeeIds)].map((id) => ({ memberId: id, name: check.names.get(id) ?? id }));
         // Members present counts everyone listed plus the Chair, once each.
@@ -133,7 +135,7 @@ async function PATCH_handler(request: NextRequest, { params }: Ctx) {
         const quorum = Number(meeting.quorum ?? 0);
         await done({
           minutesUrl: String(b.minutesUrl ?? "").slice(0, 500), minutesConfirmedAt: b.confirmed ? new Date().toISOString() : null,
-          attendees, attendance, chairId, chair: chairId ? check.names.get(chairId) ?? "" : "",
+          attendees, attendance, apologies: apologyIds.map((id) => ({ memberId: id, name: check.names.get(id) ?? id })), chairId, chair: chairId ? check.names.get(chairId) ?? "" : "",
           quorumConfirmed: quorum > 0 ? attendance >= quorum : !!b.quorumConfirmed,
         });
         return NextResponse.json({ ok: true, attendance });
