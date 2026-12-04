@@ -30,27 +30,33 @@ const send = (url: string, method: string, body: unknown) => fetch(url, { method
 const card = "rounded-2xl border bg-white p-6 shadow-sm";
 const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 
-function NewMeeting({ roles, purposes, onDone }: { roles: Role[]; purposes: Record<string, Purpose>; onDone: () => void }) {
-  const [purpose, setPurpose] = useState("agm");
-  const [title, setTitle] = useState("");
-  const [meetingAt, setMeetingAt] = useState("");
-  const [location, setLocation] = useState("");
-  const [onlineLink, setOnlineLink] = useState("");
-  const [description, setDescription] = useState("");
-  const [picked, setPicked] = useState<Record<string, { on: boolean; termYears: number; seats: number; remainderEnds: string; vacancyId?: string }>>({});
+const toLocalInput = (iso: string) => { const d = new Date(iso); const p = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+function NewMeeting({ roles, purposes, onDone, existing }: { roles: Role[]; purposes: Record<string, Purpose>; onDone: () => void; existing?: Meeting }) {
+  const [purpose, setPurpose] = useState(existing?.purpose ?? "agm");
+  const [title, setTitle] = useState(existing?.title ?? "");
+  const [meetingAt, setMeetingAt] = useState(existing ? toLocalInput(existing.meetingAt) : "");
+  const [location, setLocation] = useState(existing?.location ?? "");
+  const [onlineLink, setOnlineLink] = useState(existing?.onlineLink ?? "");
+  const [description, setDescription] = useState(existing?.description ?? "");
+  const [quorum, setQuorum] = useState(existing?.quorum ?? 0);
+  const [picked, setPicked] = useState<Record<string, { on: boolean; termYears: number; seats: number; remainderEnds: string; vacancyId?: string }>>(
+    () => Object.fromEntries((existing?.positions ?? []).map((x) => [x.roleKey, { on: true, termYears: x.termYears, seats: x.seats, remainderEnds: x.remainderEnds ?? "", vacancyId: undefined }])));
+  const isEdit = !!existing;
+  const locked = existing?.status === "noticed"; // after the notice, positions stay as notified
   const [vacancies, setVacancies] = useState<Vacancy[]>([]);
   const [due, setDue] = useState<Due[]>([]);
   const [busy, setBusy] = useState(false);
   const p = purposes[purpose];
 
   useEffect(() => {
-    if (!meetingAt || purpose !== "agm") return;
+    if (!meetingAt || purpose !== "agm" || isEdit) return;
     fetch(`/api/admin/meetings/positions-due?meetingAt=${encodeURIComponent(new Date(meetingAt).toISOString())}`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : { positions: [] })).then((d) => {
         setDue(d.positions ?? []);
         setPicked((cur) => { const next = { ...cur }; for (const x of d.positions ?? []) if (x.due && !next[x.roleKey]) next[x.roleKey] = { on: true, termYears: 1, seats: 1, remainderEnds: "" }; return next; });
       });
-  }, [meetingAt, purpose]);
+  }, [meetingAt, purpose, isEdit]);
 
   useEffect(() => {
     let live = true;
@@ -65,17 +71,20 @@ function NewMeeting({ roles, purposes, onDone }: { roles: Role[]; purposes: Reco
   async function create() {
     const positions = Object.entries(picked).filter(([, v]) => v.on).map(([roleKey, v]) => ({ roleKey, termYears: v.termYears, seats: v.seats, ...(v.remainderEnds ? { remainderEnds: v.remainderEnds } : {}), ...(v.vacancyId ? { vacancyId: v.vacancyId } : {}) }));
     setBusy(true);
-    const r = await send("/api/admin/meetings", "POST", { purpose, title, meetingAt: meetingAt ? new Date(meetingAt).toISOString() : "", location, onlineLink, description, positions });
+    const at = meetingAt ? new Date(meetingAt).toISOString() : "";
+    const r = existing
+      ? await send(`/api/admin/meetings/${encodeURIComponent(existing.meetingId)}`, "PATCH", { action: "update", title, meetingAt: at, location, onlineLink, description, quorum, ...(locked ? {} : { positions }) })
+      : await send("/api/admin/meetings", "POST", { purpose, title, meetingAt: at, location, onlineLink, description, quorum, positions });
     setBusy(false);
-    if (r.ok) { toast.success("Meeting created. Send the notice when you're ready."); onDone(); } else toast.error((await r.json()).error ?? "Failed");
+    if (r.ok) { toast.success(existing ? (locked ? "Meeting updated. Members have been emailed the amended notice if the date changed." : "Meeting updated") : "Meeting created. Send the notice when you're ready."); onDone(); } else toast.error((await r.json()).error ?? "Failed");
   }
 
   return (
     <div className={card + " space-y-4"}>
-      <h2 className="text-lg font-bold">Call a meeting</h2>
+      <h2 className="text-lg font-bold">{existing ? "Edit meeting" : "Call a meeting"}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">What is it for
-          <select className={input + " mt-1"} value={purpose} onChange={(e) => setPurpose(e.target.value)}>
+          <select disabled={!!existing} className={input + " mt-1"} value={purpose} onChange={(e) => setPurpose(e.target.value)}>
             {Object.entries(purposes).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
           <span className="mt-1 block text-xs font-normal text-slate-500">Called by {p?.calledBy}. {p?.noticeDays} days&apos; notice.</span></label>
@@ -87,7 +96,9 @@ function NewMeeting({ roles, purposes, onDone }: { roles: Role[]; purposes: Reco
       <label className="block text-sm font-medium">Business of the meeting (members see this in the notice)
         <textarea className={input + " mt-1"} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
 
-      {p?.elects && (
+      <label className="block text-sm font-medium">Quorum (members needed)<input type="number" min={0} className={input + " mt-1 sm:w-40"} value={quorum} onChange={(e) => setQuorum(Number(e.target.value))} /></label>
+      {existing && locked && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">The notice has gone out, so the positions stay as notified. You can change the title, place, link, business and quorum. Changing the date re-checks the notice period, moves the nomination closing date, and emails members an amended notice.</p>}
+      {p?.elects && !locked && (
         <div>
           <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Positions to elect</h3>
           <p className="mb-2 text-xs text-slate-500">{purpose === "agm" ? "Positions due are ticked for you: every annual position, plus any whose holder's term ends by this AGM, and anything vacant. A casual fill serves only the rest of the vacated term." : "Choose the vacant position and the date the vacated term ends."}</p>
@@ -121,7 +132,7 @@ function NewMeeting({ roles, purposes, onDone }: { roles: Role[]; purposes: Reco
           </div>
         </div>
       )}
-      <button disabled={busy} onClick={create} className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">Create meeting</button>
+      <button disabled={busy} onClick={create} className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{existing ? "Save changes" : "Create meeting"}</button>
     </div>
   );
 }
@@ -155,7 +166,8 @@ function Minutes({ id, m, onSaved }: { id: string; m: Meeting; onSaved: () => vo
   );
 }
 
-function Detail({ id, onBack }: { id: string; onBack: () => void }) {
+function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => void; roles: Role[]; purposes: Record<string, Purpose> }) {
+  const [editing, setEditing] = useState(false);
   const [m, setM] = useState<Meeting | null>(null);
   const [noms, setNoms] = useState<Nom[]>([]);
   const [rsvps, setRsvps] = useState<Record<string, number>>({});
@@ -204,6 +216,7 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
   }
 
   if (!m) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (editing) return <div className="space-y-4"><button className="text-sm underline" onClick={() => setEditing(false)}>← Back to the meeting</button><NewMeeting roles={roles} purposes={purposes} existing={m} onDone={() => { setEditing(false); load(); }} /></div>;
   const draft = m.status === "draft", noticed = m.status === "noticed", closed = m.status === "held" || m.status === "cancelled";
   return (
     <div className="space-y-5">
@@ -219,6 +232,7 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
           {draft && <button className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white" onClick={() => act("send-notice", {}, "Notice sent. Members see the pop-up now.")}>Send notice to all members</button>}
           {noticed && !m.resultsDeclaredAt && <button className="rounded-lg border px-4 py-2" onClick={() => act("run-check", {}, "Eligibility check run. Ineligible nominees are told privately.")}>Run eligibility check</button>}
           {noticed && !m.candidatesPublishedAt && <button className="rounded-lg border px-4 py-2" onClick={() => act("publish-candidates", {}, "Candidate list published")}>Publish candidate list</button>}
+          {!closed && !m.resultsDeclaredAt && <button className="rounded-lg border px-4 py-2" onClick={() => setEditing(true)}>Edit meeting</button>}
           {!closed && <button className="rounded-lg border border-red-300 px-4 py-2 text-red-700" onClick={() => confirm("Cancel this meeting?") && act("cancel", {}, "Meeting cancelled")}>Cancel meeting</button>}
         </div>
       </div>
@@ -425,7 +439,7 @@ export default function MeetingsPage() {
       )}
       {view === "list" && tab === "vacancies" ? <Vacancies /> : view === "list" && tab === "history" ? <History />
         : view === "new" ? <><button className="text-sm underline" onClick={() => setView("list")}>← All meetings</button><NewMeeting roles={roles} purposes={purposes} onDone={() => { setView("list"); load(); }} /></>
-        : view !== "list" ? <Detail id={view} onBack={() => { setView("list"); load(); }} />
+        : view !== "list" ? <Detail id={view} roles={roles} purposes={purposes} onBack={() => { setView("list"); load(); }} />
         : meetings === null ? <p className="text-sm text-slate-500">Loading…</p>
         : meetings.length === 0 ? <p className={card + " text-center text-sm text-slate-500"}>No meetings yet. Call your AGM about 60 days out so the notice can go 28 days before.</p>
         : <div className="space-y-3">{meetings.map((m) => (
