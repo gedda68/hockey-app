@@ -48,24 +48,45 @@ async function PATCH_handler(request: NextRequest, { params }: Ctx) {
 
     switch (b.action) {
       case "update": {
-        if (meeting.status !== "draft") return NextResponse.json({ error: "A meeting that has had its notice sent can't be edited. Cancel it and call another." }, { status: 409 });
+        const sent = meeting.status === "noticed";
         const set: Record<string, unknown> = {};
         for (const k of ["title", "location", "onlineLink", "description"] as const) if (k in b) set[k] = String(b[k] ?? "").slice(0, k === "description" ? 2000 : 200);
         if ("quorum" in b) set.quorum = Math.max(0, Math.round(Number(b.quorum) || 0));
-        if ("meetingAt" in b) {
+        let rescheduled = false;
+        if ("meetingAt" in b && b.meetingAt) {
           const at = new Date(String(b.meetingAt));
           if (Number.isNaN(at.getTime()) || at <= new Date()) return NextResponse.json({ error: "Set a future meeting date and time" }, { status: 400 });
-          set.meetingAt = at.toISOString();
-          set.nominationsCloseAt = nominationsCloseAt(meeting.kind, at)?.toISOString();
+          if (at.toISOString() !== new Date(meeting.meetingAt).toISOString()) {
+            // After the notice, a new date has to give the full notice period again.
+            if (sent) {
+              const n = checkNotice(meeting.purpose as MeetingPurpose, at.toISOString());
+              if (!n.ok) return NextResponse.json({ error: n.error }, { status: 400 });
+              rescheduled = true;
+              set.noticeAmendedAt = new Date().toISOString();
+            }
+            set.meetingAt = at.toISOString();
+            set.nominationsCloseAt = nominationsCloseAt(meeting.kind, at)?.toISOString();
+          }
         }
         if ("positions" in b) {
+          if (sent) return NextResponse.json({ error: "The positions can't change after the notice has gone out" }, { status: 409 });
           const p = cleanPositions(b.positions, c.org.orgType, c.org.orgId);
           if (!p.ok) return NextResponse.json({ error: p.error }, { status: 400 });
-          set.positions = p.positions;
+          // Keep the id of a position that stays, so nominations already logged against it carry on.
+          const old = new Map(meeting.positions.map((x) => [x.roleKey, x.positionId]));
+          const next = p.positions.map((x) => ({ ...x, positionId: old.get(x.roleKey) ?? x.positionId }));
+          const dropped = meeting.positions.filter((x) => !next.some((y) => y.positionId === x.positionId));
+          if (dropped.length) {
+            const n = await c.db.collection(NOMINATIONS).countDocuments({ meetingId: meeting.meetingId, positionId: { $in: dropped.map((x) => x.positionId) }, status: "active" });
+            if (n > 0) return NextResponse.json({ error: "A position with nominations can't be removed. Withdraw its nominations first." }, { status: 409 });
+          }
+          set.positions = next;
         }
         if (Object.keys(set).length === 0) return NextResponse.json({ error: "Nothing to change" }, { status: 400 });
         await done(set);
-        return NextResponse.json({ ok: true });
+        // A new date means members are emailed an amended notice.
+        if (rescheduled) { const origin = request.nextUrl.origin; after(() => deliverMeetingNotice(c.db, { ...meeting, ...set } as typeof meeting, origin, true)); }
+        return NextResponse.json({ ok: true, rescheduled });
       }
       case "send-notice": {
         if (meeting.status !== "draft") return NextResponse.json({ error: "The notice has already been sent" }, { status: 409 });

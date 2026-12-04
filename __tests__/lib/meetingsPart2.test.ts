@@ -104,3 +104,13 @@ describe("committee vacancy alert", () => {
     expect(e.subject).toBe("Committee vacancy: Treasurer");
   });
 });
+
+describe("amended notice", () => {
+  const m = { meetingId: "MTG-1", kind: "agm", purpose: "agm", title: "AGM 2027", meetingAt: "2027-11-06T09:00:00.000Z", status: "noticed", nominationsCloseAt: "2027-10-23T09:00:00.000Z", positions: [] } as unknown as MeetingDoc;
+  it("says it replaces the earlier notice", () => {
+    const e = noticeEmail(m, "https://chc.example.com", "Capalaba Hockey Club", true);
+    expect(e.subject).toMatch(/^Amended notice/);
+    expect(e.html).toContain("replaces the earlier notice");
+    expect(noticeEmail(m, "https://chc.example.com", "Capalaba Hockey Club").subject).toMatch(/^Notice/);
+  });
+});
