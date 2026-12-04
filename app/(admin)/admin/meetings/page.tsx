@@ -254,12 +254,13 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
             })}
           </div>
 
-          {noticed && !m.resultsDeclaredAt && (
+          {(draft || noticed) && !m.resultsDeclaredAt && (
             <div className="mt-5 space-y-3 rounded-xl border bg-slate-50 p-4">
-              <h4 className="font-semibold">Record a nomination (paper form or from the floor)</h4>
+              <h4 className="font-semibold">Record a nomination (paper form{draft ? "" : " or from the floor"})</h4>
+              {draft && <p className="text-xs text-slate-500">The notice hasn&apos;t gone out, so members can&apos;t nominate yet. You can log forms that arrive early; they are checked again when you run the eligibility check.</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm font-medium">Position<select className={input + " mt-1"} value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })}>{m.positions.map((p) => <option key={p.positionId} value={p.positionId}>{p.title}</option>)}</select></label>
-                <label className="text-sm font-medium">How<select className={input + " mt-1"} value={form.route} onChange={(e) => setForm({ ...form, route: e.target.value })}><option value="notified">Notified (signed form received)</option><option value="floor">From the floor (at the meeting)</option></select></label>
+                <label className="text-sm font-medium">How<select className={input + " mt-1"} value={form.route} onChange={(e) => setForm({ ...form, route: e.target.value })}><option value="notified">Notified (signed form received)</option>{!draft && <option value="floor">From the floor (at the meeting)</option>}</select></label>
                 <div><p className="mb-1 text-sm font-medium">Nominee</p><PersonPicker value={form.nominee} onChange={(p) => setForm({ ...form, nominee: p })} /></div>
                 <div><p className="mb-1 text-sm font-medium">{form.route === "floor" ? "Mover" : "Nominator"}</p><PersonPicker value={form.nominator} onChange={(p) => setForm({ ...form, nominator: p })} /></div>
                 <div><p className="mb-1 text-sm font-medium">Seconder</p><PersonPicker value={form.seconder} onChange={(p) => setForm({ ...form, seconder: p })} /></div>
