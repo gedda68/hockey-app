@@ -214,6 +214,7 @@ export default function ClubWebsitePage() {
                 value={sec >= 0 && editing.sections[sec] ? editing.sections[sec].heading ?? "" : editing.heading}
                 onChange={(e) => setEditing(sec >= 0 && editing.sections[sec] ? { ...editing, sections: editing.sections.map((x, i) => (i === sec ? { ...x, heading: e.target.value } : x)) } : { ...editing, heading: e.target.value })} />
             </label>
+            <p className="mt-2 text-xs text-slate-500">The banner will show: <b className="text-slate-800">{sec >= 0 && editing.sections[sec] ? editing.sections[sec].heading?.trim() || editing.sections[sec].label : editing.heading.trim() || (editing.kind === "custom" ? editing.title : ({ home: data?.club.name, mens: "Men’s teams", womens: "Women’s teams", info: `About ${data?.club.name ?? "the club"}`, shop: `${data?.club.name ?? "Club"} shop` } as Record<string, string | undefined>)[editing.key ?? ""] ?? "the usual heading")}</b> (remember to Save the page)</p>
             {sec >= 0 && editing.sections[sec] && (
               <div className="mt-3 flex flex-wrap items-end gap-2">
                 <label className="text-xs font-bold text-slate-600">Button name<input className={`${input} mt-1 w-56`} value={editing.sections[sec].label} maxLength={MAX_LABEL} onChange={(e) => setEditing({ ...editing, sections: editing.sections.map((s, i) => (i === sec ? { ...s, label: e.target.value } : s)) })} /></label>
