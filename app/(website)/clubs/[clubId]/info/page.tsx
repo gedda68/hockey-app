@@ -5,8 +5,8 @@ import { notFound } from "next/navigation";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { resolveSiteClub } from "@/lib/public/clubSite";
-import { loadBuiltinPageHtml } from "@/lib/public/clubSiteContent";
-import ClubRichText from "@/components/clubs/ClubRichText";
+import PageSections from "@/components/clubs/PageSections";
+import { loadBuiltinPage } from "@/lib/public/clubSiteContent";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export default async function ClubInfoPage({ params }: { params: Promise<{ clubI
   const club = await resolveSiteClub(db, clubId);
   if (!club) notFound();
   const base = `/clubs/${encodeURIComponent(club.slug)}`;
-  const custom = await loadBuiltinPageHtml(club.id, "info");
+  const page = await loadBuiltinPage(club.id, "info");
   const ground = typeof club.raw.homeGround === "string" ? club.raw.homeGround : "";
   const facts: [string, string][] = [
     ["Established", club.established ?? ""],
@@ -34,10 +34,13 @@ export default async function ClubInfoPage({ params }: { params: Promise<{ clubI
       <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
         <h1 className="text-3xl font-black text-[#06054e]">About {club.name}</h1>
         {club.tagline && <p className="mt-1 font-bold italic text-slate-500">{club.tagline}</p>}
-        {custom ? <ClubRichText html={custom} className="mt-3" /> : (
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">
-          {club.about ?? `${club.name} is a hockey club${club.associationName ? ` in ${club.associationName}` : ""}.`}
-        </p>)}
+        <div className="mt-3">
+          <PageSections mainLabel="About" main={page.html} sections={page.sections}>
+            <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
+              {club.about ?? `${club.name} is a hockey club${club.associationName ? ` in ${club.associationName}` : ""}.`}
+            </p>
+          </PageSections>
+        </div>
         <dl className="mt-4 grid gap-3 sm:grid-cols-3">
           {facts.filter(([, v]) => v).map(([k, v]) => (
             <div key={k} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100"><dt className="text-xs font-black uppercase tracking-widest text-slate-400">{k}</dt><dd className="mt-1 font-bold text-slate-800">{v}</dd></div>

@@ -16,7 +16,8 @@ import {
   type ClubSiteConfig, type MenuKey,
 } from "@/lib/public/clubSiteMenu";
 
-interface PageRow { pageId: string; kind: "builtin" | "custom"; key?: string; slug?: string; title: string; menuLabel: string; html: string; published: boolean; order: number }
+interface Sec { id: string; label: string; html: string }
+interface PageRow { pageId: string; kind: "builtin" | "custom"; key?: string; slug?: string; title: string; menuLabel: string; html: string; sections?: Sec[]; published: boolean; order: number }
 interface Loaded { club: { id: string; slug: string; name: string }; config: ClubSiteConfig; sponsors: ClubPartnerRow[]; pages: PageRow[] }
 
 const BUILTIN_TITLES: Record<string, string> = { home: "Home page welcome", mens: "Men’s teams page", womens: "Women’s teams page", info: "Info page", shop: "Shop page" };
@@ -24,7 +25,7 @@ const card = "rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100";
 const input = "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm";
 const primary = "rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black uppercase tracking-wide text-white hover:bg-[#1a1870] disabled:opacity-50";
 
-type Editing = { pageId: string | null; kind: "builtin" | "custom"; key?: string; title: string; menuLabel: string; html: string; published: boolean; order: number };
+type Editing = { pageId: string | null; kind: "builtin" | "custom"; key?: string; title: string; menuLabel: string; html: string; sections: Sec[]; published: boolean; order: number };
 
 export default function ClubWebsitePage() {
   const { id } = useParams<{ id: string }>();
@@ -34,6 +35,7 @@ export default function ClubWebsitePage() {
   const [sponsors, setSponsors] = useState<ClubPartnerRow[]>([]);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [saving, setSaving] = useState(false);
+  const [sec, setSec] = useState(-1); // -1 = the page's own content, otherwise the index of the button-section being edited
   const [uploading, setUploading] = useState(false);
 
   const load = useCallback(async () => {
@@ -74,7 +76,7 @@ export default function ClubWebsitePage() {
     setSaving(true);
     try {
       const url = editing.pageId ? `/api/admin/club-site/pages/${encodeURIComponent(editing.pageId)}` : "/api/admin/club-site/pages";
-      const body = { clubId: data.club.id, html: editing.html, published: editing.published, ...(editing.kind === "custom" ? { title: editing.title, menuLabel: editing.menuLabel, order: editing.order } : {}) };
+      const body = { clubId: data.club.id, html: editing.html, sections: editing.sections.filter((s) => s.label.trim()), published: editing.published, ...(editing.kind === "custom" ? { title: editing.title, menuLabel: editing.menuLabel, order: editing.order } : {}) };
       const res = await fetch(url, { method: editing.pageId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Save failed");
       toast.success("Page saved"); setEditing(null); await load();
@@ -151,7 +153,7 @@ export default function ClubWebsitePage() {
           <section className={card}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-black uppercase tracking-widest text-[#06054e]">Your pages</h2>
-              <button className={`${primary} inline-flex items-center gap-2`} onClick={() => setEditing({ pageId: null, kind: "custom", title: "", menuLabel: "", html: "", published: true, order: custom.length })}><Plus size={16} />New page</button>
+              <button className={`${primary} inline-flex items-center gap-2`} onClick={() => { setSec(-1); setEditing({ pageId: null, kind: "custom", title: "", menuLabel: "", html: "", sections: [], published: true, order: custom.length }); }}><Plus size={16} />New page</button>
             </div>
             {custom.length === 0 ? <p className="text-sm text-slate-500">No extra pages yet. A new page gets its own menu item.</p> : (
               <ul className="space-y-2">
@@ -159,7 +161,7 @@ export default function ClubWebsitePage() {
                   <li key={p.pageId} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100">
                     <div className="min-w-0"><p className="truncate font-bold text-slate-800">{p.title}</p><p className="text-xs text-slate-500">Menu: {p.menuLabel} · {p.published ? "Published" : "Draft"}</p></div>
                     <div className="flex shrink-0 gap-2">
-                      <button className="rounded-lg bg-white px-3 py-1.5 text-xs font-black uppercase ring-1 ring-slate-300" onClick={() => setEditing({ pageId: p.pageId, kind: "custom", title: p.title, menuLabel: p.menuLabel, html: p.html, published: p.published, order: p.order })}>Edit</button>
+                      <button className="rounded-lg bg-white px-3 py-1.5 text-xs font-black uppercase ring-1 ring-slate-300" onClick={() => { setSec(-1); setEditing({ pageId: p.pageId, kind: "custom", title: p.title, menuLabel: p.menuLabel, html: p.html, sections: p.sections ?? [], published: p.published, order: p.order }); }}>Edit</button>
                       <button aria-label={`Delete ${p.title}`} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" onClick={() => removePage(p)}><Trash2 size={16} /></button>
                     </div>
                   </li>
@@ -176,7 +178,7 @@ export default function ClubWebsitePage() {
                 return (
                   <li key={k} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100">
                     <div><p className="font-bold text-slate-800">{BUILTIN_TITLES[k]}</p><p className="text-xs text-slate-500">{row?.html ? (row.published ? "Your text is showing" : "Draft") : "Using the standard content"}</p></div>
-                    <button className="rounded-lg bg-white px-3 py-1.5 text-xs font-black uppercase ring-1 ring-slate-300" onClick={() => setEditing({ pageId: `builtin-${k}`, kind: "builtin", key: k, title: BUILTIN_TITLES[k], menuLabel: "", html: row?.html ?? "", published: row?.published ?? true, order: 0 })}>Edit</button>
+                    <button className="rounded-lg bg-white px-3 py-1.5 text-xs font-black uppercase ring-1 ring-slate-300" onClick={() => { setSec(-1); setEditing({ pageId: `builtin-${k}`, kind: "builtin", key: k, title: BUILTIN_TITLES[k], menuLabel: "", html: row?.html ?? "", sections: row?.sections ?? [], published: row?.published ?? true, order: 0 }); }}>Edit</button>
                   </li>
                 );
               })}
@@ -194,7 +196,29 @@ export default function ClubWebsitePage() {
               <label className="text-xs font-bold text-slate-600">Menu name<input className={`${input} mt-1`} value={editing.menuLabel} maxLength={MAX_LABEL} placeholder={editing.title.slice(0, MAX_LABEL) || "Shown in the menu"} onChange={(e) => setEditing({ ...editing, menuLabel: e.target.value })} /></label>
             </div>
           )}
-          <SiteHtmlEditor key={editing.pageId ?? "new"} value={editing.html} imageCategory={`clubs/${data.club.id}/site`} onChange={(html) => setEditing((cur) => (cur ? { ...cur, html } : cur))} />
+          <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100">
+            <p className="mb-2 text-xs font-bold text-slate-600">Buttons under the heading change the content in the middle of the page. “{editing.kind === "custom" ? (editing.title || "Page") : BUILTIN_TITLES[editing.key ?? ""] ?? "Page"}” is the main content; add buttons such as History or Honour board.</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${sec === -1 ? "bg-[#06054e] text-white" : "bg-white ring-1 ring-slate-300"}`} onClick={() => setSec(-1)}>Main</button>
+              {editing.sections.map((s, i) => (
+                <button key={s.id || i} type="button" className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${sec === i ? "bg-[#06054e] text-white" : "bg-white ring-1 ring-slate-300"}`} onClick={() => setSec(i)}>{s.label || "(unnamed)"}</button>
+              ))}
+              {editing.sections.length < 8 && (
+                <button type="button" className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-400 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-white" onClick={() => { setEditing({ ...editing, sections: [...editing.sections, { id: "", label: "New button", html: "" }] }); setSec(editing.sections.length); }}><Plus size={12} /> Add button</button>
+              )}
+            </div>
+            {sec >= 0 && editing.sections[sec] && (
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <label className="text-xs font-bold text-slate-600">Button name<input className={`${input} mt-1 w-56`} value={editing.sections[sec].label} maxLength={MAX_LABEL} onChange={(e) => setEditing({ ...editing, sections: editing.sections.map((s, i) => (i === sec ? { ...s, label: e.target.value } : s)) })} /></label>
+                <button type="button" disabled={sec === 0} className="rounded-lg px-3 py-2 text-xs font-bold ring-1 ring-slate-300 disabled:opacity-40" onClick={() => { const a = [...editing.sections]; [a[sec - 1], a[sec]] = [a[sec], a[sec - 1]]; setEditing({ ...editing, sections: a }); setSec(sec - 1); }}>← Move left</button>
+                <button type="button" disabled={sec === editing.sections.length - 1} className="rounded-lg px-3 py-2 text-xs font-bold ring-1 ring-slate-300 disabled:opacity-40" onClick={() => { const a = [...editing.sections]; [a[sec + 1], a[sec]] = [a[sec], a[sec + 1]]; setEditing({ ...editing, sections: a }); setSec(sec + 1); }}>Move right →</button>
+                <button type="button" className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50" onClick={() => { if (window.confirm(`Remove the “${editing.sections[sec].label}” button and its content?`)) { setEditing({ ...editing, sections: editing.sections.filter((_, i) => i !== sec) }); setSec(-1); } }}><Trash2 size={13} /> Remove button</button>
+              </div>
+            )}
+          </div>
+          {sec === -1 || !editing.sections[sec]
+            ? <SiteHtmlEditor key={`${editing.pageId ?? "new"}-main`} value={editing.html} imageCategory={`clubs/${data.club.id}/site`} onChange={(html) => setEditing((cur) => (cur ? { ...cur, html } : cur))} />
+            : <SiteHtmlEditor key={`${editing.pageId ?? "new"}-${sec}-${editing.sections[sec].id || "n"}`} value={editing.sections[sec].html} imageCategory={`clubs/${data.club.id}/site`} onChange={(html) => setEditing((cur) => (cur ? { ...cur, sections: cur.sections.map((s, i) => (i === sec ? { ...s, html } : s)) } : cur))} />}
           <label className="flex items-center gap-2 text-sm font-bold text-slate-700"><input type="checkbox" checked={editing.published} onChange={(e) => setEditing({ ...editing, published: e.target.checked })} />Published (untick to keep it as a draft)</label>
           <div className="flex flex-wrap gap-2">
             <button className={primary} disabled={saving} onClick={savePage}>{saving ? "Saving…" : "Save page"}</button>

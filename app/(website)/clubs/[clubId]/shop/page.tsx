@@ -6,8 +6,8 @@ import { notFound, redirect } from "next/navigation";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { resolveSiteClub } from "@/lib/public/clubSite";
-import { loadBuiltinPageHtml } from "@/lib/public/clubSiteContent";
-import ClubRichText from "@/components/clubs/ClubRichText";
+import PageSections from "@/components/clubs/PageSections";
+import { loadBuiltinPage } from "@/lib/public/clubSiteContent";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +18,11 @@ export default async function ClubShopPage({ params }: { params: Promise<{ clubI
   if (!club) notFound();
   const url = typeof club.raw.shopUrl === "string" ? club.raw.shopUrl.trim() : "";
   if (/^https?:\/\//i.test(url)) redirect(url);
-  const custom = await loadBuiltinPageHtml(club.id, "shop");
+  const page = await loadBuiltinPage(club.id, "shop");
   return (
     <section className="space-y-5 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
       <h1 className="text-3xl font-black text-[#06054e]">{club.name} shop</h1>
-      {custom ? <ClubRichText html={custom} /> : null}
+      {(page.html || page.sections.length > 0) && <PageSections mainLabel="Shop" main={page.html} sections={page.sections} />}
       <ShopFront scopeType="club" scopeId={club.id} hideHeading />
       <Link href={`/clubs/${encodeURIComponent(club.slug)}/contact`} className="inline-block rounded-xl px-5 py-3 text-sm font-black uppercase tracking-wide text-white" style={{ backgroundColor: club.colors.primary }}>Questions? Contact the club</Link>
     </section>

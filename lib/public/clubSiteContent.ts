@@ -6,7 +6,7 @@ import clientPromise from "@/lib/mongodb";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 import {
   cleanLabel, normalizeSiteConfig, resolveNav,
-  type CustomPageLink, type EditableBuiltin,
+  cleanSections, type CustomPageLink, type EditableBuiltin, type PageSection,
 } from "@/lib/public/clubSiteMenu";
 
 export * from "@/lib/public/clubSiteMenu";
@@ -40,9 +40,20 @@ export async function loadBuiltinPageHtml(clubId: string, key: EditableBuiltin):
   }
 }
 
+/** The page's own text plus its extra button-sections, all sanitised. */
+export async function loadBuiltinPage(clubId: string, key: EditableBuiltin): Promise<{ html: string; sections: PageSection[] }> {
+  try {
+    const db = (await clientPromise).db(dbName());
+    const row = await db.collection("club_site_pages").findOne({ clubId, kind: "builtin", key, published: true }, { projection: { html: 1, sections: 1 } });
+    return { html: sanitizeSiteHtml(String(row?.html ?? "")), sections: cleanSections(row?.sections, sanitizeSiteHtml) };
+  } catch {
+    return { html: "", sections: [] };
+  }
+}
+
 export async function loadCustomPage(clubId: string, slug: string) {
   const db = (await clientPromise).db(dbName());
   const row = await db.collection("club_site_pages").findOne({ clubId, kind: "custom", slug, published: true });
   if (!row) return null;
-  return { title: String(row.title ?? ""), html: sanitizeSiteHtml(String(row.html ?? "")), updatedAt: row.updatedAt ? new Date(row.updatedAt as string | Date).toISOString() : undefined };
+  return { title: String(row.title ?? ""), html: sanitizeSiteHtml(String(row.html ?? "")), sections: cleanSections(row.sections, sanitizeSiteHtml), updatedAt: row.updatedAt ? new Date(row.updatedAt as string | Date).toISOString() : undefined };
 }

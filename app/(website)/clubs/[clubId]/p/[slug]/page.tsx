@@ -5,7 +5,7 @@ import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { resolveSiteClub } from "@/lib/public/clubSite";
 import { loadCustomPage } from "@/lib/public/clubSiteContent";
-import ClubRichText from "@/components/clubs/ClubRichText";
+import PageSections from "@/components/clubs/PageSections";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export default async function ClubCustomPage({ params }: { params: Promise<{ clu
   return (
     <article className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100 sm:p-8">
       <h1 className="mb-4 text-3xl font-black text-[#06054e]">{page.title}</h1>
-      <ClubRichText html={page.html} />
+      <PageSections mainLabel={page.title} main={page.html} sections={page.sections} />
     </article>
   );
 }

@@ -5,8 +5,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { videoHtml } from "@/lib/public/videoEmbed";
 import {
-  AlignCenter, AlignLeft, AlignRight, Bold, FileUp, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Redo2,
+  AlignCenter, AlignLeft, AlignRight, Bold, FileUp, Film, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Redo2,
   RemoveFormatting, Strikethrough, Table, Underline, Undo2,
 } from "lucide-react";
 
@@ -71,6 +72,12 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     if (url && /^(https:\/\/|http:\/\/|mailto:|tel:|\/)/i.test(url.trim())) exec("createLink", url.trim());
     else if (url) toast.error("Links must start with https://, mailto: or tel:");
   };
+  const video = () => {
+    const url = window.prompt("Video address: a YouTube or Vimeo link, or a direct https link to an .mp4/.webm file");
+    if (!url) return;
+    const html = videoHtml(url);
+    if (html) exec("insertHTML", html); else toast.error("Use an https YouTube or Vimeo link, or a direct .mp4/.webm link");
+  };
   const table = () => exec("insertHTML", "<table><tbody>" + "<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>".repeat(3) + "</tbody></table><p></p>");
 
   const B = ({ title, onClick, children }: { title: string; onClick: () => void; children: React.ReactNode }) => (
@@ -103,6 +110,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <span className="mx-1 h-5 w-px bg-slate-300" />
         <B title="Link" onClick={link}><Link2 size={15} /></B>
         <B title="Insert image" onClick={() => { remember(); imageInput.current?.click(); }}><ImagePlus size={15} /></B>
+        <B title="Insert video (YouTube, Vimeo or .mp4 link)" onClick={() => { remember(); video(); }}><Film size={15} /></B>
         <B title="Attach document (PDF, Word, Excel…)" onClick={() => { remember(); docInput.current?.click(); }}><FileUp size={15} /></B>
         <B title="Table" onClick={table}><Table size={15} /></B>
         <B title="Divider line" onClick={() => exec("insertHorizontalRule")}><Minus size={15} /></B>
@@ -118,7 +126,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Page content"
         onInput={emit} onBlur={() => { remember(); emit(); }} onKeyUp={remember} onMouseUp={remember}
         style={{ minHeight }}
-        className="p-4 text-sm leading-relaxed text-slate-800 outline-none [&_a]:text-blue-700 [&_a]:underline [&_h2]:my-2 [&_h2]:text-2xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-bold [&_img]:max-w-full [&_img]:rounded-lg [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-3 [&_blockquote]:italic [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_table]:w-full"
+        className="p-4 text-sm leading-relaxed text-slate-800 outline-none [&_a]:text-blue-700 [&_a]:underline [&_h2]:my-2 [&_h2]:text-2xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-bold [&_img]:max-w-full [&_img]:rounded-lg [&_iframe]:aspect-video [&_iframe]:w-full [&_video]:w-full [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-3 [&_blockquote]:italic [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_table]:w-full"
       />
     </div>
   );

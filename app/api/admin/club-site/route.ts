@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     sponsors: Array.isArray(club.publicPartners) ? club.publicPartners : [],
     pages: pages.map((p) => ({
       pageId: String(p.pageId), kind: p.kind, key: p.key, slug: p.slug, title: p.title, menuLabel: p.menuLabel,
-      html: p.html ?? "", published: p.published !== false, order: p.order ?? 0, updatedAt: p.updatedAt,
+      html: p.html ?? "", sections: Array.isArray(p.sections) ? p.sections : [], published: p.published !== false, order: p.order ?? 0, updatedAt: p.updatedAt,
     })),
   });
 }

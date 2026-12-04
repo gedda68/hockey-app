@@ -6,12 +6,14 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { authorizeClubSite } from "@/lib/public/clubSiteAdmin";
 import { cleanLabel, EDITABLE_BUILTIN_PAGES, type EditableBuiltin } from "@/lib/public/clubSiteContent";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
+import { cleanSections } from "@/lib/public/clubSiteMenu";
 
 const Body = z.object({
   clubId: z.string().min(1),
   title: z.string().trim().min(1).max(120).optional(),
   menuLabel: z.string().max(60).optional(),
   html: z.string().max(400_000).optional(),
+  sections: z.array(z.object({ id: z.string().max(40).optional(), label: z.string().max(60), html: z.string().max(200_000).default("") })).max(8).optional(),
   published: z.boolean().optional(),
   order: z.number().int().min(0).max(999).optional(),
 });
@@ -33,6 +35,7 @@ async function PUT_handler(request: NextRequest, { params }: { params: Promise<{
   const $set: Record<string, unknown> = { updatedAt: new Date() };
   if (b.html !== undefined) $set.html = sanitizeSiteHtml(b.html);
   if (b.published !== undefined) $set.published = b.published;
+  if (b.sections !== undefined) $set.sections = cleanSections(b.sections, sanitizeSiteHtml);
 
   const key = builtinKey(pageId);
   if (key) {
