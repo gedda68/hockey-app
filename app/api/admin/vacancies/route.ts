@@ -6,7 +6,8 @@
  * Register record (President, Secretary or Member Protection Officer only); the public reason never mentions why.
  */
 import { auditedRoute } from "@/lib/audit/auditedRoute";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
+import { alertCommittee, type VacancyLike } from "@/lib/meetings/vacancyAlert";
 import { managerContext, newId, POSITION_TERMS, VACANCIES, nameOf, type Holding } from "@/lib/meetings/server";
 import { POSITION_CATEGORIES, VACANCY_REASONS, type VacancyReason } from "@/lib/meetings/meetings";
 import { getOrgRole } from "@/lib/access/matrix";
@@ -72,6 +73,8 @@ async function POST_handler(request: NextRequest) {
     };
     await c.db.collection(VACANCIES).insertOne({ ...doc, ...(recordId ? { disciplinaryRecordId: recordId } : {}) });
     await c.db.collection("role_holding_log").insertOne({ memberId, roleKey, orgType: c.org.orgType, orgId: c.org.orgId, action: "end", before: holding, after: { status: "ended", reasonCode: code }, by: c.me, byName: c.session.name, at: now }).catch(() => undefined);
+    // Tell the committee (email now; in-app, SMS, WhatsApp and push through their settings). Public wording only.
+    after(() => alertCommittee(c.db, { ...doc, orgType: c.org.orgType } as VacancyLike, request.nextUrl.origin, [memberId]));
     // The disciplinary record id and the member's reason stay out of the response: only the public text comes back.
     return NextResponse.json({ vacancy: doc }, { status: 201 });
   } catch (e) {

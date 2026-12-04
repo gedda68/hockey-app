@@ -82,3 +82,25 @@ describe("notice email", () => {
     expect(e.text).toContain("Nominations close");
   });
 });
+
+import { vacancyCandidates, vacancyEmail, meetingByDate, type VacancyLike } from "@/lib/meetings/vacancyAlert";
+
+describe("committee vacancy alert", () => {
+  const v: VacancyLike = { vacancyId: "VAC-1", orgType: "club", orgId: "chc", title: "Treasurer", publicMinutes: "Treasurer: Vacated — removed under the constitution", vacatedOn: "2027-03-01", remainderEnds: "2028-10-30", handoverBy: "2027-03-15", status: "open" };
+  it("gives a special meeting 28 days from the vacancy", () => expect(meetingByDate("2027-03-01")).toBe("2027-03-29"));
+  it("notifies the committee until the vacancy is filled", () => {
+    const [n] = vacancyCandidates([v], new Date("2027-03-02T00:00:00Z"));
+    expect(n.dedupeKey).toBe("vacancy:VAC-1");
+    expect(n.category).toBe("approvals");
+    expect(n.link).toBe("/admin/meetings");
+    expect(n.message).toContain("Call a special meeting");
+    expect(vacancyCandidates([{ ...v, status: "filled" }], new Date())).toEqual([]);
+  });
+  it("uses only the public wording, never anything about a disciplinary reason", () => {
+    const e = vacancyEmail(v, "https://chc.example.com", "Capalaba Hockey Club");
+    expect(e.html).toContain("removed under the constitution");
+    expect(e.html).toContain("rest of the term");
+    expect(e.html).toContain("https://chc.example.com/admin/meetings");
+    expect(e.subject).toBe("Committee vacancy: Treasurer");
+  });
+});

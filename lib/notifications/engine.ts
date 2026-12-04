@@ -4,6 +4,7 @@
 // Each thing notifies once: the dedupe key keeps dismissed or read notifications from coming back.
 
 import { meetingCandidates, type MeetingLike } from "@/lib/meetings/candidates";
+import { vacancyCandidates, type VacancyLike } from "@/lib/meetings/vacancyAlert";
 import { randomUUID } from "node:crypto";
 import type { Db } from "mongodb";
 import { isTargeted, type Subject } from "@/lib/announcements/targeting";
@@ -208,6 +209,12 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
       title: `${money(owing.overdueCents)} overdue`, message: `${owing.count} ${owing.count === 1 ? "payment is" : "payments are"} past due. You can pay, or ask for a payment plan.`,
       link: "/admin/my-fees", eventAt: now.toISOString(), expiresAt: new Date(now.getTime() + 2 * DAY).toISOString(),
     });
+  }
+
+  // Committee vacancies I was told about, until they are filled.
+  {
+    const vacancies = (await db.collection("position_vacancies").find({ committeeIds: memberId, status: "open" }, { projection: { _id: 0 } }).limit(10).toArray()) as unknown as VacancyLike[];
+    if (vacancies.length) out.push(...vacancyCandidates(vacancies, now));
   }
 
   // AGMs and special meetings called for my club or association: the notice, reminders, and nominations waiting on me.

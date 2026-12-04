@@ -37,7 +37,10 @@ export async function submitNomination(
   const phase = meetingPhase(meeting);
   if (input.route === "notified" && !input.asManager && phase !== "nominations-open") return { ok: false, status: 409, error: "Nominations are not open" };
   if (input.route === "floor" && !input.asManager) return { ok: false, status: 403, error: "Only the Returning Officer records floor nominations" };
-  if (meeting.status === "cancelled" || meeting.status === "draft") return { ok: false, status: 409, error: "This meeting hasn't been called yet" };
+  if (meeting.status === "cancelled") return { ok: false, status: 409, error: "This meeting was cancelled" };
+  // Members can only nominate once the notice is out. The Secretary or Returning Officer can log forms that arrive early.
+  if (input.route === "floor" && meeting.status === "draft") return { ok: false, status: 409, error: "Floor nominations are taken at the meeting" };
+  if (meeting.status === "draft" && !input.asManager) return { ok: false, status: 409, error: "This meeting hasn't been called yet" };
 
   const bad = checkPeople(input);
   if (bad) return { ok: false, status: 400, error: bad };
