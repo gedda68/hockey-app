@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { videoHtml } from "@/lib/public/videoEmbed";
+import { cleanLinkUrl, linkHtml } from "@/lib/public/linkHtml";
 import {
   AlignCenter, AlignLeft, AlignRight, Bold, FileUp, Film, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Redo2,
   RemoveFormatting, Strikethrough, Table, Underline, Undo2,
@@ -67,10 +68,35 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     }
   };
 
+  // Link dialog: display text, address and "open in a new page". Editing an existing link changes it in place.
+  const [dlg, setDlg] = useState<{ text: string; url: string; newPage: boolean; el: HTMLAnchorElement | null } | null>(null);
   const link = () => {
-    const url = window.prompt("Link address (https://… or mailto:…)");
-    if (url && /^(https:\/\/|http:\/\/|mailto:|tel:|\/)/i.test(url.trim())) exec("createLink", url.trim());
-    else if (url) toast.error("Links must start with https://, mailto: or tel:");
+    remember();
+    const range = saved.current;
+    const node = range?.startContainer ?? null;
+    const el = (node && (node.nodeType === 1 ? (node as Element) : node.parentElement)?.closest("a")) as HTMLAnchorElement | null;
+    const inEditor = el && ref.current?.contains(el) ? el : null;
+    setDlg(inEditor
+      ? { text: inEditor.textContent ?? "", url: inEditor.getAttribute("href") ?? "", newPage: inEditor.getAttribute("target") === "_blank", el: inEditor }
+      : { text: range?.toString() ?? "", url: "https://", newPage: false, el: null });
+  };
+  const applyLink = () => {
+    if (!dlg) return;
+    const html = linkHtml(dlg);
+    if (!html || !cleanLinkUrl(dlg.url)) { toast.error("Links must start with https://, http://, mailto: or tel:"); return; }
+    if (dlg.el) {
+      const a = dlg.el;
+      a.setAttribute("href", cleanLinkUrl(dlg.url)!);
+      a.textContent = dlg.text.trim() || cleanLinkUrl(dlg.url)!;
+      if (dlg.newPage) { a.setAttribute("target", "_blank"); a.setAttribute("rel", "noopener noreferrer"); } else { a.removeAttribute("target"); a.removeAttribute("rel"); }
+      emit();
+    } else exec("insertHTML", html + "&nbsp;");
+    setDlg(null);
+  };
+  const removeLink = () => {
+    if (!dlg?.el) return;
+    dlg.el.replaceWith(document.createTextNode(dlg.el.textContent ?? ""));
+    emit(); setDlg(null);
   };
   const video = () => {
     const url = window.prompt("Video address: a YouTube or Vimeo link, or a direct https link to an .mp4/.webm file");
@@ -108,7 +134,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <B title="Centre" onClick={() => exec("justifyCenter")}><AlignCenter size={15} /></B>
         <B title="Align right" onClick={() => exec("justifyRight")}><AlignRight size={15} /></B>
         <span className="mx-1 h-5 w-px bg-slate-300" />
-        <B title="Link" onClick={link}><Link2 size={15} /></B>
+        <B title="Link (display text, address, open in a new page)" onClick={link}><Link2 size={15} /></B>
         <B title="Insert image" onClick={() => { remember(); imageInput.current?.click(); }}><ImagePlus size={15} /></B>
         <B title="Insert video (YouTube, Vimeo or .mp4 link)" onClick={() => { remember(); video(); }}><Film size={15} /></B>
         <B title="Attach document (PDF, Word, Excel…)" onClick={() => { remember(); docInput.current?.click(); }}><FileUp size={15} /></B>
@@ -122,6 +148,20 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/gif,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f, "image"); }} />
         <input ref={docInput} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f, "document"); }} />
       </div>
+      {dlg && (
+        <div className="space-y-2 border-b border-slate-200 bg-sky-50 p-3 text-sm" role="group" aria-label="Link">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="text-xs font-bold text-slate-600">Display text<input autoFocus className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" placeholder="What people click, e.g. Join us" value={dlg.text} onChange={(e) => setDlg({ ...dlg, text: e.target.value })} /></label>
+            <label className="text-xs font-bold text-slate-600">Link address<input className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" placeholder="https://…" value={dlg.url} onChange={(e) => setDlg({ ...dlg, url: e.target.value })} /></label>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-700"><input type="checkbox" checked={dlg.newPage} onChange={(e) => setDlg({ ...dlg, newPage: e.target.checked })} /> Open in a new page</label>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-black uppercase text-white" onClick={applyLink}>{dlg.el ? "Update link" : "Insert link"}</button>
+            <button type="button" className="rounded-lg px-4 py-2 text-xs font-bold ring-1 ring-slate-300" onClick={() => setDlg(null)}>Cancel</button>
+            {dlg.el && <button type="button" className="rounded-lg px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50" onClick={removeLink}>Remove link</button>}
+          </div>
+        </div>
+      )}
       <div
         ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Page content"
         onInput={emit} onBlur={() => { remember(); emit(); }} onKeyUp={remember} onMouseUp={remember}

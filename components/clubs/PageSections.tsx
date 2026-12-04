@@ -10,7 +10,7 @@ import ClubRichText from "@/components/clubs/ClubRichText";
 export interface SectionView { id: string; label: string; heading?: string; html: string }
 
 export default function PageSections({
-  title, heading, subtitle, kicker, colors, mainLabel = "Overview", main, sections, className = "", children, after,
+  title, heading, subtitle, kicker, colors, mainLabel = "Overview", main, sections, className = "", children, after, defaultSection = "",
 }: {
   title: string; heading?: string; subtitle?: string; kicker?: string;
   colors?: { primary: string; secondary: string };
@@ -19,8 +19,10 @@ export default function PageSections({
   children?: React.ReactNode;
   /** Always shown under the content (facts, shop, action buttons). */
   after?: React.ReactNode;
+  /** Id of the button chosen when the page opens ("" = the main content). */
+  defaultSection?: string;
 }) {
-  const [active, setActive] = useState("");
+  const [active, setActive] = useState(defaultSection);
   const current = sections.find((s) => s.id === active);
   const primary = colors?.primary || "#06054e";
   const secondary = colors?.secondary || "#090836";
