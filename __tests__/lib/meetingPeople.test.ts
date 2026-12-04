@@ -3,7 +3,7 @@ import { searchClubMembers, clubRefsFor } from "@/lib/meetings/people";
 
 function fakeDb(members: unknown[], clubs: unknown[] = []) {
   return {
-    collection: (name: string) => ({
+    collection: () => ({
       find: (q: unknown) => ({
         sort: () => ({ limit: () => ({ toArray: async () => members }) }),
         limit: () => ({ toArray: async () => clubs }),
