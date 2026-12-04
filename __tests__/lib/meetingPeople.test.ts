@@ -29,3 +29,18 @@ describe("meeting people search", () => {
     expect((await clubRefsFor(db, "assoc")).sort()).toEqual(["assoc", "c1", "chc"]);
   });
 });
+
+import { activeClubMembers } from "@/lib/meetings/people";
+describe("activeClubMembers", () => {
+  const mk = (docs: unknown[]) => ({ collection: () => ({ find: () => ({ toArray: async () => docs }) }) }) as never;
+  const a = { memberId: "M1", personalInfo: { firstName: "Ann", lastName: "Lee" }, membership: { status: "Active" } };
+  it("accepts active members and de-duplicates", async () => {
+    const r = await activeClubMembers(mk([a]), ["chc"], ["M1", "M1"]);
+    expect(r.ok && r.names.get("M1")).toBe("Ann Lee");
+  });
+  it("rejects lapsed and unknown people", async () => {
+    const lapsed = { ...a, memberId: "M2", membership: { status: "Lapsed" } };
+    expect((await activeClubMembers(mk([a, lapsed]), ["chc"], ["M1", "M2"])).ok).toBe(false);
+    expect((await activeClubMembers(mk([a]), ["chc"], ["M1", "M9"])).ok).toBe(false);
+  });
+});

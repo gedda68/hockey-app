@@ -15,7 +15,7 @@ interface Meeting {
   meetingId: string; kind: string; purpose: string; title: string; meetingAt: string; location?: string; onlineLink?: string; description?: string; quorum?: number;
   status: string; nominationsCloseAt?: string; positions: Position[]; eligibilityCheckedAt?: string; candidatesPublishedAt?: string; resultsDeclaredAt?: string;
   results?: { positionId: string; title: string; method: string; elected: { memberId: string; nominationId?: string; name?: string; status: string; error?: string }[] }[];
-  minutesUrl?: string; chair?: string; chairId?: string; attendance?: number; quorumConfirmed?: boolean; minutesConfirmedAt?: string | null;
+  minutesUrl?: string; chair?: string; chairId?: string; attendees?: { memberId: string; name: string }[]; attendance?: number; quorumConfirmed?: boolean; minutesConfirmedAt?: string | null;
   noticeDelivery?: { pending?: boolean; emailed?: number; noEmail?: number; failed?: number };
 }
 interface Nom { nominationId: string; positionId: string; nomineeId: string; nominee?: { name: string; email?: string; mobile?: string }; nomineeName: string; nominatorName: string; seconderName: string; route: string; consent: string; seconded: boolean; status: string; valid: boolean; eligible: boolean | null; reason: string | null }
@@ -139,12 +139,22 @@ function NewMeeting({ roles, purposes, onDone, existing }: { roles: Role[]; purp
 
 function Minutes({ id, m, onSaved }: { id: string; m: Meeting; onSaved: () => void }) {
   const [chair, setChair] = useState<Person | null>(m.chairId ? { memberId: m.chairId, name: m.chair ?? m.chairId } : null);
-  const [f, setF] = useState({ attendance: m.attendance ?? 0, quorumConfirmed: !!m.quorumConfirmed, minutesUrl: m.minutesUrl ?? "", confirmed: !!m.minutesConfirmedAt });
+  const [people, setPeople] = useState<Person[]>(m.attendees ?? []);
+  const [pk, setPk] = useState(0);
+  const [f, setF] = useState({ quorumConfirmed: !!m.quorumConfirmed, minutesUrl: m.minutesUrl ?? "", confirmed: !!m.minutesConfirmedAt });
   const [text, setText] = useState("");
   const base = `/api/admin/meetings/${encodeURIComponent(id)}`;
   async function save() {
-    const r = await send(base, "PATCH", { action: "set-minutes", ...f, chairId: chair?.memberId ?? "" });
+    const r = await send(base, "PATCH", { action: "set-minutes", ...f, chairId: chair?.memberId ?? "", attendeeIds: people.map((p) => p.memberId) });
     if (r.ok) { toast.success("Minutes record saved"); onSaved(); } else toast.error((await r.json()).error ?? "Failed");
+  }
+  const present = new Set([...people.map((p) => p.memberId), ...(chair ? [chair.memberId] : [])]).size;
+  function addPerson(p: Person | null) {
+    if (!p) return;
+    if (people.some((x) => x.memberId === p.memberId)) toast.info(`${p.name} is already listed`);
+    else if (p.current === false) toast.error(`${p.name} is not a current, active member`);
+    else setPeople([...people, p]);
+    setPk(pk + 1);
   }
   async function extract() {
     const r = await fetch(`${base}/minutes`, { credentials: "include" });
@@ -156,8 +166,16 @@ function Minutes({ id, m, onSaved }: { id: string; m: Meeting; onSaved: () => vo
       <p className="text-sm text-slate-500">The minutes stay a document; this holds who chaired, attendance and quorum, and links the signed PDF. Disciplinary details never go in the minutes.</p>
       <div className="grid gap-3 sm:grid-cols-3">
         <div><p className="mb-1 text-sm font-medium">Chair (current member)</p><PersonPicker meetingId={id} value={chair} onChange={setChair} />{!chair && m.chair && !m.chairId && <p className="mt-1 text-xs text-amber-700">Previously entered as &quot;{m.chair}&quot;. Choose the member to replace it.</p>}</div>
-        <label className="text-sm font-medium">Members present<input type="number" min={0} className={input + " mt-1"} value={f.attendance} onChange={(e) => setF({ ...f, attendance: Number(e.target.value) })} /></label>
-        <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" checked={f.quorumConfirmed} onChange={(e) => setF({ ...f, quorumConfirmed: e.target.checked })} /> Quorum confirmed</label>
+        <div className="text-sm font-medium">Members present<p className="mt-1 rounded-lg bg-slate-100 px-3 py-2 text-base font-semibold">{present}{m.quorum ? <span className={"ml-2 text-xs font-medium " + (present >= m.quorum ? "text-emerald-700" : "text-amber-700")}>{present >= m.quorum ? `quorum of ${m.quorum} met` : `quorum of ${m.quorum} not met`}</span> : null}</p></div>
+        {!m.quorum && <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" checked={f.quorumConfirmed} onChange={(e) => setF({ ...f, quorumConfirmed: e.target.checked })} /> Quorum confirmed</label>}
+      </div>
+      <div>
+        <p className="mb-1 text-sm font-medium">Add attendees (current members; the Chair is counted automatically)</p>
+        <div className="max-w-md"><PersonPicker key={pk} meetingId={id} value={null} onChange={addPerson} placeholder="Type a name or member number, pick to add…" /></div>
+        {people.length > 0 && (
+          <ul className="mt-2 flex max-h-48 flex-wrap gap-1.5 overflow-auto">
+            {people.map((p) => <li key={p.memberId} className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs">{p.name}<button type="button" aria-label={`Remove ${p.name}`} className="text-slate-500 hover:text-red-600" onClick={() => setPeople(people.filter((x) => x.memberId !== p.memberId))}>×</button></li>)}
+          </ul>)}
       </div>
       <label className="block text-sm font-medium">Link to the signed minutes (PDF)<input className={input + " mt-1"} placeholder="https://…" value={f.minutesUrl} onChange={(e) => setF({ ...f, minutesUrl: e.target.value })} /></label>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.confirmed} onChange={(e) => setF({ ...f, confirmed: e.target.checked })} /> Confirmed at the next equivalent meeting and signed by the Chair</label>
