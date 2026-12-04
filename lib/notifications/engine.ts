@@ -3,6 +3,7 @@
 // Runs when they open the app (at most every REFRESH_MINUTES), so there is no fan-out job to keep running.
 // Each thing notifies once: the dedupe key keeps dismissed or read notifications from coming back.
 
+import { meetingCandidates, type MeetingLike } from "@/lib/meetings/candidates";
 import { randomUUID } from "node:crypto";
 import type { Db } from "mongodb";
 import { isTargeted, type Subject } from "@/lib/announcements/targeting";
@@ -207,6 +208,21 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
       title: `${money(owing.overdueCents)} overdue`, message: `${owing.count} ${owing.count === 1 ? "payment is" : "payments are"} past due. You can pay, or ask for a payment plan.`,
       link: "/admin/my-fees", eventAt: now.toISOString(), expiresAt: new Date(now.getTime() + 2 * DAY).toISOString(),
     });
+  }
+
+  // AGMs and special meetings called for my club or association: the notice, reminders, and nominations waiting on me.
+  const meetingRefs = [...new Set([...clubRefs, associationId].filter(Boolean))];
+  if (meetingRefs.length) {
+    const meetings = (await db.collection("club_meetings").find({ orgId: { $in: meetingRefs }, status: "noticed", meetingAt: { $gte: new Date(now.getTime() - DAY).toISOString() } }, { projection: { _id: 0 } }).limit(10).toArray()) as unknown as MeetingLike[];
+    if (meetings.length) {
+      const ids = meetings.map((m) => m.meetingId);
+      const [replies, noms] = await Promise.all([
+        db.collection("meeting_rsvps").find({ meetingId: { $in: ids }, memberId }).toArray(),
+        db.collection("meeting_nominations").find({ meetingId: { $in: ids }, status: "active", $or: [{ nomineeId: memberId }, { seconderId: memberId }] }, { projection: { _id: 0 } }).toArray(),
+      ]);
+      const positionOf = new Map(meetings.flatMap((m) => ((m as unknown as { positions: { positionId: string; title: string }[] }).positions ?? []).map((p) => [p.positionId, p.title] as const)));
+      out.push(...meetingCandidates(meetings, new Map(replies.map((r) => [String(r.meetingId), String(r.response)])), noms.map((n) => ({ nominationId: String(n.nominationId), meetingId: String(n.meetingId), position: positionOf.get(String(n.positionId)) ?? "a position", nomineeId: String(n.nomineeId), seconderId: String(n.seconderId), consent: String(n.consent), seconded: !!n.seconded })), memberId, now));
+    }
   }
 
   const contact = (member.contact ?? {}) as Record<string, unknown>;

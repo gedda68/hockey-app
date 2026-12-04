@@ -7,7 +7,7 @@
  */
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
-import { managerContext, MEETINGS, NOMINATIONS, POSITION_TERMS, newId } from "@/lib/meetings/server";
+import { managerContext, MEETINGS, NOMINATIONS, POSITION_TERMS, VACANCIES, newId } from "@/lib/meetings/server";
 import { isValid, type MeetingDoc, type NominationDoc } from "@/lib/meetings/nominate";
 import { termEnd, electionOrder, type ElectionMethod } from "@/lib/meetings/meetings";
 import { createAppointment } from "@/lib/access/createAppointment";
@@ -65,6 +65,7 @@ async function POST_handler(request: NextRequest, { params }: Ctx) {
           startDate: meeting.meetingAt, scheduledEndDate: new Date(end + "T23:59:59.000Z").toISOString(), endDate: null,
           appointedAt: meeting.meetingId, method, isCasualVacancyFill: !!pos.remainderEnds, endReason: null, createdAt: new Date().toISOString(), createdBy: c.me,
         });
+        if (pos.vacancyId) await c.db.collection(VACANCIES).updateOne({ vacancyId: pos.vacancyId }, { $set: { status: "filled", filledAt: new Date().toISOString(), filledByMeetingId: meeting.meetingId, filledById: id } });
         result.elected.push({ memberId: id, name: n.nomineeName, status });
       }
       out.push(result);

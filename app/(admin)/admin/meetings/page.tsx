@@ -15,9 +15,12 @@ interface Meeting {
   meetingId: string; kind: string; purpose: string; title: string; meetingAt: string; location?: string; onlineLink?: string; description?: string; quorum?: number;
   status: string; nominationsCloseAt?: string; positions: Position[]; eligibilityCheckedAt?: string; candidatesPublishedAt?: string; resultsDeclaredAt?: string;
   results?: { positionId: string; title: string; method: string; elected: { memberId: string; name?: string; status: string; error?: string }[] }[];
-  minutesUrl?: string;
+  minutesUrl?: string; chair?: string; attendance?: number; quorumConfirmed?: boolean; minutesConfirmedAt?: string | null;
+  noticeDelivery?: { pending?: boolean; emailed?: number; noEmail?: number; failed?: number };
 }
 interface Nom { nominationId: string; positionId: string; nomineeId: string; nomineeName: string; nominatorName: string; seconderName: string; route: string; consent: string; seconded: boolean; status: string; valid: boolean; eligible: boolean | null; reason: string | null }
+interface Vacancy { vacancyId: string; roleKey: string; title: string; formerHolderName: string; reasonCode: string; publicMinutes: string; vacatedOn: string; remainderEnds: string | null; status: string; futureEligibility: string; handoverBy: string }
+interface Term { termId: string; roleKey: string; memberName: string; startDate: string; scheduledEndDate: string; endDate: string | null; method: string; isCasualVacancyFill: boolean; endReason: string | null }
 interface Due { roleKey: string; title: string; executive: boolean; holders: { name: string; expiresAt: string | null }[]; vacant: boolean; due: boolean }
 
 const REASON: Record<string, string> = { NOT_FINANCIAL: "not a financial member", UNDER_AGE: "under 18", ONE_EXECUTIVE: "already holds an executive role" };
@@ -34,7 +37,8 @@ function NewMeeting({ roles, purposes, onDone }: { roles: Role[]; purposes: Reco
   const [location, setLocation] = useState("");
   const [onlineLink, setOnlineLink] = useState("");
   const [description, setDescription] = useState("");
-  const [picked, setPicked] = useState<Record<string, { on: boolean; termYears: number; seats: number; remainderEnds: string }>>({});
+  const [picked, setPicked] = useState<Record<string, { on: boolean; termYears: number; seats: number; remainderEnds: string; vacancyId?: string }>>({});
+  const [vacancies, setVacancies] = useState<Vacancy[]>([]);
   const [due, setDue] = useState<Due[]>([]);
   const [busy, setBusy] = useState(false);
   const p = purposes[purpose];
@@ -48,12 +52,18 @@ function NewMeeting({ roles, purposes, onDone }: { roles: Role[]; purposes: Reco
       });
   }, [meetingAt, purpose]);
 
+  useEffect(() => {
+    let live = true;
+    fetch("/api/admin/vacancies", { credentials: "include" }).then((r) => (r.ok ? r.json() : { vacancies: [] })).then((d) => { if (live) setVacancies((d.vacancies ?? []).filter((v: Vacancy) => v.status === "open")); });
+    return () => { live = false; };
+  }, []);
+
   const dueBy = useMemo(() => new Map(due.map((d) => [d.roleKey, d])), [due]);
-  const set = (k: string, patch: Partial<{ on: boolean; termYears: number; seats: number; remainderEnds: string }>) =>
+  const set = (k: string, patch: Partial<{ on: boolean; termYears: number; seats: number; remainderEnds: string; vacancyId: string }>) =>
     setPicked((c) => ({ ...c, [k]: { ...(c[k] ?? { on: false, termYears: 1, seats: 1, remainderEnds: "" }), ...patch } }));
 
   async function create() {
-    const positions = Object.entries(picked).filter(([, v]) => v.on).map(([roleKey, v]) => ({ roleKey, termYears: v.termYears, seats: v.seats, ...(v.remainderEnds ? { remainderEnds: v.remainderEnds } : {}) }));
+    const positions = Object.entries(picked).filter(([, v]) => v.on).map(([roleKey, v]) => ({ roleKey, termYears: v.termYears, seats: v.seats, ...(v.remainderEnds ? { remainderEnds: v.remainderEnds } : {}), ...(v.vacancyId ? { vacancyId: v.vacancyId } : {}) }));
     setBusy(true);
     const r = await send("/api/admin/meetings", "POST", { purpose, title, meetingAt: meetingAt ? new Date(meetingAt).toISOString() : "", location, onlineLink, description, positions });
     setBusy(false);
@@ -81,6 +91,17 @@ function NewMeeting({ roles, purposes, onDone }: { roles: Role[]; purposes: Reco
         <div>
           <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Positions to elect</h3>
           <p className="mb-2 text-xs text-slate-500">{purpose === "agm" ? "Positions due are ticked for you: every annual position, plus any whose holder's term ends by this AGM, and anything vacant. A casual fill serves only the rest of the vacated term." : "Choose the vacant position and the date the vacated term ends."}</p>
+          {vacancies.length > 0 && (
+            <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+              <p className="font-medium text-amber-900">Open vacancies to fill</p>
+              {vacancies.map((v) => (
+                <label key={v.vacancyId} className="mt-1 flex items-center gap-2">
+                  <input type="checkbox" checked={picked[v.roleKey]?.vacancyId === v.vacancyId && !!picked[v.roleKey]?.on} onChange={(e) => set(v.roleKey, { on: e.target.checked, vacancyId: e.target.checked ? v.vacancyId : undefined, remainderEnds: e.target.checked ? (v.remainderEnds ?? "") : "" })} />
+                  <span>{v.title} <span className="text-amber-800">· vacated {v.vacatedOn}{v.remainderEnds ? ` · serves the rest of the term to ${v.remainderEnds}` : ""}</span></span>
+                </label>
+              ))}
+            </div>
+          )}
           <div className="divide-y rounded-lg border">
             {roles.map((r) => {
               const v = picked[r.roleKey]; const d = dueBy.get(r.roleKey);
@@ -101,6 +122,35 @@ function NewMeeting({ roles, purposes, onDone }: { roles: Role[]; purposes: Reco
         </div>
       )}
       <button disabled={busy} onClick={create} className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60">Create meeting</button>
+    </div>
+  );
+}
+
+function Minutes({ id, m, onSaved }: { id: string; m: Meeting; onSaved: () => void }) {
+  const [f, setF] = useState({ chair: m.chair ?? "", attendance: m.attendance ?? 0, quorumConfirmed: !!m.quorumConfirmed, minutesUrl: m.minutesUrl ?? "", confirmed: !!m.minutesConfirmedAt });
+  const [text, setText] = useState("");
+  const base = `/api/admin/meetings/${encodeURIComponent(id)}`;
+  async function save() {
+    const r = await send(base, "PATCH", { action: "set-minutes", ...f });
+    if (r.ok) { toast.success("Minutes record saved"); onSaved(); } else toast.error((await r.json()).error ?? "Failed");
+  }
+  async function extract() {
+    const r = await fetch(`${base}/minutes`, { credentials: "include" });
+    if (r.ok) setText((await r.json()).text); else toast.error("Couldn't build the minutes");
+  }
+  return (
+    <div className={card + " space-y-3"}>
+      <h3 className="text-lg font-bold">Minutes and records</h3>
+      <p className="text-sm text-slate-500">The minutes stay a document; this holds who chaired, attendance and quorum, and links the signed PDF. Disciplinary details never go in the minutes.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="text-sm font-medium">Chair<input className={input + " mt-1"} value={f.chair} onChange={(e) => setF({ ...f, chair: e.target.value })} /></label>
+        <label className="text-sm font-medium">Members present<input type="number" min={0} className={input + " mt-1"} value={f.attendance} onChange={(e) => setF({ ...f, attendance: Number(e.target.value) })} /></label>
+        <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" checked={f.quorumConfirmed} onChange={(e) => setF({ ...f, quorumConfirmed: e.target.checked })} /> Quorum confirmed</label>
+      </div>
+      <label className="block text-sm font-medium">Link to the signed minutes (PDF)<input className={input + " mt-1"} placeholder="https://…" value={f.minutesUrl} onChange={(e) => setF({ ...f, minutesUrl: e.target.value })} /></label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.confirmed} onChange={(e) => setF({ ...f, confirmed: e.target.checked })} /> Confirmed at the next equivalent meeting and signed by the Chair</label>
+      <div className="flex gap-2"><button className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white" onClick={save}>Save</button><button className="rounded-lg border px-4 py-2 text-sm" onClick={extract}>Build the minutes extract</button></div>
+      {text && <textarea readOnly className={input + " h-56 font-mono text-xs"} value={text} onFocus={(e) => e.currentTarget.select()} />}
     </div>
   );
 }
@@ -161,7 +211,8 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
       <div className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="text-xl font-bold">{m.title}</h2><p className="text-sm text-slate-600">{fmt(m.meetingAt)}{m.location ? ` · ${m.location}` : ""}</p>
-            <p className="mt-1 text-xs text-slate-500">Nominations close {fmt(m.nominationsCloseAt)} · Attending {rsvps.attending ?? 0} · Apologies {rsvps.apologies ?? 0}</p></div>
+            <p className="mt-1 text-xs text-slate-500">Nominations close {fmt(m.nominationsCloseAt)} · Attending {rsvps.attending ?? 0} · Apologies {rsvps.apologies ?? 0}</p>
+            {m.noticeDelivery && <p className="mt-1 text-xs text-slate-500">{m.noticeDelivery.pending ? "Notice is being emailed to members…" : `Notice emailed to ${m.noticeDelivery.emailed ?? 0} members${m.noticeDelivery.noEmail ? ` · ${m.noticeDelivery.noEmail} have no email address` : ""}${m.noticeDelivery.failed ? ` · ${m.noticeDelivery.failed} failed` : ""}. SMS, WhatsApp and push went to members who have them on.`}</p>}</div>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{STATUS[m.status] ?? m.status}</span>
         </div>
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
@@ -242,6 +293,8 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
         </div>
       )}
 
+      {(noticed || m.status === "held") && <Minutes id={id} m={m} onSaved={load} />}
+
       {m.results && (
         <div className={card}>
           <h3 className="text-lg font-bold">Results declared</h3>
@@ -253,11 +306,102 @@ function Detail({ id, onBack }: { id: string; onBack: () => void }) {
   );
 }
 
+const REASONS: Record<string, string> = { WORK: "Work commitments", FAMILY: "Family or personal reasons", HEALTH: "Health", CLUB: "Changed club", MOVED: "Moved city or region", MEMBERSHIP: "Membership lapsed", DECEASED: "Deceased", OTHER: "Other (short note required)", DISCIPLINARY: "Removed after a disciplinary finding" };
+
+function Vacancies() {
+  const [list, setList] = useState<Vacancy[] | null>(null);
+  const [holders, setHolders] = useState<{ key: string; roleKey: string; memberId: string; label: string }[]>([]);
+  const [tick, setTick] = useState(0);
+  const [f, setF] = useState({ holder: "", reasonCode: "WORK", vacatedOn: "", note: "" });
+  const [d, setD] = useState({ findingDate: "", constitutionClause: "", reason: "", decisionBy: "", memberNotifiedDate: "", appealLodged: false, appealOutcome: "" });
+  useEffect(() => {
+    let live = true;
+    Promise.all([
+      fetch("/api/admin/vacancies", { credentials: "include" }).then((r) => (r.ok ? r.json() : { vacancies: [] })),
+      fetch("/api/admin/meetings/positions-due", { credentials: "include" }).then((r) => (r.ok ? r.json() : { positions: [] })),
+    ]).then(([v, p]) => {
+      if (!live) return;
+      setList(v.vacancies ?? []);
+      setHolders((p.positions ?? []).flatMap((x: { roleKey: string; title: string; holders: { memberId: string; name: string }[] }) => x.holders.map((h) => ({ key: `${x.roleKey}|${h.memberId}`, roleKey: x.roleKey, memberId: h.memberId, label: `${x.title}: ${h.name}` }))));
+    });
+    return () => { live = false; };
+  }, [tick]);
+  async function record() {
+    const h = holders.find((x) => x.key === f.holder);
+    if (!h) { toast.error("Choose the position holder"); return; }
+    const body: Record<string, unknown> = { memberId: h.memberId, roleKey: h.roleKey, reasonCode: f.reasonCode, vacatedOn: f.vacatedOn, note: f.note };
+    if (f.reasonCode === "DISCIPLINARY") body.disciplinary = { findingDate: d.findingDate, constitutionClause: d.constitutionClause, reason: d.reason, decisionBy: d.decisionBy, memberNotifiedDate: d.memberNotifiedDate, appeal: { lodged: d.appealLodged, outcome: d.appealOutcome } };
+    const r = await send("/api/admin/vacancies", "POST", body);
+    if (r.ok) { toast.success("Vacancy recorded. Fill it at a special meeting."); setF({ holder: "", reasonCode: "WORK", vacatedOn: "", note: "" }); setTick((t) => t + 1); } else toast.error((await r.json()).error ?? "Failed");
+  }
+  return (
+    <div className="space-y-5">
+      <div className={card + " space-y-3"}>
+        <h2 className="text-lg font-bold">Record a vacancy</h2>
+        <p className="text-sm text-slate-500">Every vacancy needs a date and a reason before it is refilled. The holder&apos;s role ends on that date. Public minutes show only the wording below the reason.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-sm font-medium">Position holder<select className={input + " mt-1"} value={f.holder} onChange={(e) => setF({ ...f, holder: e.target.value })}><option value="">Choose…</option>{holders.map((h) => <option key={h.key} value={h.key}>{h.label}</option>)}</select></label>
+          <label className="text-sm font-medium">Date vacated<input type="date" className={input + " mt-1"} value={f.vacatedOn} onChange={(e) => setF({ ...f, vacatedOn: e.target.value })} /></label>
+          <label className="text-sm font-medium">Reason<select className={input + " mt-1"} value={f.reasonCode} onChange={(e) => setF({ ...f, reasonCode: e.target.value })}>{Object.entries(REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          {f.reasonCode !== "DISCIPLINARY" && <label className="text-sm font-medium">Short note{f.reasonCode === "OTHER" ? " (required)" : ""}<input className={input + " mt-1"} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>}
+        </div>
+        {f.reasonCode === "DISCIPLINARY" && (
+          <div className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4">
+            <p className="text-sm text-red-900">This writes a confidential Disciplinary Register entry and makes the person permanently ineligible for any position. Only the President, Secretary or Member Protection Officer can do this. Run the constitution&apos;s disciplinary process first.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium">Date of the finding<input type="date" className={input + " mt-1"} value={d.findingDate} onChange={(e) => setD({ ...d, findingDate: e.target.value })} /></label>
+              <label className="text-sm font-medium">Constitution clause<input className={input + " mt-1"} value={d.constitutionClause} onChange={(e) => setD({ ...d, constitutionClause: e.target.value })} /></label>
+              <label className="text-sm font-medium">Decision made by<input className={input + " mt-1"} placeholder="e.g. Disciplinary Committee" value={d.decisionBy} onChange={(e) => setD({ ...d, decisionBy: e.target.value })} /></label>
+              <label className="text-sm font-medium">Member told in writing on<input type="date" className={input + " mt-1"} value={d.memberNotifiedDate} onChange={(e) => setD({ ...d, memberNotifiedDate: e.target.value })} /></label>
+            </div>
+            <label className="block text-sm font-medium">Factual description of the reason<textarea rows={3} className={input + " mt-1"} value={d.reason} onChange={(e) => setD({ ...d, reason: e.target.value })} /></label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={d.appealLodged} onChange={(e) => setD({ ...d, appealLodged: e.target.checked })} /> An appeal was lodged</label>
+            {d.appealLodged && <label className="block text-sm font-medium">Appeal outcome<input className={input + " mt-1"} value={d.appealOutcome} onChange={(e) => setD({ ...d, appealOutcome: e.target.value })} /></label>}
+          </div>
+        )}
+        <button className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white" onClick={record}>Record vacancy</button>
+      </div>
+      <div className={card}>
+        <h2 className="text-lg font-bold">Vacancies</h2>
+        {list === null ? <p className="text-sm text-slate-500">Loading…</p> : list.length === 0 ? <p className="text-sm text-slate-500">No vacancies recorded.</p> : (
+          <ul className="mt-2 divide-y text-sm">{list.map((v) => (
+            <li key={v.vacancyId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span><b>{v.title}</b> <span className="text-slate-500">· {v.publicMinutes.replace(`${v.title}: `, "")} · vacated {v.vacatedOn}{v.remainderEnds ? ` · rest of term to ${v.remainderEnds}` : ""} · handover due {v.handoverBy}</span></span>
+              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${v.status === "open" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900"}`}>{v.status === "open" ? "Open: call a special meeting" : "Filled"}</span>
+            </li>))}</ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function History() {
+  const [terms, setTerms] = useState<Term[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/admin/position-terms", { credentials: "include" }).then((r) => (r.ok ? r.json() : { terms: [] })).then((d) => { if (live) setTerms(d.terms ?? []); });
+    return () => { live = false; };
+  }, []);
+  const day = (s?: string | null) => (s ? s.slice(0, 10) : "");
+  return (
+    <div className={card}>
+      <h2 className="text-lg font-bold">Position history</h2>
+      <p className="text-sm text-slate-500">Who held each position, from when to when. Records are never overwritten.</p>
+      {terms === null ? <p className="mt-2 text-sm text-slate-500">Loading…</p> : terms.length === 0 ? <p className="mt-2 text-sm text-slate-500">No terms recorded yet. They are created when results are declared.</p> : (
+        <div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-slate-500"><tr><th className="py-2 pr-4">Position</th><th className="pr-4">Held by</th><th className="pr-4">From</th><th className="pr-4">To</th><th className="pr-4">How</th><th>Ended</th></tr></thead>
+          <tbody className="divide-y">{terms.map((t) => (
+            <tr key={t.termId}><td className="py-2 pr-4">{t.roleKey.split(":")[1]?.replace(/-/g, " ")}</td><td className="pr-4">{t.memberName}</td><td className="pr-4">{day(t.startDate)}</td><td className="pr-4">{day(t.endDate ?? t.scheduledEndDate)}{t.endDate ? "" : " (scheduled)"}</td><td className="pr-4">{t.method}{t.isCasualVacancyFill ? " · casual fill" : ""}</td><td>{t.endReason ? (REASONS[t.endReason] ?? t.endReason.replace("_", " ").toLowerCase()) : "Current"}</td></tr>))}</tbody></table></div>
+      )}
+    </div>
+  );
+}
+
 export default function MeetingsPage() {
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [purposes, setPurposes] = useState<Record<string, Purpose>>({});
   const [view, setView] = useState<"list" | "new" | string>("list");
+  const [tab, setTab] = useState<"meetings" | "vacancies" | "history">("meetings");
   const [tick, setTick] = useState(0);
   const load = () => setTick((t) => t + 1);
   useEffect(() => {
@@ -271,8 +415,15 @@ export default function MeetingsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 pb-12 pt-4 md:px-6">
       <PageHeader eyebrow="Governance" title="Meetings and elections" subtitle="AGMs and special meetings: notice, nominations, eligibility, results and terms"
-        aside={view === "list" ? <button className="rounded-lg bg-white/90 px-4 py-2 text-sm font-semibold text-slate-900" onClick={() => setView("new")}>Call a meeting</button> : undefined} />
-      {view === "new" ? <><button className="text-sm underline" onClick={() => setView("list")}>← All meetings</button><NewMeeting roles={roles} purposes={purposes} onDone={() => { setView("list"); load(); }} /></>
+        aside={view === "list" && tab === "meetings" ? <button className="rounded-lg bg-white/90 px-4 py-2 text-sm font-semibold text-slate-900" onClick={() => setView("new")}>Call a meeting</button> : undefined} />
+      {view === "list" && (
+        <div className="flex gap-2 text-sm">
+          {([["meetings", "Meetings"], ["vacancies", "Vacancies"], ["history", "Position history"]] as const).map(([k, l]) => (
+            <button key={k} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 font-medium ${tab === k ? "bg-slate-900 text-white" : "border bg-white"}`}>{l}</button>))}
+        </div>
+      )}
+      {view === "list" && tab === "vacancies" ? <Vacancies /> : view === "list" && tab === "history" ? <History />
+        : view === "new" ? <><button className="text-sm underline" onClick={() => setView("list")}>← All meetings</button><NewMeeting roles={roles} purposes={purposes} onDone={() => { setView("list"); load(); }} /></>
         : view !== "list" ? <Detail id={view} onBack={() => { setView("list"); load(); }} />
         : meetings === null ? <p className="text-sm text-slate-500">Loading…</p>
         : meetings.length === 0 ? <p className={card + " text-center text-sm text-slate-500"}>No meetings yet. Call your AGM about 60 days out so the notice can go 28 days before.</p>

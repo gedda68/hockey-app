@@ -6,7 +6,8 @@
  *   publish-candidates shows the valid candidate list to members
  */
 import { auditedRoute } from "@/lib/audit/auditedRoute";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
+import { deliverMeetingNotice } from "@/lib/meetings/notice";
 import { managerContext, MEETINGS, NOMINATIONS, RSVPS, evaluateNomination } from "@/lib/meetings/server";
 import { checkNotice, nominationsCloseAt, type MeetingPurpose } from "@/lib/meetings/meetings";
 import { managerView, type MeetingDoc, type NominationDoc } from "@/lib/meetings/nominate";
@@ -70,7 +71,11 @@ async function PATCH_handler(request: NextRequest, { params }: Ctx) {
         if (meeting.status !== "draft") return NextResponse.json({ error: "The notice has already been sent" }, { status: 409 });
         const n = checkNotice(meeting.purpose as MeetingPurpose, meeting.meetingAt);
         if (!n.ok) return NextResponse.json({ error: n.error }, { status: 400 });
-        await done({ status: "noticed", noticeSentAt: new Date().toISOString(), noticeSentBy: c.me });
+        const sentAt = new Date().toISOString();
+        await done({ status: "noticed", noticeSentAt: sentAt, noticeSentBy: c.me, noticeDelivery: { pending: true } });
+        // Email to every member, and SMS, WhatsApp and push to those who have them on, after the response.
+        const origin = request.nextUrl.origin;
+        after(() => deliverMeetingNotice(c.db, { ...meeting, status: "noticed", noticeSentAt: sentAt }, origin));
         return NextResponse.json({ ok: true });
       }
       case "cancel":
@@ -95,7 +100,10 @@ async function PATCH_handler(request: NextRequest, { params }: Ctx) {
         await done({ candidatesPublishedAt: new Date().toISOString() });
         return NextResponse.json({ ok: true });
       case "set-minutes":
-        await done({ minutesUrl: String(b.minutesUrl ?? "").slice(0, 500), minutesConfirmedAt: b.confirmed ? new Date().toISOString() : null, attendance: Math.max(0, Math.round(Number(b.attendance) || 0)) });
+        await done({
+          minutesUrl: String(b.minutesUrl ?? "").slice(0, 500), minutesConfirmedAt: b.confirmed ? new Date().toISOString() : null,
+          attendance: Math.max(0, Math.round(Number(b.attendance) || 0)), chair: String(b.chair ?? "").slice(0, 120), quorumConfirmed: !!b.quorumConfirmed,
+        });
         return NextResponse.json({ ok: true });
       default:
         return NextResponse.json({ error: "Unknown action" }, { status: 400 });

@@ -13,6 +13,7 @@ export const MEETINGS = "club_meetings";
 export const NOMINATIONS = "meeting_nominations";
 export const RSVPS = "meeting_rsvps";
 export const POSITION_TERMS = "position_terms";
+export const VACANCIES = "position_vacancies";
 
 
 type Named = { memberId?: string; personalInfo?: { firstName?: string; lastName?: string }; [k: string]: unknown } | null | undefined;
