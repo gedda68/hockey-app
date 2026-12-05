@@ -6,7 +6,7 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { authorizeClubSite } from "@/lib/public/clubSiteAdmin";
 import { cleanLabel, slugify } from "@/lib/public/clubSiteContent";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
-import { cleanHeading, cleanSections } from "@/lib/public/clubSiteMenu";
+import { cleanHeading, cleanMainLabel, cleanSections } from "@/lib/public/clubSiteMenu";
 
 const Body = z.object({
   clubId: z.string().min(1),
@@ -14,6 +14,7 @@ const Body = z.object({
   menuLabel: z.string().max(60).optional(),
   html: z.string().max(400_000).default(""),
   heading: z.string().max(80).optional(),
+  mainLabel: z.string().max(30).optional(),
   sections: z.array(z.object({ id: z.string().max(40).optional(), label: z.string().max(60), heading: z.string().max(80).optional(), html: z.string().max(200_000).default("") })).max(8).optional(),
   published: z.boolean().default(true),
   order: z.number().int().min(0).max(999).default(0),
@@ -34,7 +35,7 @@ async function POST_handler(request: NextRequest) {
   const doc = {
     pageId: `page-${randomUUID()}`, clubId, kind: "custom" as const, slug,
     title: parsed.data.title, menuLabel: cleanLabel(parsed.data.menuLabel, cleanLabel(parsed.data.title, "Page")),
-    html: sanitizeSiteHtml(parsed.data.html), heading: cleanHeading(parsed.data.heading), sections: cleanSections(parsed.data.sections, sanitizeSiteHtml), published: parsed.data.published, order: parsed.data.order,
+    html: sanitizeSiteHtml(parsed.data.html), heading: cleanHeading(parsed.data.heading), mainLabel: cleanMainLabel(parsed.data.mainLabel), sections: cleanSections(parsed.data.sections, sanitizeSiteHtml), published: parsed.data.published, order: parsed.data.order,
     createdAt: new Date(), updatedAt: new Date(), updatedBy: String((user as { userId?: string; username?: string }).userId ?? (user as { username?: string }).username ?? ""),
   };
   await col.insertOne(doc);

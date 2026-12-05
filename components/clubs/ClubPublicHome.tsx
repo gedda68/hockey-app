@@ -62,7 +62,7 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
   return (
     <div className="space-y-6">
       {/* Welcome */}
-      <PageSections kicker="Welcome to" title={club.name} heading={welcome.heading} subtitle={club.tagline ?? undefined} colors={club.colors} mainLabel="Home" main={welcome.html} sections={welcome.sections} className="max-w-3xl"
+      <PageSections kicker="Welcome to" title={club.name} heading={welcome.heading} subtitle={club.tagline ?? undefined} colors={club.colors} mainLabel={welcome.mainLabel || "Home"} main={welcome.html} sections={welcome.sections} className="max-w-3xl"
         after={
         <div className="flex flex-wrap gap-2">
           <Link href={`${base}/register`} className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-black uppercase tracking-wide text-white shadow" style={{ backgroundColor: club.colors.primary }}><UserRoundPlus size={16} />Join the club</Link>

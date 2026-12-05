@@ -34,3 +34,12 @@ describe("video embeds", () => {
     expect(sanitizeSiteHtml('<video src="javascript:alert(1)"></video>')).not.toContain("javascript");
   });
 });
+
+import { cleanMainLabel } from "@/lib/public/clubSiteMenu";
+describe("cleanMainLabel", () => {
+  it("trims, collapses spaces, limits length and ignores non-strings", () => {
+    expect(cleanMainLabel("  Welcome   home ")).toBe("Welcome home");
+    expect(cleanMainLabel("x".repeat(50))).toHaveLength(30);
+    expect(cleanMainLabel(5)).toBe("");
+  });
+});
