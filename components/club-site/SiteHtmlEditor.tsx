@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { videoHtml } from "@/lib/public/videoEmbed";
 import { LIST_STYLE, TABLE_STYLE } from "@/components/clubs/ClubRichText";
+import { inListOfKind, makeList } from "@/lib/public/listOps";
 import { blocksInRange, indentBlock, inListItem } from "@/lib/public/indent";
 import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, WEB_FONTS_URL, applyTextStyle, describeText, pillHtml, readableOn, styleCells, type TextStyle } from "@/lib/public/textStyle";
 import { cellsFor, cellsInRange, colourList, type CellScope } from "@/lib/public/tableOps";
@@ -170,6 +171,20 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     emit();
     remember(); // refresh the font and size boxes for the selection
   };
+  // Bullets / numbering: use the browser command, and build the list ourselves if it did nothing.
+  const toggleList = (ordered: boolean) => {
+    restore();
+    const root = ref.current;
+    const sel = window.getSelection();
+    if (!root || !sel || !sel.rangeCount) { toast.error("Click in the text first"); return; }
+    document.execCommand("styleWithCSS", false, "false");
+    document.execCommand(ordered ? "insertOrderedList" : "insertUnorderedList", false);
+    const s2 = window.getSelection();
+    const nowIn = s2 && s2.rangeCount && inListOfKind(s2.anchorNode, root, ordered);
+    const wasIn = saved.current && inListOfKind(saved.current.startContainer, root, ordered);
+    if (!nowIn && !wasIn && s2 && s2.rangeCount) makeList(s2.getRangeAt(0), root, ordered);
+    emit(); remember();
+  };
   // Indent / outdent: list items nest into sub-lists (browser behaviour); paragraphs and headings move in 32px steps.
   const indent = (delta: 1 | -1) => {
     restore();
@@ -265,8 +280,8 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <B title="Text colour" onClick={() => { remember(); setPanel(panel === "colour" ? "" : "colour"); }}><span className="text-xs font-black underline decoration-red-500 decoration-2">A</span></B>
         <B title="Pill: a small rounded label with its own colours" onClick={openPill}><span className="rounded-full bg-slate-200 px-1.5 text-[10px] font-black">Pill</span></B>
         <span className="mx-1 h-5 w-px bg-slate-300" />
-        <B title="Bulleted list" onClick={() => exec("insertUnorderedList")}><List size={15} /></B>
-        <B title="Numbered list" onClick={() => exec("insertOrderedList")}><ListOrdered size={15} /></B>
+        <B title="Bulleted list" onClick={() => toggleList(false)}><List size={15} /></B>
+        <B title="Numbered list" onClick={() => toggleList(true)}><ListOrdered size={15} /></B>
         <B title="Outdent (Shift+Tab): move left or out of a sub-list" onClick={() => indent(-1)}><IndentDecrease size={15} /></B>
         <B title="Indent (Tab): move right, or make a sub-list" onClick={() => indent(1)}><IndentIncrease size={15} /></B>
         <B title="Align left" onClick={() => exec("justifyLeft")}><AlignLeft size={15} /></B>
