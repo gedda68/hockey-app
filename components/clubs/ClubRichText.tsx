@@ -10,7 +10,7 @@ export const LIST_STYLE =
 export const TABLE_STYLE =
   // Wide tables scroll sideways inside their own rounded box instead of running off the page; columns keep a readable minimum width.
   "[&_table]:my-3 [&_table]:block [&_table]:w-fit [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-separate [&_table]:border-spacing-0 [&_table]:overflow-hidden [&_table]:rounded-xl [&_table]:border [&_table]:border-slate-300 " +
-  "[&_td]:min-w-[6rem] [&_th]:min-w-[6rem] [&_td]:border-b [&_td]:border-r [&_td]:border-slate-200 [&_td]:p-2 [&_th]:border-b [&_th]:border-r [&_th]:border-slate-300 [&_th]:bg-slate-100 [&_th]:p-2 [&_th]:text-left [&_th]:font-bold " +
+  "[&_td]:min-w-[6rem] [&_th]:min-w-[6rem] [&_td]:border-b [&_td]:border-r [&_td]:border-slate-200 [&_td]:p-2 [&_th]:border-b [&_th]:border-r [&_th]:border-slate-300 [&_th]:bg-slate-100 [&_th]:p-2 [&_th]:text-left [&_th]:font-bold [&_tr:nth-child(2)>th]:bg-slate-50 [&_tr:nth-child(2)>th]:text-[0.9em] [&_tr:nth-child(2)>th]:font-semibold " +
   "[&_tr:last-child>td]:border-b-0 [&_tr>td:last-child]:border-r-0 [&_tr>th:last-child]:border-r-0";
 const PROSE =
   "text-sm leading-relaxed text-slate-700 break-words " +

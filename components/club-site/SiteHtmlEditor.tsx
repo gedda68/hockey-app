@@ -14,7 +14,7 @@ import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, WEB_FONTS_URL, applyTex
 import { cellsFor, cellsInRange, colourList, type CellScope } from "@/lib/public/tableOps";
 import { tableFromClipboard } from "@/lib/public/pasteTable";
 import { mergeColumn, mergeDown, mergeRight, mergeRow, unmerge } from "@/lib/public/tableOps";
-import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
+import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, hasSubHeader, neighbourCell, toggleHeader, toggleSubHeader } from "@/lib/public/tableOps";
 import { LINK_TYPES, cleanLinkUrl, linkHtml, linkTypeOf, withLinkType, type LinkTypeId } from "@/lib/public/linkHtml";
 import {
   AlignCenter, AlignLeft, AlignRight, Bold, FileUp, Film, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, MapPin, ListOrdered, Minus, Redo2,
@@ -54,7 +54,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
   const imageInput = useRef<HTMLInputElement>(null);
   const docInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [inTable, setInTable] = useState<{ header: boolean } | null>(null);
+  const [inTable, setInTable] = useState<{ header: boolean; sub: boolean } | null>(null);
   const [fmt, setFmt] = useState<{ family: string; size: number }>({ family: "", size: 0 }); // what the selected text looks like now
   const [panel, setPanel] = useState<"" | "colour" | "pill">("");
   const [pill, setPill] = useState({ text: "", bg: "#dbeafe", fg: "#1e3a8a" });
@@ -80,7 +80,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
       const el = n ? (n.nodeType === 1 ? (n as Element) : n.parentElement) : null;
       if (el && ref.current?.contains(el)) setFmt(describeText(el));
       const c = cellOf(sel.anchorNode);
-      setInTable(c && ref.current?.contains(c) ? { header: hasHeader(c.closest("table") as HTMLTableElement) } : null);
+      setInTable(c && ref.current?.contains(c) ? { header: hasHeader(c.closest("table") as HTMLTableElement), sub: hasSubHeader(c.closest("table") as HTMLTableElement) } : null);
     }
   };
   // Remember the selection whenever it changes inside the editor (including drags that end outside it), so a font, size
@@ -204,10 +204,60 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     for (const b of blocks) indentBlock(b, delta);
     emit();
   };
-  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Tab" || e.ctrlKey || e.metaKey || e.altKey) return;
+  // Move between table cells: Tab / Shift+Tab always; arrow keys when the caret is at the edge of the cell's text.
+  const goTo = (cell: HTMLTableCellElement, mode: "all" | "start" | "end") => {
+    const r = document.createRange();
+    r.selectNodeContents(cell);
+    if (mode !== "all") r.collapse(mode === "start");
     const sel = window.getSelection();
-    if (cellOf(sel?.anchorNode ?? null)) return; // Tab moves between table cells
+    sel?.removeAllRanges(); sel?.addRange(r);
+    saved.current = r.cloneRange();
+    cell.scrollIntoView({ block: "nearest" });
+    remember();
+  };
+  const cellKey = (e: React.KeyboardEvent, here: HTMLTableCellElement, sel: Selection | null): boolean => {
+    const k = e.key;
+    if (k === "Tab") {
+      e.preventDefault();
+      let to = neighbourCell(here, e.shiftKey ? "prev" : "next");
+      if (!to && !e.shiftKey) { addRow(here, "below"); emit(); to = neighbourCell(here, "next"); }
+      if (to) goTo(to, "all");
+      return true;
+    }
+    if (e.shiftKey || !sel || !sel.rangeCount || !sel.isCollapsed) return false;
+    const range = sel.getRangeAt(0);
+    const edge = (which: "start" | "end") => {
+      const r = document.createRange();
+      r.selectNodeContents(here);
+      if (which === "start") r.setEnd(range.startContainer, range.startOffset); else r.setStart(range.endContainer, range.endOffset);
+      return !r.toString() && !r.cloneContents().querySelector("img,iframe,video,br");
+    };
+    // Up / Down: only when the caret is on the first / last line of the cell.
+    const line = () => {
+      const rects = range.getClientRects();
+      const rect = rects[0] ?? range.startContainer.parentElement?.getBoundingClientRect();
+      const box = here.getBoundingClientRect();
+      const lh = parseFloat(getComputedStyle(here).lineHeight) || 20;
+      return rect ? { first: rect.top - box.top < lh + 12, last: box.bottom - rect.bottom < lh + 12 } : { first: true, last: true };
+    };
+    const move = (dir: "up" | "down" | "left" | "right", mode: "start" | "end") => {
+      const to = neighbourCell(here, dir);
+      if (!to) return false;
+      e.preventDefault(); goTo(to, mode); return true;
+    };
+    if (k === "ArrowLeft" && edge("start")) return move("left", "end");
+    if (k === "ArrowRight" && edge("end")) return move("right", "start");
+    if (k === "ArrowUp" && line().first) return move("up", "start");
+    if (k === "ArrowDown" && line().last) return move("down", "start");
+    return false;
+  };
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const sel = window.getSelection();
+    const here = cellOf(sel?.anchorNode ?? null);
+    if (here && ref.current?.contains(here)) { if (cellKey(e, here, sel)) return; }
+    if (e.key !== "Tab") return;
+    if (here) { e.preventDefault(); return; }
     e.preventDefault();
     indent(e.shiftKey ? -1 : 1);
   };
@@ -252,7 +302,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     fn(cell);
     emit();
     const still = cellOf(sel?.anchorNode ?? null);
-    setInTable(still && ref.current?.contains(still) ? { header: hasHeader(still.closest("table") as HTMLTableElement) } : null);
+    setInTable(still && ref.current?.contains(still) ? { header: hasHeader(still.closest("table") as HTMLTableElement), sub: hasSubHeader(still.closest("table") as HTMLTableElement) } : null);
   };
 
   const B = ({ title, onClick, children }: { title: string; onClick: () => void; children: React.ReactNode }) => (
@@ -355,6 +405,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
             ["+ Column left", () => tableAct((c) => addColumn(c, "left"))],
             ["+ Column right", () => tableAct((c) => addColumn(c, "right"))],
             [inTable.header ? "Header row: on" : "Header row: off", () => tableAct((c) => toggleHeader(c.closest("table") as HTMLTableElement))],
+            [inTable.sub ? "Sub-header row: on" : "Sub-header row: off", () => tableAct((c) => { if (!toggleSubHeader(c.closest("table") as HTMLTableElement)) toast.error("Turn on the header row first (the sub-header is the row under it)"); })],
           ] as [string, () => void][]).map(([label, fn]) => (
             <button key={label} type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold ring-1 ring-slate-300 hover:bg-slate-100" onMouseDown={(e) => e.preventDefault()} onClick={() => { clearPicked(); fn(); }}>{label}</button>
           ))}
