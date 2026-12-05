@@ -51,3 +51,19 @@ describe("table ops", () => {
     expect(hasHeader(table)).toBe(false);
   });
 });
+
+import { colourCells } from "@/lib/public/tableOps";
+describe("cell colours", () => {
+  it("colours a cell, row, column or the whole table, and clears again", () => {
+    const { table, cell } = setup(3, 3, false);
+    colourCells(cell(1, 1), "cell", { background: "#fee2e2" });
+    expect(cell(1, 1).style.backgroundColor).not.toBe("");
+    expect(cell(0, 0).style.backgroundColor).toBe("");
+    colourCells(cell(1, 1), "row", { background: "#dbeafe", text: "#1e3a8a" });
+    expect(Array.from(table.rows[1].cells).every((c) => c.style.backgroundColor !== "")).toBe(true);
+    colourCells(cell(2, 2), "column", { background: "#dcfce7" });
+    expect(Array.from(table.rows).every((r) => r.cells[2].style.backgroundColor !== "")).toBe(true);
+    colourCells(cell(0, 0), "table", { background: null, text: null });
+    expect(table.querySelector("[style]")).toBeNull();
+  });
+});

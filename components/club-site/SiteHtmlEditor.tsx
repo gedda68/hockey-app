@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { videoHtml } from "@/lib/public/videoEmbed";
 import { TABLE_STYLE } from "@/components/clubs/ClubRichText";
+import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, pillHtml, readableOn, styledSpan, type TextStyle } from "@/lib/public/textStyle";
+import { colourCells, type CellScope } from "@/lib/public/tableOps";
 import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
 import { LINK_TYPES, cleanLinkUrl, linkHtml, linkTypeOf, withLinkType, type LinkTypeId } from "@/lib/public/linkHtml";
 import {
@@ -24,6 +26,23 @@ type Props = {
 
 const btn = "inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-slate-700 hover:bg-slate-200 disabled:opacity-40";
 
+/** Colour choices: a row of swatches plus a custom colour. Clicking never steals the cursor from the text. */
+function Swatches({ label, value, onPick, onClear }: { label: string; value?: string | null; onPick: (c: string) => void; onClear?: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label={label}>
+      <span className="mr-1 text-xs font-bold text-slate-600">{label}</span>
+      {PALETTE.map((c) => (
+        <button key={c} type="button" title={c} aria-label={`${label} ${c}`} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(c)}
+          className={"h-6 w-6 rounded-full ring-1 ring-slate-300 " + (cleanColor(value) === c ? "outline outline-2 outline-offset-1 outline-slate-900" : "")} style={{ backgroundColor: c }} />
+      ))}
+      <label title="Custom colour" className="relative h-6 w-6 cursor-pointer overflow-hidden rounded-full bg-[conic-gradient(red,yellow,lime,aqua,blue,magenta,red)] ring-1 ring-slate-300">
+        <input type="color" aria-label={`${label}: custom colour`} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={cleanColor(value) ?? "#000000"} onChange={(e) => onPick(e.target.value)} />
+      </label>
+      {onClear && <button type="button" className="ml-1 rounded-lg px-2 py-1 text-xs font-bold ring-1 ring-slate-300 hover:bg-slate-100" onMouseDown={(e) => e.preventDefault()} onClick={onClear}>None</button>}
+    </div>
+  );
+}
+
 export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeight = 320 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const saved = useRef<Range | null>(null);
@@ -31,6 +50,9 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
   const docInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [inTable, setInTable] = useState<{ header: boolean } | null>(null);
+  const [panel, setPanel] = useState<"" | "colour" | "pill">("");
+  const [pill, setPill] = useState({ text: "", bg: "#dbeafe", fg: "#1e3a8a" });
+  const [scope, setScope] = useState<CellScope>("cell");
   const [tdlg, setTdlg] = useState<{ rows: number; cols: number; header: boolean } | null>(null);
 
   // Load the starting HTML once per page being edited (the parent remounts the editor with a key).
@@ -112,6 +134,23 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     const html = videoHtml(url);
     if (html) exec("insertHTML", html); else toast.error("Use an https YouTube or Vimeo link, or a direct .mp4/.webm link");
   };
+  // Font, size and colour wrap the selected text in a styled span (only values from our allow-list).
+  const applyText = (s: TextStyle) => {
+    restore();
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) { toast.error("Select some text first"); return; }
+    const box = document.createElement("div");
+    box.appendChild(sel.getRangeAt(0).cloneContents());
+    exec("insertHTML", styledSpan(box.innerHTML, s));
+  };
+  const openPill = () => { remember(); setPill((p) => ({ ...p, text: saved.current?.toString() || p.text })); setPanel("pill"); };
+  const insertPill = () => {
+    const html = pillHtml(pill.text, pill.bg, pill.fg);
+    if (!html) { toast.error("Type the pill text and choose its colours"); return; }
+    exec("insertHTML", html);
+    setPanel("");
+  };
+  const colourTable = (c: { background?: string | null; text?: string | null }) => tableAct((cell) => colourCells(cell, scope, c));
   const table = () => { remember(); setTdlg({ rows: 3, cols: 3, header: true }); };
   const insertTable = () => { if (tdlg) { exec("insertHTML", buildTable(tdlg.rows, tdlg.cols, tdlg.header)); setTdlg(null); } };
   // Act on the table the cursor is in, then tell the page about the change.
@@ -139,14 +178,22 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         >
           <option value="P">Paragraph</option><option value="H2">Heading</option><option value="H3">Sub-heading</option><option value="BLOCKQUOTE">Quote</option>
         </select>
+        <select aria-label="Font" title="Font" className="h-8 max-w-[7.5rem] rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold" defaultValue="" onMouseDown={() => remember()}
+          onChange={(e) => { const v = e.target.value; e.target.value = ""; if (v) applyText({ fontFamily: v }); }}>
+          <option value="">Font</option>
+          {FONT_FAMILIES.filter((f) => f.value).map((f) => <option key={f.label} value={f.value} style={{ fontFamily: f.value }}>{f.label}</option>)}
+        </select>
+        <select aria-label="Size" title="Text size" className="h-8 w-[4.5rem] rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold" defaultValue="" onMouseDown={() => remember()}
+          onChange={(e) => { const v = Number(e.target.value); e.target.value = ""; if (v) applyText({ fontSize: v }); }}>
+          <option value="">Size</option>
+          {FONT_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
         <B title="Bold" onClick={() => exec("bold")}><Bold size={15} /></B>
         <B title="Italic" onClick={() => exec("italic")}><Italic size={15} /></B>
         <B title="Underline" onClick={() => exec("underline")}><Underline size={15} /></B>
         <B title="Strikethrough" onClick={() => exec("strikeThrough")}><Strikethrough size={15} /></B>
-        <label title="Text colour" className={`${btn} cursor-pointer`}>
-          <span className="text-xs font-black underline decoration-2">A</span>
-          <input type="color" className="sr-only" aria-label="Text colour" onMouseDown={() => remember()} onChange={(e) => exec("foreColor", e.target.value)} />
-        </label>
+        <B title="Text colour" onClick={() => { remember(); setPanel(panel === "colour" ? "" : "colour"); }}><span className="text-xs font-black underline decoration-red-500 decoration-2">A</span></B>
+        <B title="Pill: a small rounded label with its own colours" onClick={openPill}><span className="rounded-full bg-slate-200 px-1.5 text-[10px] font-black">Pill</span></B>
         <span className="mx-1 h-5 w-px bg-slate-300" />
         <B title="Bulleted list" onClick={() => exec("insertUnorderedList")}><List size={15} /></B>
         <B title="Numbered list" onClick={() => exec("insertOrderedList")}><ListOrdered size={15} /></B>
@@ -168,6 +215,26 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/gif,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f, "image"); }} />
         <input ref={docInput} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f, "document"); }} />
       </div>
+      {panel === "colour" && (
+        <div className="space-y-2 border-b border-slate-200 bg-sky-50 p-3" role="group" aria-label="Text colour">
+          <Swatches label="Text colour" onPick={(c) => applyText({ color: c })} />
+          <p className="text-xs text-slate-500">Select the words first, then choose a colour.</p>
+        </div>
+      )}
+      {panel === "pill" && (
+        <div className="space-y-2 border-b border-slate-200 bg-sky-50 p-3" role="group" aria-label="Pill">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="text-xs font-bold text-slate-600">Pill text<input autoFocus className="mt-1 block w-56 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" placeholder="e.g. New, Seniors, Sold out" value={pill.text} onChange={(e) => setPill({ ...pill, text: e.target.value })} /></label>
+            <span className="rounded-full px-3 py-0.5 text-sm font-semibold" style={{ backgroundColor: pill.bg, color: pill.fg }}>{pill.text || "Preview"}</span>
+          </div>
+          <Swatches label="Background" value={pill.bg} onPick={(c) => setPill({ ...pill, bg: c, fg: readableOn(c) })} />
+          <Swatches label="Text" value={pill.fg} onPick={(c) => setPill({ ...pill, fg: c })} />
+          <div className="flex gap-2">
+            <button type="button" className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-black uppercase text-white" onClick={insertPill}>Insert pill</button>
+            <button type="button" className="rounded-lg px-4 py-2 text-xs font-bold ring-1 ring-slate-300" onClick={() => setPanel("")}>Cancel</button>
+          </div>
+        </div>
+      )}
       {tdlg && (
         <div className="flex flex-wrap items-end gap-3 border-b border-slate-200 bg-sky-50 p-3 text-sm" role="group" aria-label="Insert table">
           <label className="text-xs font-bold text-slate-600">Rows<input type="number" min={1} max={30} className="mt-1 block w-20 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" value={tdlg.rows} onChange={(e) => setTdlg({ ...tdlg, rows: Number(e.target.value) })} /></label>
@@ -192,6 +259,15 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
           <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => tableAct((c) => deleteRow(c))}>Delete row</button>
           <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => tableAct((c) => deleteColumn(c))}>Delete column</button>
           <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => tableAct((c) => (c.closest("table") as HTMLTableElement).remove())}>Delete table</button>
+          <div className="mt-1 flex w-full flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-2">
+            <label className="flex items-center gap-1 font-bold text-slate-600">Colour
+              <select className="rounded-lg border border-slate-300 bg-white px-2 py-1 font-normal" value={scope} onChange={(e) => setScope(e.target.value as CellScope)}>
+                <option value="cell">this cell</option><option value="row">this row</option><option value="column">this column</option><option value="table">whole table</option>
+              </select>
+            </label>
+            <Swatches label="Background" onPick={(c) => colourTable({ background: c, text: readableOn(c) })} onClear={() => colourTable({ background: null, text: null })} />
+            <Swatches label="Text" onPick={(c) => colourTable({ text: c })} onClear={() => colourTable({ text: null })} />
+          </div>
         </div>
       )}
       {dlg && (

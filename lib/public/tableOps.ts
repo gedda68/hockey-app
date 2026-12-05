@@ -66,3 +66,23 @@ export function toggleHeader(table: HTMLTableElement) {
     c.replaceWith(n);
   }
 }
+
+export type CellScope = "cell" | "row" | "column" | "table";
+
+/** Cells covered by a colour choice. */
+export function cellsFor(cell: HTMLTableCellElement, scope: CellScope): HTMLTableCellElement[] {
+  const table = cell.closest("table") as HTMLTableElement;
+  if (scope === "cell") return [cell];
+  if (scope === "row") return Array.from((cell.parentElement as HTMLTableRowElement).cells);
+  if (scope === "column") return rowsOf(table).map((r) => r.cells[colIndex(cell)]).filter(Boolean);
+  return rowsOf(table).flatMap((r) => Array.from(r.cells));
+}
+
+/** Set (or clear, with null) a cell background and/or text colour for a cell, row, column or the whole table. */
+export function colourCells(cell: HTMLTableCellElement, scope: CellScope, c: { background?: string | null; text?: string | null }) {
+  for (const el of cellsFor(cell, scope)) {
+    if (c.background !== undefined) { if (c.background) el.style.backgroundColor = c.background; else el.style.removeProperty("background-color"); }
+    if (c.text !== undefined) { if (c.text) el.style.color = c.text; else el.style.removeProperty("color"); }
+    if (!el.getAttribute("style")) el.removeAttribute("style");
+  }
+}
