@@ -18,11 +18,6 @@ export default async function ClubInfoPage({ params }: { params: Promise<{ clubI
   const base = `/clubs/${encodeURIComponent(club.slug)}`;
   const page = await loadBuiltinPage(club.id, "info");
   const ground = typeof club.raw.homeGround === "string" ? club.raw.homeGround : "";
-  const facts: [string, string][] = [
-    ["Established", club.established ?? ""],
-    ["Home ground", ground],
-    ["Association", club.associationName ?? ""],
-  ];
   const links = [
     { href: `${base}/register`, label: "Join the club" },
     { href: `${base}/volunteer-duties`, label: "Volunteer duties" },
@@ -34,9 +29,9 @@ export default async function ClubInfoPage({ params }: { params: Promise<{ clubI
       <PageSections title={`About ${club.name}`} heading={page.heading} subtitle={club.tagline ?? undefined} colors={club.colors} mainLabel="About" main={page.html} sections={page.sections}
         after={
         <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-          {facts.filter(([, v]) => v).map(([k, v]) => (
-            <div key={k} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100"><dt className="text-xs font-black uppercase tracking-widest text-slate-400">{k}</dt><dd className="mt-1 font-bold text-slate-800">{v}</dd></div>
-          ))}
+          <Fact label="Established" value={club.established ?? ""} />
+          <Fact label="Home ground" value={ground} />
+          <Fact label="Association" value={club.associationName ?? ""} />
         </dl>
         }>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
@@ -50,5 +45,13 @@ export default async function ClubInfoPage({ params }: { params: Promise<{ clubI
         </ul>
       </section>
     </div>
+  );
+}
+
+// Static items (no mapped list) so nothing needs a key across the server/client boundary.
+function Fact({ label, value }: { label: string; value: string }) {
+  if (!value) return null;
+  return (
+    <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100"><dt className="text-xs font-black uppercase tracking-widest text-slate-400">{label}</dt><dd className="mt-1 font-bold text-slate-800">{value}</dd></div>
   );
 }
