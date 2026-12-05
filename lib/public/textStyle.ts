@@ -3,13 +3,33 @@
 
 export const FONT_FAMILIES = [
   { label: "Default", value: "" },
+  // Office fonts: shown as-is on Windows/Office devices, with a close fallback elsewhere.
+  { label: "Aptos", value: "Aptos, 'Segoe UI', Calibri, Arial, sans-serif" },
+  { label: "Calibri", value: "Calibri, Carlito, 'Segoe UI', Arial, sans-serif" },
+  { label: "Segoe UI", value: "'Segoe UI', Roboto, Arial, sans-serif" },
   { label: "Arial", value: "Arial, Helvetica, sans-serif" },
   { label: "Verdana", value: "Verdana, Geneva, sans-serif" },
   { label: "Trebuchet", value: "'Trebuchet MS', Helvetica, sans-serif" },
   { label: "Georgia", value: "Georgia, 'Times New Roman', serif" },
   { label: "Times", value: "'Times New Roman', Times, serif" },
   { label: "Courier", value: "'Courier New', Courier, monospace" },
+  // Web fonts: loaded from Google Fonts only on pages that use them, so they look the same on every device.
+  { label: "Open Sans", value: "'Open Sans', Arial, sans-serif" },
+  { label: "Roboto", value: "Roboto, Arial, sans-serif" },
+  { label: "Lato", value: "Lato, Arial, sans-serif" },
+  { label: "Montserrat", value: "Montserrat, Arial, sans-serif" },
+  { label: "Poppins", value: "Poppins, Arial, sans-serif" },
+  { label: "Oswald", value: "Oswald, Impact, sans-serif" },
+  { label: "Merriweather", value: "Merriweather, Georgia, serif" },
+  { label: "Playfair Display", value: "'Playfair Display', Georgia, serif" },
 ] as const;
+
+/** One stylesheet covering every web font above; the browser only downloads the ones a page actually uses. */
+export const WEB_FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;700&family=Open+Sans:wght@400;700&family=Oswald:wght@400;700&family=Playfair+Display:wght@400;700&family=Poppins:wght@400;700&family=Roboto:wght@400;700&display=swap";
+
+/** True when saved page html uses one of the web fonts (so the stylesheet is worth loading). */
+export const usesWebFonts = (html: string) => /font-family:[^;"]*(Open Sans|Roboto|Lato|Montserrat|Poppins|Oswald|Merriweather|Playfair Display)/i.test(html);
 
 export const FONT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32, 40, 48] as const;
 
@@ -50,4 +70,54 @@ export function pillHtml(text: string, bg: string, fg: string): string | null {
   const b = cleanColor(bg), f = cleanColor(fg);
   if (!t || !b || !f) return null;
   return `<span style="display:inline-block;padding:2px 12px;border-radius:9999px;background-color:${b};color:${f};font-weight:600">${esc(t)}</span>&nbsp;`;
+}
+
+function setStyle(el: HTMLElement, s: TextStyle) {
+  if (s.fontFamily && FONT_FAMILIES.some((f) => f.value === s.fontFamily)) el.style.fontFamily = s.fontFamily;
+  if (s.fontSize && (FONT_SIZES as readonly number[]).includes(s.fontSize)) el.style.fontSize = `${s.fontSize}px`;
+  const col = cleanColor(s.color);
+  if (col) el.style.color = col;
+}
+
+/**
+ * Style the selected text in place and return the span that now holds it, so the caller can keep the words selected
+ * while more attributes are chosen. Reuses a span that already wraps exactly this selection, and clears the same
+ * attribute from anything inside so the new choice wins.
+ */
+export function applyTextStyle(range: Range, s: TextStyle): HTMLElement | null {
+  if (range.collapsed) return null;
+  const start = range.commonAncestorContainer;
+  // A selection that spans table cells (or the whole table) styles each cell, so the table itself stays intact.
+  const anc = start.nodeType === 1 ? (start as Element) : start.parentElement;
+  if (anc && !anc.closest("td,th")) {
+    const table = (anc.tagName === "TABLE" ? anc : anc.closest("table")) as HTMLTableElement | null;
+    if (table) {
+      const cells = Array.from(table.querySelectorAll<HTMLElement>("td,th")).filter((c) => range.intersectsNode(c));
+      if (cells.length) {
+        for (const c of cells) {
+          setStyle(c, s);
+          for (const key of Object.keys(s) as (keyof TextStyle)[]) {
+            if (s[key] === undefined) continue;
+            c.querySelectorAll<HTMLElement>("[style]").forEach((d) => d.style.removeProperty(key === "fontFamily" ? "font-family" : key === "fontSize" ? "font-size" : "color"));
+          }
+        }
+        return table;
+      }
+    }
+  }
+  const host = (start.nodeType === 1 ? (start as Element) : start.parentElement)?.closest("span[style]") as HTMLElement | null;
+  let span: HTMLElement;
+  if (host && host.textContent === range.toString() && !host.querySelector("table,li,p,div,img")) {
+    span = host;
+  } else {
+    span = document.createElement("span");
+    span.appendChild(range.extractContents());
+    range.insertNode(span);
+  }
+  setStyle(span, s);
+  for (const key of Object.keys(s) as (keyof TextStyle)[]) {
+    if (s[key] === undefined) continue;
+    span.querySelectorAll<HTMLElement>("[style]").forEach((d) => d.style.removeProperty(key === "fontFamily" ? "font-family" : key === "fontSize" ? "font-size" : "color"));
+  }
+  return span;
 }

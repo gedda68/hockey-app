@@ -1,10 +1,11 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { FONT_FAMILIES, pillHtml, readableOn, styledSpan } from "@/lib/public/textStyle";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
 describe("text style", () => {
   it("wraps text with only allow-listed font, size and colour", () => {
-    const f = FONT_FAMILIES[4].value;
+    const f = FONT_FAMILIES.find((x) => x.label === "Georgia")!.value;
     const out = styledSpan("hi", { fontFamily: f, fontSize: 24, color: "#DC2626" });
     expect(out).toContain("font-size:24px");
     expect(out).toContain("color:#dc2626");
@@ -22,8 +23,72 @@ describe("text style", () => {
     expect(pill).toContain("border-radius:9999px");
     expect(pill).toContain("background-color:#16a34a");
     expect(pill).toContain("padding:2px 12px");
-    expect(sanitizeSiteHtml(styledSpan("x", { fontFamily: FONT_FAMILIES[3].value, fontSize: 18 }))).toContain("font-family:");
+    expect(sanitizeSiteHtml(styledSpan("x", { fontFamily: FONT_FAMILIES.find((x) => x.label === "Trebuchet")!.value, fontSize: 18 }))).toContain("font-family:");
     expect(sanitizeSiteHtml('<table><tbody><tr><td style="background-color:#fee2e2;color:#dc2626">x</td></tr></tbody></table>')).toContain("background-color:#fee2e2");
     expect(sanitizeSiteHtml('<span style="font-family:url(http://x/a);position:fixed;display:block">x</span>')).not.toMatch(/url|position|display/);
+  });
+});
+
+
+import { applyTextStyle } from "@/lib/public/textStyle";
+describe("styling a selection in place", () => {
+  function select(html: string, from: number, to: number) {
+    document.body.innerHTML = `<div id="e">${html}</div>`;
+    const text = document.getElementById("e")!.firstChild as Text;
+    const r = document.createRange();
+    r.setStart(text, from); r.setEnd(text, to);
+    return r;
+  }
+  it("wraps the selection, returns the span, and reuses it for the next change", () => {
+    const span = applyTextStyle(select("Hello world", 0, 5), { fontSize: 24 })!;
+    expect(document.getElementById("e")!.innerHTML).toContain('font-size: 24px');
+    expect(span.textContent).toBe("Hello");
+    const r2 = document.createRange(); r2.selectNodeContents(span);
+    const again = applyTextStyle(r2, { color: "#dc2626" })!;
+    expect(again).toBe(span);
+    expect(document.querySelectorAll("#e span").length).toBe(1);
+    expect(span.style.fontSize).toBe("24px");
+    expect(span.style.color).not.toBe("");
+  });
+  it("does nothing for an empty selection", () => {
+    const r = select("Hello", 2, 2);
+    expect(applyTextStyle(r, { fontSize: 24 })).toBeNull();
+  });
+});
+
+import { usesWebFonts } from "@/lib/public/textStyle";
+describe("fonts", () => {
+  it("offers Aptos and web fonts, and detects when a page needs the web font stylesheet", () => {
+    expect(FONT_FAMILIES.some((f) => f.label === "Aptos")).toBe(true);
+    expect(usesWebFonts('<span style="font-family:Poppins, Arial, sans-serif">x</span>')).toBe(true);
+    expect(usesWebFonts('<span style="font-family:Georgia, serif">x</span>')).toBe(false);
+  });
+  it("sanitiser keeps every offered font", () => {
+    for (const f of FONT_FAMILIES.filter((x) => x.value)) expect(sanitizeSiteHtml(styledSpan("x", { fontFamily: f.value }))).toContain("font-family");
+  });
+});
+
+describe("styling a selected table", () => {
+  it("styles every cell and keeps the table", () => {
+    document.body.innerHTML = '<div id="e"><table><tbody><tr><th>A</th><th>B</th></tr><tr><td>1</td><td><span style="font-size: 12px">2</span></td></tr></tbody></table></div>';
+    const table = document.querySelector("table")!;
+    const r = document.createRange();
+    r.selectNodeContents(table);
+    const out = applyTextStyle(r, { fontSize: 20, color: "#dc2626" });
+    expect(out).toBe(table);
+    expect(document.querySelectorAll("table").length).toBe(1);
+    const cells = Array.from(document.querySelectorAll("td,th")) as HTMLElement[];
+    expect(cells.every((c) => c.style.fontSize === "20px")).toBe(true);
+    expect((document.querySelector("td span") as HTMLElement).style.fontSize).toBe("");
+  });
+  it("selecting across two cells styles just those cells", () => {
+    document.body.innerHTML = '<div id="e"><table><tbody><tr><td>a</td><td>b</td><td>c</td></tr></tbody></table></div>';
+    const tds = document.querySelectorAll("td");
+    const r = document.createRange();
+    r.setStart(tds[0].firstChild!, 0); r.setEnd(tds[1].firstChild!, 1);
+    applyTextStyle(r, { fontSize: 24 });
+    expect((tds[0] as HTMLElement).style.fontSize).toBe("24px");
+    expect((tds[1] as HTMLElement).style.fontSize).toBe("24px");
+    expect((tds[2] as HTMLElement).style.fontSize).toBe("");
   });
 });
