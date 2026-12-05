@@ -12,59 +12,186 @@ export const cellOf = (node: Node | null): HTMLTableCellElement | null =>
   ((node && (node.nodeType === 1 ? (node as Element) : node.parentElement))?.closest("td,th") as HTMLTableCellElement | null) ?? null;
 
 const rowsOf = (t: HTMLTableElement) => Array.from(t.rows);
-const colIndex = (cell: HTMLTableCellElement) => cell.cellIndex;
 const blank = (tag: string) => { const el = document.createElement(tag); el.innerHTML = "<br>"; return el; };
+const span = (c: HTMLTableCellElement, k: "colSpan" | "rowSpan") => Math.max(1, Number(c[k]) || 1);
 
 export const isHeaderRow = (row: HTMLTableRowElement) => row.cells.length > 0 && Array.from(row.cells).every((c) => c.tagName === "TH");
 
+/** Where every cell sits once merged cells (colspan/rowspan) are taken into account. */
+interface Grid { rows: (HTMLTableCellElement | undefined)[][]; pos: Map<HTMLTableCellElement, { r: number; c: number }>; width: number }
+function gridOf(table: HTMLTableElement): Grid {
+  const trs = rowsOf(table);
+  const rows: (HTMLTableCellElement | undefined)[][] = trs.map(() => []);
+  const pos = new Map<HTMLTableCellElement, { r: number; c: number }>();
+  trs.forEach((tr, r) => {
+    let c = 0;
+    for (const cell of Array.from(tr.cells)) {
+      while (rows[r][c]) c++;
+      pos.set(cell, { r, c });
+      for (let i = 0; i < Math.min(span(cell, "rowSpan"), trs.length - r); i++) for (let j = 0; j < span(cell, "colSpan"); j++) rows[r + i][c + j] = cell;
+      c += span(cell, "colSpan");
+    }
+  });
+  return { rows, pos, width: Math.max(0, ...rows.map((r) => r.length)) };
+}
+const setSpan = (c: HTMLTableCellElement, k: "colspan" | "rowspan", n: number) => { if (n > 1) c.setAttribute(k, String(n)); else c.removeAttribute(k); };
+/** Put `cell` into row `tr` at grid column `col`, before the first cell that starts at or after it. */
+function insertAt(tr: HTMLTableRowElement, cell: HTMLElement, col: number, g: Grid) {
+  const ref = Array.from(tr.cells).find((x) => (g.pos.get(x)?.c ?? Infinity) >= col) ?? null;
+  tr.insertBefore(cell, ref);
+}
+
 export function addRow(cell: HTMLTableCellElement, where: "above" | "below"): HTMLTableCellElement | null {
-  const row = cell.parentElement as HTMLTableRowElement;
+  const table = cell.closest("table") as HTMLTableElement;
+  const g = gridOf(table);
+  const p = g.pos.get(cell)!;
+  const trs = rowsOf(table);
+  // Nothing goes above the header row (that would put a body row over it), so it goes below instead.
+  const at = where === "above" && !isHeaderRow(trs[p.r]) ? p.r : p.r + span(cell, "rowSpan");
   const fresh = document.createElement("tr");
-  for (let i = 0; i < row.cells.length; i++) fresh.appendChild(blank("td"));
-  // Adding "above" the header row would make a body row sit over the header, so it goes below instead.
-  if (where === "above" && !isHeaderRow(row)) row.before(fresh); else row.after(fresh);
-  return fresh.cells[Math.min(colIndex(cell), fresh.cells.length - 1)] ?? null;
+  const grown = new Set<HTMLTableCellElement>();
+  for (let col = 0; col < g.width; col++) {
+    const over = at < trs.length ? g.rows[at][col] : undefined;
+    if (over && (g.pos.get(over)?.r ?? at) < at) { if (!grown.has(over)) { grown.add(over); setSpan(over, "rowspan", span(over, "rowSpan") + 1); } continue; }
+    fresh.appendChild(blank("td"));
+  }
+  if (at < trs.length) trs[at].before(fresh);
+  else (table.tBodies[table.tBodies.length - 1] ?? table).appendChild(fresh);
+  return fresh.cells[0] ?? null;
 }
 
 export function addColumn(cell: HTMLTableCellElement, where: "left" | "right") {
   const table = cell.closest("table") as HTMLTableElement;
-  const at = colIndex(cell) + (where === "right" ? 1 : 0);
-  for (const row of rowsOf(table)) {
-    const header = isHeaderRow(row);
-    const fresh = blank(header ? "th" : "td");
-    const ref = row.cells[at] ?? null;
-    row.insertBefore(fresh, ref);
-  }
+  const g = gridOf(table);
+  const p = g.pos.get(cell)!;
+  const at = where === "left" ? p.c : p.c + span(cell, "colSpan");
+  const grown = new Set<HTMLTableCellElement>();
+  rowsOf(table).forEach((tr, r) => {
+    const over = g.rows[r][at];
+    if (over && (g.pos.get(over)?.c ?? at) < at) { if (!grown.has(over)) { grown.add(over); setSpan(over, "colspan", span(over, "colSpan") + 1); } return; }
+    insertAt(tr, blank(isHeaderRow(tr) ? "th" : "td"), at, g);
+  });
 }
 
 /** Removes the row (or the whole table when it is the last row). Returns false if the table was removed. */
 export function deleteRow(cell: HTMLTableCellElement): boolean {
   const table = cell.closest("table") as HTMLTableElement;
-  if (table.rows.length <= 1) { table.remove(); return false; }
-  (cell.parentElement as HTMLTableRowElement).remove();
+  const trs = rowsOf(table);
+  if (trs.length <= 1) { table.remove(); return false; }
+  const g = gridOf(table);
+  const r = g.pos.get(cell)!.r;
+  for (const c of new Set(g.rows[r].filter(Boolean) as HTMLTableCellElement[])) {
+    const at = g.pos.get(c)!;
+    if (at.r < r) setSpan(c, "rowspan", span(c, "rowSpan") - 1);
+    else if (span(c, "rowSpan") > 1 && trs[r + 1]) {
+      // A merged cell that starts here carries on into the next row.
+      const moved = c.cloneNode(true) as HTMLTableCellElement;
+      setSpan(moved, "rowspan", span(c, "rowSpan") - 1);
+      insertAt(trs[r + 1], moved, at.c, g);
+    }
+  }
+  trs[r].remove();
   return true;
 }
 
 export function deleteColumn(cell: HTMLTableCellElement): boolean {
   const table = cell.closest("table") as HTMLTableElement;
-  const at = colIndex(cell);
-  if ((table.rows[0]?.cells.length ?? 0) <= 1) { table.remove(); return false; }
-  for (const row of rowsOf(table)) row.cells[at]?.remove();
+  const g = gridOf(table);
+  if (g.width <= 1) { table.remove(); return false; }
+  const col = g.pos.get(cell)!.c;
+  const seen = new Set<HTMLTableCellElement>();
+  for (const row of g.rows) {
+    const c = row[col];
+    if (!c || seen.has(c)) continue;
+    seen.add(c);
+    if (span(c, "colSpan") > 1) setSpan(c, "colspan", span(c, "colSpan") - 1); else c.remove();
+  }
   return true;
 }
 
 export const hasHeader = (table: HTMLTableElement) => !!table.rows[0] && isHeaderRow(table.rows[0]);
 
-/** Turn the first row into a header row (th) or back into ordinary cells (td). */
+/** Turn the first row into a header row (th) or back into ordinary cells (td), keeping merges and colours. */
 export function toggleHeader(table: HTMLTableElement) {
   const first = table.rows[0];
   if (!first) return;
   const to = hasHeader(table) ? "td" : "th";
   for (const c of Array.from(first.cells)) {
     const n = document.createElement(to);
+    for (const a of Array.from(c.attributes)) n.setAttribute(a.name, a.value);
     n.innerHTML = c.innerHTML;
     c.replaceWith(n);
   }
+}
+
+const isBlank = (c: HTMLTableCellElement) => !(c.textContent ?? "").trim() && !c.querySelector("img,video,iframe");
+function absorb(into: HTMLTableCellElement, other: HTMLTableCellElement) {
+  if (!isBlank(other)) { if (isBlank(into)) into.innerHTML = other.innerHTML; else into.innerHTML += "<br>" + other.innerHTML; }
+  other.remove();
+}
+
+/** Join a cell with the one to its right. Returns false when the neighbour is not the same height (cannot merge cleanly). */
+export function mergeRight(cell: HTMLTableCellElement): boolean {
+  const g = gridOf(cell.closest("table") as HTMLTableElement);
+  const p = g.pos.get(cell)!;
+  const next = g.rows[p.r][p.c + span(cell, "colSpan")];
+  if (!next || next === cell || g.pos.get(next)!.r !== p.r || span(next, "rowSpan") !== span(cell, "rowSpan")) return false;
+  setSpan(cell, "colspan", span(cell, "colSpan") + span(next, "colSpan"));
+  absorb(cell, next);
+  return true;
+}
+
+/** Join a cell with the one below it. */
+export function mergeDown(cell: HTMLTableCellElement): boolean {
+  const g = gridOf(cell.closest("table") as HTMLTableElement);
+  const p = g.pos.get(cell)!;
+  const below = g.rows[p.r + span(cell, "rowSpan")]?.[p.c];
+  if (!below || below === cell || g.pos.get(below)!.c !== p.c || span(below, "colSpan") !== span(cell, "colSpan")) return false;
+  setSpan(cell, "rowspan", span(cell, "rowSpan") + span(below, "rowSpan"));
+  absorb(cell, below);
+  return true;
+}
+
+/** Join every cell in this cell's row into one. */
+export function mergeRow(cell: HTMLTableCellElement): number {
+  let n = 0;
+  while (mergeRight(cell)) n++;
+  return n;
+}
+
+/** Join every cell in this cell's column into one. */
+export function mergeColumn(cell: HTMLTableCellElement): number {
+  let n = 0;
+  while (mergeDown(cell)) n++;
+  return n;
+}
+
+export const isMerged = (cell: HTMLTableCellElement) => span(cell, "colSpan") > 1 || span(cell, "rowSpan") > 1;
+
+/** Split a merged cell back into single cells (the text stays in the first one). */
+export function unmerge(cell: HTMLTableCellElement): boolean {
+  if (!isMerged(cell)) return false;
+  const table = cell.closest("table") as HTMLTableElement;
+  const g = gridOf(table);
+  const p = g.pos.get(cell)!;
+  const cs = span(cell, "colSpan"), rs = span(cell, "rowSpan");
+  const tag = cell.tagName.toLowerCase();
+  const trs = rowsOf(table);
+  cell.removeAttribute("colspan"); cell.removeAttribute("rowspan");
+  for (let i = 0; i < rs; i++) {
+    for (let j = 0; j < cs; j++) {
+      if (i === 0 && j === 0) continue;
+      const fresh = blank(tag);
+      const bg = cell.style.backgroundColor;
+      if (bg) fresh.style.backgroundColor = bg;
+      // Cells already placed in this row (to the left) keep their order: insert before the first one that starts after this column.
+      const row = trs[p.r + i];
+      if (!row) continue;
+      const ref = Array.from(row.cells).find((x) => { const q = g.pos.get(x); return q ? q.c > p.c + j : false; }) ?? null;
+      row.insertBefore(fresh, ref);
+    }
+  }
+  return true;
 }
 
 export type CellScope = "cell" | "row" | "column" | "table";
@@ -74,7 +201,7 @@ export function cellsFor(cell: HTMLTableCellElement, scope: CellScope): HTMLTabl
   const table = cell.closest("table") as HTMLTableElement;
   if (scope === "cell") return [cell];
   if (scope === "row") return Array.from((cell.parentElement as HTMLTableRowElement).cells);
-  if (scope === "column") return rowsOf(table).map((r) => r.cells[colIndex(cell)]).filter(Boolean);
+  if (scope === "column") { const g = gridOf(table); const c = g.pos.get(cell)!.c; return [...new Set(g.rows.map((r) => r[c]).filter(Boolean) as HTMLTableCellElement[])]; }
   return rowsOf(table).flatMap((r) => Array.from(r.cells));
 }
 

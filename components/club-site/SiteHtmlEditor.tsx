@@ -10,6 +10,7 @@ import { TABLE_STYLE } from "@/components/clubs/ClubRichText";
 import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, WEB_FONTS_URL, applyTextStyle, describeText, pillHtml, readableOn, type TextStyle } from "@/lib/public/textStyle";
 import { colourCells, type CellScope } from "@/lib/public/tableOps";
 import { tableFromClipboard } from "@/lib/public/pasteTable";
+import { mergeColumn, mergeDown, mergeRight, mergeRow, unmerge } from "@/lib/public/tableOps";
 import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
 import { LINK_TYPES, cleanLinkUrl, linkHtml, linkTypeOf, withLinkType, type LinkTypeId } from "@/lib/public/linkHtml";
 import {
@@ -76,6 +77,17 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
       setInTable(c && ref.current?.contains(c) ? { header: hasHeader(c.closest("table") as HTMLTableElement) } : null);
     }
   };
+  // Remember the selection whenever it changes inside the editor (including drags that end outside it), so a font, size
+  // or colour choice always applies to the words that are highlighted.
+  useEffect(() => {
+    const onChange = () => {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount && ref.current?.contains(sel.anchorNode) && ref.current.contains(sel.focusNode)) remember();
+    };
+    document.addEventListener("selectionchange", onChange);
+    return () => document.removeEventListener("selectionchange", onChange);
+  }, []);
+
   const restore = () => {
     ref.current?.focus();
     const sel = window.getSelection();
@@ -144,11 +156,9 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     restore();
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || sel.isCollapsed) { toast.error("Select some text first"); return; }
-    const span = applyTextStyle(sel.getRangeAt(0), s);
-    if (!span) return;
+    const again = applyTextStyle(sel.getRangeAt(0), s);
+    if (!again) return;
     // Keep the same words selected so font, size and colour can be changed one after another.
-    const again = document.createRange();
-    again.selectNodeContents(span); // (for a table this reselects the whole table)
     sel.removeAllRanges();
     sel.addRange(again);
     saved.current = again.cloneRange();
@@ -280,6 +290,11 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
           <span className="mr-1 font-black uppercase tracking-wide text-slate-500">Table</span>
           {([
             ["Select table", selectTable],
+            ["Merge right", () => tableAct((c) => { if (!mergeRight(c)) toast.error("Can’t merge: the cell to the right isn’t the same height"); })],
+            ["Merge down", () => tableAct((c) => { if (!mergeDown(c)) toast.error("Can’t merge: the cell below isn’t the same width"); })],
+            ["Merge row", () => tableAct((c) => { if (!mergeRow(c)) toast.error("Nothing to merge in this row"); })],
+            ["Merge column", () => tableAct((c) => { if (!mergeColumn(c)) toast.error("Nothing to merge in this column"); })],
+            ["Unmerge", () => tableAct((c) => { if (!unmerge(c)) toast.error("This cell isn’t merged"); })],
             ["+ Row above", () => tableAct((c) => addRow(c, "above"))],
             ["+ Row below", () => tableAct((c) => addRow(c, "below"))],
             ["+ Column left", () => tableAct((c) => addColumn(c, "left"))],
