@@ -9,6 +9,7 @@ import { videoHtml } from "@/lib/public/videoEmbed";
 import { TABLE_STYLE } from "@/components/clubs/ClubRichText";
 import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, pillHtml, readableOn, styledSpan, type TextStyle } from "@/lib/public/textStyle";
 import { colourCells, type CellScope } from "@/lib/public/tableOps";
+import { tableFromClipboard } from "@/lib/public/pasteTable";
 import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
 import { LINK_TYPES, cleanLinkUrl, linkHtml, linkTypeOf, withLinkType, type LinkTypeId } from "@/lib/public/linkHtml";
 import {
@@ -151,6 +152,16 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     setPanel("");
   };
   const colourTable = (c: { background?: string | null; text?: string | null }) => tableAct((cell) => colourCells(cell, scope, c));
+  // Pasting a table from Excel, Google Sheets, Word or Google Docs makes a clean table instead of messy formatting.
+  const onPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    const html = tableFromClipboard(e.clipboardData.getData("text/html"), e.clipboardData.getData("text/plain"));
+    if (!html) return;
+    e.preventDefault();
+    const sel = window.getSelection();
+    if (cellOf(sel?.anchorNode ?? null)) { exec("insertText", e.clipboardData.getData("text/plain")); return; } // no table inside a table cell
+    exec("insertHTML", html);
+    toast.success("Table pasted. Use the Table tools to add a header row or colours.");
+  };
   const table = () => { remember(); setTdlg({ rows: 3, cols: 3, header: true }); };
   const insertTable = () => { if (tdlg) { exec("insertHTML", buildTable(tdlg.rows, tdlg.cols, tdlg.header)); setTdlg(null); } };
   // Act on the table the cursor is in, then tell the page about the change.
@@ -294,7 +305,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
       )}
       <div
         ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Page content"
-        onInput={emit} onBlur={() => { remember(); emit(); }} onKeyUp={remember} onMouseUp={remember}
+        onInput={emit} onPaste={onPaste} onBlur={() => { remember(); emit(); }} onKeyUp={remember} onMouseUp={remember}
         style={{ minHeight }}
         className={"p-4 text-sm leading-relaxed text-slate-800 outline-none [&_a]:text-blue-700 [&_a]:underline [&_h2]:my-2 [&_h2]:text-2xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-bold [&_img]:max-w-full [&_img]:rounded-lg [&_iframe]:aspect-video [&_iframe]:w-full [&_video]:w-full [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-3 [&_blockquote]:italic " + TABLE_STYLE}
       />
