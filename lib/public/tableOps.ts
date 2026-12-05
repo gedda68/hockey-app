@@ -205,11 +205,21 @@ export function cellsFor(cell: HTMLTableCellElement, scope: CellScope): HTMLTabl
   return rowsOf(table).flatMap((r) => Array.from(r.cells));
 }
 
-/** Set (or clear, with null) a cell background and/or text colour for a cell, row, column or the whole table. */
-export function colourCells(cell: HTMLTableCellElement, scope: CellScope, c: { background?: string | null; text?: string | null }) {
-  for (const el of cellsFor(cell, scope)) {
+/** Cells touched by a text selection that runs across several cells. */
+export function cellsInRange(range: Range, table: HTMLTableElement): HTMLTableCellElement[] {
+  return Array.from(table.querySelectorAll<HTMLTableCellElement>("td,th")).filter((c) => range.intersectsNode(c));
+}
+
+/** Set (or clear, with null) a background and/or text colour on the given cells. */
+export function colourList(cells: HTMLTableCellElement[], c: { background?: string | null; text?: string | null }) {
+  for (const el of cells) {
     if (c.background !== undefined) { if (c.background) el.style.backgroundColor = c.background; else el.style.removeProperty("background-color"); }
     if (c.text !== undefined) { if (c.text) el.style.color = c.text; else el.style.removeProperty("color"); }
     if (!el.getAttribute("style")) el.removeAttribute("style");
   }
+}
+
+/** Set (or clear, with null) a cell background and/or text colour for a cell, row, column or the whole table. */
+export function colourCells(cell: HTMLTableCellElement, scope: CellScope, c: { background?: string | null; text?: string | null }) {
+  colourList(cellsFor(cell, scope), c);
 }
