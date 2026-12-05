@@ -87,6 +87,9 @@ export const MAX_SECTIONS = 8;
 /** Banner heading override for a page ("" = use the default). */
 export function cleanHeading(v: unknown): string { return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 80) : ""; }
 
+/** Name of the main button ("" = the page's usual name, e.g. Home). */
+export function cleanMainLabel(v: unknown): string { return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 30) : ""; }
+
 /** Keep only well-formed sections: a short label, an id, and html (sanitised by the server before it is stored). */
 export function cleanSections(raw: unknown, sanitize: (html: string) => string = (h) => h): PageSection[] {
   if (!Array.isArray(raw)) return [];

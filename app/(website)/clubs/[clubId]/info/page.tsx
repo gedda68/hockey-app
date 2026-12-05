@@ -26,7 +26,7 @@ export default async function ClubInfoPage({ params }: { params: Promise<{ clubI
   ];
   return (
     <div className="space-y-6">
-      <PageSections title={`About ${club.name}`} heading={page.heading} subtitle={club.tagline ?? undefined} colors={club.colors} mainLabel="About" main={page.html} sections={page.sections}
+      <PageSections title={`About ${club.name}`} heading={page.heading} subtitle={club.tagline ?? undefined} colors={club.colors} mainLabel={page.mainLabel || "About"} main={page.html} sections={page.sections}
         after={
         <dl className="mt-4 grid gap-3 sm:grid-cols-3">
           <Fact label="Established" value={club.established ?? ""} />
