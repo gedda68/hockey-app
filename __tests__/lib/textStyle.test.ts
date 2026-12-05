@@ -39,20 +39,43 @@ describe("styling a selection in place", () => {
     r.setStart(text, from); r.setEnd(text, to);
     return r;
   }
-  it("wraps the selection, returns the span, and reuses it for the next change", () => {
-    const span = applyTextStyle(select("Hello world", 0, 5), { fontSize: 24 })!;
-    expect(document.getElementById("e")!.innerHTML).toContain('font-size: 24px');
-    expect(span.textContent).toBe("Hello");
-    const r2 = document.createRange(); r2.selectNodeContents(span);
-    const again = applyTextStyle(r2, { color: "#dc2626" })!;
-    expect(again).toBe(span);
+  it("wraps the selection, returns a range over it, and reuses the span for the next change", () => {
+    const out = applyTextStyle(select("Hello world", 0, 5), { fontSize: 24 })!;
+    expect(out.toString()).toBe("Hello");
+    const span = document.querySelector("#e span") as HTMLElement;
+    expect(span.style.fontSize).toBe("24px");
+    expect(document.getElementById("e")!.textContent).toBe("Hello world");
+    applyTextStyle(out, { color: "#dc2626" });
     expect(document.querySelectorAll("#e span").length).toBe(1);
     expect(span.style.fontSize).toBe("24px");
     expect(span.style.color).not.toBe("");
   });
   it("does nothing for an empty selection", () => {
-    const r = select("Hello", 2, 2);
-    expect(applyTextStyle(r, { fontSize: 24 })).toBeNull();
+    expect(applyTextStyle(select("Hello", 2, 2), { fontSize: 24 })).toBeNull();
+  });
+  it("styles a selection across paragraphs, headings and links without breaking them", () => {
+    document.body.innerHTML = '<div id="e"><h2>Title</h2><p>One <a href="https://x.org">link</a> two</p><p>Three</p></div>';
+    const e = document.getElementById("e")!;
+    const r = document.createRange();
+    r.setStart(e.querySelector("h2")!.firstChild!, 2);
+    r.setEnd(e.querySelectorAll("p")[1].firstChild!, 3);
+    applyTextStyle(r, { fontSize: 32 });
+    expect(e.querySelectorAll("h2,p,a").length).toBe(4);
+    expect(e.querySelector("a")!.textContent).toBe("link");
+    expect(e.textContent).toBe("TitleOne link twoThree");
+    const sized = Array.from(e.querySelectorAll<HTMLElement>("span")).map((x) => x.textContent);
+    expect(sized.join("|")).toContain("tle");
+    expect(sized.join("|")).toContain("One");
+    expect(sized.join("|")).toContain("Thr");
+    expect(sized.join("|")).not.toContain("Title");
+  });
+  it("replaces an earlier size inside the selection", () => {
+    document.body.innerHTML = '<div id="e"><span style="font-size: 12px">small</span> text</div>';
+    const e = document.getElementById("e")!;
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    applyTextStyle(r, { fontSize: 20 });
+    expect(Array.from(e.querySelectorAll<HTMLElement>("span")).every((x) => x.style.fontSize === "20px")).toBe(true);
   });
 });
 
@@ -75,7 +98,7 @@ describe("styling a selected table", () => {
     const r = document.createRange();
     r.selectNodeContents(table);
     const out = applyTextStyle(r, { fontSize: 20, color: "#dc2626" });
-    expect(out).toBe(table);
+    expect(out).not.toBeNull();
     expect(document.querySelectorAll("table").length).toBe(1);
     const cells = Array.from(document.querySelectorAll("td,th")) as HTMLElement[];
     expect(cells.every((c) => c.style.fontSize === "20px")).toBe(true);

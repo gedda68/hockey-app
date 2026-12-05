@@ -79,47 +79,61 @@ function setStyle(el: HTMLElement, s: TextStyle) {
   if (col) el.style.color = col;
 }
 
+function clearInside(el: HTMLElement, s: TextStyle) {
+  for (const key of Object.keys(s) as (keyof TextStyle)[]) {
+    if (s[key] === undefined) continue;
+    el.querySelectorAll<HTMLElement>("[style]").forEach((d) => d.style.removeProperty(key === "fontFamily" ? "font-family" : key === "fontSize" ? "font-size" : "color"));
+  }
+}
+
 /**
- * Style the selected text in place and return the span that now holds it, so the caller can keep the words selected
- * while more attributes are chosen. Reuses a span that already wraps exactly this selection, and clears the same
- * attribute from anything inside so the new choice wins.
+ * Style the selected text in place and return a range covering the styled text, so the caller can keep the words
+ * selected while more attributes are chosen. Works text-node by text-node, so selections that cross paragraphs,
+ * headings, lists or links are styled correctly and the document structure is never torn apart. A selection across
+ * table cells (or the whole table) styles each cell instead, so the table stays intact.
  */
-export function applyTextStyle(range: Range, s: TextStyle): HTMLElement | null {
+export function applyTextStyle(range: Range, s: TextStyle): Range | null {
   if (range.collapsed) return null;
-  const start = range.commonAncestorContainer;
-  // A selection that spans table cells (or the whole table) styles each cell, so the table itself stays intact.
-  const anc = start.nodeType === 1 ? (start as Element) : start.parentElement;
+  const root = range.commonAncestorContainer;
+  const anc = root.nodeType === 1 ? (root as Element) : root.parentElement;
   if (anc && !anc.closest("td,th")) {
     const table = (anc.tagName === "TABLE" ? anc : anc.closest("table")) as HTMLTableElement | null;
     if (table) {
       const cells = Array.from(table.querySelectorAll<HTMLElement>("td,th")).filter((c) => range.intersectsNode(c));
       if (cells.length) {
-        for (const c of cells) {
-          setStyle(c, s);
-          for (const key of Object.keys(s) as (keyof TextStyle)[]) {
-            if (s[key] === undefined) continue;
-            c.querySelectorAll<HTMLElement>("[style]").forEach((d) => d.style.removeProperty(key === "fontFamily" ? "font-family" : key === "fontSize" ? "font-size" : "color"));
-          }
-        }
-        return table;
+        for (const c of cells) { setStyle(c, s); clearInside(c, s); }
+        const all = document.createRange();
+        all.selectNodeContents(table);
+        return all;
       }
     }
   }
-  const host = (start.nodeType === 1 ? (start as Element) : start.parentElement)?.closest("span[style]") as HTMLElement | null;
-  let span: HTMLElement;
-  if (host && host.textContent === range.toString() && !host.querySelector("table,li,p,div,img")) {
-    span = host;
-  } else {
-    span = document.createElement("span");
-    span.appendChild(range.extractContents());
-    range.insertNode(span);
+
+  const { startContainer: sc, startOffset: so, endContainer: ec, endOffset: eo } = range;
+  const walker = document.createTreeWalker(root.nodeType === 3 ? (root.parentNode as Node) : root, 4 /* SHOW_TEXT */);
+  const nodes: Text[] = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) if (range.intersectsNode(n)) nodes.push(n as Text);
+  const spans: HTMLElement[] = [];
+  for (let node of nodes) {
+    const start = node === sc ? so : 0;
+    const end = node === ec ? eo : node.data.length;
+    if (start >= end) continue;
+    if (!node.data.slice(start, end).trim() && nodes.length > 1) continue; // spacing between blocks
+    if (end < node.data.length) node.splitText(end);
+    if (start > 0) node = node.splitText(start);
+    const parent = node.parentElement;
+    let span: HTMLElement;
+    if (parent && parent.tagName === "SPAN" && parent.hasAttribute("style") && parent.childNodes.length === 1) span = parent;
+    else { span = document.createElement("span"); node.replaceWith(span); span.appendChild(node); }
+    setStyle(span, s);
+    clearInside(span, s);
+    spans.push(span);
   }
-  setStyle(span, s);
-  for (const key of Object.keys(s) as (keyof TextStyle)[]) {
-    if (s[key] === undefined) continue;
-    span.querySelectorAll<HTMLElement>("[style]").forEach((d) => d.style.removeProperty(key === "fontFamily" ? "font-family" : key === "fontSize" ? "font-size" : "color"));
-  }
-  return span;
+  if (!spans.length) return null;
+  const out = document.createRange();
+  out.setStartBefore(spans[0]);
+  out.setEndAfter(spans[spans.length - 1]);
+  return out;
 }
 
 const firstFamily = (v: string) => v.split(",")[0].replace(/["']/g, "").trim().toLowerCase();

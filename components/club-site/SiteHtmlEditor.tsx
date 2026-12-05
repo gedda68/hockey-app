@@ -76,6 +76,18 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
       setInTable(c && ref.current?.contains(c) ? { header: hasHeader(c.closest("table") as HTMLTableElement) } : null);
     }
   };
+  // Remember the selection whenever it changes inside the editor (including drags that end outside it), so a font, size
+  // or colour choice always applies to the words that are highlighted.
+  useEffect(() => {
+    const onChange = () => {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount && ref.current?.contains(sel.anchorNode) && ref.current.contains(sel.focusNode)) remember();
+    };
+    document.addEventListener("selectionchange", onChange);
+    return () => document.removeEventListener("selectionchange", onChange);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const restore = () => {
     ref.current?.focus();
     const sel = window.getSelection();
@@ -144,11 +156,9 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     restore();
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || sel.isCollapsed) { toast.error("Select some text first"); return; }
-    const span = applyTextStyle(sel.getRangeAt(0), s);
-    if (!span) return;
+    const again = applyTextStyle(sel.getRangeAt(0), s);
+    if (!again) return;
     // Keep the same words selected so font, size and colour can be changed one after another.
-    const again = document.createRange();
-    again.selectNodeContents(span); // (for a table this reselects the whole table)
     sel.removeAllRanges();
     sel.addRange(again);
     saved.current = again.cloneRange();
