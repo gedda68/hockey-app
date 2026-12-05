@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { videoHtml } from "@/lib/public/videoEmbed";
+import { TABLE_STYLE } from "@/components/clubs/ClubRichText";
+import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
 import { LINK_TYPES, cleanLinkUrl, linkHtml, linkTypeOf, withLinkType, type LinkTypeId } from "@/lib/public/linkHtml";
 import {
   AlignCenter, AlignLeft, AlignRight, Bold, FileUp, Film, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Redo2,
@@ -28,6 +30,8 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
   const imageInput = useRef<HTMLInputElement>(null);
   const docInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [inTable, setInTable] = useState<{ header: boolean } | null>(null);
+  const [tdlg, setTdlg] = useState<{ rows: number; cols: number; header: boolean } | null>(null);
 
   // Load the starting HTML once per page being edited (the parent remounts the editor with a key).
   useEffect(() => {
@@ -39,7 +43,11 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
 
   const remember = () => {
     const sel = window.getSelection();
-    if (sel && sel.rangeCount && ref.current?.contains(sel.anchorNode)) saved.current = sel.getRangeAt(0).cloneRange();
+    if (sel && sel.rangeCount && ref.current?.contains(sel.anchorNode)) {
+      saved.current = sel.getRangeAt(0).cloneRange();
+      const c = cellOf(sel.anchorNode);
+      setInTable(c && ref.current?.contains(c) ? { header: hasHeader(c.closest("table") as HTMLTableElement) } : null);
+    }
   };
   const restore = () => {
     ref.current?.focus();
@@ -104,7 +112,19 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     const html = videoHtml(url);
     if (html) exec("insertHTML", html); else toast.error("Use an https YouTube or Vimeo link, or a direct .mp4/.webm link");
   };
-  const table = () => exec("insertHTML", "<table><tbody>" + "<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>".repeat(3) + "</tbody></table><p></p>");
+  const table = () => { remember(); setTdlg({ rows: 3, cols: 3, header: true }); };
+  const insertTable = () => { if (tdlg) { exec("insertHTML", buildTable(tdlg.rows, tdlg.cols, tdlg.header)); setTdlg(null); } };
+  // Act on the table the cursor is in, then tell the page about the change.
+  const tableAct = (fn: (cell: HTMLTableCellElement) => void) => {
+    restore();
+    const sel = window.getSelection();
+    const cell = cellOf(sel?.anchorNode ?? null);
+    if (!cell || !ref.current?.contains(cell)) return;
+    fn(cell);
+    emit();
+    const still = cellOf(sel?.anchorNode ?? null);
+    setInTable(still && ref.current?.contains(still) ? { header: hasHeader(still.closest("table") as HTMLTableElement) } : null);
+  };
 
   const B = ({ title, onClick, children }: { title: string; onClick: () => void; children: React.ReactNode }) => (
     <button type="button" title={title} aria-label={title} className={btn} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>{children}</button>
@@ -148,6 +168,32 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/gif,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f, "image"); }} />
         <input ref={docInput} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f, "document"); }} />
       </div>
+      {tdlg && (
+        <div className="flex flex-wrap items-end gap-3 border-b border-slate-200 bg-sky-50 p-3 text-sm" role="group" aria-label="Insert table">
+          <label className="text-xs font-bold text-slate-600">Rows<input type="number" min={1} max={30} className="mt-1 block w-20 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" value={tdlg.rows} onChange={(e) => setTdlg({ ...tdlg, rows: Number(e.target.value) })} /></label>
+          <label className="text-xs font-bold text-slate-600">Columns<input type="number" min={1} max={12} className="mt-1 block w-20 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" value={tdlg.cols} onChange={(e) => setTdlg({ ...tdlg, cols: Number(e.target.value) })} /></label>
+          <label className="flex items-center gap-2 pb-2 text-xs font-bold text-slate-700"><input type="checkbox" checked={tdlg.header} onChange={(e) => setTdlg({ ...tdlg, header: e.target.checked })} /> Header row</label>
+          <button type="button" className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-black uppercase text-white" onClick={insertTable}>Insert table</button>
+          <button type="button" className="rounded-lg px-4 py-2 text-xs font-bold ring-1 ring-slate-300" onClick={() => setTdlg(null)}>Cancel</button>
+        </div>
+      )}
+      {inTable && (
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs" role="toolbar" aria-label="Table tools">
+          <span className="mr-1 font-black uppercase tracking-wide text-slate-500">Table</span>
+          {([
+            ["+ Row above", () => tableAct((c) => addRow(c, "above"))],
+            ["+ Row below", () => tableAct((c) => addRow(c, "below"))],
+            ["+ Column left", () => tableAct((c) => addColumn(c, "left"))],
+            ["+ Column right", () => tableAct((c) => addColumn(c, "right"))],
+            [inTable.header ? "Header row: on" : "Header row: off", () => tableAct((c) => toggleHeader(c.closest("table") as HTMLTableElement))],
+          ] as [string, () => void][]).map(([label, fn]) => (
+            <button key={label} type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold ring-1 ring-slate-300 hover:bg-slate-100" onMouseDown={(e) => e.preventDefault()} onClick={fn}>{label}</button>
+          ))}
+          <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => tableAct((c) => deleteRow(c))}>Delete row</button>
+          <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => tableAct((c) => deleteColumn(c))}>Delete column</button>
+          <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => tableAct((c) => (c.closest("table") as HTMLTableElement).remove())}>Delete table</button>
+        </div>
+      )}
       {dlg && (
         <div className="space-y-2 border-b border-slate-200 bg-sky-50 p-3 text-sm" role="group" aria-label="Link">
           <div className="grid gap-2 sm:grid-cols-2">
@@ -174,7 +220,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Page content"
         onInput={emit} onBlur={() => { remember(); emit(); }} onKeyUp={remember} onMouseUp={remember}
         style={{ minHeight }}
-        className="p-4 text-sm leading-relaxed text-slate-800 outline-none [&_a]:text-blue-700 [&_a]:underline [&_h2]:my-2 [&_h2]:text-2xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-bold [&_img]:max-w-full [&_img]:rounded-lg [&_iframe]:aspect-video [&_iframe]:w-full [&_video]:w-full [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-3 [&_blockquote]:italic [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_table]:w-full"
+        className={"p-4 text-sm leading-relaxed text-slate-800 outline-none [&_a]:text-blue-700 [&_a]:underline [&_h2]:my-2 [&_h2]:text-2xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-bold [&_img]:max-w-full [&_img]:rounded-lg [&_iframe]:aspect-video [&_iframe]:w-full [&_video]:w-full [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-3 [&_blockquote]:italic " + TABLE_STYLE}
       />
     </div>
   );
