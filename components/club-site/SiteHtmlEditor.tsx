@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { videoHtml } from "@/lib/public/videoEmbed";
 import { TABLE_STYLE } from "@/components/clubs/ClubRichText";
-import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, WEB_FONTS_URL, applyTextStyle, pillHtml, readableOn, type TextStyle } from "@/lib/public/textStyle";
+import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, WEB_FONTS_URL, applyTextStyle, describeText, pillHtml, readableOn, type TextStyle } from "@/lib/public/textStyle";
 import { colourCells, type CellScope } from "@/lib/public/tableOps";
 import { tableFromClipboard } from "@/lib/public/pasteTable";
 import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
@@ -51,6 +51,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
   const docInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [inTable, setInTable] = useState<{ header: boolean } | null>(null);
+  const [fmt, setFmt] = useState<{ family: string; size: number }>({ family: "", size: 0 }); // what the selected text looks like now
   const [panel, setPanel] = useState<"" | "colour" | "pill">("");
   const [pill, setPill] = useState({ text: "", bg: "#dbeafe", fg: "#1e3a8a" });
   const [scope, setScope] = useState<CellScope>("cell");
@@ -68,6 +69,9 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     const sel = window.getSelection();
     if (sel && sel.rangeCount && ref.current?.contains(sel.anchorNode)) {
       saved.current = sel.getRangeAt(0).cloneRange();
+      const n = sel.anchorNode;
+      const el = n ? (n.nodeType === 1 ? (n as Element) : n.parentElement) : null;
+      if (el && ref.current?.contains(el)) setFmt(describeText(el));
       const c = cellOf(sel.anchorNode);
       setInTable(c && ref.current?.contains(c) ? { header: hasHeader(c.closest("table") as HTMLTableElement) } : null);
     }
@@ -149,6 +153,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     sel.addRange(again);
     saved.current = again.cloneRange();
     emit();
+    remember(); // refresh the font and size boxes for the selection
   };
   const openPill = () => { remember(); setPill((p) => ({ ...p, text: saved.current?.toString() || p.text })); setPanel("pill"); };
   const insertPill = () => {
@@ -203,14 +208,15 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         >
           <option value="P">Paragraph</option><option value="H2">Heading</option><option value="H3">Sub-heading</option><option value="BLOCKQUOTE">Quote</option>
         </select>
-        <select aria-label="Font" title="Font" className="h-8 max-w-[7.5rem] rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold" defaultValue="" onMouseDown={() => remember()}
-          onChange={(e) => { const v = e.target.value; e.target.value = ""; if (v) applyText({ fontFamily: v }); }}>
-          <option value="">Font</option>
+        <select aria-label="Font" title="Font of the selected text" className="h-8 max-w-[8.5rem] rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold" value={fmt.family} onMouseDown={() => remember()}
+          onChange={(e) => { if (e.target.value) applyText({ fontFamily: e.target.value }); }}>
+          <option value="">Default font</option>
           {FONT_FAMILIES.filter((f) => f.value).map((f) => <option key={f.label} value={f.value} style={{ fontFamily: f.value }}>{f.label}</option>)}
         </select>
-        <select aria-label="Size" title="Text size" className="h-8 w-[4.5rem] rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold" defaultValue="" onMouseDown={() => remember()}
-          onChange={(e) => { const v = Number(e.target.value); e.target.value = ""; if (v) applyText({ fontSize: v }); }}>
-          <option value="">Size</option>
+        <select aria-label="Size" title="Size of the selected text" className="h-8 w-[4.5rem] rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold" value={fmt.size || ""} onMouseDown={() => remember()}
+          onChange={(e) => { const v = Number(e.target.value); if (v) applyText({ fontSize: v }); }}>
+          {fmt.size && !(FONT_SIZES as readonly number[]).includes(fmt.size) ? <option value={fmt.size}>{fmt.size}</option> : null}
+          {!fmt.size && <option value="">Size</option>}
           {FONT_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
         <B title="Bold" onClick={() => exec("bold")}><Bold size={15} /></B>
