@@ -1,3 +1,4 @@
+import { isMapSrc } from "@/lib/public/mapEmbed";
 /**
  * lib/utils/sanitizeServer.ts
  *
@@ -150,7 +151,7 @@ const SITE_HTML_OPTIONS: sanitizeHtmlLib.IOptions = {
   allowedSchemes: ["https", "mailto", "tel"],
   allowedSchemesByTag: { img: ["https"], video: ["https"], source: ["https"], iframe: ["https"] },
   // Videos: only these embed hosts. Anything else in an iframe is dropped.
-  allowedIframeHostnames: ["www.youtube.com", "www.youtube-nocookie.com", "player.vimeo.com"],
+  allowedIframeHostnames: ["www.youtube.com", "www.youtube-nocookie.com", "player.vimeo.com", "www.google.com"],
   allowProtocolRelative: false,
   transformTags: {
     a: (tagName, attribs) => {
@@ -160,7 +161,7 @@ const SITE_HTML_OPTIONS: sanitizeHtmlLib.IOptions = {
     },
     iframe: (tagName, attribs) => ({ tagName, attribs: { ...attribs, loading: "lazy", referrerpolicy: "no-referrer", allowfullscreen: "true" } }),
   },
-  exclusiveFilter: (frame) => (frame.tag === "iframe" && !frame.attribs?.src) || (frame.tag === "source" && !frame.attribs?.src),
+  exclusiveFilter: (frame) => (frame.tag === "iframe" && (!frame.attribs?.src || (frame.attribs.src.includes("google.com") && !isMapSrc(frame.attribs.src)))) || (frame.tag === "source" && !frame.attribs?.src),
   disallowedTagsMode: "discard",
 };
 
