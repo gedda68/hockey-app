@@ -92,3 +92,12 @@ describe("styling a selected table", () => {
     expect((tds[2] as HTMLElement).style.fontSize).toBe("");
   });
 });
+
+import { describeText } from "@/lib/public/textStyle";
+describe("describing the selected text", () => {
+  it("reports the listed font and size, or the default", () => {
+    document.body.innerHTML = '<p id="a" style="font-family: Georgia, serif; font-size: 24px">x</p><p id="b" style="font-size: 17px">y</p>';
+    expect(describeText(document.getElementById("a")!)).toEqual({ family: FONT_FAMILIES.find((f) => f.label === "Georgia")!.value, size: 24 });
+    expect(describeText(document.getElementById("b")!).size).toBe(17);
+  });
+});

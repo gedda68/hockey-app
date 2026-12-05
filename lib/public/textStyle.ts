@@ -121,3 +121,14 @@ export function applyTextStyle(range: Range, s: TextStyle): HTMLElement | null {
   }
   return span;
 }
+
+const firstFamily = (v: string) => v.split(",")[0].replace(/["']/g, "").trim().toLowerCase();
+
+/** The font (as one of our listed values, or "" for the page default) and size in px that the given element is shown with. */
+export function describeText(el: Element): { family: string; size: number } {
+  const cs = getComputedStyle(el);
+  const first = firstFamily(cs.fontFamily || "");
+  const hit = FONT_FAMILIES.find((f) => f.value && firstFamily(f.value) === first);
+  const size = Math.round(parseFloat(cs.fontSize) || 0);
+  return { family: hit?.value ?? "", size };
+}
