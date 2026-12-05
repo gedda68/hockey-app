@@ -1,5 +1,9 @@
 // Renders club-written page content. The HTML is sanitised when saved and again by the loaders before it gets here.
 
+export const TABLE_STYLE =
+  "[&_table]:my-3 [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-0 [&_table]:overflow-hidden [&_table]:rounded-xl [&_table]:border [&_table]:border-slate-300 " +
+  "[&_td]:border-b [&_td]:border-r [&_td]:border-slate-200 [&_td]:p-2 [&_th]:border-b [&_th]:border-r [&_th]:border-slate-300 [&_th]:bg-slate-100 [&_th]:p-2 [&_th]:text-left [&_th]:font-bold " +
+  "[&_tr:last-child>td]:border-b-0 [&_tr>td:last-child]:border-r-0 [&_tr>th:last-child]:border-r-0";
 const PROSE =
   "text-sm leading-relaxed text-slate-700 break-words " +
   "[&_h1]:mb-3 [&_h1]:text-3xl [&_h1]:font-black [&_h1]:text-[#06054e] " +
@@ -11,7 +15,7 @@ const PROSE =
   "[&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-xl " +
   "[&_video]:my-3 [&_video]:w-full [&_video]:rounded-xl [&_iframe]:my-3 [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-xl " +
   "[&_hr]:my-5 [&_hr]:border-slate-200 " +
-  "[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-slate-200 [&_td]:p-2 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:p-2";
+  TABLE_STYLE;
 
 export default function ClubRichText({ html, className = "" }: { html: string; className?: string }) {
   if (!html) return null;
