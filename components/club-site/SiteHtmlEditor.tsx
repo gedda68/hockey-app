@@ -10,6 +10,7 @@ import { TABLE_STYLE } from "@/components/clubs/ClubRichText";
 import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, WEB_FONTS_URL, applyTextStyle, describeText, pillHtml, readableOn, type TextStyle } from "@/lib/public/textStyle";
 import { colourCells, type CellScope } from "@/lib/public/tableOps";
 import { tableFromClipboard } from "@/lib/public/pasteTable";
+import { mergeColumn, mergeDown, mergeRight, mergeRow, unmerge } from "@/lib/public/tableOps";
 import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
 import { LINK_TYPES, cleanLinkUrl, linkHtml, linkTypeOf, withLinkType, type LinkTypeId } from "@/lib/public/linkHtml";
 import {
@@ -85,7 +86,6 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     };
     document.addEventListener("selectionchange", onChange);
     return () => document.removeEventListener("selectionchange", onChange);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const restore = () => {
@@ -290,6 +290,11 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
           <span className="mr-1 font-black uppercase tracking-wide text-slate-500">Table</span>
           {([
             ["Select table", selectTable],
+            ["Merge right", () => tableAct((c) => { if (!mergeRight(c)) toast.error("Can’t merge: the cell to the right isn’t the same height"); })],
+            ["Merge down", () => tableAct((c) => { if (!mergeDown(c)) toast.error("Can’t merge: the cell below isn’t the same width"); })],
+            ["Merge row", () => tableAct((c) => { if (!mergeRow(c)) toast.error("Nothing to merge in this row"); })],
+            ["Merge column", () => tableAct((c) => { if (!mergeColumn(c)) toast.error("Nothing to merge in this column"); })],
+            ["Unmerge", () => tableAct((c) => { if (!unmerge(c)) toast.error("This cell isn’t merged"); })],
             ["+ Row above", () => tableAct((c) => addRow(c, "above"))],
             ["+ Row below", () => tableAct((c) => addRow(c, "below"))],
             ["+ Column left", () => tableAct((c) => addColumn(c, "left"))],
