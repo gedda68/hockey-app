@@ -79,6 +79,11 @@ function setStyle(el: HTMLElement, s: TextStyle) {
   if (col) el.style.color = col;
 }
 
+/** Apply font, size and colour to whole cells (used when a row, column or table has been picked). */
+export function styleCells(cells: HTMLElement[], s: TextStyle) {
+  for (const c of cells) { setStyle(c, s); clearInside(c, s); }
+}
+
 function clearInside(el: HTMLElement, s: TextStyle) {
   for (const key of Object.keys(s) as (keyof TextStyle)[]) {
     if (s[key] === undefined) continue;

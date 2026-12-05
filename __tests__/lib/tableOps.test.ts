@@ -147,3 +147,18 @@ describe("rows and columns around merged cells", () => {
     expect(table.rows[0].cells[0].colSpan).toBe(3);
   });
 });
+
+import { cellsFor, cellsInRange, colourList } from "@/lib/public/tableOps";
+describe("picking cells to colour", () => {
+  it("colours exactly the picked row, the picked column, or the cells a drag touches", () => {
+    const { table, cell } = setup(3, 3, false);
+    colourList(cellsFor(cell(1, 1), "row"), { background: "#fee2e2" });
+    expect(Array.from(table.rows[1].cells).every((c) => c.style.backgroundColor !== "")).toBe(true);
+    expect(cell(0, 0).style.backgroundColor).toBe("");
+    colourList(cellsFor(cell(0, 2), "column"), { background: "#dbeafe" });
+    expect(table.rows[2].cells[2].style.backgroundColor).not.toBe("");
+    const r = document.createRange();
+    r.setStart(cell(0, 0), 0); r.setEnd(cell(0, 1), 1);
+    expect(cellsInRange(r, table).length).toBe(2);
+  });
+});

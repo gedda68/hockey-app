@@ -7,8 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { videoHtml } from "@/lib/public/videoEmbed";
 import { TABLE_STYLE } from "@/components/clubs/ClubRichText";
-import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, WEB_FONTS_URL, applyTextStyle, describeText, pillHtml, readableOn, type TextStyle } from "@/lib/public/textStyle";
-import { colourCells, type CellScope } from "@/lib/public/tableOps";
+import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, WEB_FONTS_URL, applyTextStyle, describeText, pillHtml, readableOn, styleCells, type TextStyle } from "@/lib/public/textStyle";
+import { cellsFor, cellsInRange, colourList, type CellScope } from "@/lib/public/tableOps";
 import { tableFromClipboard } from "@/lib/public/pasteTable";
 import { mergeColumn, mergeDown, mergeRight, mergeRow, unmerge } from "@/lib/public/tableOps";
 import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
@@ -55,7 +55,9 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
   const [fmt, setFmt] = useState<{ family: string; size: number }>({ family: "", size: 0 }); // what the selected text looks like now
   const [panel, setPanel] = useState<"" | "colour" | "pill">("");
   const [pill, setPill] = useState({ text: "", bg: "#dbeafe", fg: "#1e3a8a" });
-  const [scope, setScope] = useState<CellScope>("cell");
+  // Cells picked with Select cell/row/column/table: colours, fonts and sizes apply to these until the user clicks into the text.
+  const picked = useRef<HTMLTableCellElement[]>([]);
+  const [pickedInfo, setPickedInfo] = useState<{ scope: CellScope; n: number } | null>(null);
   const [tdlg, setTdlg] = useState<{ rows: number; cols: number; header: boolean } | null>(null);
 
   // Load the starting HTML once per page being edited (the parent remounts the editor with a key).
@@ -64,7 +66,8 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const emit = useCallback(() => { if (ref.current) onChange(ref.current.innerHTML); }, [onChange]);
+  const emit = useCallback(() => { if (ref.current) onChange(ref.current.innerHTML.replace(/ data-picked="1"/g, "")); }, [onChange]);
+  const clearPicked = () => { for (const c of picked.current) c.removeAttribute("data-picked"); picked.current = []; setPickedInfo(null); };
 
   const remember = () => {
     const sel = window.getSelection();
@@ -153,9 +156,10 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
   };
   // Font, size and colour style the selected text in place (only values from our allow-list) and leave it selected.
   const applyText = (s: TextStyle) => {
+    if (picked.current.length) { styleCells(picked.current, s); emit(); return; }
     restore();
     const sel = window.getSelection();
-    if (!sel || !sel.rangeCount || sel.isCollapsed) { toast.error("Select some text first"); return; }
+    if (!sel || !sel.rangeCount || sel.isCollapsed) { toast.error("Select some text first (or pick a row, column or table)"); return; }
     const again = applyTextStyle(sel.getRangeAt(0), s);
     if (!again) return;
     // Keep the same words selected so font, size and colour can be changed one after another.
@@ -172,14 +176,19 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     exec("insertHTML", html);
     setPanel("");
   };
-  const selectTable = () => tableAct((cell) => {
-    const range = document.createRange();
-    range.selectNodeContents(cell.closest("table") as HTMLTableElement);
-    const sel = window.getSelection();
-    sel?.removeAllRanges(); sel?.addRange(range);
-    saved.current = range.cloneRange();
+  const pickCells = (scope: CellScope) => tableAct((cell) => {
+    clearPicked();
+    const cells = cellsFor(cell, scope);
+    for (const c of cells) c.setAttribute("data-picked", "1");
+    picked.current = cells;
+    setPickedInfo({ scope, n: cells.length });
   });
-  const colourTable = (c: { background?: string | null; text?: string | null }) => tableAct((cell) => colourCells(cell, scope, c));
+  // Colours go to the picked cells, else to every cell a drag-selection touches, else to the cell the cursor is in.
+  const colourTable = (c: { background?: string | null; text?: string | null }) => tableAct((cell) => {
+    const range = window.getSelection()?.rangeCount ? window.getSelection()!.getRangeAt(0) : null;
+    const dragged = range && !range.collapsed ? cellsInRange(range, cell.closest("table") as HTMLTableElement) : [];
+    colourList(picked.current.length ? picked.current : dragged.length > 1 ? dragged : [cell], c);
+  });
   // Pasting a table from Excel, Google Sheets, Word or Google Docs makes a clean table instead of messy formatting.
   const onPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     const html = tableFromClipboard(e.clipboardData.getData("text/html"), e.clipboardData.getData("text/plain"));
@@ -289,7 +298,6 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs" role="toolbar" aria-label="Table tools">
           <span className="mr-1 font-black uppercase tracking-wide text-slate-500">Table</span>
           {([
-            ["Select table", selectTable],
             ["Merge right", () => tableAct((c) => { if (!mergeRight(c)) toast.error("Can’t merge: the cell to the right isn’t the same height"); })],
             ["Merge down", () => tableAct((c) => { if (!mergeDown(c)) toast.error("Can’t merge: the cell below isn’t the same width"); })],
             ["Merge row", () => tableAct((c) => { if (!mergeRow(c)) toast.error("Nothing to merge in this row"); })],
@@ -301,19 +309,23 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
             ["+ Column right", () => tableAct((c) => addColumn(c, "right"))],
             [inTable.header ? "Header row: on" : "Header row: off", () => tableAct((c) => toggleHeader(c.closest("table") as HTMLTableElement))],
           ] as [string, () => void][]).map(([label, fn]) => (
-            <button key={label} type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold ring-1 ring-slate-300 hover:bg-slate-100" onMouseDown={(e) => e.preventDefault()} onClick={fn}>{label}</button>
+            <button key={label} type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold ring-1 ring-slate-300 hover:bg-slate-100" onMouseDown={(e) => e.preventDefault()} onClick={() => { clearPicked(); fn(); }}>{label}</button>
           ))}
-          <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => tableAct((c) => deleteRow(c))}>Delete row</button>
-          <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => tableAct((c) => deleteColumn(c))}>Delete column</button>
-          <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => tableAct((c) => (c.closest("table") as HTMLTableElement).remove())}>Delete table</button>
+          <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => { clearPicked(); tableAct((c) => deleteRow(c)); }}>Delete row</button>
+          <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => { clearPicked(); tableAct((c) => deleteColumn(c)); }}>Delete column</button>
+          <button type="button" className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-rose-600 ring-1 ring-slate-300 hover:bg-rose-50" onMouseDown={(e) => e.preventDefault()} onClick={() => { clearPicked(); tableAct((c) => (c.closest("table") as HTMLTableElement).remove()); }}>Delete table</button>
           <div className="mt-1 flex w-full flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-2">
-            <label className="flex items-center gap-1 font-bold text-slate-600">Colour
-              <select className="rounded-lg border border-slate-300 bg-white px-2 py-1 font-normal" value={scope} onChange={(e) => setScope(e.target.value as CellScope)}>
-                <option value="cell">this cell</option><option value="row">this row</option><option value="column">this column</option><option value="table">whole table</option>
-              </select>
-            </label>
+            <span className="flex flex-wrap items-center gap-1">
+              <span className="font-bold text-slate-600">Select</span>
+              {(["cell", "row", "column", "table"] as CellScope[]).map((sc) => (
+                <button key={sc} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pickCells(sc)}
+                  className={"rounded-lg px-2.5 py-1.5 font-bold ring-1 ring-slate-300 " + (pickedInfo?.scope === sc ? "bg-sky-600 text-white" : "bg-white hover:bg-slate-100")}>{sc}</button>
+              ))}
+              {pickedInfo && <button type="button" className="rounded-lg px-2 py-1.5 font-bold text-slate-500 hover:bg-slate-100" onMouseDown={(e) => e.preventDefault()} onClick={clearPicked}>Deselect</button>}
+            </span>
             <Swatches label="Background" onPick={(c) => colourTable({ background: c, text: readableOn(c) })} onClear={() => colourTable({ background: null, text: null })} />
             <Swatches label="Text" onPick={(c) => colourTable({ text: c })} onClear={() => colourTable({ text: null })} />
+            <p className="w-full text-xs text-slate-500">{pickedInfo ? `${pickedInfo.n} cell${pickedInfo.n === 1 ? "" : "s"} selected (${pickedInfo.scope}): colours, font and size apply to them.` : "Select a cell, row, column or table (or drag across cells), then choose colours, font or size. With nothing selected, colours go to the cell the cursor is in."}</p>
           </div>
         </div>
       )}
@@ -341,9 +353,9 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
       )}
       <div
         ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Page content"
-        onInput={emit} onPaste={onPaste} onBlur={() => { remember(); emit(); }} onKeyUp={remember} onMouseUp={remember}
+        onMouseDown={clearPicked} onInput={emit} onPaste={onPaste} onBlur={() => { remember(); emit(); }} onKeyUp={remember} onMouseUp={remember}
         style={{ minHeight }}
-        className={"p-4 text-sm leading-relaxed text-slate-800 outline-none [&_a]:text-blue-700 [&_a]:underline [&_h2]:my-2 [&_h2]:text-2xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-bold [&_img]:max-w-full [&_img]:rounded-lg [&_iframe]:aspect-video [&_iframe]:w-full [&_video]:w-full [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-3 [&_blockquote]:italic " + TABLE_STYLE}
+        className={"p-4 text-sm leading-relaxed text-slate-800 outline-none [&_[data-picked]]:outline [&_[data-picked]]:outline-2 [&_[data-picked]]:-outline-offset-2 [&_[data-picked]]:outline-sky-500 [&_a]:text-blue-700 [&_a]:underline [&_h2]:my-2 [&_h2]:text-2xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-bold [&_img]:max-w-full [&_img]:rounded-lg [&_iframe]:aspect-video [&_iframe]:w-full [&_video]:w-full [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-3 [&_blockquote]:italic " + TABLE_STYLE}
       />
     </div>
   );
