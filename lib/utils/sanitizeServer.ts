@@ -134,6 +134,7 @@ const SITE_HTML_OPTIONS: sanitizeHtmlLib.IOptions = {
       "font-family": [/^[A-Za-z0-9 ,'\-]{1,100}$/],
       // Pills: a small inline rounded label.
       display: [/^inline-block$/],
+      "margin-left": [/^\d{1,3}px$/],
       padding: [/^\d{1,2}px( \d{1,2}px){0,3}$/],
       "border-radius": [/^\d{1,4}(px|%)$/],
       "font-style": [/^(normal|italic)$/],
