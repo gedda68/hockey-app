@@ -260,8 +260,10 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
   );
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-300 bg-white">
+    <div className="rounded-2xl border border-slate-300 bg-white">
       <link rel="stylesheet" href={WEB_FONTS_URL} precedence="default" />
+      {/* Toolbar and its panels stay in view while scrolling a long page */}
+      <div className="sticky top-[var(--admin-header-h,4rem)] z-30 max-h-[70vh] overflow-y-auto rounded-t-2xl bg-white shadow-sm" data-testid="editor-sticky-bar">
       <div className="flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 p-1.5" role="toolbar" aria-label="Formatting">
         <select
           aria-label="Text style" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold"
@@ -396,6 +398,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
           </div>
         </div>
       )}
+      </div>
       <div
         ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Page content"
         onMouseDown={clearPicked} onKeyDown={onKeyDown} onInput={emit} onPaste={onPaste} onBlur={() => { remember(); emit(); }} onKeyUp={remember} onMouseUp={remember}
