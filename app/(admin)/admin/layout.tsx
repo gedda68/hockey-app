@@ -16,6 +16,6 @@ export default function AdminSegmentLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-slate-50 overflow-x-hidden">{children}</div>
+    <div className="min-h-screen bg-slate-50 overflow-x-clip">{children}</div>
   );
 }
