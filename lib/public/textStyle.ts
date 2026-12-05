@@ -31,7 +31,7 @@ export const WEB_FONTS_URL =
 /** True when saved page html uses one of the web fonts (so the stylesheet is worth loading). */
 export const usesWebFonts = (html: string) => /font-family:[^;"]*(Open Sans|Roboto|Lato|Montserrat|Poppins|Oswald|Merriweather|Playfair Display)/i.test(html);
 
-export const FONT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32, 40, 48] as const;
+export const FONT_SIZES = [12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 56, 64, 72, 96, 120] as const;
 
 /** Colour swatches offered everywhere a colour is chosen. */
 export const PALETTE = [
