@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { videoHtml } from "@/lib/public/videoEmbed";
-import { TABLE_STYLE } from "@/components/clubs/ClubRichText";
+import { LIST_STYLE, TABLE_STYLE } from "@/components/clubs/ClubRichText";
+import { blocksInRange, indentBlock, inListItem } from "@/lib/public/indent";
 import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, WEB_FONTS_URL, applyTextStyle, describeText, pillHtml, readableOn, styleCells, type TextStyle } from "@/lib/public/textStyle";
 import { cellsFor, cellsInRange, colourList, type CellScope } from "@/lib/public/tableOps";
 import { tableFromClipboard } from "@/lib/public/pasteTable";
@@ -14,7 +15,7 @@ import { mergeColumn, mergeDown, mergeRight, mergeRow, unmerge } from "@/lib/pub
 import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
 import { LINK_TYPES, cleanLinkUrl, linkHtml, linkTypeOf, withLinkType, type LinkTypeId } from "@/lib/public/linkHtml";
 import {
-  AlignCenter, AlignLeft, AlignRight, Bold, FileUp, Film, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Redo2,
+  AlignCenter, AlignLeft, AlignRight, Bold, FileUp, Film, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, Minus, Redo2,
   RemoveFormatting, Strikethrough, Table, Underline, Undo2,
 } from "lucide-react";
 
@@ -169,6 +170,25 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     emit();
     remember(); // refresh the font and size boxes for the selection
   };
+  // Indent / outdent: list items nest into sub-lists (browser behaviour); paragraphs and headings move in 32px steps.
+  const indent = (delta: 1 | -1) => {
+    restore();
+    const sel = window.getSelection();
+    const root = ref.current;
+    if (!sel || !sel.rangeCount || !root) return;
+    if (inListItem(sel.anchorNode, root)) { exec(delta > 0 ? "indent" : "outdent"); return; }
+    const blocks = blocksInRange(sel.getRangeAt(0), root);
+    if (!blocks.length) { toast.error("Click in a paragraph, heading or list item to indent it"); return; }
+    for (const b of blocks) indentBlock(b, delta);
+    emit();
+  };
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const sel = window.getSelection();
+    if (cellOf(sel?.anchorNode ?? null)) return; // Tab moves between table cells
+    e.preventDefault();
+    indent(e.shiftKey ? -1 : 1);
+  };
   const openPill = () => { remember(); setPill((p) => ({ ...p, text: saved.current?.toString() || p.text })); setPanel("pill"); };
   const insertPill = () => {
     const html = pillHtml(pill.text, pill.bg, pill.fg);
@@ -247,6 +267,8 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <span className="mx-1 h-5 w-px bg-slate-300" />
         <B title="Bulleted list" onClick={() => exec("insertUnorderedList")}><List size={15} /></B>
         <B title="Numbered list" onClick={() => exec("insertOrderedList")}><ListOrdered size={15} /></B>
+        <B title="Outdent (Shift+Tab): move left or out of a sub-list" onClick={() => indent(-1)}><IndentDecrease size={15} /></B>
+        <B title="Indent (Tab): move right, or make a sub-list" onClick={() => indent(1)}><IndentIncrease size={15} /></B>
         <B title="Align left" onClick={() => exec("justifyLeft")}><AlignLeft size={15} /></B>
         <B title="Centre" onClick={() => exec("justifyCenter")}><AlignCenter size={15} /></B>
         <B title="Align right" onClick={() => exec("justifyRight")}><AlignRight size={15} /></B>
@@ -353,9 +375,9 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
       )}
       <div
         ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Page content"
-        onMouseDown={clearPicked} onInput={emit} onPaste={onPaste} onBlur={() => { remember(); emit(); }} onKeyUp={remember} onMouseUp={remember}
+        onMouseDown={clearPicked} onKeyDown={onKeyDown} onInput={emit} onPaste={onPaste} onBlur={() => { remember(); emit(); }} onKeyUp={remember} onMouseUp={remember}
         style={{ minHeight }}
-        className={"p-4 text-sm leading-relaxed text-slate-800 outline-none [&_[data-picked]]:outline [&_[data-picked]]:outline-2 [&_[data-picked]]:-outline-offset-2 [&_[data-picked]]:outline-sky-500 [&_a]:text-blue-700 [&_a]:underline [&_h2]:my-2 [&_h2]:text-2xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-bold [&_img]:max-w-full [&_img]:rounded-lg [&_iframe]:aspect-video [&_iframe]:w-full [&_video]:w-full [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:pl-3 [&_blockquote]:italic " + TABLE_STYLE}
+        className={"p-4 text-sm leading-relaxed text-slate-800 outline-none [&_[data-picked]]:outline [&_[data-picked]]:outline-2 [&_[data-picked]]:-outline-offset-2 [&_[data-picked]]:outline-sky-500 [&_a]:text-blue-700 [&_a]:underline [&_h2]:my-2 [&_h2]:text-2xl [&_h2]:font-black [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-bold [&_img]:max-w-full [&_img]:rounded-lg [&_iframe]:aspect-video [&_iframe]:w-full [&_video]:w-full " + LIST_STYLE + " [&_blockquote]:border-l-4 [&_blockquote]:pl-3 [&_blockquote]:italic " + TABLE_STYLE}
       />
     </div>
   );
