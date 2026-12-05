@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { videoHtml } from "@/lib/public/videoEmbed";
 import { TABLE_STYLE } from "@/components/clubs/ClubRichText";
-import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, pillHtml, readableOn, styledSpan, type TextStyle } from "@/lib/public/textStyle";
+import { FONT_FAMILIES, FONT_SIZES, PALETTE, cleanColor, WEB_FONTS_URL, applyTextStyle, pillHtml, readableOn, type TextStyle } from "@/lib/public/textStyle";
 import { colourCells, type CellScope } from "@/lib/public/tableOps";
 import { tableFromClipboard } from "@/lib/public/pasteTable";
 import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
@@ -135,14 +135,20 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     const html = videoHtml(url);
     if (html) exec("insertHTML", html); else toast.error("Use an https YouTube or Vimeo link, or a direct .mp4/.webm link");
   };
-  // Font, size and colour wrap the selected text in a styled span (only values from our allow-list).
+  // Font, size and colour style the selected text in place (only values from our allow-list) and leave it selected.
   const applyText = (s: TextStyle) => {
     restore();
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || sel.isCollapsed) { toast.error("Select some text first"); return; }
-    const box = document.createElement("div");
-    box.appendChild(sel.getRangeAt(0).cloneContents());
-    exec("insertHTML", styledSpan(box.innerHTML, s));
+    const span = applyTextStyle(sel.getRangeAt(0), s);
+    if (!span) return;
+    // Keep the same words selected so font, size and colour can be changed one after another.
+    const again = document.createRange();
+    again.selectNodeContents(span); // (for a table this reselects the whole table)
+    sel.removeAllRanges();
+    sel.addRange(again);
+    saved.current = again.cloneRange();
+    emit();
   };
   const openPill = () => { remember(); setPill((p) => ({ ...p, text: saved.current?.toString() || p.text })); setPanel("pill"); };
   const insertPill = () => {
@@ -151,6 +157,13 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     exec("insertHTML", html);
     setPanel("");
   };
+  const selectTable = () => tableAct((cell) => {
+    const range = document.createRange();
+    range.selectNodeContents(cell.closest("table") as HTMLTableElement);
+    const sel = window.getSelection();
+    sel?.removeAllRanges(); sel?.addRange(range);
+    saved.current = range.cloneRange();
+  });
   const colourTable = (c: { background?: string | null; text?: string | null }) => tableAct((cell) => colourCells(cell, scope, c));
   // Pasting a table from Excel, Google Sheets, Word or Google Docs makes a clean table instead of messy formatting.
   const onPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
@@ -182,6 +195,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-300 bg-white">
+      <link rel="stylesheet" href={WEB_FONTS_URL} precedence="default" />
       <div className="flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 p-1.5" role="toolbar" aria-label="Formatting">
         <select
           aria-label="Text style" className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold"
@@ -259,6 +273,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs" role="toolbar" aria-label="Table tools">
           <span className="mr-1 font-black uppercase tracking-wide text-slate-500">Table</span>
           {([
+            ["Select table", selectTable],
             ["+ Row above", () => tableAct((c) => addRow(c, "above"))],
             ["+ Row below", () => tableAct((c) => addRow(c, "below"))],
             ["+ Column left", () => tableAct((c) => addColumn(c, "left"))],

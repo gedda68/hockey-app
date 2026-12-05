@@ -1,3 +1,5 @@
+import { WEB_FONTS_URL, usesWebFonts } from "@/lib/public/textStyle";
+
 // Renders club-written page content. The HTML is sanitised when saved and again by the loaders before it gets here.
 
 export const TABLE_STYLE =
@@ -19,5 +21,10 @@ const PROSE =
 
 export default function ClubRichText({ html, className = "" }: { html: string; className?: string }) {
   if (!html) return null;
-  return <div className={`${PROSE} ${className}`} dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <>
+      {usesWebFonts(html) && <link rel="stylesheet" href={WEB_FONTS_URL} precedence="default" />}
+      <div className={`${PROSE} ${className}`} dangerouslySetInnerHTML={{ __html: html }} />
+    </>
+  );
 }
