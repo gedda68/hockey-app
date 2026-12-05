@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { mapHtml } from "@/lib/public/mapEmbed";
 import { videoHtml } from "@/lib/public/videoEmbed";
 import { LIST_STYLE, TABLE_STYLE } from "@/components/clubs/ClubRichText";
 import { inListOfKind, makeList } from "@/lib/public/listOps";
@@ -16,7 +17,7 @@ import { mergeColumn, mergeDown, mergeRight, mergeRow, unmerge } from "@/lib/pub
 import { addColumn, addRow, buildTable, cellOf, deleteColumn, deleteRow, hasHeader, toggleHeader } from "@/lib/public/tableOps";
 import { LINK_TYPES, cleanLinkUrl, linkHtml, linkTypeOf, withLinkType, type LinkTypeId } from "@/lib/public/linkHtml";
 import {
-  AlignCenter, AlignLeft, AlignRight, Bold, FileUp, Film, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, ListOrdered, Minus, Redo2,
+  AlignCenter, AlignLeft, AlignRight, Bold, FileUp, Film, ImagePlus, IndentDecrease, IndentIncrease, Italic, Link2, List, MapPin, ListOrdered, Minus, Redo2,
   RemoveFormatting, Strikethrough, Table, Underline, Undo2,
 } from "lucide-react";
 
@@ -156,6 +157,12 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     const html = videoHtml(url);
     if (html) exec("insertHTML", html); else toast.error("Use an https YouTube or Vimeo link, or a direct .mp4/.webm link");
   };
+  const map = () => {
+    const a = window.prompt("Address or place name (e.g. Commercial Hockey Club, Brisbane), or paste a Google Maps link / embed code");
+    if (!a) return;
+    const html = mapHtml(a);
+    if (html) exec("insertHTML", html); else toast.error("Type an address or place name, or paste a Google Maps link");
+  };
   // Font, size and colour style the selected text in place (only values from our allow-list) and leave it selected.
   const applyText = (s: TextStyle) => {
     if (picked.current.length) { styleCells(picked.current, s); emit(); return; }
@@ -290,6 +297,7 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
         <span className="mx-1 h-5 w-px bg-slate-300" />
         <B title="Link (display text, address, open in a new page)" onClick={link}><Link2 size={15} /></B>
         <B title="Insert image" onClick={() => { remember(); imageInput.current?.click(); }}><ImagePlus size={15} /></B>
+        <B title="Insert a map (type an address)" onClick={() => { remember(); map(); }}><MapPin size={15} /></B>
         <B title="Insert video (YouTube, Vimeo or .mp4 link)" onClick={() => { remember(); video(); }}><Film size={15} /></B>
         <B title="Attach document (PDF, Word, Excel…)" onClick={() => { remember(); docInput.current?.click(); }}><FileUp size={15} /></B>
         <B title="Table" onClick={table}><Table size={15} /></B>
