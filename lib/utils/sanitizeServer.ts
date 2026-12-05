@@ -130,6 +130,12 @@ const SITE_HTML_OPTIONS: sanitizeHtmlLib.IOptions = {
       "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i],
       "font-size": [/^\d{1,3}(\.\d+)?(px|em|rem|%)$/],
       "font-weight": [/^(normal|bold|[1-9]00)$/],
+      // Font choices are plain family names only (no url(), no semicolons).
+      "font-family": [/^[A-Za-z0-9 ,'\-]{1,100}$/],
+      // Pills: a small inline rounded label.
+      display: [/^inline-block$/],
+      padding: [/^\d{1,2}px( \d{1,2}px){0,3}$/],
+      "border-radius": [/^\d{1,4}(px|%)$/],
       "font-style": [/^(normal|italic)$/],
       "text-decoration": [/^(none|underline|line-through)$/],
       width: [/^\d{1,4}(px|%)$/],
