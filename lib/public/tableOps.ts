@@ -111,17 +111,49 @@ export function deleteColumn(cell: HTMLTableCellElement): boolean {
 
 export const hasHeader = (table: HTMLTableElement) => !!table.rows[0] && isHeaderRow(table.rows[0]);
 
-/** Turn the first row into a header row (th) or back into ordinary cells (td), keeping merges and colours. */
+/** A second header row (a sub-heading band) sits directly under the first header row. */
+export const hasSubHeader = (table: HTMLTableElement) => hasHeader(table) && !!table.rows[1] && isHeaderRow(table.rows[1]);
+
+/** Turn the second row into a sub-header row (th) or back into ordinary cells. Needs a first header row. */
+export function toggleSubHeader(table: HTMLTableElement): boolean {
+  if (!hasHeader(table) || !table.rows[1]) return false;
+  swapRow(table.rows[1], isHeaderRow(table.rows[1]) ? "td" : "th");
+  return true;
+}
+
+/** Turn the first row into a header row (th) or back into ordinary cells (td), keeping merges and colours. Turning it off also clears a sub-header. */
 export function toggleHeader(table: HTMLTableElement) {
   const first = table.rows[0];
   if (!first) return;
-  const to = hasHeader(table) ? "td" : "th";
-  for (const c of Array.from(first.cells)) {
+  const turningOff = hasHeader(table);
+  if (turningOff && hasSubHeader(table)) swapRow(table.rows[1], "td");
+  swapRow(first, turningOff ? "td" : "th");
+}
+
+function swapRow(row: HTMLTableRowElement, to: "td" | "th") {
+  for (const c of Array.from(row.cells)) {
     const n = document.createElement(to);
     for (const a of Array.from(c.attributes)) n.setAttribute(a.name, a.value);
     n.innerHTML = c.innerHTML;
     c.replaceWith(n);
   }
+}
+
+/** The cell reached by Tab (next / prev) or an arrow key (up / down / left / right), or null at the table edge. */
+export function neighbourCell(cell: HTMLTableCellElement, dir: "next" | "prev" | "up" | "down" | "left" | "right"): HTMLTableCellElement | null {
+  const table = cell.closest("table") as HTMLTableElement;
+  const g = gridOf(table);
+  const p = g.pos.get(cell);
+  if (!p) return null;
+  if (dir === "next" || dir === "prev") {
+    const all = rowsOf(table).flatMap((tr) => Array.from(tr.cells));
+    return all[all.indexOf(cell) + (dir === "next" ? 1 : -1)] ?? null;
+  }
+  const hit = (r: number, c: number) => { const x = g.rows[r]?.[c]; return x && x !== cell ? x : null; };
+  if (dir === "up") return hit(p.r - 1, p.c);
+  if (dir === "down") return hit(p.r + span(cell, "rowSpan"), p.c);
+  if (dir === "left") return hit(p.r, p.c - 1);
+  return hit(p.r, p.c + span(cell, "colSpan"));
 }
 
 const isBlank = (c: HTMLTableCellElement) => !(c.textContent ?? "").trim() && !c.querySelector("img,video,iframe");
