@@ -3,11 +3,12 @@
 // links to the team's own page.
 
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import type { ClubPerson } from "@/lib/clubs/clubPortalData";
 import { filterPeople } from "@/lib/clubs/peopleSearch";
 import ClubPeopleSearch from "./ClubPeopleSearch";
 
+import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -46,17 +47,9 @@ export default function ClubPeopleList({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
-      <Link href={`/clubs/${clubId}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-500 hover:text-[#06054e]">
-        <ArrowLeft size={16} /> Dashboard
-      </Link>
+      <BackLink href={`/clubs/${clubId}`}>Dashboard</BackLink>
 
-      <header>
-        <h1 className="text-4xl font-black capitalize text-[#06054e]">{noun[1]}</h1>
-        <p className="mt-1 text-lg font-semibold text-slate-600">
-          {people.length} active {people.length === 1 ? noun[0] : noun[1]}
-          {teamCount ? ` across ${teamCount} team${teamCount === 1 ? "" : "s"}` : ""}
-        </p>
-      </header>
+      <PageBanner title={<span className="capitalize">{noun[1]}</span>} subtitle={`${people.length} active ${people.length === 1 ? noun[0] : noun[1]}${teamCount ? ` across ${teamCount} team${teamCount === 1 ? "" : "s"}` : ""}`} />
 
       {people.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">

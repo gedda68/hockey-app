@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 
 // Step Components
 import { ClubListsProvider } from "@/components/registration/ClubListsContext";
@@ -33,6 +32,7 @@ import AccountStep, {
 import MedicalStep from "@/components/admin/members/wizard/MedicalStep";
 import ReviewStep from "@/components/admin/members/wizard/ReviewStep";
 
+import BackLink from "@/components/ui/BackLink";
 const STEPS = [
   {
     id: 1,
@@ -342,13 +342,7 @@ export default function CreateMemberPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <Link
-            href="/admin/members"
-            className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-bold transition-colors"
-          >
-            <ArrowLeft size={20} />
-            Back to Members
-          </Link>
+          <BackLink href="/admin/members">Back to Members</BackLink>
           <div className="text-sm text-slate-600 font-bold">
             Step {currentStep} of {TOTAL_STEPS}
           </div>

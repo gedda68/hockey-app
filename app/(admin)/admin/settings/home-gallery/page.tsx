@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { HOME_GALLERY_CATEGORY } from "@/lib/constants/homeGallery";
 
+import BackLink from "@/components/ui/BackLink";
 type Row = { filename: string; url: string };
 
 export default function HomeGalleryAdminPage() {
@@ -157,12 +157,7 @@ export default function HomeGalleryAdminPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <div className="mb-8">
-        <Link
-          href="/admin/dashboard"
-          className="text-sm font-bold text-slate-500 hover:text-slate-800"
-        >
-          ← Dashboard
-        </Link>
+        <BackLink href="/admin/dashboard">Dashboard</BackLink>
         <h1 className="mt-4 text-2xl font-black uppercase text-slate-900">
           Home page gallery
         </h1>

@@ -1,11 +1,11 @@
 "use client";
 
 import { use, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import SurveyForm, { type SurveyView } from "@/components/surveys/SurveyForm";
 
+import BackLink from "@/components/ui/BackLink";
 export default function AnswerSurveyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [survey, setSurvey] = useState<SurveyView | null>(null);
@@ -27,7 +27,7 @@ export default function AnswerSurveyPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
-      <PageHeader eyebrow="Have your say" title={survey?.title ?? "Survey"} subtitle={<Link href="/admin/my-surveys" className="underline">← My surveys</Link>} />
+      <PageHeader eyebrow="Have your say" title={survey?.title ?? "Survey"} subtitle={<BackLink href="/admin/my-surveys">My surveys</BackLink>} />
       {missing ? (
         <p className="rounded-2xl bg-slate-50 p-6 text-sm font-bold text-slate-600">We couldn't find that survey. It may have closed.</p>
       ) : !survey ? (

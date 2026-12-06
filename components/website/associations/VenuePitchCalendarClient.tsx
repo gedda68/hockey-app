@@ -5,7 +5,6 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import type {
   MonthCalendarCellSummary,
   PitchCalendarApiResponse,
@@ -14,6 +13,7 @@ import type {
   PublicCalendarEvent,
 } from "@/lib/public/pitchWeekCalendar";
 
+import BackLink from "@/components/ui/BackLink";
 function utcMondayWeekStartYmd(d = new Date()): string {
   const y = d.getUTCFullYear();
   const m = d.getUTCMonth();
@@ -446,12 +446,7 @@ export default function VenuePitchCalendarClient({
         view uses the full UTC calendar month.
       </p>
 
-      <Link
-        href={`/associations/${encodeURIComponent(associationId)}`}
-        className="inline-flex text-sm font-black text-[#06054e] underline"
-      >
-        ← Back to association hub
-      </Link>
+      <BackLink href={`/associations/${encodeURIComponent(associationId)}`}>Back to association hub</BackLink>
     </div>
   );
 }

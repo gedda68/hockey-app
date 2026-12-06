@@ -6,8 +6,6 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import MemberHeader from "@/components/MemberHeader";
 import PersonalInfoSection from "@/components/member-sections/PersonalInfoSection";
 import AddressSection from "@/components/member-sections/AddressSection";
@@ -17,6 +15,7 @@ import { User, MapPin, Heart, Award } from "lucide-react";
 import CelebrationAlerts from "@/components/celebrations/CelebrationAlerts";
 import { getErrorMessage } from "@/lib/utils/errors";
 
+import BackLink from "@/components/ui/BackLink";
 interface MemberViewClientProps {
   clubId: string;
   memberId: string;
@@ -194,13 +193,7 @@ export default function MemberViewClient({
         <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md text-center">
           <p className="text-xl font-bold text-red-600 mb-4">Error</p>
           <p className="text-slate-600 mb-6">{error || "Member not found"}</p>
-          <Link
-            href={`/clubs/${clubId}/members`}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white font-bold rounded-xl hover:bg-[#0a0866]"
-          >
-            <ArrowLeft size={20} />
-            Back to Members
-          </Link>
+          <BackLink tone="onDark" href={`/clubs/${clubId}/members`}>Back to Members</BackLink>
         </div>
       </div>
     );
@@ -209,13 +202,7 @@ export default function MemberViewClient({
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4 md:p-6">
       <div className="max-w-6xl mx-auto mb-6">
-        <Link
-          href={`/clubs/${clubId}/members`}
-          className="inline-flex items-center gap-2 text-slate-600 hover:text-[#06054e] font-bold mb-4 transition-colors"
-        >
-          <ArrowLeft size={20} />
-          Back to Members
-        </Link>
+        <BackLink href={`/clubs/${clubId}/members`}>Back to Members</BackLink>
 
         <MemberHeader
           clubId={clubId}

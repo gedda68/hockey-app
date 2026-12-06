@@ -3,10 +3,10 @@
 // team, then apply. Finals after pools are set up by hand on the draw.
 
 import { use, useEffect, useState } from "react";
-import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 import type { FormatOption, Placement } from "@/lib/tournaments/formatPlanner";
 
+import BackLink from "@/components/ui/BackLink";
 type Tour = { _id: string; tournamentId: string; name?: string; finalPlacings?: Record<string, number> };
 const inp = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[#06054e] text-white disabled:opacity-40";
@@ -76,7 +76,7 @@ export default function FormatPlannerPage({ params }: { params: Promise<{ tourna
     <div className="min-h-screen bg-slate-50 pb-16">
       <PageHeader eyebrow="Tournaments" title="Format planner" subtitle="Pick pools or divisions to suit the number of teams. Seeded from last year's placings; move any team before you apply." />
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
-        <Link href="/admin/tournaments" className="text-xs font-black uppercase text-[#06054e] underline">Back to tournaments</Link>
+        <BackLink href="/admin/tournaments">Back to tournaments</BackLink>
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{err}</p>}
         {msg && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{msg}</p>}
 

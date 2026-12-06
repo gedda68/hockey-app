@@ -4,11 +4,11 @@
 // the full itemised summary, then the ways to pay - card, PayPal, PayID, bank transfer or cash.
 
 import { Suspense, useCallback, useEffect, useState, use } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CreditCard, Landmark, Banknote, QrCode, Wallet, CheckCircle2 } from "lucide-react";
 import { MEMBER_DISCOUNT_PERCENT } from "@/lib/shop/rules";
 
+import BackLink from "@/components/ui/BackLink";
 interface Line { qty: number; productName: string; variantLabel: string; tierLabel?: string; grossCents: number; unitCents?: number; listUnitCents?: number; salePercent?: number; earlyBirdKind?: "super" | "early"; earlyBirdPercent?: number; memberDiscountCents?: number }
 interface OrderInfo {
   orderId: string; status: string; totalCents: number; subtotalCents: number; shippingCents: number; gstCents: number; lines: Line[];
@@ -125,7 +125,7 @@ function Pay({ orderId }: { orderId: string }) {
             <button type="button" disabled={busy || !method} onClick={pay} className="mt-3 w-full rounded-xl bg-[#06054e] px-5 py-3 text-sm font-black text-white disabled:opacity-50 sm:w-auto">{busy ? "One moment…" : (METHOD_INFO[method]?.button ?? ((t: string) => `Pay ${t}`))(money(info.totalCents))}</button>
           </section>)}
         {info.status === "awaiting_payment" && info.methods.length === 0 && !manual && <p className="text-sm font-semibold text-slate-600">{info.manual ? "We are waiting for your payment to arrive." : "Pay when you collect your order or at the door."}</p>}
-        <Link href={`/shop/${info.scopeType}/${info.scopeId}`} className="inline-block text-sm font-black uppercase text-teal-700 underline">Back to the shop</Link>
+        <BackLink href={`/shop/${info.scopeType}/${info.scopeId}`}>Back to the shop</BackLink>
       </>}
     </div>
   );

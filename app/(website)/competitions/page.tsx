@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import FavouritesPanel from "@/components/favourites/FavouritesPanel";
 
+import BackLink from "@/components/ui/BackLink";
 /**
  * Local event type to remove `any` usage.
  * Move to shared types if you reuse it elsewhere.
@@ -68,15 +69,7 @@ export default function EventDashboard() {
 
       {/* 2. TOP NAVIGATION & HEADER */}
       <div className="w-full mb-10">
-        <button
-          onClick={() => router.back()}
-          className="mb-6 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-[#06054e] transition-colors group"
-        >
-          <span className="group-hover:-translate-x-1 transition-transform">
-            ←
-          </span>{" "}
-          Back
-        </button>
+        <BackLink onClick={() => router.back()}>Back</BackLink>
 
         <h1 className="text-center text-5xl font-extrabold text-yellow-200 uppercase tracking-tighter italic sm:text-4xl">
           Match Day Central

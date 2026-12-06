@@ -13,7 +13,6 @@ import {
   Globe,
   Users,
   DollarSign,
-  ArrowLeft,
   AlertCircle,
   Facebook,
   Instagram,
@@ -31,6 +30,7 @@ import {
   MousePointerClick,
 } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 export default async function AssociationDetailPage({
   params,
 }: {
@@ -62,13 +62,7 @@ export default async function AssociationDetailPage({
                   <p className="text-yellow-700 font-bold mb-4">
                     The association "{associationId}" doesn't exist.
                   </p>
-                  <Link
-                    href="/admin/associations"
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-yellow-600 text-white rounded-xl font-bold hover:bg-yellow-700 transition-all"
-                  >
-                    <ArrowLeft size={20} />
-                    Back to Associations
-                  </Link>
+                  <BackLink tone="onDark" href="/admin/associations">Back to Associations</BackLink>
                 </div>
               </div>
             </div>
@@ -133,13 +127,7 @@ export default async function AssociationDetailPage({
         <div className="bg-white border-b border-slate-200">
           <div className="max-w-7xl mx-auto px-6 py-4">
             <div className="flex items-center justify-between">
-              <Link
-                href="/admin/associations"
-                className="inline-flex items-center gap-2 text-slate-600 hover:text-[#06054e] font-bold transition-colors"
-              >
-                <ArrowLeft size={20} />
-                Back to Associations
-              </Link>
+              <BackLink href="/admin/associations">Back to Associations</BackLink>
 
               <div className="flex flex-wrap items-center gap-3">
                 <Link
@@ -926,13 +914,7 @@ export default async function AssociationDetailPage({
                 <p className="text-red-700 font-bold mb-4">
                   {getErrorMessage(error) || "Failed to load association data"}
                 </p>
-                <Link
-                  href="/admin/associations"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 transition-all"
-                >
-                  <ArrowLeft size={20} />
-                  Back to Associations
-                </Link>
+                <BackLink tone="onDark" href="/admin/associations">Back to Associations</BackLink>
               </div>
             </div>
           </div>

@@ -10,8 +10,8 @@ import { notFound } from "next/navigation";
 import AssociationForm from "@/components/admin/associations/AssociationForm";
 import clientPromise from "@/lib/mongodb";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 // ── Date normalisation ────────────────────────────────────────────────────────
 
 /** Mongo may return Date, ISO string, epoch ms, or extended JSON `{ $date }`. */
@@ -201,13 +201,7 @@ export default async function EditAssociationPage({
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <Link
-              href="/admin/associations"
-              className="inline-flex items-center gap-2 text-slate-600 hover:text-[#06054e] font-bold transition-colors"
-            >
-              <ArrowLeft size={20} />
-              Back to Associations
-            </Link>
+            <BackLink href="/admin/associations">Back to Associations</BackLink>
 
             <Link
               href={`/admin/associations/${associationId}`}

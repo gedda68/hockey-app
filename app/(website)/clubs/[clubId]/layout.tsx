@@ -63,6 +63,14 @@ export async function generateMetadata({
   };
 }
 
+/** Colours for the standard page banner (components/clubs/PageBanner.tsx). */
+function bannerVars(club: Record<string, unknown>): React.CSSProperties {
+  const c = (club.colors ?? {}) as Record<string, string | undefined>;
+  const from = c.primaryColor || c.primary, to = c.secondaryColor || c.secondary;
+  const ok = (v?: string) => (v && /^#[0-9a-f]{3,8}$/i.test(v) ? v : undefined);
+  return { ...(ok(from) ? { "--banner-from": ok(from) } : {}), ...(ok(to) ? { "--banner-to": ok(to) } : {}) } as React.CSSProperties;
+}
+
 export default async function ClubLayout({
   children,
   params,
@@ -110,7 +118,7 @@ export default async function ClubLayout({
       nav={banner.nav}
       headerImageUrl={banner.headerImageUrl}
     >
-      {children}
+      <div className="contents" style={bannerVars(club)}>{children}</div>
     </ClubSiteShell>
   );
 }

@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 // ── Password strength ─────────────────────────────────────────────────────────
 
 type StrengthLevel = "empty" | "weak" | "ok" | "strong";
@@ -197,12 +198,7 @@ function ResetPasswordForm() {
               </Link>
 
               <div className="text-center">
-                <Link
-                  href="/login"
-                  className="text-xs text-slate-500 hover:text-slate-600 font-semibold transition-colors"
-                >
-                  ← Back to Sign In
-                </Link>
+                <BackLink href="/login">Back to Sign In</BackLink>
               </div>
             </div>
           </div>
@@ -388,12 +384,7 @@ function ResetPasswordForm() {
 
                 {/* Footer */}
                 <div className="pt-2 border-t border-slate-100 text-center">
-                  <Link
-                    href="/login"
-                    className="text-xs text-slate-500 hover:text-slate-600 font-semibold transition-colors"
-                  >
-                    ← Back to Sign In
-                  </Link>
+                  <BackLink href="/login">Back to Sign In</BackLink>
                 </div>
               </form>
             )}

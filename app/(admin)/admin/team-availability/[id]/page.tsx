@@ -3,12 +3,12 @@
 // Who's in, maybe, out, away, and yet to answer for one match.
 
 import { use, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import type { Bucket, RsvpSummary } from "@/lib/rsvp/logic";
 
+import BackLink from "@/components/ui/BackLink";
 interface Req { requestId: string; title: string; teamName: string; matchDate: string; startsAt?: string; venue?: string; note?: string; squadSize: number | null; status: string; canRemind: boolean }
 
 const COLUMNS: { key: Bucket; label: string; tone: string }[] = [
@@ -52,7 +52,7 @@ export default function RequestPage({ params }: { params: Promise<{ id: string }
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
-      <PageHeader eyebrow="Squad availability" title={req?.title ?? "Match"} subtitle={<><Link href="/admin/team-availability" className="underline">← All requests</Link>{req ? ` · ${req.teamName} · ${day}${time ? `, ${time}` : ""}${req.venue ? ` · ${req.venue}` : ""}` : ""}</>} />
+      <PageHeader eyebrow="Squad availability" title={req?.title ?? "Match"} subtitle={<><BackLink href="/admin/team-availability">All requests</BackLink>{req ? ` · ${req.teamName} · ${day}${time ? `, ${time}` : ""}${req.venue ? ` · ${req.venue}` : ""}` : ""}</>} />
       {error ? <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p> : !req || !sum ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div> : (
         <>
           <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-slate-100 bg-white p-5">

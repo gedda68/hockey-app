@@ -3,9 +3,9 @@
 // What fills a place is worked out from the ladder and results; nothing changes until an administrator confirms.
 
 import { use, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 
+import BackLink from "@/components/ui/BackLink";
 type Comp = { seasonCompetitionId: string; competitionName?: string; season?: string };
 interface Game { fixtureId: string; finals?: { game: number; name: string; week: number; grandFinal: boolean; tiebreak?: "ladder" | "shootout"; discipline?: "field" | "indoor" }; homeLabel: string; awayLabel: string; scheduledStart?: string | null; venueName?: string | null; placeholder: boolean; result?: unknown }
 interface Proposal { fixtureId: string; game: number; gameName: string; side: "home" | "away"; fromLabel: string; toLabel: string; because: string }
@@ -67,7 +67,7 @@ export default function FinalsPage({ params }: { params: Promise<{ associationId
     <div className="min-h-screen bg-slate-50 pb-16">
       <PageHeader eyebrow="Competitions" title="Finals" subtitle="Every finals game is on the draw from the start. Teams fill in as results land, once you confirm." />
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
-        <Link href={`/admin/associations/${associationId}/draw-generator`} className="text-xs font-black uppercase text-[#06054e] underline">Back to the draw generator</Link>
+        <BackLink href={`/admin/associations/${associationId}/draw-generator`}>Back to the draw generator</BackLink>
         <select className={inp + " w-full"} aria-label="Competition" value={scId} onChange={(e) => { setScId(e.target.value); setMsg(""); setErr(""); load(e.target.value); }}>
           <option value="">Choose a competition…</option>
           {comps.map((c) => <option key={c.seasonCompetitionId} value={c.seasonCompetitionId}>{`${c.competitionName ?? c.seasonCompetitionId} ${c.season ?? ""}`.trim()}</option>)}

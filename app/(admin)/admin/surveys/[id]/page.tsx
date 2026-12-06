@@ -9,6 +9,7 @@ import { Download, Loader2, Pencil } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import type { SurveyResults, QuestionResult } from "@/lib/surveys/aggregate";
 
+import BackLink from "@/components/ui/BackLink";
 interface Head { surveyId: string; title: string; status: string; anonymous: boolean; closesAt: string; subject?: { label?: string; startDate?: string; endDate?: string; location?: string } }
 
 function Bar({ pct, label, right }: { pct: number; label: string; right: string }) {
@@ -92,7 +93,7 @@ export default function SurveyResultsPage({ params }: { params: Promise<{ id: st
       <PageHeader
         eyebrow="Survey results"
         title={head?.title ?? "Survey"}
-        subtitle={<><Link href="/admin/surveys" className="underline">← All surveys</Link>{sub ? ` · ${sub}` : ""}</>}
+        subtitle={<><BackLink href="/admin/surveys">All surveys</BackLink>{sub ? ` · ${sub}` : ""}</>}
         aside={head && (
           <div className="flex flex-wrap gap-2">
             {head.status !== "closed" && <Link href={`/admin/surveys/${id}/edit`} className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-2 text-sm font-black text-[#06054e]"><Pencil size={14} /> Edit</Link>}

@@ -1,19 +1,12 @@
 import Link from "next/link";
 
+import BackLink from "@/components/ui/BackLink";
 export default function ShopPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Back Button */}
       <div className="max-w-7xl mx-auto px-4 pt-8">
-        <Link
-          href="/"
-          className="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-[#06054e] flex items-center gap-2 group"
-        >
-          <span className="transition-transform group-hover:-translate-x-1">
-            ←
-          </span>
-          Back to Home
-        </Link>
+        <BackLink href="/">Back to Home</BackLink>
       </div>
 
       {/* Page Header */}

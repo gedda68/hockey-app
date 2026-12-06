@@ -16,6 +16,7 @@ import {
 } from "@/lib/clubs/clubPortalData";
 import ClubTeamCard from "@/components/clubs/ClubTeamCard";
 
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
 interface PageProps {
@@ -36,13 +37,7 @@ export default async function ClubTeamsPage({ params, searchParams }: PageProps)
   return (
     <div className="mx-auto max-w-7xl space-y-8 p-6 md:p-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-black text-[#06054e]">Teams</h1>
-          <p className="mt-1 text-lg font-semibold text-slate-600">
-            {teams.length} team{teams.length === 1 ? "" : "s"}
-            {season ? ` in ${season}` : ""} · current players and coaching staff from each team&rsquo;s latest team sheet
-          </p>
-        </div>
+        <PageBanner className="w-full" title="Teams" subtitle={`${teams.length} team${teams.length === 1 ? "" : "s"}${season ? ` in ${season}` : ""} · current players and coaching staff from each team’s latest team sheet`} />
         <div className="flex flex-wrap items-center gap-2">
           {seasons.length > 1 &&
             seasons.map((s) => (

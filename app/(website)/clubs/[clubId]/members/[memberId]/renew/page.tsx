@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft,
   Check,
   Calendar,
   AlertCircle,
@@ -26,6 +25,7 @@ import SocialMediaEditor from "@/components/SocialMediaEditor";
 import MemberHeader from "@/components/MemberHeader";
 import { getErrorMessage } from "@/lib/utils/errors";
 
+import BackLink from "@/components/ui/BackLink";
 interface SocialMediaLink {
   platform: string;
   username?: string;
@@ -239,13 +239,7 @@ export default function ComprehensiveRenewalPage({ params }: RenewalPageProps) {
           <AlertCircle className="w-16 h-16 text-red-600 mx-auto mb-4" />
           <h2 className="text-2xl font-black text-slate-800 mb-2">Error</h2>
           <p className="text-slate-600 mb-6">{error}</p>
-          <Link
-            href={`/clubs/${clubId}/members/${memberId}`}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-700"
-          >
-            <ArrowLeft size={20} />
-            Back to Member
-          </Link>
+          <BackLink tone="onDark" href={`/clubs/${clubId}/members/${memberId}`}>Back to Member</BackLink>
         </div>
       </div>
     );
@@ -263,13 +257,7 @@ export default function ComprehensiveRenewalPage({ params }: RenewalPageProps) {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4 md:p-6">
       <div className="max-w-5xl mx-auto">
         {/* Back Link */}
-        <Link
-          href={`/clubs/${clubId}/members/${memberId}`}
-          className="inline-flex items-center gap-2 text-slate-600 hover:text-purple-600 font-bold mb-6 transition-colors"
-        >
-          <ArrowLeft size={20} />
-          Back to Member
-        </Link>
+        <BackLink href={`/clubs/${clubId}/members/${memberId}`}>Back to Member</BackLink>
 
         {/* Member Header */}
         {member && (

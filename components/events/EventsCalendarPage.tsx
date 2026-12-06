@@ -20,6 +20,7 @@ import EventModal from "@/components/events/EventModal";
 import EventCalendar from "@/components/events/EventCalendar";
 import { useAuth } from "@/lib/auth/AuthContext";
 
+import BackLink from "@/components/ui/BackLink";
 const CATEGORY_STYLES: Record<
   string,
   { bg: string; text: string; label: string }
@@ -209,15 +210,7 @@ export default function EventsPage() {
   return (
     <div className="@container min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 @2xl:px-8 @5xl:px-12 pb-20">
       <div className="pt-6 mb-6">
-        <button
-          onClick={() => router.back()}
-          className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white transition-colors group"
-        >
-          <span className="group-hover:-translate-x-1 transition-transform">
-            ←
-          </span>
-          Back
-        </button>
+        <BackLink tone="onDark" onClick={() => router.back()}>Back</BackLink>
       </div>
 
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">

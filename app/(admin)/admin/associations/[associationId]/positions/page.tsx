@@ -3,7 +3,8 @@
 
 import Link from "next/link";
 import clientPromise from "@/lib/mongodb";
-import { ArrowLeft, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import BackLink from "@/components/ui/BackLink";
 //import { AssociationPositionManager } from "@/components/AssociationPositionManager";
 
 async function getAssociation(associationId: string) {
@@ -47,13 +48,7 @@ export default async function AssociationPositionsPage({
               <p className="text-yellow-700 font-bold mb-4">
                 The association "{associationId}" could not be found.
               </p>
-              <Link
-                href="/admin/associations"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-yellow-600 text-white rounded-xl font-bold hover:bg-yellow-700"
-              >
-                <ArrowLeft size={20} />
-                Back to Associations
-              </Link>
+              <BackLink tone="onDark" href="/admin/associations">Back to Associations</BackLink>
             </div>
           </div>
         </div>

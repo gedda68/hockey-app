@@ -14,6 +14,7 @@ import {
   type ClubFixture,
 } from "@/lib/clubs/clubPortalData";
 
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
 const TZ = "Australia/Brisbane";
@@ -30,12 +31,7 @@ export default async function ClubFixturesPage({ params }: { params: Promise<{ c
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 p-6 md:p-8">
-      <header>
-        <h1 className="text-4xl font-black text-[#06054e]">Fixtures</h1>
-        <p className="mt-1 text-lg font-semibold text-slate-600">
-          Upcoming games for every {String(club.shortName || club.name)} team
-        </p>
-      </header>
+      <PageBanner title="Fixtures" subtitle={`Upcoming games for every ${String(club.shortName || club.name)} team`} />
 
       <nav aria-label="Fixture categories" className="flex flex-wrap gap-2">
         {categories.map(([c, list]) => (

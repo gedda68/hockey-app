@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import PageHeader from "@/components/admin/PageHeader";
 import PersonPicker, { type Person } from "@/components/meetings/PersonPicker";
 
+import BackLink from "@/components/ui/BackLink";
 interface Role { roleKey: string; title: string; executive: boolean; category: string }
 interface Purpose { label: string; noticeDays: number; calledBy: string; elects: boolean }
 interface Position { positionId: string; roleKey: string; title: string; seats: number; termYears: number; executive: boolean; remainderEnds?: string }
@@ -257,11 +258,11 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
   }
 
   if (!m) return <p className="text-sm text-slate-500">Loading…</p>;
-  if (editing) return <div className="space-y-4"><button className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold shadow-sm hover:bg-slate-50" onClick={() => setEditing(false)}>← Back to the meeting</button><NewMeeting roles={roles} purposes={purposes} existing={m} onDone={() => { setEditing(false); load(); }} /></div>;
+  if (editing) return <div className="space-y-4"><BackLink onClick={() => setEditing(false)}>Back to the meeting</BackLink><NewMeeting roles={roles} purposes={purposes} existing={m} onDone={() => { setEditing(false); load(); }} /></div>;
   const draft = m.status === "draft", noticed = m.status === "noticed", closed = m.status === "held" || m.status === "cancelled";
   return (
     <div className="space-y-5">
-      <button className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold shadow-sm hover:bg-slate-50" onClick={onBack}>← Back to meetings list</button>
+      <BackLink onClick={onBack}>Back to meetings list</BackLink>
       <div className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="text-xl font-bold">{m.title}</h2><p className="text-sm text-slate-600">{fmt(m.meetingAt)}{m.location ? ` · ${m.location}` : ""}</p>
@@ -508,7 +509,7 @@ export default function MeetingsPage() {
         </div>
       )}
       {view === "list" && tab === "vacancies" ? <Vacancies /> : view === "list" && tab === "history" ? <History />
-        : view === "new" ? <><button className="text-sm underline" onClick={() => setView("list")}>← All meetings</button><NewMeeting roles={roles} purposes={purposes} onDone={() => { setView("list"); load(); }} /></>
+        : view === "new" ? <><BackLink onClick={() => setView("list")}>All meetings</BackLink><NewMeeting roles={roles} purposes={purposes} onDone={() => { setView("list"); load(); }} /></>
         : view !== "list" ? <Detail id={view} roles={roles} purposes={purposes} onBack={() => { setView("list"); load(); }} />
         : meetings === null ? <p className="text-sm text-slate-500">Loading…</p>
         : meetings.length === 0 ? <p className={card + " text-center text-sm text-slate-500"}>No meetings yet. Call your AGM about 60 days out so the notice can go 28 days before.</p>

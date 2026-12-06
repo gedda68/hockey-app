@@ -1,21 +1,13 @@
-import Link from "next/link";
 import MatchListSkeleton from "../../../../components/matches/MatchListSkeleton";
 import StandingsSkeleton from "../../../../components/standings/StandingsSkeleton";
 
+import BackLink from "@/components/ui/BackLink";
 export default function MatchesLoading() {
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-12 w-full font-sans text-slate-900">
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
-        <Link
-          href="/competitions"
-          className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-[#06054e] flex items-center gap-2 group"
-        >
-          <span className="transition-transform group-hover:-translate-x-1">
-            ←
-          </span>{" "}
-          Back to Dashboard
-        </Link>
+        <BackLink href="/competitions">Back to Dashboard</BackLink>
         <div className="w-8 h-8 bg-slate-200 rounded-full animate-pulse"></div>
       </div>
 

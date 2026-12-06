@@ -6,29 +6,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import {
-  Search,
-  Trophy,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  MinusCircle,
-  ChevronLeft,
-  ChevronDown,
-  ChevronUp,
-  User,
-  Loader2,
-  AlertCircle,
-  MapPin,
-  Calendar,
-  ClipboardList,
-  Star,
-  ShieldCheck,
-  ArrowRight,
-  RotateCcw,
-  Info,
-} from "lucide-react";
+import { Search, Trophy, CheckCircle2, XCircle, Clock, MinusCircle, ChevronDown, ChevronUp, User, Loader2, AlertCircle, MapPin, Calendar, ClipboardList, Star, ShieldCheck, ArrowRight, RotateCcw, Info } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface PlayerInfo {
@@ -464,13 +444,7 @@ export default function NominationStatusPage() {
       {/* ── Header ── */}
       <div className="bg-[#06054e] text-white pt-10 pb-24 text-center">
         <div className="max-w-3xl mx-auto px-4">
-          <Link
-            href="/representative"
-            className="text-xs font-bold uppercase tracking-widest text-white/50 hover:text-yellow-400 flex items-center justify-center gap-2 mb-8 group transition-colors"
-          >
-            <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-            Back to Representative
-          </Link>
+          <BackLink tone="onDark" href="/representative">Back to Representative</BackLink>
 
           <div className="inline-flex items-center gap-2 bg-yellow-400/20 px-4 py-2 rounded-2xl border border-yellow-400/30 mb-6">
             <ClipboardList size={16} className="text-yellow-400" />

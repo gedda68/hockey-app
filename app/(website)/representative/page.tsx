@@ -4,17 +4,9 @@ import React, { useEffect, useState } from "react";
 import { sanitizeHtml } from "@/lib/utils/sanitize";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  UserCheck,
-  Activity,
-  Trophy,
-  ChevronLeft,
-  Loader2,
-  Calendar,
-  Archive,
-  ClipboardList,
-} from "lucide-react";
+import { UserCheck, Activity, Trophy, Loader2, Calendar, Archive, ClipboardList } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 /* ---- Local types ----
    Move these to a shared types file if reused.
 */
@@ -283,16 +275,7 @@ export default function RepresentativePage() {
       {/* Header */}
       <div className="bg-[#06054e] text-white pt-8 pb-20 text-center">
         <div className="max-w-7xl mx-auto px-4">
-          <Link
-            href="/"
-            className="text-xs font-bold uppercase tracking-widest text-white/50 hover:text-yellow-400 flex items-center justify-center gap-2 mb-8 group transition-colors"
-          >
-            <ChevronLeft
-              size={16}
-              className="group-hover:-translate-x-1 transition-transform"
-            />{" "}
-            Back to Home
-          </Link>
+          <BackLink tone="onDark" href="/">Back to Home</BackLink>
 
           <div className="inline-flex items-center gap-2 bg-white/10 px-4 py-2 rounded-2xl border border-white/20 mb-6 group hover:bg-white/20 transition-all">
             <Calendar size={16} className="text-yellow-400" />

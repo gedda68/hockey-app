@@ -5,10 +5,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   Edit,
   Trash2,
   Users,
@@ -27,6 +25,7 @@ import {
 import RosterManager from "./RosterManager";
 import { getErrorMessage } from "@/lib/utils/errors";
 
+import BackLink from "@/components/ui/BackLink";
 interface Team {
   _id: string;
   teamId: string;
@@ -186,13 +185,7 @@ export default function TeamDetailView({
           <p className="text-red-800 font-bold">
             Error: {error || "Team not found"}
           </p>
-          <Link
-            href={`/clubs/${clubId}/teams`}
-            className="inline-flex items-center gap-2 mt-4 text-red-700 font-bold hover:text-red-900"
-          >
-            <ArrowLeft size={20} />
-            Back to Teams
-          </Link>
+          <BackLink href={`/clubs/${clubId}/teams`}>Back to Teams</BackLink>
         </div>
       </div>
     );
@@ -225,13 +218,7 @@ export default function TeamDetailView({
     <div className="container mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-6">
-        <Link
-          href={`/clubs/${clubId}/teams`}
-          className="inline-flex items-center gap-2 text-slate-600 font-bold hover:text-[#06054e] mb-4"
-        >
-          <ArrowLeft size={20} />
-          Back to Teams
-        </Link>
+        <BackLink href={`/clubs/${clubId}/teams`}>Back to Teams</BackLink>
 
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div>

@@ -13,6 +13,7 @@ import {
   type LeagueFilters,
 } from "@/lib/public/leagueFilters";
 
+import BackLink from "@/components/ui/BackLink";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -64,12 +65,7 @@ export default async function PublicLeaguesPage({
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-16 pt-8 md:px-8 lg:px-12">
       <div className="mx-auto max-w-6xl">
-        <Link
-          href="/competitions"
-          className="mb-6 inline-flex text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white"
-        >
-          ← Match Centre
-        </Link>
+        <BackLink tone="onDark" href="/competitions">Match Centre</BackLink>
         <h1 className="text-3xl font-black uppercase italic tracking-tight text-yellow-200 sm:text-4xl">
           League competitions
         </h1>

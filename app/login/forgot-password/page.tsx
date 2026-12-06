@@ -5,8 +5,9 @@
 
 import { useState, FormEvent, Suspense } from "react";
 import Link from "next/link";
-import { Mail, ArrowLeft, Loader2, CheckCircle, AlertCircle, KeyRound } from "lucide-react";
+import { Mail, Loader2, CheckCircle, AlertCircle, KeyRound } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 // ── Inner form (uses no search params — no Suspense boundary needed, but kept
 //    consistent with the rest of the auth pages) ────────────────────────────
 
@@ -55,13 +56,7 @@ function ForgotPasswordForm() {
       <div className="w-full max-w-md">
         {/* Back to login */}
         <div className="mb-6">
-          <Link
-            href="/login"
-            className="text-yellow-400 hover:text-yellow-300 font-bold text-sm flex items-center gap-2 transition-colors"
-          >
-            <ArrowLeft size={16} />
-            Back to Sign In
-          </Link>
+          <BackLink href="/login">Back to Sign In</BackLink>
         </div>
 
         {/* Card */}
@@ -113,12 +108,7 @@ function ForgotPasswordForm() {
                   >
                     Try a different email
                   </button>
-                  <Link
-                    href="/login"
-                    className="block w-full py-3 bg-[#06054e] text-white rounded-xl font-black uppercase text-sm tracking-wide hover:bg-yellow-400 hover:text-[#06054e] transition-all text-center shadow-lg"
-                  >
-                    Back to Sign In
-                  </Link>
+                  <BackLink tone="onDark" href="/login">Back to Sign In</BackLink>
                 </div>
               </div>
             ) : (

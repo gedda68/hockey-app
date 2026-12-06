@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
+
+describe("BackLink", () => {
+  it("is a small pill link with an arrow", () => {
+    const html = renderToStaticMarkup(<BackLink href="/news">All news</BackLink>);
+    expect(html).toContain('href="/news"');
+    expect(html).toContain("rounded-full");
+    expect(html).toContain("<svg");
+    expect(html).toContain("All news");
+  });
+  it("is a button when given a click handler, and has a light-on-dark tone", () => {
+    expect(renderToStaticMarkup(<BackLink onClick={() => undefined}>Back</BackLink>)).toContain("<button");
+    expect(renderToStaticMarkup(<BackLink href="/" tone="onDark">Home</BackLink>)).toContain("text-white");
+  });
+});
+
+describe("PageBanner", () => {
+  it("shows the standard banner heading with the club colours from the page frame", () => {
+    const html = renderToStaticMarkup(<PageBanner title="Events" subtitle="Upcoming events" />);
+    expect(html).toContain("<h1");
+    expect(html).toContain("Events");
+    expect(html).toContain("var(--banner-from");
+    expect(html).toContain("Upcoming events");
+  });
+});

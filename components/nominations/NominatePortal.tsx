@@ -7,20 +7,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import {
-  Search,
-  Trophy,
-  CheckCircle,
-  AlertCircle,
-  ChevronLeft,
-  MapPin,
-  Calendar,
-  Clock,
-  User,
-  Loader2,
-  LogIn,
-  KeyRound,
-} from "lucide-react";
+import { Search, Trophy, CheckCircle, AlertCircle, MapPin, Calendar, Clock, User, Loader2, LogIn, KeyRound } from "lucide-react";
 import { meetsOpportunity } from "@/lib/nominations/evaluateEligibility";
 import type { OpenOpportunity } from "@/types/tournaments";
 import ClubPositionOptions from "@/components/nominations/ClubPositionOptions";
@@ -28,6 +15,7 @@ import NominationOptions from "@/components/nominations/NominationOptions";
 import NominationWorkflowModal from "@/components/admin/players/NominationWorkflowModal";
 
 import NominationSection from "@/components/nominations/NominationSection";
+import BackLink from "@/components/ui/BackLink";
 // ── Types ──────────────────────────────────────────────────────────────────────
 interface FoundPlayer {
   playerId: string;
@@ -324,16 +312,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
       {!embedded && <div className="bg-[#06054e] text-white pt-10 pb-24 text-center">
         <div className="max-w-3xl mx-auto px-4">
           <div className="flex items-center justify-center gap-6 mb-8">
-            <Link
-              href="/representative"
-              className="text-xs font-bold uppercase tracking-widest text-white/50 hover:text-yellow-400 flex items-center gap-2 group transition-colors"
-            >
-              <ChevronLeft
-                size={16}
-                className="group-hover:-translate-x-1 transition-transform"
-              />
-              Back to Representative
-            </Link>
+            <BackLink tone="onDark" href="/representative">Back to Representative</BackLink>
             <span className="text-white/20">|</span>
             <Link
               href="/nomination-status"

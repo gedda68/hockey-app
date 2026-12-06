@@ -2,11 +2,11 @@
 
 import type React from "react";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PublicMatchCentre } from "@/lib/data/matches";
 import MatchCentreTabs from "@/components/matches/MatchCentreTabs";
 
+import BackLink from "@/components/ui/BackLink";
 function pollIntervalMs(status: string): number | null {
   if (status === "Final" || status === "Final (SO)") return null;
   if (status === "Live") return 15_000;
@@ -18,7 +18,7 @@ export default function PublicMatchCentreClient({
   fixtureId,
   sidebar,
   backHref = "/competitions/matches",
-  backLabel = "← Back to fixtures & results",
+  backLabel = "Back to fixtures & results",
 }: {
   initialCentre: PublicMatchCentre;
   fixtureId: string;
@@ -59,12 +59,7 @@ export default function PublicMatchCentreClient({
   return (
     <div className="@container min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 py-10 @2xl:px-8">
       <div className={`mx-auto ${sidebar ? "max-w-7xl" : "max-w-4xl"}`}>
-        <Link
-          href={backHref}
-          className="inline-flex text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white"
-        >
-          {backLabel}
-        </Link>
+        <BackLink tone="onDark" href={backHref}>{backLabel}</BackLink>
 
         <div className={sidebar ? "mt-6 grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_22rem] @5xl:items-start" : ""}>
         <div className={`${sidebar ? "" : "mt-6 "}min-w-0 rounded-3xl border border-white/10 bg-white/5 p-6 text-white`}>

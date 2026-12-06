@@ -4,13 +4,13 @@
 // menus and decisions the role gets for this club (or association).
 
 import { Suspense, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import PageHeader from "@/components/admin/PageHeader";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { ROLE_DETAIL_FIELDS } from "@/lib/access/roleDetails";
 
+import BackLink from "@/components/ui/BackLink";
 type Code = "-" | "V" | "O" | "R" | "E" | "A";
 interface Area { key: string; label: string }
 interface Role { key: string; name: string; category: string; level: number; scope: string; blueCardRequired: boolean; access: Record<string, Code>; custom: boolean; retired: boolean; changedAreas: string[]; details?: Record<string, string>; scopeChanged?: boolean }
@@ -70,7 +70,7 @@ function RoleView() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
-      <Link href={back} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-slate-700">← Back to roles</Link>
+      <BackLink tone="onDark" href={back}>Back to roles</BackLink>
       <PageHeader eyebrow="Membership roles" title={role?.name ?? "Role"} subtitle={role ? `${role.category}${role.retired ? " · retired" : ""}${role.custom ? " · added by your club" : ""}` : undefined} />
       {error && <p className="rounded bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {data && !role && <p className="text-sm text-slate-600">That role isn&apos;t in this list.</p>}

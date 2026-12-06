@@ -7,6 +7,7 @@ import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { queryEvents, resolveSiteClub, type SiteEvent } from "@/lib/public/clubSite";
 
+import PageBanner from "@/components/clubs/PageBanner";
 const TZ = "Australia/Brisbane";
 const when = (iso: string) => (iso ? new Date(iso).toLocaleString("en-AU", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "");
 
@@ -45,7 +46,7 @@ export default async function ClubEventsPublic({ clubKey }: { clubKey: string })
     : [[], []];
   return (
     <div className="space-y-6">
-      <header className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100"><h1 className="text-3xl font-black text-[#06054e]">Events</h1><p className="mt-1 text-sm font-semibold text-slate-500">Upcoming events</p></header>
+      <PageBanner title="Events" subtitle="Upcoming events" />
       <EventList title="Club events" events={own} />
       {club?.associationName && <EventList title={`From ${club.associationName}`} events={assoc} />}
     </div>

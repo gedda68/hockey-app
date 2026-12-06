@@ -13,6 +13,7 @@ import { Loader2 } from "lucide-react";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
 import { onShopPage, EARLY_BIRD_LABELS, GENDERS, MEMBER_DISCOUNT_PERCENT, activeEarlyBird, ageOn, bestTier, lineAmounts, salePrice, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
 
+import BackLink from "@/components/ui/BackLink";
 type Var = Product["variants"][number] & { remaining: number | null };
 type Item = Omit<Product, "variants"> & { variants: Var[]; state: "open" | "not_yet" | "closed" };
 interface CartLine { productId: string; variantId: string; qty: number; dob: string }
@@ -242,7 +243,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false, mod
           <p className="text-sm font-black text-slate-900">{cart.reduce((n, l) => n + l.qty, 0)} item{cart.reduce((n, l) => n + l.qty, 0) === 1 ? "" : "s"} in your cart{memberOff > 0 ? <span className="ml-2 font-semibold text-emerald-800">(includes member discount)</span> : null}</p>
           <button type="button" onClick={() => { try { sessionStorage.setItem(returnKey, window.location.pathname); } catch { /* ignore */ } router.push(cartPath); }} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white">Proceed to Cart</button>
         </div>)}
-      {mode === "cart" && cartLoaded && cart.length === 0 && !done && <div className="rounded-2xl border-2 border-slate-100 bg-white p-6 text-center"><p className="text-sm font-semibold text-slate-600">Your cart is empty.</p><Link href={`/shop/${scopeType}/${scopeId}`} className="mt-3 inline-block rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white">Back to the shop</Link></div>}
+      {mode === "cart" && cartLoaded && cart.length === 0 && !done && <div className="rounded-2xl border-2 border-slate-100 bg-white p-6 text-center"><p className="text-sm font-semibold text-slate-600">Your cart is empty.</p><BackLink tone="onDark" href={`/shop/${scopeType}/${scopeId}`}>Back to the shop</BackLink></div>}
       {mode === "cart" && cart.length > 0 && (
         <form onSubmit={submit} className="space-y-3 rounded-2xl border-2 border-slate-200 bg-white p-4">
           <h2 className="text-lg font-black text-slate-900">Your cart</h2>
