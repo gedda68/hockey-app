@@ -1,5 +1,4 @@
 import { dbName } from "@/lib/dbName";
-import PageHeader from "@/components/shared/PageHeader";
 import StatisticsCard from "@/components/statistics/StatisticsCard";
 import StatsTable, { type StatsRowData } from "@/components/statistics/StatsTable";
 import StatsFilters from "@/components/statistics/StatsFilters";
@@ -9,7 +8,7 @@ import { defaultYear } from "@/lib/competitions/fixtureView";
 import { loadMemberNames, loadStatsScope } from "@/lib/competitions/statsLoader";
 import { computeStats } from "@/lib/competitions/statsOverview";
 
-import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
@@ -62,12 +61,9 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-16 md:px-8 lg:px-12">
-      <div className="mb-8">
-        <BackLink tone="onDark" href="/competitions">Back to Dashboard</BackLink>
-      </div>
+      <PageBanner className="mb-8" title="Competition Statistics" back={{ href: "/competitions", label: "Back to Dashboard" }} />
 
       <div className="mb-8 border-b-4 border-[#06054e] pb-6">
-        <PageHeader title="Competition" highlight="Statistics" />
         <StatsFilters years={years.length ? years : [year]} year={year} divisions={divisions} divisionId={divisionId} clubs={clubs} clubId={clubId} players={players} memberId={memberId} category={category} />
       </div>
 

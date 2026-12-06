@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { listPublicTournaments } from "@/lib/public/publicTournaments";
 import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 
-import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -33,14 +33,7 @@ export default async function TournamentsDirectoryPage({
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-16 pt-8 md:px-8">
       <div className="mx-auto max-w-3xl">
-        <BackLink tone="onDark" href="/competitions">Match Day Central</BackLink>
-        <h1 className="text-3xl font-black uppercase italic tracking-tight text-sky-200 sm:text-4xl">
-          Tournaments
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-white/70">
-          Championship and representative events. Open a tournament for the public draw and fixture
-          list.
-        </p>
+        <PageBanner title="Tournaments" subtitle={<>Championship and representative events. Open a tournament for the public draw and fixture list.</>} back={{ href: "/competitions", label: "Match Day Central" }} />
 
         <div className="mt-8 flex flex-wrap gap-2">
           <FilterChip href="/tournaments" active={!seasonFilter}>

@@ -12,7 +12,6 @@ import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import { requestMetadataBase } from "@/lib/tenant/requestMetadataBase";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
-import BackLink from "@/components/ui/BackLink";
 import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
@@ -82,10 +81,8 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <article className="max-w-3xl mx-auto px-4 py-12">
-        <BackLink href="/news">All news</BackLink>
-
-        <header className="mt-6">
-          <PageBanner title={item.title} />
+        <header>
+          <PageBanner title={item.title} back={{ href: "/news", label: "All news" }} />
           <div className="mt-3 text-sm text-slate-500">
             {item.publishDate
               ? item.publishDate.toLocaleDateString("en-AU", {

@@ -9,7 +9,6 @@ import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import ClubPageExtras from "@/components/clubs/ClubPageExtras";
 import { requestMetadataBase } from "@/lib/tenant/requestMetadataBase";
 
-import BackLink from "@/components/ui/BackLink";
 import PageBanner from "@/components/clubs/PageBanner";
 export async function generateMetadata({
   searchParams,
@@ -66,8 +65,7 @@ export default async function NewsPage({
       {tenant?.kind === "club" && tenant.pathSlug ? <ClubPageExtras clubKey={tenant.pathSlug} pageKey="news" title="News" /> : null}
       <div className="max-w-3xl mx-auto px-4 py-12">
         <div className="mb-10 space-y-4">
-          <BackLink href="/">Home</BackLink>
-          <PageBanner title="News" subtitle="Updates and announcements from the association." />
+          <PageBanner title="News" subtitle="Updates and announcements from the association." back={{ href: "/", label: "Home" }} />
         </div>
 
         {items.length === 0 ? (

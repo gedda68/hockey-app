@@ -239,7 +239,7 @@ export default function ComprehensiveRenewalPage({ params }: RenewalPageProps) {
           <AlertCircle className="w-16 h-16 text-red-600 mx-auto mb-4" />
           <h2 className="text-2xl font-black text-slate-800 mb-2">Error</h2>
           <p className="text-slate-600 mb-6">{error}</p>
-          <BackLink tone="onDark" href={`/clubs/${clubId}/members/${memberId}`}>Back to Member</BackLink>
+          <BackLink href={`/clubs/${clubId}/members/${memberId}`}>Back to Member</BackLink>
         </div>
       </div>
     );

@@ -108,7 +108,7 @@ function ForgotPasswordForm() {
                   >
                     Try a different email
                   </button>
-                  <BackLink tone="onDark" href="/login">Back to Sign In</BackLink>
+                  <BackLink href="/login">Back to Sign In</BackLink>
                 </div>
               </div>
             ) : (

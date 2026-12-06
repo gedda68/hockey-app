@@ -3,7 +3,7 @@ import { getPublicAssociationById } from "@/lib/public/publicAssociation";
 import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 
-import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
 export default async function AssociationContactsPage({
@@ -28,16 +28,9 @@ export default async function AssociationContactsPage({
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
       <div className="mx-auto max-w-4xl text-white">
-        <BackLink tone="onDark" href={`/associations/${encodeURIComponent(associationId)}`}>Back to association hub</BackLink>
+        <PageBanner title="Contacts" subtitle={<>Committee and public contacts published by {assoc.name}. Contact details only appear when they have been opted-in for the public site.</>} back={{ href: `/associations/${encodeURIComponent(associationId)}`, label: "Back to association hub" }} />
 
         <div className="mt-6 rounded-3xl border border-white/10 bg-white/5 p-6">
-          <h1 className="text-2xl font-black uppercase italic tracking-tight">
-            Contacts
-          </h1>
-          <p className="mt-2 text-sm text-white/70">
-            Committee and public contacts published by {assoc.name}. Contact details only appear
-            when they have been opted-in for the public site.
-          </p>
 
           {positions.length === 0 ? (
             <p className="mt-6 text-sm text-white/60">

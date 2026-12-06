@@ -1,7 +1,6 @@
 import ClubPageExtras from "@/components/clubs/ClubPageExtras";
 import ClubFixturesPublic from "@/components/clubs/ClubFixturesPublic";
 import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
-import PageHeader from "@/components/shared/PageHeader";
 import SpoilerFreeMatchList from "@/components/matches/SpoilerFreeMatchList";
 import MyFixturesStrip from "@/components/matches/MyFixturesStrip";
 import StandingsTable from "@/components/standings/StandingsTable";
@@ -15,7 +14,7 @@ import { getLiveStandingsDivision } from "@/lib/data/liveStandings";
 import type { Match } from "@/types";
 import type { ByeItem } from "@/components/matches/ByeRow";
 
-import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
 type Status = "all" | "fixtures" | "results";
@@ -124,11 +123,7 @@ export default async function MatchesPage({
 
   return (
     <div className="@container min-h-screen w-full bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-12 @2xl:px-8 @5xl:px-12">
-      <div className="mb-6 flex items-center justify-between">
-        <BackLink tone="onDark" href="/competitions">Back to Dashboard</BackLink>
-      </div>
-
-      <PageHeader title="Match" highlight="Centre" />
+      <PageBanner className="mb-6" title="Match Centre" back={{ href: "/competitions", label: "Back to Dashboard" }} />
       <MyFixturesStrip title="My fixtures" />
 
       <div className="mt-6 space-y-4">

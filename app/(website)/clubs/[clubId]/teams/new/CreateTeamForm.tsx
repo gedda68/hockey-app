@@ -9,7 +9,7 @@ import Link from "next/link";
 import { Save, AlertCircle } from "lucide-react";
 import { getErrorMessage } from "@/lib/utils/errors";
 
-import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 interface CreateTeamFormProps {
   clubId: string;
   clubName: string;
@@ -141,10 +141,7 @@ export default function CreateTeamForm({
     <div className="container mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-6">
-        <BackLink href={`/clubs/${clubId}/teams`}>Back to Teams</BackLink>
-
-        <h1 className="text-4xl font-black text-[#06054e]">Create New Team</h1>
-        <p className="text-lg text-slate-600 font-bold mt-1">{clubName}</p>
+        <PageBanner title="Create New Team" subtitle={<>{clubName}</>} back={{ href: `/clubs/${clubId}/teams`, label: "Back to Teams" }} />
       </div>
 
       {/* Error Message */}
