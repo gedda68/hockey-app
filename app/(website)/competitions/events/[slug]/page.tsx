@@ -7,12 +7,12 @@ import ClubRichText from "@/components/clubs/ClubRichText";
 import { descriptionToHtml } from "@/lib/utils/richText";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import Image from "next/image";
 import { Calendar, Clock, MapPin, Building2, DollarSign, Globe, Users, Lock, FileText, FileSpreadsheet, File, Image as ImageIcon, Download, Share2, ExternalLink, CheckCircle, AlertCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import type { Event } from "@/types/event";
 
 import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -342,92 +342,28 @@ export default function EventDetailPage() {
 
   // ------ Event is accessible — render full detail -------------------------
 
-  const hasFeaturedImage = !!event.images?.featured;
-  const heroStyle = hasFeaturedImage
-    ? {}
-    : {
-        background: "linear-gradient(135deg, #06054e 0%, #1e1b4b 50%, #312e81 100%)",
-      };
-
   const mapPlace = { name: event.venue?.name, address: event.venue?.address, suburb: event.venue?.suburb, state: event.venue?.state, postcode: event.venue?.postcode, location: event.location };
   const hasMap = hasMappablePlace(mapPlace);
 
   const eventSlugOrId = (event as unknown as { slug?: string }).slug || event.id;
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* ------------------------------------------------------------------ */}
-      {/* BACK BUTTON (floating over hero)                                    */}
-      {/* ------------------------------------------------------------------ */}
-      <div className="absolute top-4 left-4 z-20">
-        <BackLink tone="onDark" href="/competitions/events">Events</BackLink>
-      </div>
+    <div className="mx-auto max-w-6xl p-4 md:p-6">
+      <section className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
+        <PageBanner
+          flat
+          imageUrl={event.images?.featured}
+          badges={<><CategoryBadge category={event.category} />{event.scope && <ScopeBadge scope={event.scope} />}<StatusBadge status={event.status} /></>}
+          title={event.name}
+          subtitle={event.organization?.name}
+          back={{ href: "/competitions/events", label: "Events" }}
+        />
+        <div className="grid items-start gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
 
-      {/* ------------------------------------------------------------------ */}
-      {/* HERO                                                                */}
-      {/* ------------------------------------------------------------------ */}
-      <div
-        className="@container relative w-full overflow-hidden"
-        style={{ height: "40vh", minHeight: hasMap ? 340 : 240, ...heroStyle }}
-      >
-        {hasFeaturedImage && (
-          <Image
-            src={event.images!.featured!}
-            alt={event.name}
-            fill
-            className="object-cover"
-            priority
-          />
-        )}
-
-        {/* Dark overlay for text legibility */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-
-        {/* Hero content */}
-        <div className="absolute inset-0 flex flex-col justify-end gap-4 px-6 pb-8 max-w-4xl mx-auto w-full left-0 right-0 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-6 @xl:py-6">
-          <div className="min-w-0 flex-1">
-          {/* Badges row */}
-          <div className="flex flex-wrap gap-2 mb-3">
-            <CategoryBadge category={event.category} />
-            {event.scope && <ScopeBadge scope={event.scope} />}
-            <StatusBadge status={event.status} />
-          </div>
-
-          {/* Event name */}
-          <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight mb-1">
-            {event.name}
-          </h1>
-
-          {/* Organisation */}
-          {event.organization && (
-            <p className="text-amber-400 font-bold text-base">
-              {event.organization.name}
-            </p>
-          )}
-          </div>
-
-          {/* Map beside the title (wide layouts); narrow layouts show it in the details card */}
-          {hasMap && (
-            <div className="hidden @xl:block w-[22rem] shrink-0 shadow-2xl rounded-2xl">
-              <EventMap place={mapPlace} height={230} />
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ------------------------------------------------------------------ */}
-      {/* CONTENT                                                             */}
-      {/* ------------------------------------------------------------------ */}
-      <div className="@container max-w-4xl mx-auto px-4 sm:px-6 -mt-8 relative z-10 pb-20">
-        <div className="flex flex-col lg:flex-row gap-8 items-start">
-
-          {/* ============================================================== */}
-          {/* LEFT COLUMN                                                     */}
-          {/* ============================================================== */}
           <div className="flex-1 min-w-0">
 
             {/* About card */}
-            <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 border border-slate-100 mb-6">
+            <div className="rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-100 mb-6">
               <h2 className="text-xl font-black text-slate-900 mb-4">
                 About this event
               </h2>
@@ -457,7 +393,7 @@ export default function EventDetailPage() {
 
             {/* Documents section */}
             {event.documents && event.documents.length > 0 && (
-              <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 border border-slate-100 mb-6">
+              <div className="rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-100 mb-6">
                 <h2 className="text-xl font-black text-slate-900 mb-4">
                   Downloads &amp; Documents
                 </h2>
@@ -492,7 +428,7 @@ export default function EventDetailPage() {
 
             {/* Updates section */}
             {event.updates && event.updates.length > 0 && (
-              <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 border border-slate-100">
+              <div className="rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-100">
                 <h2 className="text-xl font-black text-slate-900 mb-4">Updates</h2>
                 <ol className="relative border-l-2 border-slate-200 space-y-6 pl-6">
                   {event.updates.map((update, idx) => (
@@ -519,10 +455,9 @@ export default function EventDetailPage() {
           {/* ============================================================== */}
           {/* RIGHT COLUMN — sticky info card                                 */}
           {/* ============================================================== */}
-          <aside className="w-full lg:w-80 shrink-0 lg:sticky lg:top-8">
-            <div className="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
-              {/* Card header accent */}
-              <div className="h-2 bg-gradient-to-r from-[#06054e] to-amber-400" />
+          <aside className="w-full lg:sticky lg:top-8">
+            <div className="rounded-2xl bg-slate-50 ring-1 ring-slate-100 overflow-hidden">
+              {hasMap && <EventMap place={mapPlace} height={200} />}
 
               <div className="p-6 space-y-4">
                 {/* Date */}
@@ -584,11 +519,6 @@ export default function EventDetailPage() {
                     </div>
                   </div>
                 )}
-
-                {/* Map (narrow layouts; wide ones show it in the header) */}
-                <div className="@xl:hidden">
-                  <EventMap place={mapPlace} height={220} />
-                </div>
 
                 {/* Cost */}
                 <div className="flex items-start gap-3">
@@ -724,11 +654,9 @@ export default function EventDetailPage() {
               </div>
             </div>
 
-            {/* Back link repeated below card for convenience */}
-            <BackLink href="/competitions/events">All Events</BackLink>
           </aside>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

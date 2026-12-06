@@ -70,10 +70,10 @@ describe("admin events list and public hero", () => {
     expect(card).toContain("Postpone");
     expect(card).toContain("onCancelEvent");
   });
-  it("puts the map in the event header on wide layouts", () => {
+  it("shows the map at the top of the details card, under the standard banner", () => {
     const page = readFileSync("app/(website)/competitions/events/[slug]/page.tsx", "utf8");
-    expect(page).toContain("hidden @xl:block w-[22rem] shrink-0");
-    expect(page).toContain("@xl:hidden");
+    expect(page).toContain("<PageBanner");
+    expect(page).toContain("{hasMap && <EventMap");
   });
 });
 
@@ -85,10 +85,9 @@ describe("admin event route", () => {
 });
 
 describe("event page container queries", () => {
-  it("declares the containers the hero and details map rely on", () => {
+  it("uses the standard page banner with the Back button inside it", () => {
     const page = readFileSync("app/(website)/competitions/events/[slug]/page.tsx", "utf8");
-    expect(page).toContain('className="@container relative w-full overflow-hidden"');
-    expect(page).toContain('"@container max-w-4xl');
+    expect(page).toContain('back={{ href: "/competitions/events", label: "Events" }}');
   });
 });
 
