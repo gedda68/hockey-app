@@ -6,10 +6,9 @@ import {
   canonicalFromPath,
 } from "@/lib/seo/absolutizeMediaUrl";
 import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
-import ClubPageExtras from "@/components/clubs/ClubPageExtras";
+import MenuPageFrame from "@/components/clubs/MenuPageFrame";
 import { requestMetadataBase } from "@/lib/tenant/requestMetadataBase";
 
-import PageBanner from "@/components/clubs/PageBanner";
 export async function generateMetadata({
   searchParams,
 }: {
@@ -61,13 +60,12 @@ export default async function NewsPage({
   const items = await getPublicNewsItems(30, tenant);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
-      {tenant?.kind === "club" && tenant.pathSlug ? <ClubPageExtras clubKey={tenant.pathSlug} pageKey="news" title="News" /> : null}
-      <div className="max-w-3xl mx-auto px-4 py-12">
-        <div className="mb-10 space-y-4">
-          <PageBanner title="News" subtitle="Updates and announcements from the association." back={{ href: "/", label: "Home" }} />
-        </div>
-
+    <div className="mx-auto max-w-5xl p-4 md:p-6">
+      <MenuPageFrame
+        clubKey={tenant?.kind === "club" ? tenant.pathSlug : undefined}
+        pageKey="news" title={tenant?.kind === "club" ? "{club} news" : "News"} subtitle="Updates and announcements from the association."
+        colors={{ primary: tenant?.primaryColor, secondary: tenant?.secondaryColor }}
+      >
         {items.length === 0 ? (
           <p className="text-slate-500">No published news at the moment.</p>
         ) : (
@@ -112,7 +110,7 @@ export default async function NewsPage({
             ))}
           </ul>
         )}
-      </div>
+      </MenuPageFrame>
     </div>
   );
 }

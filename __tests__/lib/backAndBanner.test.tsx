@@ -36,3 +36,14 @@ describe("PageBanner back button", () => {
     expect(html).toContain("Home");
   });
 });
+
+import MainOnly from "@/components/clubs/MainOnly";
+import { ActivePageContext } from "@/components/clubs/activePage";
+describe("MainOnly", () => {
+  it("shows live content only under the main button", () => {
+    const show = (v: string | null) => renderToStaticMarkup(<ActivePageContext.Provider value={v}><MainOnly><b>live</b></MainOnly></ActivePageContext.Provider>);
+    expect(show("main")).toContain("live");
+    expect(show(null)).toContain("live");
+    expect(show("sec-1")).not.toContain("live");
+  });
+});

@@ -1,12 +1,13 @@
-// The Join page is a form; the club's own text (and extra buttons) for it sit above the form.
-import ClubPageExtras from "@/components/clubs/ClubPageExtras";
+// The Join page: the club's standard page banner (with any extra buttons the club added) around the registration form.
+import MenuPageFrame from "@/components/clubs/MenuPageFrame";
 
 export default async function RegisterLayout({ children, params }: { children: React.ReactNode; params: Promise<{ clubId: string }> }) {
   const { clubId } = await params;
   return (
-    <>
-      <ClubPageExtras clubKey={clubId} pageKey="join" />
-      {children}
-    </>
+    <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
+      <MenuPageFrame clubKey={clubId} pageKey="join" title="Join {club}" subtitle="Membership registration">
+        {children}
+      </MenuPageFrame>
+    </div>
   );
 }

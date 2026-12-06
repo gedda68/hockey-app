@@ -16,7 +16,6 @@ import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
 import type { TokenValidationResponse } from "@/types/inviteTokens";
 import type { ClubLists } from "@/components/registration/ClubListsContext";
 
-import PageBanner from "@/components/clubs/PageBanner";
 const EMPTY_LISTS: ClubLists = { salutation: [], gender: [], relationship: [], state: [], membershipType: [], membershipRole: [], membershipStatus: [], insurer: [] };
 const STEPS = [
   { label: "Personal", icon: User }, { label: "Contact", icon: Mail }, { label: "Emergency", icon: Phone }, { label: "Address", icon: MapPin },
@@ -257,7 +256,7 @@ export default function ClubRegisterPage() {
   return (
     <div className="min-h-[60vh] rounded-3xl bg-slate-50 py-8 px-4">
       <div className="max-w-2xl mx-auto">
-        <PageBanner className="mb-6" title={`Join ${clubName}`} subtitle={`${seasonYear} season registration`} />
+        <p className="mb-6 text-center text-sm font-bold text-slate-500">{seasonYear} season registration</p>
 
         <ol className="flex items-start justify-between mb-6" aria-label="Progress">
           {STEPS.map((s, i) => { const Icon = s.icon, done = i < step, active = i === step; return (

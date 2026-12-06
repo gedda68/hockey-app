@@ -3,13 +3,12 @@
 
 import EventsCalendarPage from "@/components/events/EventsCalendarPage";
 import ClubEventsPublic from "@/components/clubs/ClubEventsPublic";
-import ClubPageExtras from "@/components/clubs/ClubPageExtras";
 import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
 
 export const dynamic = "force-dynamic";
 
 export default async function EventsPage() {
   const tenant = await loadPublicTenantFromIncomingHost();
-  if (tenant?.kind === "club" && tenant.pathSlug) return <><ClubPageExtras clubKey={tenant.pathSlug} pageKey="events" /><ClubEventsPublic clubKey={tenant.pathSlug} /></>;
+  if (tenant?.kind === "club" && tenant.pathSlug) return <ClubEventsPublic clubKey={tenant.pathSlug} />;
   return <EventsCalendarPage />;
 }
