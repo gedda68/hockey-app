@@ -7,6 +7,12 @@ import ClubPageFrame from "@/components/clubs/ClubPageFrame";
 import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
 import { loadClubPublicDocumentByUrlKey } from "@/lib/public/loadClubPublicDocument";
 
+function tenantBannerVars(tenant: Awaited<ReturnType<typeof loadPublicTenantFromIncomingHost>>): React.CSSProperties | undefined {
+  const ok = (v?: string) => (v && /^#[0-9a-f]{3,8}$/i.test(v) ? v : undefined);
+  const from = ok(tenant?.primaryColor), to = ok(tenant?.secondaryColor);
+  return from || to ? ({ ...(from ? { "--banner-from": from } : {}), ...(to ? { "--banner-to": to } : {}) } as React.CSSProperties) : undefined;
+}
+
 export default async function WebsiteLayout({
   children,
 }: {
@@ -27,7 +33,7 @@ export default async function WebsiteLayout({
   return (
     <div className="min-h-screen flex flex-col">
       {/* Main content - no padding needed (in root layout) */}
-      <main className="flex-grow">
+      <main className="flex-grow" style={tenantBannerVars(tenant)}>
         {club ? <ClubPageFrame club={club}>{children}</ClubPageFrame> : children}
       </main>
 

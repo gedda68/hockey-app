@@ -11,9 +11,9 @@
  * "Try again" calls `reset()` which re-renders the page server component.
  */
 
-import Link from "next/link";
-import { ArrowLeft, AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 export default function AssociationsError({
   error,
   reset,
@@ -54,13 +54,7 @@ export default function AssociationsError({
                   Try Again
                 </button>
 
-                <Link
-                  href="/admin/associations"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-white text-red-700 border-2 border-red-500 rounded-xl font-bold hover:bg-red-50 transition-all"
-                >
-                  <ArrowLeft size={16} />
-                  Back to Associations
-                </Link>
+                <BackLink href="/admin/associations">Back to Associations</BackLink>
               </div>
             </div>
           </div>

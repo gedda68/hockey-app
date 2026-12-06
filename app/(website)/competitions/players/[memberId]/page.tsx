@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicPlayerProfile } from "@/lib/data/publicPlayer";
 
+import BackLink from "@/components/ui/BackLink";
 export const dynamic = "force-dynamic";
 
 export default async function PublicPlayerPage({ params }: { params: Promise<{ memberId: string }> }) {
@@ -15,12 +16,7 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
       <div className="mx-auto max-w-5xl">
-        <Link
-          href="/competitions/standings"
-          className="inline-flex text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-white"
-        >
-          ← Back to standings
-        </Link>
+        <BackLink tone="onDark" href="/competitions/standings">Back to standings</BackLink>
 
         {/* Profile header */}
         <section className="mt-6 overflow-hidden rounded-3xl bg-white shadow-2xl">

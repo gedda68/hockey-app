@@ -1,5 +1,4 @@
 import React from "react";
-import Link from "next/link";
 import StandingsTableFull from "../../../../components/standings/StandingsTableFull";
 import PageHeader from "../../../../components/shared/PageHeader";
 import CompetitionPicker from "../../../../components/shared/CompetitionPicker";
@@ -10,6 +9,7 @@ import {
   listPublicSeasonCompetitions,
 } from "../../../../lib/data/liveStandings";
 
+import BackLink from "@/components/ui/BackLink";
 export const dynamic = "force-dynamic";
 
 export default async function StandingsPage({
@@ -39,15 +39,7 @@ export default async function StandingsPage({
     <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 md:px-8 lg:px-12 w-full ">
       {/* Back Button */}
       <div className="flex justify-between items-center mb-8">
-        <Link
-          href="/competitions"
-          className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-[#06054e] flex items-center gap-2 group"
-        >
-          <span className="transition-transform group-hover:-translate-x-1">
-            ←
-          </span>{" "}
-          Back to Dashboard
-        </Link>
+        <BackLink href="/competitions">Back to Dashboard</BackLink>
       </div>
 
       {/* Page Header */}

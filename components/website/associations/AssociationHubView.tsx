@@ -27,6 +27,7 @@ import { buildPathwaysCards } from "@/lib/website/pathwaysCards";
 import PathwaysGrid from "@/components/website/pathways/PathwaysGrid";
 import LeagueIcalSubscribePanel from "@/components/website/LeagueIcalSubscribePanel";
 
+import BackLink from "@/components/ui/BackLink";
 function hexToRgba(hex: string, alpha: number): string | null {
   const h = hex.trim().replace(/^#/, "");
   if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
@@ -142,12 +143,7 @@ export default async function AssociationHubView({
       }}
     >
       <div className="mx-auto max-w-3xl">
-        <Link
-          href={clubsBack}
-          className="mb-6 inline-flex text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white"
-        >
-          ← Clubs & hockey
-        </Link>
+        <BackLink tone="onDark" href={clubsBack}>Clubs & hockey</BackLink>
 
         <h1 className="text-3xl font-black uppercase italic tracking-tight text-white sm:text-4xl">
           {assoc.name}

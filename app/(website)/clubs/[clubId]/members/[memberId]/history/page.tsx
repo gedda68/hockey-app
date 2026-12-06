@@ -5,9 +5,7 @@
 
 import { useState, useEffect, use } from "react";
 import { getErrorMessage } from "@/lib/utils/errors";
-import Link from "next/link";
 import {
-  ArrowLeft,
   Clock,
   User,
   Edit,
@@ -17,6 +15,7 @@ import {
 } from "lucide-react";
 import MemberHeader from "@/components/MemberHeader";
 
+import BackLink from "@/components/ui/BackLink";
 interface AuditLogEntry {
   auditId: string;
   timestamp: string;
@@ -178,13 +177,7 @@ export default function MemberHistoryPage({ params }: MemberHistoryPageProps) {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4 md:p-6">
       <div className="max-w-6xl mx-auto">
         {/* Back Link */}
-        <Link
-          href={`/clubs/${clubId}/members/${memberId}`}
-          className="inline-flex items-center gap-2 text-slate-600 hover:text-[#06054e] font-bold mb-6 transition-colors"
-        >
-          <ArrowLeft size={20} />
-          Back to Member
-        </Link>
+        <BackLink href={`/clubs/${clubId}/members/${memberId}`}>Back to Member</BackLink>
 
         {/* Member Header */}
         {member && (

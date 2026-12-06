@@ -1,11 +1,11 @@
 import { dbName } from "@/lib/dbName";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import clientPromise from "@/lib/mongodb";
 import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import { resolveClubByIdOrSlug } from "@/lib/volunteerDuty/resolveClub";
 import VolunteerDutyInterestClient from "@/components/website/clubs/VolunteerDutyInterestClient";
 
+import BackLink from "@/components/ui/BackLink";
 export const dynamic = "force-dynamic";
 
 function colorsFromClubRow(row: Record<string, unknown> | null | undefined) {
@@ -66,12 +66,7 @@ export default async function ClubVolunteerDutiesPage({
       }}
     >
       <div className="mx-auto max-w-2xl">
-        <Link
-          href={hubHref}
-          className="mb-6 inline-flex text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white"
-        >
-          ← {club.name}
-        </Link>
+        <BackLink tone="onDark" href={hubHref}>{club.name}</BackLink>
         <h1 className="text-3xl font-black uppercase italic tracking-tight text-white sm:text-4xl">
           Volunteer duties
         </h1>

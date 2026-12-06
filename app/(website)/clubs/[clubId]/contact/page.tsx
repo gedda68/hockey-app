@@ -1,13 +1,13 @@
 import ClubPageExtras from "@/components/clubs/ClubPageExtras";
 import { dbName } from "@/lib/dbName";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import Image from "next/image";
 import clientPromise from "@/lib/mongodb";
 import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 import { sanitizeCommitteeForPublic } from "@/lib/portal/publicContacts";
 
+import BackLink from "@/components/ui/BackLink";
 type PublicClubContact = {
   id: string;
   slug: string;
@@ -219,12 +219,7 @@ export default async function ClubContactPage({
           </div>
 
           {/* Back Button */}
-          <Link
-            href={`/clubs/${encodeURIComponent(club.slug)}`}
-            className="px-6 py-3 bg-white/20 backdrop-blur-sm hover:bg-white/30 rounded-full text-white font-black text-sm transition-all"
-          >
-            ← Back to Club
-          </Link>
+          <BackLink tone="onDark" href={`/clubs/${encodeURIComponent(club.slug)}`}>Back to Club</BackLink>
         </div>
       </div>
 
@@ -459,15 +454,7 @@ export default async function ClubContactPage({
 
         {/* Back Button */}
         <div className="mt-12 text-center">
-          <Link
-            href={`/clubs/${encodeURIComponent(club.slug)}`}
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-full text-white font-black transition-all hover:shadow-lg"
-            style={{
-              background: `linear-gradient(135deg, ${club.colors.primary}, ${club.colors.secondary})`,
-            }}
-          >
-            ← Back to {club.name}
-          </Link>
+          <BackLink href={`/clubs/${encodeURIComponent(club.slug)}`}>Back to {club.name}</BackLink>
         </div>
       </div>
     </div>

@@ -11,7 +11,6 @@ import {
   ChangeEvent,
 } from "react";
 import {
-  ArrowLeft,
   Loader2,
   X,
   Upload,
@@ -47,6 +46,7 @@ import DocumentUploader, {
 import InlineDocumentViewer from "@/components/admin/events/InlineDocumentViewer";
 import type { DocumentItem as ViewerDocItem } from "@/components/admin/events/InlineDocumentViewer";
 
+import BackLink from "@/components/ui/BackLink";
 // ── Props ─────────────────────────────────────────────────────────────────────
 
 export interface EventCreateEditFormProps {
@@ -1528,17 +1528,7 @@ export default function EventCreateEditForm({
 
         {/* ── Page header ─────────────────────────────────────────────── */}
         <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8 pb-4">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-[#06054e] transition-colors duration-150 mb-6 group"
-          >
-            <ArrowLeft
-              size={16}
-              className="group-hover:-translate-x-0.5 transition-transform duration-150"
-            />
-            Back to Events
-          </button>
+          <BackLink onClick={onCancel}>Back to Events</BackLink>
 
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>

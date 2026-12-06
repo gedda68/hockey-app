@@ -6,6 +6,7 @@ import type { Club } from "@/app/(admin)/admin/types/clubs";
 import { getDatabase } from "@/lib/mongodb";
 import { getPublicClubs } from "@/lib/clubs/publicClubDirectory";
 
+import PageBanner from "@/components/clubs/PageBanner";
 async function getClubsFromDB(): Promise<Club[]> {
   try {
     return await getPublicClubs(await getDatabase());
@@ -25,11 +26,7 @@ export default async function ClubsPage() {
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-12">
       {/* Page Header */}
-      <div className="mb-8">
-        <h1 className="text-4xl font-black uppercase italic text-[#06054e] mb-2">
-          All Brisbane Clubs
-        </h1>
-      </div>
+      <PageBanner className="mb-8" title="All Brisbane Clubs" />
 
       {/* Clubs Grid (Client Component with Modals) */}
       <ClubsGrid clubs={activeClubs} />

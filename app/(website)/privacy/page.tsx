@@ -1,3 +1,4 @@
+import PageBanner from "@/components/clubs/PageBanner";
 // Public privacy information: what is collected, why, who sees it, how long it is kept and how to use your rights.
 // Written to match what the system does. Have it reviewed against your organisation's own legal position
 // (Privacy Act 1988 / APPs, state health records law, and the GDPR if you have members in the UK or EU) before relying on it.
@@ -15,10 +16,7 @@ export default function PrivacyPage() {
   const contact = String(process.env.PRIVACY_OFFICER_EMAIL ?? "").trim();
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 py-10">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-black text-[#06054e]">Privacy</h1>
-        <p className="text-slate-600">How your club, association and this system handle your personal information. We follow the Australian Privacy Principles, and apply the same rights to members in the UK, the EU and elsewhere.</p>
-      </header>
+      <PageBanner title="Privacy" subtitle="How your club, association and this system handle your personal information. We follow the Australian Privacy Principles, and apply the same rights to members in the UK, the EU and elsewhere." />
 
       <Section title="What we collect and why">
         <p>To run your membership and your hockey we hold your name, date of birth, contact details, address, emergency contacts and, if you give it, health and medical information needed to keep you safe. We also hold registrations and payments, teams and match records, selection and nomination records, coaching, umpiring and safety credentials, and any suspension or safety record that applies to you.</p>

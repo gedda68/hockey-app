@@ -7,6 +7,7 @@ import { getErrorMessage } from "@/lib/utils/errors";
 import { useRouter } from "next/navigation";
 import AddMemberForm from "../../new/AddMemberForm";
 
+import BackLink from "@/components/ui/BackLink";
 interface EditMemberClientProps {
   clubId: string;
   memberId: string;
@@ -110,12 +111,7 @@ export default function EditMemberClient({
           </p>
         </div>
         <div className="flex gap-3 justify-center">
-          <button
-            onClick={() => router.push(`/clubs/${clubId}/members`)}
-            className="px-6 py-3 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all"
-          >
-            Back to Members
-          </button>
+          <BackLink href={`/clubs/${clubId}/members`}>Back to Members</BackLink>
           <button
             onClick={fetchMember}
             className="px-6 py-3 bg-blue-500 text-white rounded-xl font-bold hover:bg-blue-600 transition-all"

@@ -6,9 +6,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Save, AlertCircle } from "lucide-react";
+import { Save, AlertCircle } from "lucide-react";
 import { getErrorMessage } from "@/lib/utils/errors";
 
+import BackLink from "@/components/ui/BackLink";
 interface CreateTeamFormProps {
   clubId: string;
   clubName: string;
@@ -140,13 +141,7 @@ export default function CreateTeamForm({
     <div className="container mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-6">
-        <Link
-          href={`/clubs/${clubId}/teams`}
-          className="inline-flex items-center gap-2 text-slate-600 font-bold hover:text-[#06054e] mb-4"
-        >
-          <ArrowLeft size={20} />
-          Back to Teams
-        </Link>
+        <BackLink href={`/clubs/${clubId}/teams`}>Back to Teams</BackLink>
 
         <h1 className="text-4xl font-black text-[#06054e]">Create New Team</h1>
         <p className="text-lg text-slate-600 font-bold mt-1">{clubName}</p>

@@ -10,6 +10,7 @@ import {
 } from "@/lib/website/pathwaysCards";
 import PathwaysGrid from "@/components/website/pathways/PathwaysGrid";
 
+import BackLink from "@/components/ui/BackLink";
 export const dynamic = "force-dynamic";
 
 export default async function PlayPathwaysPage({
@@ -98,9 +99,7 @@ export default async function PlayPathwaysPage({
         </div>
 
         <p className="mt-10 text-center text-xs text-white/50">
-          <Link href="/" className="text-sky-300 hover:underline">
-            ← Home
-          </Link>
+          <BackLink href="/">Home</BackLink>
           {" · "}
           <Link href="/competitions" className="text-sky-300 hover:underline">
             Match day

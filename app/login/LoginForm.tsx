@@ -221,12 +221,7 @@ function LoginFormInner() {
       <div className="w-full max-w-md">
         {/* Back to Home */}
         <div className="mb-6 flex items-center justify-between">
-          <Link
-            href="/"
-            className="text-yellow-400 hover:text-yellow-300 font-bold text-sm flex items-center gap-2"
-          >
-            ← Back to Home
-          </Link>
+          <BackLink href="/">Back to Home</BackLink>
           {!isPortalContext && (
             <Link
               href="/nominate"
@@ -439,6 +434,7 @@ function LoginFormInner() {
 
 import { Suspense } from "react";
 
+import BackLink from "@/components/ui/BackLink";
 export default function LoginForm() {
   return (
     <Suspense>

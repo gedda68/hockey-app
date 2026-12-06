@@ -6,11 +6,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import clientPromise from "@/lib/mongodb";
 import { getClubTeamsOverview, resolveClub, TEAM_CATEGORY_LABEL } from "@/lib/clubs/clubPortalData";
 import ClubTeamCard from "@/components/clubs/ClubTeamCard";
 
+import BackLink from "@/components/ui/BackLink";
 export const dynamic = "force-dynamic";
 
 interface PageProps {
@@ -47,9 +47,7 @@ export default async function ClubTeamPage({ params }: PageProps) {
     <div className="mx-auto max-w-4xl space-y-5 p-6 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-4 text-sm font-bold text-slate-500">
-          <Link href={`/clubs/${clubId}/teams${team.season ? `?season=${encodeURIComponent(team.season)}` : ""}`} className="inline-flex items-center gap-1.5 hover:text-[#06054e]">
-            <ArrowLeft size={16} /> All teams
-          </Link>
+          <BackLink href={`/clubs/${clubId}/teams${team.season ? `?season=${encodeURIComponent(team.season)}` : ""}`}>All teams</BackLink>
           <Link href={`/clubs/${clubId}/coaches`} className="hover:text-[#06054e]">
             Coaches
           </Link>

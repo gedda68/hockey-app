@@ -8,6 +8,7 @@ import {
   type VolunteerDutyKindId,
 } from "@/lib/volunteerDuty/volunteerDutyKinds";
 
+import BackLink from "@/components/ui/BackLink";
 type Props = {
   clubName: string;
   clubSlug: string;
@@ -86,12 +87,7 @@ export default function VolunteerDutyInterestClient({
           {clubName} will follow up when they need help (canteen, goal judge, and other game-day
           roles stay separate from the umpire register).
         </p>
-        <Link
-          href={hubHref}
-          className="mt-4 inline-flex text-sm font-bold text-yellow-300 underline decoration-yellow-400/40 hover:decoration-yellow-200"
-        >
-          ← Back to club hub
-        </Link>
+        <BackLink href={hubHref}>Back to club hub</BackLink>
       </div>
     );
   }

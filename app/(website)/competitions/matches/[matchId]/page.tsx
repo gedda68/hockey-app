@@ -23,7 +23,7 @@ export default async function MatchCentrePage({
 
   // On a club's own site the match page is just the match: no ladder or quick links, and back goes to the club's fixtures.
   if (tenant?.kind === "club") {
-    return <PublicMatchCentreClient initialCentre={centre} fixtureId={matchId} backHref="/competitions/matches" backLabel="← Back to fixtures" />;
+    return <PublicMatchCentreClient initialCentre={centre} fixtureId={matchId} backHref="/competitions/matches" backLabel="Back to fixtures" />;
   }
 
   const scId = centre.match.seasonCompetitionId ?? "";

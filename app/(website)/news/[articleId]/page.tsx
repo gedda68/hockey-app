@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import PublicNewsAttachmentsWrapper from "@/components/news/PublicNewsAttachmentsWrapper";
 import { getPublicNewsItemById } from "@/lib/data/publicNews";
@@ -13,6 +12,8 @@ import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import { requestMetadataBase } from "@/lib/tenant/requestMetadataBase";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
+import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
 type Props = {
@@ -81,18 +82,11 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <article className="max-w-3xl mx-auto px-4 py-12">
-        <Link
-          href="/news"
-          className="text-xs font-black uppercase text-slate-500 hover:text-[#06054e]"
-        >
-          ← All news
-        </Link>
+        <BackLink href="/news">All news</BackLink>
 
         <header className="mt-6">
-          <h1 className="text-3xl md:text-4xl font-black uppercase text-[#06054e] tracking-tight">
-            {item.title}
-          </h1>
-          <div className="mt-2 text-sm text-slate-500">
+          <PageBanner title={item.title} />
+          <div className="mt-3 text-sm text-slate-500">
             {item.publishDate
               ? item.publishDate.toLocaleDateString("en-AU", {
                   day: "numeric",

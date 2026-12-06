@@ -9,7 +9,6 @@ import {
   Save,
   X,
   Loader2,
-  ArrowLeft,
   User,
   Mail,
   Phone,
@@ -23,7 +22,6 @@ import {
   Share2,
   ShieldCheck,
 } from "lucide-react";
-import Link from "next/link";
 
 // Step Components
 import PersonalInfoStep from "@/components/admin/members/wizard/PersonalInfoStep";
@@ -42,6 +40,7 @@ import MemberRecordDetails from "@/components/admin/members/MemberRecordDetails"
 import MembershipStep from "@/components/admin/members/wizard/MembershipStep";
 import MedicalStep from "@/components/admin/members/wizard/MedicalStep";
 
+import BackLink from "@/components/ui/BackLink";
 export default function EditMemberPage({
   params,
 }: {
@@ -299,12 +298,7 @@ export default function EditMemberPage({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="space-y-1">
-          <Link
-            href={`/admin/members/${memberId}`}
-            className="flex items-center gap-2 text-slate-500 hover:text-slate-900 font-bold text-sm mb-2 transition-colors"
-          >
-            <ArrowLeft size={16} /> Back to Profile
-          </Link>
+          <BackLink href={`/admin/members/${memberId}`}>Back to Profile</BackLink>
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">
             Edit Member
           </h1>

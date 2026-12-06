@@ -3,10 +3,10 @@
 // D4 — Rep tournament fixtures: pool + knockout from draw, schedule, results.
 
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, Loader2, RefreshCw } from "lucide-react";
+import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 type RepFx = {
   fixtureId: string;
   phase?: string;
@@ -254,13 +254,7 @@ export default function RepTournamentFixturesPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
       <div className="flex items-center gap-3 mb-6">
-        <Link
-          href="/admin/tournaments"
-          className="inline-flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-[#06054e]"
-        >
-          <ArrowLeft size={16} />
-          Tournaments
-        </Link>
+        <BackLink href="/admin/tournaments">Tournaments</BackLink>
       </div>
 
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">

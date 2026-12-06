@@ -3,11 +3,11 @@
 // One season's awards: open nominations, read who was nominated and why, choose winners, announce.
 
 import { use, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 
+import BackLink from "@/components/ui/BackLink";
 interface Cat { categoryId: string; name: string; description?: string }
 interface Nominee { categoryId: string; nomineeId: string; nomineeName: string; count: number; reasons: { by: string; reason: string }[] }
 interface Program { programId: string; title: string; seasonYear: string; status: string; closesAt: string | null; opensAt: string | null; categories: Cat[]; winners: Record<string, { memberId: string; name: string }[]> }
@@ -45,7 +45,7 @@ export default function AwardProgramPage({ params }: { params: Promise<{ id: str
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-6">
       <PageHeader eyebrow="Awards" title={p.title} subtitle={`Season ${p.seasonYear}`} />
-      <Link href="/admin/awards" className="text-sm font-black text-amber-700">← All season awards</Link>
+      <BackLink href="/admin/awards">All season awards</BackLink>
       <div className="flex flex-wrap gap-2">
         {p.status === "draft" && <button type="button" disabled={busy} onClick={() => patch({ action: "open" }, "Nominations are open", "Open nominations? Club members will be told and can start nominating.")} className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-black text-white">Open nominations</button>}
         {p.status === "open" && <button type="button" disabled={busy} onClick={() => patch({ action: "judging" }, "Nominations closed", "Close nominations now?")} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-black text-slate-700">Close nominations</button>}

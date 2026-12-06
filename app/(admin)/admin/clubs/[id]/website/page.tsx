@@ -6,7 +6,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { toast } from "sonner";
 import { ExternalLink, ImagePlus, Plus, Trash2 } from "lucide-react";
 import SiteHtmlEditor from "@/components/club-site/SiteHtmlEditor";
@@ -16,6 +15,7 @@ import {
   type ClubSiteConfig, type MenuKey, type MenuLink, MAX_LINKS,
 } from "@/lib/public/clubSiteMenu";
 
+import BackLink from "@/components/ui/BackLink";
 interface Sec { id: string; label: string; heading?: string; html: string }
 interface PageRow { pageId: string; kind: "builtin" | "custom"; key?: string; slug?: string; title: string; menuLabel: string; heading?: string; mainLabel?: string; html: string; sections?: Sec[]; published: boolean; order: number }
 interface Loaded { club: { id: string; slug: string; name: string }; config: ClubSiteConfig; sponsors: ClubPartnerRow[]; pages: PageRow[] }
@@ -103,7 +103,7 @@ export default function ClubWebsitePage() {
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link href={`/admin/clubs/${id}`} className="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-slate-700">← {data.club.name}</Link>
+          <BackLink href={`/admin/clubs/${id}`}>{data.club.name}</BackLink>
           <h1 className="text-3xl font-black text-[#06054e]">Club website</h1>
           <p className="text-sm text-slate-500">Everything visitors see on your public site.</p>
         </div>

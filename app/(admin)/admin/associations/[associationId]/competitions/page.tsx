@@ -1,11 +1,11 @@
 import { dbName } from "@/lib/dbName";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import LeagueCompetitionWizard from "@/components/admin/associations/LeagueCompetitionWizard";
 
+import BackLink from "@/components/ui/BackLink";
 async function getAssociation(associationId: string) {
   const client = await clientPromise;
   const db = client.db(dbName());
@@ -69,13 +69,7 @@ export default async function AssociationLeagueCompetitionsPage({
         <span className="font-bold text-[#06054e]">League setup</span>
       </div>
 
-      <Link
-        href={`/admin/associations/${associationId}`}
-        className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-[#06054e] transition-colors"
-      >
-        <ArrowLeft size={16} />
-        Back to association
-      </Link>
+      <BackLink href={`/admin/associations/${associationId}`}>Back to association</BackLink>
 
       <LeagueCompetitionWizard
         associationId={associationId}

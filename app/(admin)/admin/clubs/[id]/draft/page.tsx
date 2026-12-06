@@ -2,9 +2,9 @@
 // Player draft, club side: the ranked pool, your picks, trades with other clubs, late-arrival offers and your contracted players.
 
 import { use, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 
+import BackLink from "@/components/ui/BackLink";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const inp = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[#06054e] text-white disabled:opacity-40";
@@ -41,7 +41,7 @@ export default function ClubDraftPage({ params }: { params: Promise<{ id: string
 
   if (!d) return <div className="p-8 text-sm font-semibold text-slate-500">{err || "Loading…"}</div>;
   if (!d.enabled || !d.draft) return (
-    <div className="min-h-screen bg-slate-50"><PageHeader eyebrow="Club" title="Player draft" subtitle="Your association isn't running a draft right now." /><div className="mx-auto max-w-3xl px-4 py-6"><Link href={`/admin/clubs/${id}`} className="text-xs font-black uppercase text-[#06054e] underline">Back to the club</Link></div></div>
+    <div className="min-h-screen bg-slate-50"><PageHeader eyebrow="Club" title="Player draft" subtitle="Your association isn't running a draft right now." /><div className="mx-auto max-w-3xl px-4 py-6"><BackLink href={`/admin/clubs/${id}`}>Back to the club</BackLink></div></div>
   );
 
   const draft = d.draft as Doc;
@@ -58,7 +58,7 @@ export default function ClubDraftPage({ params }: { params: Promise<{ id: string
     <div className="min-h-screen bg-slate-50 pb-16">
       <PageHeader eyebrow="Club" title="Player draft" subtitle={`${draft.season} draft: ${draft.status}. Held on ${draft.window.draftDate}.`} />
       <div className="mx-auto max-w-5xl space-y-4 px-4 py-6">
-        <Link href={`/admin/clubs/${id}`} className="text-xs font-black uppercase text-[#06054e] underline">Back to the club</Link>
+        <BackLink href={`/admin/clubs/${id}`}>Back to the club</BackLink>
         {msg && <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{msg}</p>}
         {err && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{err}</p>}
 

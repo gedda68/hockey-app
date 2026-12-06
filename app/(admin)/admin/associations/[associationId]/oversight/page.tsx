@@ -5,6 +5,7 @@ import { Fragment, use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 
+import BackLink from "@/components/ui/BackLink";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[#06054e] text-white disabled:opacity-40";
 const ghost = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide border-2 border-slate-300 text-slate-700 disabled:opacity-40";
@@ -42,7 +43,7 @@ export default function OversightPage({ params }: { params: Promise<{ associatio
       <PageHeader eyebrow="Association" title={`Oversight: ${d.name}`} subtitle="How the clubs under this body are doing. Totals and counts only; private records stay with each club." />
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
         <div className="flex flex-wrap items-center gap-3">
-          <Link href={`/admin/associations/${associationId}`} className="text-xs font-black uppercase text-[#06054e] underline">Back to the association</Link>
+          <BackLink href={`/admin/associations/${associationId}`}>Back to the association</BackLink>
           <Link href="/admin/onboarding" className="text-xs font-black uppercase text-[#06054e] underline">Set up a new club</Link>
         </div>
         {d.truncated && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">Showing the first 300 clubs.</p>}

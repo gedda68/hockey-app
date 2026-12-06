@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, GitBranch, Loader2, Trophy } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 type PublicFx = {
   fixtureId: string;
   phase?: string;
@@ -154,12 +155,7 @@ export default function PublicTournamentPage() {
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="mb-6">
-          <Link
-            href="/representative"
-            className="text-sm font-semibold text-slate-500 hover:text-[#06054e]"
-          >
-            ← Representative
-          </Link>
+          <BackLink href="/representative">Representative</BackLink>
         </div>
 
         {loading ? (

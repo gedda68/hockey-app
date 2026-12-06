@@ -1,7 +1,7 @@
 // app/admin/components/AdminHeader.tsx
 
-import Link from "next/link";
 
+import BackLink from "@/components/ui/BackLink";
 export default function AdminHeader() {
   return (
     <div className="bg-[#06054e] text-white">
@@ -13,12 +13,7 @@ export default function AdminHeader() {
               Representatives Team Management
             </p>
           </div>
-          <Link
-            href="/"
-            className="px-6 py-3 bg-white text-[#06054e] rounded-full font-black uppercase text-sm hover:bg-slate-100 transition-all"
-          >
-            ← Back
-          </Link>
+          <BackLink href="/">Back</BackLink>
         </div>
       </div>
     </div>

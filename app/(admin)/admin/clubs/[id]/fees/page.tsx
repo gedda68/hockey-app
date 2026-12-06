@@ -3,10 +3,10 @@
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import FeeManager from "@/components/admin/FeeManager";
 import { alignLocalOriginPort, localDevOrigin } from "@/lib/utils/devServerOrigin";
 
+import BackLink from "@/components/ui/BackLink";
 async function getClub(id: string, cookie: string) {
   try {
     const baseUrl = alignLocalOriginPort(process.env.NEXTAUTH_URL || localDevOrigin());
@@ -68,13 +68,7 @@ export default async function ClubFeesPage({
       </div>
 
       {/* Back link */}
-      <Link
-        href={`/admin/clubs/${id}/edit`}
-        className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-[#06054e] transition-colors"
-      >
-        <ArrowLeft size={16} />
-        Back to Club
-      </Link>
+      <BackLink href={`/admin/clubs/${id}/edit`}>Back to Club</BackLink>
 
       <FeeManager
         entityType="club"

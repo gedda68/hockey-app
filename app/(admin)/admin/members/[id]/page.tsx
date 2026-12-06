@@ -8,14 +8,28 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
 import {
-  ArrowLeft, Pencil, User, Mail, Phone, MapPin, CreditCard,
-  Heart, Shield, AlertCircle, Loader2, Calendar, Hash,
-  Building2, Users, ChevronRight, Activity,
+  Pencil,
+  User,
+  Mail,
+  Phone,
+  MapPin,
+  CreditCard,
+  Heart,
+  Shield,
+  AlertCircle,
+  Loader2,
+  Calendar,
+  Hash,
+  Building2,
+  Users,
+  ChevronRight,
+  Activity,
 } from "lucide-react";
 import type { TeamHistoryRow } from "@/lib/members/teamHistory";
 import type { PlayerStats } from "@/lib/members/playerStats";
 import MemberRecordDetails, { type MemberRelated } from "@/components/admin/members/MemberRecordDetails";
 
+import BackLink from "@/components/ui/BackLink";
 // ── helpers ───────────────────────────────────────────────────────────────────
 
 function formatDate(d?: string | null) {
@@ -134,9 +148,7 @@ export default function MemberViewPage({ params }: { params: Promise<{ id: strin
           <AlertCircle className="mx-auto mb-3 text-red-500" size={36} />
           <h2 className="font-black text-red-700 text-xl mb-2">Member not found</h2>
           <p className="text-red-600 mb-6">{error || "The member record could not be loaded."}</p>
-          <Link href="/admin/members" className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 transition-colors">
-            <ArrowLeft size={16} /> Back to Members
-          </Link>
+          <BackLink tone="onDark" href="/admin/members">Back to Members</BackLink>
         </div>
       </div>
     );
@@ -159,9 +171,7 @@ export default function MemberViewPage({ params }: { params: Promise<{ id: strin
 
       {/* ── Header ────────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <Link href="/admin/members" className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-bold transition-colors">
-          <ArrowLeft size={18} /> Back to Members
-        </Link>
+        <BackLink href="/admin/members">Back to Members</BackLink>
         {hasPermission("member.edit") && <Link
           href={`/admin/members/${id}/edit`}
           className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition-colors shadow"
@@ -350,9 +360,7 @@ export default function MemberViewPage({ params }: { params: Promise<{ id: strin
 
       {/* ── Footer actions ────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between pt-2">
-        <Link href="/admin/members" className="flex items-center gap-2 text-slate-500 hover:text-slate-800 font-bold transition-colors text-sm">
-          <ArrowLeft size={16} /> Back to Members
-        </Link>
+        <BackLink href="/admin/members">Back to Members</BackLink>
         <div className="flex items-center gap-3">
           {hasPermission("member.edit") && Object.values(sections).some((x) => x.edit) && <Link
             href={`/admin/members/${id}/edit`}

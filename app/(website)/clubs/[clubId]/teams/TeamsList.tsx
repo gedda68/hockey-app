@@ -24,6 +24,7 @@ import { getErrorMessage } from "@/lib/utils/errors";
 import LoadMore from "@/components/shared/LoadMore";
 import { useIncrementalList } from "@/lib/pagination/useIncrementalList";
 
+import PageBanner from "@/components/clubs/PageBanner";
 const TEAMS_PAGE_SIZE = 12;
 
 interface Team {
@@ -211,13 +212,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-black text-[#06054e]">Teams</h1>
-          <p className="text-slate-600 font-bold mt-1">
-            {filteredTeams.length}{" "}
-            {filteredTeams.length === 1 ? "team" : "teams"}
-          </p>
-        </div>
+        <PageBanner className="w-full" title="Teams" subtitle={`${filteredTeams.length} ${filteredTeams.length === 1 ? "team" : "teams"}`} />
 
         <Link
           href={`/clubs/${clubId}/teams/new`}

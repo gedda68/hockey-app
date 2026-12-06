@@ -2,9 +2,9 @@
 // Player draft, association side: rules, window, ranking, order and lottery, running the draft, trades, late arrivals, contracts.
 
 import { use, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 
+import BackLink from "@/components/ui/BackLink";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const inp = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[#06054e] text-white disabled:opacity-40";
@@ -55,7 +55,7 @@ export default function DraftPage({ params }: { params: Promise<{ associationId:
     <div className="min-h-screen bg-slate-50 pb-16">
       <PageHeader eyebrow="Competitions" title="Player draft" subtitle="New players join the top divisions through the draft. Clubs pick in reverse ladder order with a weighted lottery for the bottom clubs." />
       <div className="mx-auto max-w-5xl space-y-4 px-4 py-6">
-        <Link href={`/admin/associations/${associationId}`} className="text-xs font-black uppercase text-[#06054e] underline">Back to the association</Link>
+        <BackLink href={`/admin/associations/${associationId}`}>Back to the association</BackLink>
         {msg && <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{msg}</p>}
         {err && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{err}</p>}
 

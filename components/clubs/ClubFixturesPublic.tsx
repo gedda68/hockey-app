@@ -10,6 +10,7 @@ import { matchHref } from "@/components/clubs/ClubSidebars";
 import { upcomingWeek } from "@/lib/public/weekWindow";
 import { readableOn } from "@/lib/public/colour";
 
+import PageBanner from "@/components/clubs/PageBanner";
 const TZ = "Australia/Brisbane";
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
@@ -29,10 +30,7 @@ export default async function ClubFixturesPublic({ clubKey }: { clubKey: string 
 
   return (
     <div className="space-y-6">
-      <header className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-        <h1 className="text-3xl font-black text-[#06054e]">Fixtures</h1>
-        <p className="mt-1 text-sm font-semibold text-slate-500">{weekLabel ? `${weekLabel} · ` : ""}all our teams · {upcoming.length} game{upcoming.length === 1 ? "" : "s"}</p>
-      </header>
+      <PageBanner title="Fixtures" subtitle={`${weekLabel ? `${weekLabel} · ` : ""}all our teams · ${upcoming.length} game${upcoming.length === 1 ? "" : "s"}`} />
       {days.size === 0 && <p className="rounded-3xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-100">No upcoming games are scheduled yet.</p>}
       {[...days].map(([day, games]) => (
         <section key={day} className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">

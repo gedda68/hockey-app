@@ -8,29 +8,11 @@ import { descriptionToHtml } from "@/lib/utils/richText";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import Image from "next/image";
-import {
-  Calendar,
-  Clock,
-  MapPin,
-  Building2,
-  DollarSign,
-  Globe,
-  Users,
-  Lock,
-  FileText,
-  FileSpreadsheet,
-  File,
-  Image as ImageIcon,
-  Download,
-  Share2,
-  ExternalLink,
-  ArrowLeft,
-  CheckCircle,
-  AlertCircle,
-} from "lucide-react";
+import { Calendar, Clock, MapPin, Building2, DollarSign, Globe, Users, Lock, FileText, FileSpreadsheet, File, Image as ImageIcon, Download, Share2, ExternalLink, CheckCircle, AlertCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import type { Event } from "@/types/event";
 
+import BackLink from "@/components/ui/BackLink";
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -168,13 +150,7 @@ function NotFoundState({ slug }: { slug: string }) {
           The event <span className="font-mono text-slate-300">&ldquo;{slug}&rdquo;</span> could not be found.
           It may have been removed or the link may be incorrect.
         </p>
-        <Link
-          href="/competitions/events"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-amber-400 hover:bg-amber-300 text-[#06054e] font-black rounded-xl transition-colors"
-        >
-          <ArrowLeft size={18} />
-          Back to Events
-        </Link>
+        <BackLink href="/competitions/events">Back to Events</BackLink>
       </div>
     </div>
   );
@@ -202,13 +178,7 @@ function MembersOnlyGate({ slug }: { slug: string }) {
         >
           Log In to View Event
         </Link>
-        <Link
-          href="/competitions/events"
-          className="mt-4 flex items-center justify-center gap-2 text-slate-400 hover:text-white text-sm font-bold transition-colors"
-        >
-          <ArrowLeft size={16} />
-          Back to Events
-        </Link>
+        <BackLink tone="onDark" href="/competitions/events">Back to Events</BackLink>
       </div>
     </div>
   );
@@ -225,13 +195,7 @@ function PrivateEventGate() {
         <p className="text-slate-400 mb-8 leading-relaxed">
           This event is not publicly accessible.
         </p>
-        <Link
-          href="/competitions/events"
-          className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white/10 hover:bg-white/20 text-white font-black rounded-xl transition-colors"
-        >
-          <ArrowLeft size={18} />
-          Back to Events
-        </Link>
+        <BackLink tone="onDark" href="/competitions/events">Back to Events</BackLink>
       </div>
     </div>
   );
@@ -396,13 +360,7 @@ export default function EventDetailPage() {
       {/* BACK BUTTON (floating over hero)                                    */}
       {/* ------------------------------------------------------------------ */}
       <div className="absolute top-4 left-4 z-20">
-        <Link
-          href="/competitions/events"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-black/40 hover:bg-black/60 backdrop-blur-sm text-white font-bold text-sm rounded-full transition-colors"
-        >
-          <ArrowLeft size={16} />
-          <span>Events</span>
-        </Link>
+        <BackLink tone="onDark" href="/competitions/events">Events</BackLink>
       </div>
 
       {/* ------------------------------------------------------------------ */}
@@ -767,13 +725,7 @@ export default function EventDetailPage() {
             </div>
 
             {/* Back link repeated below card for convenience */}
-            <Link
-              href="/competitions/events"
-              className="mt-4 flex items-center justify-center gap-2 text-slate-500 hover:text-slate-700 text-sm font-bold transition-colors"
-            >
-              <ArrowLeft size={16} />
-              All Events
-            </Link>
+            <BackLink href="/competitions/events">All Events</BackLink>
           </aside>
         </div>
       </div>

@@ -1,5 +1,4 @@
 import { dbName } from "@/lib/dbName";
-import Link from "next/link";
 import PageHeader from "@/components/shared/PageHeader";
 import StatisticsCard from "@/components/statistics/StatisticsCard";
 import StatsTable, { type StatsRowData } from "@/components/statistics/StatsTable";
@@ -10,6 +9,7 @@ import { defaultYear } from "@/lib/competitions/fixtureView";
 import { loadMemberNames, loadStatsScope } from "@/lib/competitions/statsLoader";
 import { computeStats } from "@/lib/competitions/statsOverview";
 
+import BackLink from "@/components/ui/BackLink";
 export const dynamic = "force-dynamic";
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
@@ -63,9 +63,7 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-16 md:px-8 lg:px-12">
       <div className="mb-8">
-        <Link href="/competitions" className="group flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-white">
-          <span className="transition-transform group-hover:-translate-x-1">←</span> Back to Dashboard
-        </Link>
+        <BackLink tone="onDark" href="/competitions">Back to Dashboard</BackLink>
       </div>
 
       <div className="mb-8 border-b-4 border-[#06054e] pb-6">

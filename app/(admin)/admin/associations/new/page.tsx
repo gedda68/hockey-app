@@ -7,9 +7,8 @@
 
 import AssociationForm from "@/components/admin/associations/AssociationForm";
 import clientPromise from "@/lib/mongodb";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 export const metadata = {
   title: "New Association | Hockey Admin",
   description: "Create a new hockey association",
@@ -40,13 +39,7 @@ export default async function NewAssociationPage() {
       {/* Back Button */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-6 py-4">
-          <Link
-            href="/admin/associations"
-            className="inline-flex items-center gap-2 text-slate-600 hover:text-[#06054e] font-bold transition-colors"
-          >
-            <ArrowLeft size={20} />
-            Back to Associations
-          </Link>
+          <BackLink href="/admin/associations">Back to Associations</BackLink>
         </div>
       </div>
 

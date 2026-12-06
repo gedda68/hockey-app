@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Plus, Trash2, RefreshCw } from "lucide-react";
-import Link from "next/link";
 
+import BackLink from "@/components/ui/BackLink";
 type OfficialRow = {
   officialRecordId: string;
   displayName: string;
@@ -612,9 +612,7 @@ export default function OfficialRegisterClient({
       )}
 
       <p className="text-sm font-bold text-slate-500">
-        <Link href={`/admin/associations/${associationId}/umpire-payments`} className="text-[#06054e] underline">
-          ← Back to umpire honoraria
-        </Link>
+        <BackLink href={`/admin/associations/${associationId}/umpire-payments`}>Back to umpire honoraria</BackLink>
       </p>
     </div>
   );

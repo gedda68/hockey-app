@@ -4,6 +4,7 @@
 import React from "react";
 import { Trash2 } from "lucide-react";
 
+import BackLink from "@/components/ui/BackLink";
 /* ---------------------------------------------
    Form Input Components
 --------------------------------------------- */
@@ -370,12 +371,7 @@ export function PageHeader({
   return (
     <div className="mb-8">
       {backLink && (
-        <a
-          href={backLink.href}
-          className="inline-flex items-center gap-2 text-slate-600 hover:text-[#06054e] font-bold mb-4 transition-colors"
-        >
-          ← {backLink.label}
-        </a>
+        <BackLink href={backLink.href}>{backLink.label}</BackLink>
       )}
       <div className="flex items-start justify-between">
         <div>
