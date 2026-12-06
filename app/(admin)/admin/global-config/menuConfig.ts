@@ -627,7 +627,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🛍️",
     description: "Sell merchandise and event tickets, with sizes, stock, early-bird and member prices",
     color: "from-pink-500 to-rose-500",
-    section: "finance",
+    section: "content",
     allowedRoles: FINANCE_ROLES,
   },
   {

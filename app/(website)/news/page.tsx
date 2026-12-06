@@ -6,6 +6,7 @@ import {
   canonicalFromPath,
 } from "@/lib/seo/absolutizeMediaUrl";
 import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
+import ClubPageExtras from "@/components/clubs/ClubPageExtras";
 import { requestMetadataBase } from "@/lib/tenant/requestMetadataBase";
 
 export async function generateMetadata({
@@ -60,6 +61,7 @@ export default async function NewsPage({
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+      {tenant?.kind === "club" && tenant.pathSlug ? <ClubPageExtras clubKey={tenant.pathSlug} pageKey="news" title="News" /> : null}
       <div className="max-w-3xl mx-auto px-4 py-12">
         <div className="mb-10">
           <Link

@@ -1,3 +1,4 @@
+import ClubPageExtras from "@/components/clubs/ClubPageExtras";
 import { dbName } from "@/lib/dbName";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -176,6 +177,8 @@ export default async function ClubContactPage({
   const committee = sanitizeCommitteeForPublic(club.committee);
 
   return (
+    <>
+    <ClubPageExtras clubKey={club.slug || clubId} pageKey="contact" />
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       {/* Header with Club Branding */}
       <div
@@ -468,5 +471,6 @@ export default async function ClubContactPage({
         </div>
       </div>
     </div>
+    </>
   );
 }

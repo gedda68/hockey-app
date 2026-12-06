@@ -9,6 +9,7 @@ import {
   Venus,
   Calendar,
   CalendarDays,
+  Link2,
   LogIn,
   Mail,
   Newspaper,
@@ -30,7 +31,7 @@ export type ClubShell = {
 const NAV_ICONS: Record<NavItem["key"], React.ReactNode> = {
   home: <Shield size={18} />, news: <Newspaper size={18} />, mens: <Mars size={18} />, womens: <Venus size={18} />,
   fixtures: <Calendar size={18} />, events: <CalendarDays size={18} />, info: <Info size={18} />, shop: <ShoppingBag size={18} />,
-  join: <UserRoundPlus size={18} />, contact: <Mail size={18} />, login: <LogIn size={18} />, custom: <FileText size={18} />,
+  join: <UserRoundPlus size={18} />, contact: <Mail size={18} />, login: <LogIn size={18} />, custom: <FileText size={18} />, link: <Link2 size={18} />,
 };
 
 /** The club's top banner on every public club page: logo, name, menu, theme toggle and a home icon to its association. */
@@ -102,7 +103,7 @@ export default function ClubBanner({
           {/* Public menu only: no member lists or settings here (staff sign in through Club login) */}
           <nav className="mx-auto mt-3 flex w-fit max-w-full flex-nowrap gap-1 overflow-x-auto" aria-label="Club site">
             {items.map((i) => (
-              <NavLink key={`${i.key}-${i.href}`} href={i.href} icon={NAV_ICONS[i.key]}>{i.label}</NavLink>
+              <NavLink key={`${i.key}-${i.href}`} href={i.href} icon={NAV_ICONS[i.key]} newTab={i.newTab}>{i.label}</NavLink>
             ))}
           </nav>
         </div>
@@ -118,15 +119,18 @@ export default function ClubBanner({
 function NavLink({
   href,
   icon,
+  newTab,
   children,
 }: {
   href: string;
   icon: React.ReactNode;
+  newTab?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <Link
       href={href}
+      {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className="flex items-center gap-1 px-2 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-bold transition-all whitespace-nowrap [&_svg]:h-3.5 [&_svg]:w-3.5"
     >
       {icon}

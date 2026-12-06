@@ -17,21 +17,50 @@ export const DEFAULT_MENU_LABELS: Record<MenuKey, string> = {
 export const ALWAYS_SHOWN: MenuKey[] = ["home", "login"];
 
 /** Built-in pages whose content the club can write (shown above or in place of the default content). */
-export const EDITABLE_BUILTIN_PAGES = ["home", "mens", "womens", "info", "shop"] as const;
+export const EDITABLE_BUILTIN_PAGES = ["home", "news", "mens", "womens", "fixtures", "events", "info", "shop", "join", "contact"] as const;
 export type EditableBuiltin = (typeof EDITABLE_BUILTIN_PAGES)[number];
+
+/** An extra menu item the club adds itself: a link to one of its pages, another site, an email address or a phone number. */
+export interface MenuLink { id: string; label: string; url: string; newTab: boolean }
+export const MAX_LINKS = 8;
 
 export interface ClubSiteConfig {
   headerImageUrl?: string;
   menu: Partial<Record<MenuKey, { label?: string; hidden?: boolean }>>;
+  links?: MenuLink[];
 }
 export interface CustomPageLink { slug: string; menuLabel: string; order: number }
-export interface NavItem { key: MenuKey | "custom"; label: string; href: string }
+export interface NavItem { key: MenuKey | "custom" | "link"; label: string; href: string; newTab?: boolean }
 
 export const MAX_LABEL = 24;
 
 export function cleanLabel(v: unknown, fallback = ""): string {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL) : "";
   return s || fallback;
+}
+
+/** A safe address for a menu link: a path on this site, https, mailto: or tel: (never javascript: and friends). Returns "" if not usable. */
+export function cleanLinkUrl(v: unknown): string {
+  const s = typeof v === "string" ? v.trim().slice(0, 500) : "";
+  if (/^\/(?!\/)/.test(s) || /^https:\/\/[^\s]+$/i.test(s) || /^mailto:[^\s@]+@[^\s@]+$/i.test(s) || /^tel:[+\d\s()-]{3,}$/i.test(s)) return s;
+  if (/^http:\/\/[^\s]+$/i.test(s)) return s.replace(/^http:/i, "https:");
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(s)) return `https://${s}`; // "example.com" -> https://example.com
+  return "";
+}
+
+export function cleanLinks(raw: unknown): MenuLink[] {
+  if (!Array.isArray(raw)) return [];
+  const out: MenuLink[] = [];
+  for (const r of raw) {
+    if (!r || typeof r !== "object") continue;
+    const o = r as Record<string, unknown>;
+    const label = cleanLabel(o.label), url = cleanLinkUrl(o.url);
+    if (!label || !url) continue;
+    const id = typeof o.id === "string" && /^[\w-]{1,40}$/.test(o.id) && !out.some((x) => x.id === o.id) ? o.id : `link-${out.length + 1}-${Math.random().toString(36).slice(2, 7)}`;
+    out.push({ id, label, url, newTab: o.newTab === true || /^https:/i.test(url) && o.newTab !== false });
+    if (out.length >= MAX_LINKS) break;
+  }
+  return out;
 }
 
 export function normalizeSiteConfig(raw: unknown): ClubSiteConfig {
@@ -46,7 +75,8 @@ export function normalizeSiteConfig(raw: unknown): ClubSiteConfig {
     if (label || hidden) menu[k] = { ...(label ? { label } : {}), ...(hidden ? { hidden } : {}) };
   }
   const img = typeof r.headerImageUrl === "string" ? r.headerImageUrl.trim() : "";
-  return { ...(/^(\/|https:\/\/)/.test(img) ? { headerImageUrl: img } : {}), menu };
+  const links = cleanLinks(r.links);
+  return { ...(/^(\/|https:\/\/)/.test(img) ? { headerImageUrl: img } : {}), menu, ...(links.length ? { links } : {}) };
 }
 
 export function slugify(title: string): string {
@@ -74,6 +104,7 @@ export function resolveNav(
     if (key === "shop") {
       for (const p of [...custom].sort((a, b) => a.order - b.order || a.menuLabel.localeCompare(b.menuLabel)))
         items.push({ key: "custom", label: p.menuLabel, href: `${base}/p/${p.slug}` });
+      for (const l of config.links ?? []) items.push({ key: "link", label: l.label, href: l.url, ...(l.newTab ? { newTab: true } : {}) });
     }
   }
   return items;

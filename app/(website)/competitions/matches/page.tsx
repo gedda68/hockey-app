@@ -1,3 +1,4 @@
+import ClubPageExtras from "@/components/clubs/ClubPageExtras";
 import Link from "next/link";
 import ClubFixturesPublic from "@/components/clubs/ClubFixturesPublic";
 import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
@@ -35,7 +36,7 @@ export default async function MatchesPage({
 }) {
   // A club's own site shows just that club's upcoming games for every team; the full Match Centre is for the association.
   const tenant = await loadPublicTenantFromIncomingHost();
-  if (tenant?.kind === "club" && tenant.pathSlug) return <ClubFixturesPublic clubKey={tenant.pathSlug} />;
+  if (tenant?.kind === "club" && tenant.pathSlug) return <><ClubPageExtras clubKey={tenant.pathSlug} pageKey="fixtures" /><ClubFixturesPublic clubKey={tenant.pathSlug} /></>;
 
   const params = await searchParams;
   const now = new Date();
