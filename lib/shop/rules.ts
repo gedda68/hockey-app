@@ -31,8 +31,14 @@ export interface Product {
   pageIds?: string[];
 }
 
-/** Is this item shown under the given shop button ("main" or a button id)? Items with no choice made show everywhere. */
-export const onShopPage = (p: { pageIds?: string[] }, pageId: string): boolean => !Array.isArray(p.pageIds) || p.pageIds.includes(pageId);
+/** Is this item shown under the given shop button ("main" or a button id)? Items with no choice made show everywhere.
+ *  An item on sale, or with an early-bird price still running, is always on the main Shop button as well, until the sale or early bird ends. */
+export const onShopPage = (p: Pick<Product, "kind" | "onSale" | "salePercent" | "earlyBirds"> & { pageIds?: string[] }, pageId: string, today = todayBrisbane(new Date())): boolean =>
+  !Array.isArray(p.pageIds) || p.pageIds.includes(pageId) || (pageId === "main" && isPromoted(p, today));
+
+/** On sale, or an early-bird discount that has not expired. */
+export const isPromoted = (p: Pick<Product, "kind" | "onSale" | "salePercent" | "earlyBirds">, today = todayBrisbane(new Date())): boolean =>
+  (!!p.onSale && !!p.salePercent) || !!activeEarlyBird(p, today);
 
 /** Tidy a list of page ids from the admin form; null when nothing is chosen (= every page). */
 export function cleanPageIds(v: unknown): string[] | null {

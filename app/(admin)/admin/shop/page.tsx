@@ -219,7 +219,7 @@ function Shop() {
           {pages.length > 1 && (
             <fieldset className="rounded-2xl border-2 border-slate-100 p-3">
               <legend className="px-1 text-xs font-black uppercase tracking-wide text-slate-500">Show on these shop pages</legend>
-              <p className="mb-2 text-xs font-semibold text-slate-500">The shop page on the club website has these buttons. Tick where this item should appear; untick to hide it there.</p>
+              <p className="mb-2 text-xs font-semibold text-slate-500">The shop page on the club website has these buttons. Tick where this item should appear; untick to hide it there. Items on sale, or with an early-bird price still running, also show on the main shop page automatically until the sale or early bird ends.</p>
               <div className="flex flex-wrap gap-4">
                 {pages.map((pg) => {
                   const cur = form.pageIds ?? pages.map((x) => x.id);
