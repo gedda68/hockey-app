@@ -10,7 +10,7 @@ import { matchHref } from "@/components/clubs/ClubSidebars";
 import { upcomingWeek } from "@/lib/public/weekWindow";
 import { readableOn } from "@/lib/public/colour";
 
-import PageBanner from "@/components/clubs/PageBanner";
+import MenuPageFrame from "@/components/clubs/MenuPageFrame";
 const TZ = "Australia/Brisbane";
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" });
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
@@ -29,8 +29,8 @@ export default async function ClubFixturesPublic({ clubKey }: { clubKey: string 
   for (const m of upcoming) days.set(dayKey(m.when), [...(days.get(dayKey(m.when)) ?? []), m]);
 
   return (
-    <div className="space-y-6">
-      <PageBanner title="Fixtures" subtitle={`${weekLabel ? `${weekLabel} · ` : ""}all our teams · ${upcoming.length} game${upcoming.length === 1 ? "" : "s"}`} />
+    <MenuPageFrame clubKey={clubKey} pageKey="fixtures" title="{club} fixtures" subtitle={`${weekLabel ? `${weekLabel} · ` : ""}all our teams · ${upcoming.length} game${upcoming.length === 1 ? "" : "s"}`}>
+    <div className="space-y-4">
       {days.size === 0 && <p className="rounded-3xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-100">No upcoming games are scheduled yet.</p>}
       {[...days].map(([day, games]) => (
         <section key={day} className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
@@ -51,5 +51,6 @@ export default async function ClubFixturesPublic({ clubKey }: { clubKey: string 
         </section>
       ))}
     </div>
+    </MenuPageFrame>
   );
 }
