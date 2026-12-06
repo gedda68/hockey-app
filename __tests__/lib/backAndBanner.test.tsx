@@ -47,3 +47,12 @@ describe("MainOnly", () => {
     expect(show("sec-1")).not.toContain("live");
   });
 });
+
+describe("PageBanner extras", () => {
+  it("can sit flat on top of a card, carry badges and a photo", () => {
+    const html = renderToStaticMarkup(<PageBanner flat badges={<span>LIVE</span>} imageUrl="https://x.test/a.jpg" title="Event" />);
+    expect(html).toContain("LIVE");
+    expect(html).toContain("url(");
+    expect(html).not.toContain("rounded-3xl");
+  });
+});
