@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import ClubRichText from "@/components/clubs/ClubRichText";
+import { ActivePageContext } from "@/components/clubs/activePage";
 
 export interface SectionView { id: string; label: string; heading?: string; html: string }
 
@@ -48,7 +49,7 @@ export default function PageSections({
       </header>
       <div className="space-y-4 p-6">
         {current ? <ClubRichText html={current.html} className={className} /> : main ? <ClubRichText html={main} className={className} /> : children}
-        {after}
+        <ActivePageContext.Provider value={active || "main"}>{after}</ActivePageContext.Provider>
       </div>
     </section>
   );

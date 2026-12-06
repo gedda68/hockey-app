@@ -27,6 +27,18 @@ export interface Product {
   pickup: boolean; shipping: boolean; shippingCents: number; pickupNote?: string;
   maxPerOrder: number;
   images: ProductImage[]; weightGrams: number; // weight of one item, for working out postage
+  /** Club-site shop buttons this item is shown under ("main" = the Shop button itself, otherwise the button's id). Missing = every page. */
+  pageIds?: string[];
+}
+
+/** Is this item shown under the given shop button ("main" or a button id)? Items with no choice made show everywhere. */
+export const onShopPage = (p: { pageIds?: string[] }, pageId: string): boolean => !Array.isArray(p.pageIds) || p.pageIds.includes(pageId);
+
+/** Tidy a list of page ids from the admin form; null when nothing is chosen (= every page). */
+export function cleanPageIds(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null;
+  const ids = [...new Set(v.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 12);
+  return ids;
 }
 export interface ProductImage { imageId: string; alt: string }
 
@@ -107,7 +119,7 @@ export function validProduct(b: Record<string, unknown>): Checked<Omit<Product, 
   }
   const weightGrams = kind === "merch" ? Math.max(0, Math.min(30000, Math.round(Number(b.weightGrams) || 0))) : 0;
 
-  return { ok: true, value: { kind, name, description, active: b.active !== false, gstCode, categoryId: cat.id, payMode: b.payMode === "on_pickup" ? "on_pickup" : "online", ...(salePercent !== null ? { onSale: true, salePercent } : {}), ...(earlyBirds.length ? { earlyBirds } : {}), ...(kind === "merch" ? { gender: GENDERS.some((g) => g.value === b.gender) ? (b.gender as Gender) : ("unisex" as Gender) } : {}), variants, tiers, ...(opensAt ? { opensAt } : {}), ...(closesAt ? { closesAt } : {}), ...(eventDate ? { eventDate } : {}), ...(b.eventPlace ? { eventPlace: String(b.eventPlace).trim().slice(0, 120) } : {}), pickup, shipping, shippingCents, ...(b.pickupNote ? { pickupNote: String(b.pickupNote).trim().slice(0, 200) } : {}), maxPerOrder, images, weightGrams } };
+  return { ok: true, value: { kind, name, description, active: b.active !== false, gstCode, categoryId: cat.id, payMode: b.payMode === "on_pickup" ? "on_pickup" : "online", ...(salePercent !== null ? { onSale: true, salePercent } : {}), ...(earlyBirds.length ? { earlyBirds } : {}), ...(kind === "merch" ? { gender: GENDERS.some((g) => g.value === b.gender) ? (b.gender as Gender) : ("unisex" as Gender) } : {}), variants, tiers, ...(opensAt ? { opensAt } : {}), ...(closesAt ? { closesAt } : {}), ...(eventDate ? { eventDate } : {}), ...(b.eventPlace ? { eventPlace: String(b.eventPlace).trim().slice(0, 120) } : {}), pickup, shipping, shippingCents, ...(b.pickupNote ? { pickupNote: String(b.pickupNote).trim().slice(0, 200) } : {}), maxPerOrder, images, weightGrams, ...(cleanPageIds(b.pageIds) ? { pageIds: cleanPageIds(b.pageIds) as string[] } : {}) } };
 }
 
 // ── Windows and prices ───────────────────────────────────────────────────────

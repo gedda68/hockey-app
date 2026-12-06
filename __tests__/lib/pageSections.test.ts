@@ -43,3 +43,17 @@ describe("cleanMainLabel", () => {
     expect(cleanMainLabel(5)).toBe("");
   });
 });
+
+import { cleanPageIds, onShopPage } from "@/lib/shop/rules";
+describe("shop items on website pages", () => {
+  it("items with no choice show on every page; chosen ones only where ticked", () => {
+    expect(onShopPage({}, "main")).toBe(true);
+    expect(onShopPage({ pageIds: ["sec-1"] }, "main")).toBe(false);
+    expect(onShopPage({ pageIds: ["sec-1"] }, "sec-1")).toBe(true);
+    expect(onShopPage({ pageIds: [] }, "main")).toBe(false);
+  });
+  it("tidies the id list", () => {
+    expect(cleanPageIds(undefined)).toBeNull();
+    expect(cleanPageIds(["a", "a", " b ", 5, ""])).toEqual(["a", "b"]);
+  });
+});

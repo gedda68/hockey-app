@@ -6,6 +6,7 @@ import { v4 as uuidv4 } from "uuid";
 import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { financeScope } from "@/lib/finance/server";
+import { cleanMainLabel, cleanSections } from "@/lib/public/clubSiteMenu";
 import { validProduct } from "@/lib/shop/rules";
 import { clean, IMAGES, PRODUCTS, stockFor, syncStock, type Scope } from "@/lib/shop/server";
 import type { Db } from "mongodb";
@@ -26,7 +27,14 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   if (!f.ok) return f.res;
   const rows = clean(await f.db.collection(PRODUCTS).find({ scopeType: f.scope.type, scopeId: f.scope.id }).sort({ createdAt: -1 }).limit(500).toArray());
   const stock = await stockFor(f.db, rows.map((r) => String(r.productId)));
-  return NextResponse.json({ products: rows.map((p) => ({ ...p, variants: (p.variants as { variantId: string }[]).map((v) => ({ ...v, sold: stock.get(`${p.productId}|${v.variantId}`)?.sold ?? null, remaining: stock.get(`${p.productId}|${v.variantId}`)?.remaining ?? null })) })) });
+  // The shop buttons on the club website (Shop, Men's kit, ...) an item can be shown under. Only clubs have them.
+  let pages: { id: string; label: string }[] = [];
+  if (f.scope.type === "club") {
+    const row = await f.db.collection("club_site_pages").findOne({ clubId: f.scope.id, kind: "builtin", key: "shop" }, { projection: { mainLabel: 1, sections: 1 } });
+    const secs = cleanSections(row?.sections);
+    if (secs.length) pages = [{ id: "main", label: cleanMainLabel(row?.mainLabel) || "Shop" }, ...secs.map((s) => ({ id: s.id, label: s.label }))];
+  }
+  return NextResponse.json({ pages, products: rows.map((p) => ({ ...p, variants: (p.variants as { variantId: string }[]).map((v) => ({ ...v, sold: stock.get(`${p.productId}|${v.variantId}`)?.sold ?? null, remaining: stock.get(`${p.productId}|${v.variantId}`)?.remaining ?? null })) })) });
 }
 
 async function POST_handler(request: NextRequest, ctx: Ctx) {
@@ -50,7 +58,7 @@ async function PUT_handler(request: NextRequest, ctx: Ctx) {
   const productId = request.nextUrl.searchParams.get("productId") ?? "";
   const c = validProduct((await request.json().catch(() => ({}))) as Record<string, unknown>);
   if (!c.ok) return NextResponse.json({ error: c.error }, { status: 400 });
-  const r = await f.db.collection(PRODUCTS).updateOne({ productId, scopeType: f.scope.type, scopeId: f.scope.id }, { $set: { ...(await ownImages(f.db, f.scope, c.value)), updatedAt: new Date().toISOString(), updatedBy: f.userId } });
+  const r = await f.db.collection(PRODUCTS).updateOne({ productId, scopeType: f.scope.type, scopeId: f.scope.id }, { $set: { ...(await ownImages(f.db, f.scope, c.value)), updatedAt: new Date().toISOString(), updatedBy: f.userId }, ...(c.value.pageIds ? {} : { $unset: { pageIds: "" } }) });
   if (!r.matchedCount) return NextResponse.json({ error: "Product not found" }, { status: 404 });
   await syncStock(f.db, { productId, variants: c.value.variants });
   return NextResponse.json({ ok: true });
