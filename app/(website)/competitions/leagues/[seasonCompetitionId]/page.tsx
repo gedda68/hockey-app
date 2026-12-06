@@ -10,7 +10,7 @@ import {
 import { getPublicAssociationById } from "@/lib/public/publicAssociation";
 import { associationPortalHomeUrl } from "@/lib/tenant/subdomainUrls";
 
-import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ seasonCompetitionId: string }> };
@@ -43,27 +43,14 @@ export default async function LeagueHubPage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-20 pt-8 md:px-8 lg:px-12">
       <div className="mx-auto max-w-6xl">
-        <BackLink tone="onDark" href="/competitions/leagues">All leagues</BackLink>
+        <PageBanner
+          kicker={`Season ${league.season}`}
+          title={league.competitionName ?? league.competitionId}
+          subtitle={assoc ? <Link href={associationPortalHomeUrl({ code: assoc.code })} className="underline decoration-white/40 underline-offset-4 hover:text-white">{assoc.name}</Link> : undefined}
+          back={{ href: "/competitions/leagues", label: "All leagues" }}
+        />
 
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.25em] text-yellow-200">
-              Season {league.season}
-            </p>
-            <h1 className="mt-2 text-3xl font-black uppercase italic tracking-tight text-white sm:text-4xl">
-              {league.competitionName ?? league.competitionId}
-            </h1>
-            {assoc && (
-              <p className="mt-2 text-sm text-white/70">
-                <Link
-                  href={associationPortalHomeUrl({ code: assoc.code })}
-                  className="underline decoration-white/30 underline-offset-4 hover:text-white"
-                >
-                  {assoc.name}
-                </Link>
-              </p>
-            )}
-          </div>
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div className="w-full sm:w-96">
             <LeagueSwitcher leagues={switcher} currentId={seasonCompetitionId} />
           </div>

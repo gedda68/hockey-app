@@ -193,7 +193,7 @@ export default function MemberViewClient({
         <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md text-center">
           <p className="text-xl font-bold text-red-600 mb-4">Error</p>
           <p className="text-slate-600 mb-6">{error || "Member not found"}</p>
-          <BackLink tone="onDark" href={`/clubs/${clubId}/members`}>Back to Members</BackLink>
+          <BackLink href={`/clubs/${clubId}/members`}>Back to Members</BackLink>
         </div>
       </div>
     );

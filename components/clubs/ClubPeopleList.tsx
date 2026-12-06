@@ -7,7 +7,6 @@ import type { ClubPerson } from "@/lib/clubs/clubPortalData";
 import { filterPeople } from "@/lib/clubs/peopleSearch";
 import ClubPeopleSearch from "./ClubPeopleSearch";
 
-import BackLink from "@/components/ui/BackLink";
 import PageBanner from "@/components/clubs/PageBanner";
 const initials = (name: string) =>
   name
@@ -47,9 +46,7 @@ export default function ClubPeopleList({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
-      <BackLink href={`/clubs/${clubId}`}>Dashboard</BackLink>
-
-      <PageBanner title={<span className="capitalize">{noun[1]}</span>} subtitle={`${people.length} active ${people.length === 1 ? noun[0] : noun[1]}${teamCount ? ` across ${teamCount} team${teamCount === 1 ? "" : "s"}` : ""}`} />
+      <PageBanner title={<span className="capitalize">{noun[1]}</span>} subtitle={`${people.length} active ${people.length === 1 ? noun[0] : noun[1]}${teamCount ? ` across ${teamCount} team${teamCount === 1 ? "" : "s"}` : ""}`} back={{ href: `/clubs/${clubId}`, label: "Dashboard" }} />
 
       {people.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">

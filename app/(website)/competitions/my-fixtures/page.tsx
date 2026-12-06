@@ -7,7 +7,7 @@ import {
   getMyUpcomingFixtures,
 } from "@/lib/data/myFixtures";
 
-import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
 export default async function MyFixturesPage({
@@ -23,13 +23,7 @@ export default async function MyFixturesPage({
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
         <div className="mx-auto max-w-4xl text-white">
-          <BackLink tone="onDark" href="/competitions/matches">Back to matches</BackLink>
-          <h1 className="mt-6 text-2xl font-black uppercase italic tracking-tight">
-            My fixtures
-          </h1>
-          <p className="mt-3 text-sm text-white/70">
-            Sign in to see upcoming fixtures and recent results for your assigned teams.
-          </p>
+          <PageBanner title="My fixtures" subtitle={<>Sign in to see upcoming fixtures and recent results for your assigned teams.</>} back={{ href: "/competitions/matches", label: "Back to matches" }} />
         </div>
       </div>
     );
@@ -50,8 +44,7 @@ export default async function MyFixturesPage({
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
       <div className="mx-auto max-w-4xl text-white">
-        <div className="flex items-end justify-between gap-4">
-          <BackLink tone="onDark" href="/competitions/matches">Back to matches</BackLink>
+        <div className="flex items-end justify-end gap-4">
           {scopeClubId ? (
             <span className="rounded-full border border-white/15 bg-black/20 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white/70">
               Club filtered
@@ -59,12 +52,7 @@ export default async function MyFixturesPage({
           ) : null}
         </div>
 
-        <h1 className="mt-6 text-3xl font-black uppercase italic tracking-tight">
-          My fixtures
-        </h1>
-        <p className="mt-2 text-sm text-white/70">
-          Upcoming fixtures and recent results for your teams. Each card links to the match centre.
-        </p>
+        <PageBanner className="mt-2" title="My fixtures" subtitle="Upcoming fixtures and recent results for your teams. Each card links to the match centre." back={{ href: "/competitions/matches", label: "Back to matches" }} />
 
         {session.memberId ? <FanPreferencesPanel /> : null}
 

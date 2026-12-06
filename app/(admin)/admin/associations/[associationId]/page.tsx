@@ -62,7 +62,7 @@ export default async function AssociationDetailPage({
                   <p className="text-yellow-700 font-bold mb-4">
                     The association "{associationId}" doesn't exist.
                   </p>
-                  <BackLink tone="onDark" href="/admin/associations">Back to Associations</BackLink>
+                  <BackLink href="/admin/associations">Back to Associations</BackLink>
                 </div>
               </div>
             </div>
@@ -914,7 +914,7 @@ export default async function AssociationDetailPage({
                 <p className="text-red-700 font-bold mb-4">
                   {getErrorMessage(error) || "Failed to load association data"}
                 </p>
-                <BackLink tone="onDark" href="/admin/associations">Back to Associations</BackLink>
+                <BackLink href="/admin/associations">Back to Associations</BackLink>
               </div>
             </div>
           </div>

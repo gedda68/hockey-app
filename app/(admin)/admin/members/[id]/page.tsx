@@ -148,7 +148,7 @@ export default function MemberViewPage({ params }: { params: Promise<{ id: strin
           <AlertCircle className="mx-auto mb-3 text-red-500" size={36} />
           <h2 className="font-black text-red-700 text-xl mb-2">Member not found</h2>
           <p className="text-red-600 mb-6">{error || "The member record could not be loaded."}</p>
-          <BackLink tone="onDark" href="/admin/members">Back to Members</BackLink>
+          <BackLink href="/admin/members">Back to Members</BackLink>
         </div>
       </div>
     );

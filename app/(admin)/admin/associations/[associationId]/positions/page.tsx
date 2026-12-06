@@ -48,7 +48,7 @@ export default async function AssociationPositionsPage({
               <p className="text-yellow-700 font-bold mb-4">
                 The association "{associationId}" could not be found.
               </p>
-              <BackLink tone="onDark" href="/admin/associations">Back to Associations</BackLink>
+              <BackLink href="/admin/associations">Back to Associations</BackLink>
             </div>
           </div>
         </div>

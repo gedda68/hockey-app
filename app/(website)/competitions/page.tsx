@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import FavouritesPanel from "@/components/favourites/FavouritesPanel";
 
-import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 /**
  * Local event type to remove `any` usage.
  * Move to shared types if you reuse it elsewhere.
@@ -69,14 +69,7 @@ export default function EventDashboard() {
 
       {/* 2. TOP NAVIGATION & HEADER */}
       <div className="w-full mb-10">
-        <BackLink onClick={() => router.back()}>Back</BackLink>
-
-        <h1 className="text-center text-5xl font-extrabold text-yellow-200 uppercase tracking-tighter italic sm:text-4xl">
-          Match Day Central
-        </h1>
-        <p className="text-center text-white/70 text-[10px] font-black uppercase tracking-[0.6em] mt-3">
-          Brisbane Hockey Association • Season 2026
-        </p>
+        <PageBanner title="Match Day Central" subtitle="Brisbane Hockey Association • Season 2026" back={{ onClick: () => router.back(), label: "Back" }} />
         <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mt-6">
           <Link
             href="/competitions/leagues"

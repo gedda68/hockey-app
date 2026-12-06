@@ -70,7 +70,7 @@ function RoleView() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
-      <BackLink tone="onDark" href={back}>Back to roles</BackLink>
+      <BackLink href={back}>Back to roles</BackLink>
       <PageHeader eyebrow="Membership roles" title={role?.name ?? "Role"} subtitle={role ? `${role.category}${role.retired ? " · retired" : ""}${role.custom ? " · added by your club" : ""}` : undefined} />
       {error && <p className="rounded bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {data && !role && <p className="text-sm text-slate-600">That role isn&apos;t in this list.</p>}

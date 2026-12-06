@@ -5,7 +5,7 @@ import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import { resolveClubByIdOrSlug } from "@/lib/volunteerDuty/resolveClub";
 import VolunteerDutyInterestClient from "@/components/website/clubs/VolunteerDutyInterestClient";
 
-import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
 function colorsFromClubRow(row: Record<string, unknown> | null | undefined) {
@@ -66,13 +66,7 @@ export default async function ClubVolunteerDutiesPage({
       }}
     >
       <div className="mx-auto max-w-2xl">
-        <BackLink tone="onDark" href={hubHref}>{club.name}</BackLink>
-        <h1 className="text-3xl font-black uppercase italic tracking-tight text-white sm:text-4xl">
-          Volunteer duties
-        </h1>
-        <p className="mt-2 text-sm font-semibold text-white/70">
-          Game-day help at {club.name} — not the umpire register.
-        </p>
+        <PageBanner title="Volunteer duties" subtitle={<>Game-day help at {club.name} — not the umpire register.</>} back={{ href: hubHref, label: `${club.name}` }} />
 
         <div className="mt-8">
           <VolunteerDutyInterestClient

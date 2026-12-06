@@ -1,6 +1,5 @@
 import React from "react";
 import StandingsTableFull from "../../../../components/standings/StandingsTableFull";
-import PageHeader from "../../../../components/shared/PageHeader";
 import CompetitionPicker from "../../../../components/shared/CompetitionPicker";
 import { buildCompetitionPicker } from "../../../../lib/competitions/competitionPickerOptions";
 
@@ -9,7 +8,7 @@ import {
   listPublicSeasonCompetitions,
 } from "../../../../lib/data/liveStandings";
 
-import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
 export default async function StandingsPage({
@@ -37,14 +36,9 @@ export default async function StandingsPage({
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 md:px-8 lg:px-12 w-full ">
-      {/* Back Button */}
-      <div className="flex justify-between items-center mb-8">
-        <BackLink href="/competitions">Back to Dashboard</BackLink>
-      </div>
+      <PageBanner className="mb-8" title="League Standings" back={{ href: "/competitions", label: "Back to Dashboard" }} />
 
-      {/* Page Header */}
       <div className="flex flex-col mb-10 border-b-4 border-[#06054e] pb-6">
-        <PageHeader title="League" highlight="Standings" />
 
         {/* Competition picker */}
         <CompetitionPicker

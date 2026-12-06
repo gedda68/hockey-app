@@ -26,6 +26,7 @@ import RosterManager from "./RosterManager";
 import { getErrorMessage } from "@/lib/utils/errors";
 
 import BackLink from "@/components/ui/BackLink";
+import PageBanner from "@/components/clubs/PageBanner";
 interface Team {
   _id: string;
   teamId: string;
@@ -218,16 +219,9 @@ export default function TeamDetailView({
     <div className="container mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-6">
-        <BackLink href={`/clubs/${clubId}/teams`}>Back to Teams</BackLink>
+        <PageBanner className="mb-4" title={team.name} subtitle={`${team.division.name} • ${team.season}`} back={{ href: `/clubs/${clubId}/teams`, label: "Back to Teams" }} />
 
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-          <div>
-            <h1 className="text-4xl font-black text-[#06054e]">{team.name}</h1>
-            <p className="text-lg text-slate-600 font-bold mt-1">
-              {team.division.name} • {team.season}
-            </p>
-          </div>
-
+        <div className="flex flex-col md:flex-row md:items-start md:justify-end gap-4">
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => setShowRosterManager(true)}

@@ -26,7 +26,7 @@ export default function AssociationNotFound() {
                 This association doesn&apos;t exist or has been removed.
               </p>
 
-              <BackLink tone="onDark" href="/admin/associations">Back to Associations</BackLink>
+              <BackLink href="/admin/associations">Back to Associations</BackLink>
             </div>
           </div>
         </div>

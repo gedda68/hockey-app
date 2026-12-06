@@ -26,3 +26,13 @@ describe("PageBanner", () => {
     expect(html).toContain("Upcoming events");
   });
 });
+
+describe("PageBanner back button", () => {
+  it("puts the Back button inside the banner", () => {
+    const html = renderToStaticMarkup(<PageBanner title="News" back={{ href: "/", label: "Home" }} />);
+    expect(html).toContain('href="/"');
+    expect(html.indexOf("<header")).toBeLessThan(html.indexOf('href="/"'));
+    expect(html.indexOf('href="/"')).toBeLessThan(html.indexOf("</header>"));
+    expect(html).toContain("Home");
+  });
+});

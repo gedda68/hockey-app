@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
-import BackLink from "@/components/ui/BackLink";
 import PageBanner from "@/components/clubs/PageBanner";
 type SearchResult = {
   kind: "news" | "club" | "team" | "player";
@@ -73,8 +72,7 @@ export default function SearchClient() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <BackLink href="/">Home</BackLink>
-        <PageBanner className="mt-4" title="Search" subtitle="Search news, clubs, teams, and players within this portal." />
+        <PageBanner title="Search" subtitle="Search news, clubs, teams, and players within this portal." back={{ href: "/", label: "Home" }} />
 
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <label className="block text-xs font-black uppercase tracking-widest text-slate-500">
