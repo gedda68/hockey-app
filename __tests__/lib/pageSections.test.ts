@@ -47,10 +47,19 @@ describe("cleanMainLabel", () => {
 import { cleanPageIds, onShopPage } from "@/lib/shop/rules";
 describe("shop items on website pages", () => {
   it("items with no choice show on every page; chosen ones only where ticked", () => {
-    expect(onShopPage({}, "main")).toBe(true);
-    expect(onShopPage({ pageIds: ["sec-1"] }, "main")).toBe(false);
-    expect(onShopPage({ pageIds: ["sec-1"] }, "sec-1")).toBe(true);
-    expect(onShopPage({ pageIds: [] }, "main")).toBe(false);
+    expect(onShopPage({ kind: "merch" }, "main")).toBe(true);
+    expect(onShopPage({ kind: "merch", pageIds: ["sec-1"] }, "main")).toBe(false);
+    expect(onShopPage({ kind: "merch", pageIds: ["sec-1"] }, "sec-1")).toBe(true);
+    expect(onShopPage({ kind: "merch", pageIds: [] }, "main")).toBe(false);
+  });
+  it("sales and running early birds also show on the main page, only until they end", () => {
+    const kit = { kind: "merch" as const, pageIds: ["sec-1"] };
+    expect(onShopPage({ ...kit, onSale: true, salePercent: 20 }, "main", "2026-12-06")).toBe(true);
+    expect(onShopPage({ ...kit, onSale: true, salePercent: 20 }, "sec-2", "2026-12-06")).toBe(false);
+    expect(onShopPage({ ...kit, onSale: false }, "main", "2026-12-06")).toBe(false);
+    const ev = { kind: "event" as const, pageIds: ["sec-1"], earlyBirds: [{ kind: "early" as const, percent: 10, until: "2026-12-10" }] };
+    expect(onShopPage(ev, "main", "2026-12-10")).toBe(true);
+    expect(onShopPage(ev, "main", "2026-12-11")).toBe(false);
   });
   it("tidies the id list", () => {
     expect(cleanPageIds(undefined)).toBeNull();
