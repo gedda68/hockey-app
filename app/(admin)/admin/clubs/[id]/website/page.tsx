@@ -13,15 +13,15 @@ import SiteHtmlEditor from "@/components/club-site/SiteHtmlEditor";
 import ClubPartnersEditor, { type ClubPartnerRow } from "@/components/admin/clubs/ClubPartnersEditor";
 import {
   ALWAYS_SHOWN, DEFAULT_MENU_LABELS, EDITABLE_BUILTIN_PAGES, MAX_LABEL, MENU_KEYS,
-  type ClubSiteConfig, type MenuKey,
+  type ClubSiteConfig, type MenuKey, type MenuLink, MAX_LINKS,
 } from "@/lib/public/clubSiteMenu";
 
 interface Sec { id: string; label: string; heading?: string; html: string }
 interface PageRow { pageId: string; kind: "builtin" | "custom"; key?: string; slug?: string; title: string; menuLabel: string; heading?: string; mainLabel?: string; html: string; sections?: Sec[]; published: boolean; order: number }
 interface Loaded { club: { id: string; slug: string; name: string }; config: ClubSiteConfig; sponsors: ClubPartnerRow[]; pages: PageRow[] }
 
-const MAIN_DEFAULTS: Record<string, string> = { home: "Home", mens: "Teams", womens: "Teams", info: "About", shop: "Shop" };
-const BUILTIN_TITLES: Record<string, string> = { home: "Home page welcome", mens: "Men’s teams page", womens: "Women’s teams page", info: "Info page", shop: "Shop page" };
+const MAIN_DEFAULTS: Record<string, string> = { home: "Home", news: "News", mens: "Teams", womens: "Teams", fixtures: "Fixtures", events: "Events", info: "About", shop: "Shop", join: "Join", contact: "Contact" };
+const BUILTIN_TITLES: Record<string, string> = { home: "Home page welcome", news: "News page", mens: "Men’s teams page", womens: "Women’s teams page", fixtures: "Fixtures page", events: "Events page", info: "Info page", shop: "Shop page", join: "Join page", contact: "Contact page" };
 const card = "rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100";
 const input = "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm";
 const primary = "rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black uppercase tracking-wide text-white hover:bg-[#1a1870] disabled:opacity-50";
@@ -85,6 +85,9 @@ export default function ClubWebsitePage() {
     finally { setSaving(false); }
   };
 
+  const editCustom = (p: PageRow) => { setSec(-1); setEditing({ pageId: p.pageId, kind: "custom", title: p.title, menuLabel: p.menuLabel, heading: p.heading ?? "", mainLabel: p.mainLabel ?? "", html: p.html, sections: p.sections ?? [], published: p.published, order: p.order }); setTab("pages"); };
+  const links = config.links ?? [];
+  const setLinks = (next: MenuLink[]) => setConfig((c) => ({ ...c, links: next }));
   const removePage = async (p: PageRow) => {
     if (!data || !window.confirm(p.kind === "custom" ? `Delete “${p.title}”? Its menu item goes too.` : "Remove your text and go back to the standard content?")) return;
     const res = await fetch(`/api/admin/club-site/pages/${encodeURIComponent(p.pageId)}?clubId=${encodeURIComponent(data.club.id)}`, { method: "DELETE" });
@@ -131,7 +134,7 @@ export default function ClubWebsitePage() {
           </section>
           <section className={card}>
             <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Menu names</h2>
-            <p className="mb-3 text-xs text-slate-500">Rename any menu item or hide the ones you don’t use. Home and Club login always stay. Pages you add appear after Shop.</p>
+            <p className="mb-3 text-xs text-slate-500">Rename any menu item or hide the ones you don’t use. Home and Club login always stay. Pages and links you add appear after Shop.</p>
             <ul className="space-y-2">
               {MENU_KEYS.map((k: MenuKey) => (
                 <li key={k} className="grid items-center gap-2 sm:grid-cols-[8rem_1fr_6rem]">
@@ -144,6 +147,42 @@ export default function ClubWebsitePage() {
                 </li>
               ))}
             </ul>
+          </section>
+          <section className={card}>
+            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Your own menu items</h2>
+            <p className="mb-3 text-xs text-slate-500">Add a menu item that opens one of your pages or any web address, email or phone number. They appear after Shop, pages first, then links in this order.</p>
+            {custom.length > 0 && (
+              <ul className="mb-3 space-y-2">
+                {custom.map((p) => (
+                  <li key={p.pageId} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 px-4 py-2.5 ring-1 ring-slate-100">
+                    <span className="text-sm"><b className="text-slate-800">{p.menuLabel}</b> <span className="text-xs text-slate-500">page · {p.published ? "Published" : "Draft"}</span></span>
+                    <span className="flex gap-2">
+                      <button type="button" className="rounded-lg bg-white px-3 py-1.5 text-xs font-black uppercase ring-1 ring-slate-300" onClick={() => editCustom(p)}>Edit</button>
+                      <button type="button" className="rounded-lg px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50" onClick={() => void removePage(p)}>Remove</button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ul className="space-y-2">
+              {links.map((l, i) => (
+                <li key={l.id || i} className="grid items-center gap-2 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100 sm:grid-cols-[10rem_1fr_auto]">
+                  <input className={input} maxLength={MAX_LABEL} placeholder="Menu name" aria-label="Menu name" value={l.label} onChange={(e) => setLinks(links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+                  <input className={input} maxLength={500} placeholder="https://…, /clubs/…, mailto:…, tel:…" aria-label="Where it goes" value={l.url} onChange={(e) => setLinks(links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))} />
+                  <span className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <label className="flex items-center gap-1"><input type="checkbox" checked={l.newTab} onChange={(e) => setLinks(links.map((x, j) => (j === i ? { ...x, newTab: e.target.checked } : x)))} />New tab</label>
+                    <button type="button" disabled={i === 0} className="rounded-lg px-2 py-1 ring-1 ring-slate-300 disabled:opacity-40" aria-label="Move up" onClick={() => { const a = [...links]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; setLinks(a); }}>↑</button>
+                    <button type="button" disabled={i === links.length - 1} className="rounded-lg px-2 py-1 ring-1 ring-slate-300 disabled:opacity-40" aria-label="Move down" onClick={() => { const a = [...links]; [a[i + 1], a[i]] = [a[i], a[i + 1]]; setLinks(a); }}>↓</button>
+                    <button type="button" className="rounded-lg px-2 py-1 text-rose-600 hover:bg-rose-50" onClick={() => setLinks(links.filter((_, j) => j !== i))}>Remove</button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {links.length < MAX_LINKS && <button type="button" className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-400 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-white" onClick={() => setLinks([...links, { id: "", label: "", url: "", newTab: false }])}><Plus size={12} /> Add menu item (link)</button>}
+              <button type="button" className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-400 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-white" onClick={() => { setSec(-1); setEditing({ pageId: null, kind: "custom", title: "", menuLabel: "", heading: "", mainLabel: "", html: "", sections: [], published: true, order: custom.length }); setTab("pages"); }}><Plus size={12} /> Add menu item (new page)</button>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">Links with a blank name or address are dropped when you save. Remember to press “Save header &amp; menu”.</p>
           </section>
           <button className={primary} disabled={saving} onClick={() => save({ config }, "Header and menu saved")}>{saving ? "Saving…" : "Save header & menu"}</button>
         </>
@@ -172,13 +211,13 @@ export default function ClubWebsitePage() {
           </section>
           <section className={card}>
             <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Standard pages</h2>
-            <p className="mb-3 text-xs text-slate-500">Add your own text to these. Teams, fixtures and results still appear automatically.</p>
+            <p className="mb-3 text-xs text-slate-500">Add your own text and extra buttons to any menu page. Teams, news, fixtures, events and results still appear automatically below it.</p>
             <ul className="space-y-2">
               {EDITABLE_BUILTIN_PAGES.map((k) => {
                 const row = builtin(k);
                 return (
                   <li key={k} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100">
-                    <div><p className="font-bold text-slate-800">{BUILTIN_TITLES[k]}</p><p className="text-xs text-slate-500">{row?.html ? (row.published ? "Your text is showing" : "Draft") : "Using the standard content"}</p></div>
+                    <div><p className="font-bold text-slate-800">{BUILTIN_TITLES[k]}</p><p className="text-xs text-slate-500">{row?.html || row?.sections?.length ? (row.published ? "Your text is showing" : "Draft") : "Using the standard content"}</p></div>
                     <button className="rounded-lg bg-white px-3 py-1.5 text-xs font-black uppercase ring-1 ring-slate-300" onClick={() => { setSec(-1); setEditing({ pageId: `builtin-${k}`, kind: "builtin", key: k, title: BUILTIN_TITLES[k], menuLabel: "", heading: row?.heading ?? "", mainLabel: row?.mainLabel ?? "", html: row?.html ?? "", sections: row?.sections ?? [], published: row?.published ?? true, order: 0 }); }}>Edit</button>
                   </li>
                 );
@@ -215,7 +254,7 @@ export default function ClubWebsitePage() {
                 value={sec >= 0 && editing.sections[sec] ? editing.sections[sec].heading ?? "" : editing.heading}
                 onChange={(e) => setEditing(sec >= 0 && editing.sections[sec] ? { ...editing, sections: editing.sections.map((x, i) => (i === sec ? { ...x, heading: e.target.value } : x)) } : { ...editing, heading: e.target.value })} />
             </label>
-            <p className="mt-2 text-xs text-slate-500">The banner will show: <b className="text-slate-800">{sec >= 0 && editing.sections[sec] ? editing.sections[sec].heading?.trim() || editing.sections[sec].label : editing.heading.trim() || (editing.kind === "custom" ? editing.title : ({ home: data?.club.name, mens: "Men’s teams", womens: "Women’s teams", info: `About ${data?.club.name ?? "the club"}`, shop: `${data?.club.name ?? "Club"} shop` } as Record<string, string | undefined>)[editing.key ?? ""] ?? "the usual heading")}</b> (remember to Save the page)</p>
+            <p className="mt-2 text-xs text-slate-500">The banner will show: <b className="text-slate-800">{sec >= 0 && editing.sections[sec] ? editing.sections[sec].heading?.trim() || editing.sections[sec].label : editing.heading.trim() || (editing.kind === "custom" ? editing.title : ({ home: data?.club.name, mens: "Men’s teams", womens: "Women’s teams", info: `About ${data?.club.name ?? "the club"}`, shop: `${data?.club.name ?? "Club"} shop`, news: `${data?.club.name ?? "Club"} news`, fixtures: `${data?.club.name ?? "Club"} fixtures`, events: `${data?.club.name ?? "Club"} events`, join: `${data?.club.name ?? "Club"} join`, contact: `${data?.club.name ?? "Club"} contact` } as Record<string, string | undefined>)[editing.key ?? ""] ?? "the usual heading")}</b> (remember to Save the page)</p>
             {sec === -1 && (
               <label className="mt-3 block text-xs font-bold text-slate-600">Button name (blank keeps “{editing.kind === "custom" ? editing.title || "Main" : MAIN_DEFAULTS[editing.key ?? ""] ?? "Main"}”)
                 <input className={`${input} mt-1 w-56`} value={editing.mainLabel} maxLength={30} placeholder="e.g. Welcome" onChange={(e) => setEditing({ ...editing, mainLabel: e.target.value })} />
