@@ -4,13 +4,14 @@
 // The public shop for a club or association (the page at /shop/… and the Shop page of a club website): merchandise and event tickets. Members who are signed in pay through
 // their fees; everyone else orders now and pays when they collect or at the door.
 
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { ActivePageContext } from "@/components/clubs/activePage";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import TypeaheadSelect from "@/components/ui/TypeaheadSelect";
-import { EARLY_BIRD_LABELS, GENDERS, MEMBER_DISCOUNT_PERCENT, activeEarlyBird, ageOn, bestTier, lineAmounts, salePrice, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
+import { onShopPage, EARLY_BIRD_LABELS, GENDERS, MEMBER_DISCOUNT_PERCENT, activeEarlyBird, ageOn, bestTier, lineAmounts, salePrice, todayBrisbane, type Product, type Fulfilment } from "@/lib/shop/rules";
 
 type Var = Product["variants"][number] & { remaining: number | null };
 type Item = Omit<Product, "variants"> & { variants: Var[]; state: "open" | "not_yet" | "closed" };
@@ -115,6 +116,7 @@ function PhotoStrip({ images }: { images: { imageId: string; alt: string }[] }) 
 export default function ShopFront({ scopeType, scopeId, hideHeading = false, mode = "shop" }: { scopeType: string; scopeId: string; hideHeading?: boolean; mode?: "shop" | "cart" }) {
   const base = `/api/public/shop/${scopeType}/${scopeId}`;
   const router = useRouter();
+  const activePage = useContext(ActivePageContext); // set on a club website page with several buttons
   const cartKey0 = `hockey-shop-cart:${scopeType}:${scopeId}`, returnKey = `hockey-shop-return:${scopeType}:${scopeId}`;
   const cartPath = `/shop/${scopeType}/${scopeId}/cart`;
   const [data, setData] = useState<{ name: string; viewer: { signedIn: boolean; isMember: boolean }; products: Item[] } | null>(null);
@@ -189,7 +191,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false, mod
       {done && !redirecting && <div role="status" className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-900">Order <b>{done.orderId}</b> placed, total {money(done.totalCents)}. {done.payMode === "online" ? <>Pay it now: <a className="underline" href={done.payUrl}>choose card, PayPal, PayID, transfer or cash</a>.</> : "Pay when you collect it or at the door."} We have emailed you the details.{done.tickets && done.tickets.length > 0 && <ul className="mt-2 list-disc pl-5">{done.tickets.map((t) => <li key={t.code}><a className="underline" href={`/ticket/${t.code}`}>Ticket: {t.label}</a></li>)}</ul>}</div>}
       {data && !data.viewer.isMember && <p className="text-xs font-semibold text-slate-500">{data.viewer.signedIn ? "Your account isn't a member of this organisation, so you'll see the non-member prices." : `Members: sign in first for member prices, ${MEMBER_DISCOUNT_PERCENT}% off merchandise and kit, and to pay through your fees.`}</p>}
 
-      {mode === "shop" && data && sections(data.products).map((sec) => (
+      {mode === "shop" && data && sections(activePage ? data.products.filter((p) => onShopPage(p, activePage)) : data.products).map((sec) => (
         <details key={sec.key} open className="group rounded-2xl border-2 border-slate-100 bg-slate-50/60">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-black uppercase tracking-wide text-[#06054e] [&::-webkit-details-marker]:hidden">
             <span>{sec.title} <span className="ml-1 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-500">{sec.items.length}</span></span>

@@ -15,7 +15,7 @@ import type { Order } from "@/lib/shop/server";
 
 type TierF = { tierId?: string; label: string; price: string; who: string; minAge: string; maxAge: string; validFrom: string; validTo: string };
 type VarF = { variantId?: string; label: string; limit: string };
-interface Form { kind: "merch" | "event"; name: string; description: string; active: boolean; gstCode: "GST" | "FRE"; categoryId: string; onSale: boolean; salePercent: string; earlySuper: { percent: string; until: string }; earlyBird: { percent: string; until: string }; gender: Gender; payMode: "online" | "on_pickup"; variants: VarF[]; tiers: TierF[]; opensAt: string; closesAt: string; eventDate: string; eventPlace: string; pickup: boolean; shipping: boolean; shippingFee: string; maxPerOrder: string; images: { imageId: string; alt: string }[]; weightGrams: string }
+interface Form { kind: "merch" | "event"; name: string; description: string; active: boolean; gstCode: "GST" | "FRE"; categoryId: string; onSale: boolean; salePercent: string; earlySuper: { percent: string; until: string }; earlyBird: { percent: string; until: string }; gender: Gender; payMode: "online" | "on_pickup"; variants: VarF[]; tiers: TierF[]; opensAt: string; closesAt: string; eventDate: string; eventPlace: string; pickup: boolean; shipping: boolean; shippingFee: string; maxPerOrder: string; images: { imageId: string; alt: string }[]; weightGrams: string; pageIds: string[] | null }
 interface ProductRow { productId: string; name: string; kind: string; active: boolean; variants: { variantId: string; label: string; limit: number | null; sold: number | null; remaining: number | null }[]; tiers: { tierId: string; label: string; cents: number; who: string; minAge?: number; maxAge?: number; validFrom?: string; validTo?: string }[]; [k: string]: unknown }
 
 const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
@@ -25,7 +25,7 @@ const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 const local = (iso?: unknown) => { if (!iso) return ""; const d = new Date(String(iso)); return Number.isNaN(d.getTime()) ? "" : new Date(d.getTime() + 10 * 3600_000).toISOString().slice(0, 16); }; // Brisbane wall-clock for the date-time input
 const fromLocal = (s: string) => (s ? new Date(`${s}:00+10:00`).toISOString() : "");
 const ebOf = (g: Record<string, unknown>, kind: string) => { const e = ((g.earlyBirds as { kind: string; percent: number; until: string }[] | undefined) ?? []).find((x) => x.kind === kind); return { percent: e ? String(e.percent) : "", until: e?.until ?? "" }; };
-const blank = (kind: "merch" | "event"): Form => ({ kind, name: "", description: "", active: true, gstCode: "GST", categoryId: kind === "event" ? "inc-fundraising" : "inc-merchandise", onSale: false, salePercent: "", earlySuper: { percent: "", until: "" }, earlyBird: { percent: "", until: "" }, gender: "unisex", payMode: "online", variants: [{ label: kind === "event" ? "Ticket" : "Standard", limit: "" }], tiers: [{ label: "Price", price: "", who: "anyone", minAge: "", maxAge: "", validFrom: "", validTo: "" }], opensAt: "", closesAt: "", eventDate: "", eventPlace: "", pickup: true, shipping: false, shippingFee: "", maxPerOrder: "10", images: [], weightGrams: "" });
+const blank = (kind: "merch" | "event"): Form => ({ kind, name: "", description: "", active: true, gstCode: "GST", categoryId: kind === "event" ? "inc-fundraising" : "inc-merchandise", onSale: false, salePercent: "", earlySuper: { percent: "", until: "" }, earlyBird: { percent: "", until: "" }, gender: "unisex", payMode: "online", variants: [{ label: kind === "event" ? "Ticket" : "Standard", limit: "" }], tiers: [{ label: "Price", price: "", who: "anyone", minAge: "", maxAge: "", validFrom: "", validTo: "" }], opensAt: "", closesAt: "", eventDate: "", eventPlace: "", pickup: true, shipping: false, shippingFee: "", maxPerOrder: "10", images: [], weightGrams: "", pageIds: null });
 
 async function call(url: string, method = "GET", body?: unknown) {
   const r = await fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -42,6 +42,7 @@ function Shop() {
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [totals, setTotals] = useState<{ product: string; option: string; qty: number }[]>([]);
+  const [pages, setPages] = useState<{ id: string; label: string }[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -63,7 +64,7 @@ function Shop() {
   const base = scope ? `/api/admin/shop/${scope.type}/${encodeURIComponent(scope.id)}` : "";
   const load = useCallback(async () => {
     if (!base) return;
-    try { setError(""); const [p, o, t, po, tk] = await Promise.all([call(`${base}/products`), call(`${base}/orders`), call(`${base}/orders?format=totals`), call(`${base}/postage`), call(`${base}/tickets`)]); setProducts(p.products); setOrders(o.orders); setTotals(t.totals); setDoor(tk);
+    try { setError(""); const [p, o, t, po, tk] = await Promise.all([call(`${base}/products`), call(`${base}/orders`), call(`${base}/orders?format=totals`), call(`${base}/postage`), call(`${base}/tickets`)]); setProducts(p.products); setPages(Array.isArray(p.pages) ? p.pages : []); setOrders(o.orders); setTotals(t.totals); setDoor(tk);
       setZones((po.zones as { label: string; states: string[]; perExtraKgCents?: number; bands: { upToGrams: number; cents: number }[] }[]).map((z) => ({ label: z.label, states: z.states.join(", "), perExtraKg: z.perExtraKgCents ? (z.perExtraKgCents / 100).toFixed(2) : "", bands: z.bands.map((b) => ({ upToGrams: String(b.upToGrams), price: (b.cents / 100).toFixed(2) })) })));
       setAusPost({ available: po.auspostAvailable, on: !!po.auspost, fromPostcode: po.auspost?.fromPostcode ?? "", lengthCm: String(po.auspost?.lengthCm ?? 30), widthCm: String(po.auspost?.widthCm ?? 20), heightCm: String(po.auspost?.heightCm ?? 10) }); }
     catch (e) { setError(e instanceof Error ? e.message : "Couldn't load"); }
@@ -73,12 +74,13 @@ function Shop() {
   function edit(p: ProductRow) {
     const g = p as unknown as Record<string, unknown>;
     setEditing(p.productId);
-    setForm({ kind: p.kind === "event" ? "event" : "merch", name: String(p.name), description: String(g.description ?? ""), active: p.active, gstCode: g.gstCode === "FRE" ? "FRE" : "GST", categoryId: String(g.categoryId), onSale: g.onSale === true, salePercent: g.salePercent ? String(g.salePercent) : "", earlySuper: ebOf(g, "super"), earlyBird: ebOf(g, "early"), gender: g.gender === "male" || g.gender === "female" ? g.gender : "unisex", payMode: g.payMode === "on_pickup" ? "on_pickup" : "online", variants: p.variants.map((v) => ({ variantId: v.variantId, label: v.label, limit: v.limit === null ? "" : String(v.limit) })), tiers: p.tiers.map((t) => ({ tierId: t.tierId, label: t.label, price: (t.cents / 100).toFixed(2), who: t.who, minAge: t.minAge === undefined ? "" : String(t.minAge), maxAge: t.maxAge === undefined ? "" : String(t.maxAge), validFrom: t.validFrom ?? "", validTo: t.validTo ?? "",})), opensAt: local(g.opensAt), closesAt: local(g.closesAt), eventDate: local(g.eventDate), eventPlace: String(g.eventPlace ?? ""), pickup: g.pickup !== false, shipping: g.shipping === true, shippingFee: ((Number(g.shippingCents) || 0) / 100).toFixed(2), maxPerOrder: String(g.maxPerOrder ?? 10), images: ((g.images as { imageId: string; alt: string }[] | undefined) ?? []), weightGrams: g.weightGrams ? String(g.weightGrams) : "" });
+    setForm({ kind: p.kind === "event" ? "event" : "merch", name: String(p.name), description: String(g.description ?? ""), active: p.active, gstCode: g.gstCode === "FRE" ? "FRE" : "GST", categoryId: String(g.categoryId), onSale: g.onSale === true, salePercent: g.salePercent ? String(g.salePercent) : "", earlySuper: ebOf(g, "super"), earlyBird: ebOf(g, "early"), gender: g.gender === "male" || g.gender === "female" ? g.gender : "unisex", payMode: g.payMode === "on_pickup" ? "on_pickup" : "online", variants: p.variants.map((v) => ({ variantId: v.variantId, label: v.label, limit: v.limit === null ? "" : String(v.limit) })), tiers: p.tiers.map((t) => ({ tierId: t.tierId, label: t.label, price: (t.cents / 100).toFixed(2), who: t.who, minAge: t.minAge === undefined ? "" : String(t.minAge), maxAge: t.maxAge === undefined ? "" : String(t.maxAge), validFrom: t.validFrom ?? "", validTo: t.validTo ?? "",})), opensAt: local(g.opensAt), closesAt: local(g.closesAt), eventDate: local(g.eventDate), eventPlace: String(g.eventPlace ?? ""), pickup: g.pickup !== false, shipping: g.shipping === true, shippingFee: ((Number(g.shippingCents) || 0) / 100).toFixed(2), maxPerOrder: String(g.maxPerOrder ?? 10), images: ((g.images as { imageId: string; alt: string }[] | undefined) ?? []), weightGrams: g.weightGrams ? String(g.weightGrams) : "", pageIds: Array.isArray(g.pageIds) ? (g.pageIds as string[]) : null });
   }
   async function save(e: React.FormEvent) {
     e.preventDefault(); if (!form) return; setBusy(true);
     try {
-      const body = { ...form, earlyBirds: [{ kind: "super", ...form.earlySuper }, { kind: "early", ...form.earlyBird }], opensAt: fromLocal(form.opensAt), closesAt: fromLocal(form.closesAt), eventDate: fromLocal(form.eventDate), tiers: form.tiers.map((t) => ({ ...t, price: Number(t.price) })) };
+      const ticked = form.pageIds ?? pages.map((x) => x.id);
+      const body = { ...form, pageIds: pages.length > 1 && ticked.length < pages.length ? ticked : null, earlyBirds: [{ kind: "super", ...form.earlySuper }, { kind: "early", ...form.earlyBird }], opensAt: fromLocal(form.opensAt), closesAt: fromLocal(form.closesAt), eventDate: fromLocal(form.eventDate), tiers: form.tiers.map((t) => ({ ...t, price: Number(t.price) })) };
       if (editing) await call(`${base}/products?productId=${encodeURIComponent(editing)}`, "PUT", body); else await call(`${base}/products`, "POST", body);
       toast.success("Saved"); setForm(null); setEditing(null); await load();
     } catch (err) { toast.error(err instanceof Error ? err.message : "Couldn't save"); } finally { setBusy(false); }
@@ -214,6 +216,23 @@ function Shop() {
                 <span className="text-xs font-semibold text-slate-500">Whole number, 1 to 100. Taken off every price of this item; the old price is crossed out on the shop.{(() => { const n = Number(form.salePercent), first = Number(form.tiers[0]?.price); return n >= 1 && n <= 100 && first > 0 ? ` e.g. $${first.toFixed(2)} becomes $${(Math.round(first * 100 * (100 - n) / 100) / 100).toFixed(2)}.` : ""; })()}</span>
               </div>}
           </div>}
+          {pages.length > 1 && (
+            <fieldset className="rounded-2xl border-2 border-slate-100 p-3">
+              <legend className="px-1 text-xs font-black uppercase tracking-wide text-slate-500">Show on these shop pages</legend>
+              <p className="mb-2 text-xs font-semibold text-slate-500">The shop page on the club website has these buttons. Tick where this item should appear; untick to hide it there.</p>
+              <div className="flex flex-wrap gap-4">
+                {pages.map((pg) => {
+                  const cur = form.pageIds ?? pages.map((x) => x.id);
+                  return (
+                    <label key={pg.id} className="flex items-center gap-2 text-sm font-bold">
+                      <input type="checkbox" checked={cur.includes(pg.id)} onChange={(e) => up("pageIds", e.target.checked ? [...cur, pg.id] : cur.filter((x) => x !== pg.id))} /> {pg.label}
+                    </label>
+                  );
+                })}
+              </div>
+              {(form.pageIds ?? pages).length === 0 && <p className="mt-2 text-xs font-bold text-amber-700">Not shown on any page, so customers won’t see it.</p>}
+            </fieldset>
+          )}
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.active} onChange={(e) => up("active", e.target.checked)} /> Listed in the shop (untick to hide it)</label>
           <div className="flex gap-2"><button type="submit" disabled={busy} className="rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save</button><button type="button" className="rounded-xl border-2 border-slate-300 px-4 py-2.5 text-sm font-black text-slate-700" onClick={() => { setForm(null); setEditing(null); }}>Cancel</button></div>
         </form>)}
