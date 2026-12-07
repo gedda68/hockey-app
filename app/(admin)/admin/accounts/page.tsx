@@ -10,10 +10,10 @@ import { Check, Copy, KeyRound, Loader2, Search, ShieldAlert, UserCheck, UserMin
 import PageBanner from "@/components/clubs/PageBanner";
 
 type Kind = "user" | "member";
-interface Actions { update: boolean; resetPassword: boolean; restrict: boolean; disable: boolean; delete: boolean; link: boolean }
+interface Actions { update: boolean; resetPassword: boolean; restrict: boolean; disable: boolean; delete: boolean; link: boolean; unlock: boolean; signOut: boolean }
 interface Row {
   kind: Kind; id: string; username: string; name: string; email: string; role: string; clubId: string | null; associationId: string | null;
-  state: "active" | "restricted" | "disabled" | "deleted"; lastLogin: string | null; memberId: string | null; memberName: string | null; isSelf: boolean; actions: Actions;
+  state: "active" | "restricted" | "disabled" | "deleted"; lastLogin: string | null; memberId: string | null; memberName: string | null; isSelf: boolean; actions: Actions; locked?: boolean; lockedUntil?: string | null;
 }
 interface MemberRow { memberId: string; objectId: string; name: string; email: string; clubId: string }
 interface Report {
@@ -38,6 +38,7 @@ const EVENT_LABEL: Record<string, string> = {
   account_update: "Login edited", account_restrict: "Restricted", account_unrestrict: "Restriction removed", account_disable: "Disabled", account_enable: "Enabled",
   account_delete: "Removed", account_restore: "Restored", account_link: "Linked to member", account_unlink: "Unlinked", account_invite: "Login created for member",
   account_create: "Login created", settings_change: "Settings changed",
+  account_locked: "Locked (too many wrong passwords)", account_unlock: "Unlocked", sessions_revoked: "Signed out everywhere", password_reset_requested: "Password reset requested",
 };
 const btn = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold shadow-sm transition disabled:opacity-50";
 const btnLight = `${btn} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
@@ -88,6 +89,7 @@ export default function AccountsPage() {
   const act = (row: Row, action: string, extra: Record<string, unknown> = {}) =>
     run(`${row.kind}:${row.id}:${action}`, async () => {
       const d = await call("/api/admin/accounts/action", { kind: row.kind, id: row.id, action, ...extra });
+      if (action === "sign-out-everywhere" && row.isSelf) { window.location.assign("/login"); return; }
       if (d.tempPassword) setSecret({ title: `New password for ${row.name || row.username}`, lines: [{ label: "Username", value: row.username }, { label: "Temporary password", value: d.tempPassword }] });
       else toast.success("Done");
     });
@@ -124,10 +126,12 @@ export default function AccountsPage() {
                     <td className="py-3 pr-3"><div className="font-bold text-slate-800">{r.name || r.username}{r.isSelf && <span className="ml-2 text-xs font-semibold text-slate-400">(you)</span>}</div>
                       <div className="text-xs text-slate-500">{r.username}{r.email ? ` · ${r.email}` : ""}</div></td>
                     <td className="pr-3 font-semibold text-slate-700">{r.role}<div className="text-xs font-normal text-slate-400">{r.kind === "member" ? "Member login" : "Staff login"}</div></td>
-                    <td className="pr-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${STATE_STYLE[r.state]}`}>{STATE_LABEL[r.state]}</span></td>
+                    <td className="pr-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${STATE_STYLE[r.state]}`}>{STATE_LABEL[r.state]}</span>
+                      {r.locked && <span className="ml-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200" title="Too many wrong passwords">Locked until {when(r.lockedUntil)}</span>}</td>
                     <td className="pr-3 text-slate-600">{r.memberName ? `${r.memberName}${r.memberId ? ` (${r.memberId})` : ""}` : <span className="text-slate-400">{r.kind === "user" ? "Staff only" : "—"}</span>}</td>
                     <td className="pr-3 text-xs text-slate-500">{when(r.lastLogin)}</td>
                     <td className="py-2"><div className="flex flex-wrap justify-end gap-1.5">
+                      {r.locked && r.actions.unlock && <button className={btnPrimary} disabled={!!busy} onClick={() => act(r, "unlock")}>Unlock</button>}
                       {r.actions.update && <button className={btnLight} onClick={() => setEditing(r)}>Edit</button>}
                       {r.actions.resetPassword && r.state !== "deleted" && <button className={btnLight} disabled={!!busy} onClick={() => setConfirm({ row: r, action: "reset-password", label: "reset the password for" })}><KeyRound className="h-3.5 w-3.5" />Reset password</button>}
                       {r.actions.restrict && (r.state === "restricted"
@@ -136,6 +140,7 @@ export default function AccountsPage() {
                       {r.actions.disable && (r.state === "disabled"
                         ? <button className={btnLight} disabled={!!busy} onClick={() => act(r, "enable")}><UserCheck className="h-3.5 w-3.5" />Enable</button>
                         : r.state !== "deleted" && <button className={btnLight} disabled={!!busy} onClick={() => setConfirm({ row: r, action: "disable", label: "disable", needsReason: true })}><UserMinus className="h-3.5 w-3.5" />Disable</button>)}
+                      {r.actions.signOut && r.state !== "deleted" && <button className={btnLight} disabled={!!busy} onClick={() => setConfirm({ row: r, action: "sign-out-everywhere", label: r.isSelf ? "sign yourself out on every device:" : "sign out on every device" })}>Sign out everywhere</button>}
                       {r.actions.delete && r.state !== "deleted" && <button className={btnDanger} disabled={!!busy} onClick={() => setConfirm({ row: r, action: "delete", label: "remove", needsReason: true })}>Remove</button>}
                       {r.state === "deleted" && <button className={btnLight} disabled={!!busy} onClick={() => act(r, "restore")}>Restore</button>}
                       {r.kind === "user" && r.memberId && r.actions.link && <button className={btnLight} disabled={!!busy} onClick={() => setConfirm({ row: r, action: "unlink", label: "unlink the member record from" })}>Unlink</button>}

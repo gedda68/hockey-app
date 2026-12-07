@@ -8,7 +8,25 @@ import { getDatabase } from "@/lib/mongodb";
 import { getSession, deleteSession } from "@/lib/auth/session";
 import { verifyPassword, hashPassword } from "@/lib/auth/username";
 import bcrypt from "bcryptjs";
-import { ObjectId } from "mongodb";
+import { ObjectId, type Db } from "mongodb";
+import { bumpOp } from "@/lib/auth/sessionVersion";
+import { forgetAccountState } from "@/lib/auth/accountGate";
+import { logAuthEvent, requestMeta } from "@/lib/auth/authEvents";
+import { sendEmail } from "@/lib/email/client";
+import { buildPasswordChangedEmail } from "@/lib/email/templates/passwordChanged";
+
+/** Records the change and tells the person by email, so an unexpected change is noticed. */
+async function announcePasswordChange(
+  db: Db,
+  request: NextRequest,
+  who: { username: string; firstName: string; email: string; userId?: string; memberId?: string },
+) {
+  await logAuthEvent(db, "password_changed", { actor: { username: who.username, userId: who.userId, memberId: who.memberId }, ...requestMeta(request), detail: { signedOutEverywhere: true } });
+  if (who.email) {
+    const mail = buildPasswordChangedEmail({ firstName: who.firstName || "there", username: who.username });
+    await sendEmail({ to: who.email, ...mail }).catch((e) => console.error("password-changed email failed:", e));
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -58,7 +76,7 @@ export async function POST(request: NextRequest) {
 
       const member = await db
         .collection("members")
-        .findOne({ _id: memberId }, { projection: { auth: 1 } });
+        .findOne({ _id: memberId }, { projection: { auth: 1, personalInfo: 1, contact: 1 } });
 
       if (!member?.auth?.passwordHash) {
         return NextResponse.json(
@@ -93,8 +111,16 @@ export async function POST(request: NextRequest) {
             "auth.forcePasswordChange": false,
             "auth.lastPasswordChange":  new Date().toISOString(),
           },
+          ...bumpOp("member"), // signs the login out on every device
         }
       );
+      forgetAccountState();
+      await announcePasswordChange(db, request, {
+        username: String(member.auth?.username ?? ""),
+        firstName: String(member.personalInfo?.firstName ?? ""),
+        email: String(member.contact?.primaryEmail ?? member.contact?.email ?? ""),
+        memberId: String(session.memberId),
+      });
 
       // For forced changes: clear session so user logs in fresh with new password
       await deleteSession();
@@ -107,7 +133,7 @@ export async function POST(request: NextRequest) {
       // Try by userId string field first
       let userDoc: Record<string, any> | null = await db
         .collection("users")
-        .findOne({ userId: session.userId }, { projection: { _id: 1, passwordHash: 1 } });
+        .findOne({ userId: session.userId }, { projection: { _id: 1, passwordHash: 1, username: 1, firstName: 1, email: 1 } });
 
       // Fallback: try by MongoDB _id
       if (!userDoc) {
@@ -115,7 +141,7 @@ export async function POST(request: NextRequest) {
           const oid = new ObjectId(session.userId);
           userDoc = await db
             .collection("users")
-            .findOne({ _id: oid }, { projection: { _id: 1, passwordHash: 1 } });
+            .findOne({ _id: oid }, { projection: { _id: 1, passwordHash: 1, username: 1, firstName: 1, email: 1 } });
         } catch {
           // userId is not a valid ObjectId — skip
         }
@@ -154,8 +180,16 @@ export async function POST(request: NextRequest) {
             forcePasswordChange: false,
             lastPasswordChange:  new Date().toISOString(),
           },
+          ...bumpOp("user"), // signs the login out on every device
         }
       );
+      forgetAccountState();
+      await announcePasswordChange(db, request, {
+        username: String(userDoc.username ?? session.username ?? ""),
+        firstName: String(userDoc.firstName ?? ""),
+        email: String(userDoc.email ?? ""),
+        userId: String(session.userId),
+      });
 
       // Clear session — user logs in fresh with new password
       await deleteSession();

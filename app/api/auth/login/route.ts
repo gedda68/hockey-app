@@ -18,6 +18,8 @@ import { createSessionCookieParts } from "@/lib/auth/session";
 import { pickTenantOriginForLogin } from "@/lib/auth/postLoginTenant";
 import { rateLimitResponse } from "@/lib/rateLimit";
 import { activeSessionCookieName } from "@/lib/auth/cookieName";
+import { attemptKey, isLocked, lockedMessage, minutesLeft } from "@/lib/auth/lockout";
+import { clearAttempts, getAttempts, recordFailure } from "@/lib/auth/loginAttempts";
 import { actorFromSession, logAuthEvent, requestMeta, rolesOfUserDoc } from "@/lib/auth/authEvents";
 
 /**
@@ -46,6 +48,10 @@ function shouldReturnSessionJwtForCrossHostLogin(
     return false;
   }
 }
+
+// A real bcrypt hash, compared against when no login matches so the response takes as long as a real check.
+let dummyHash: Promise<string> | null = null;
+const getDummyHash = () => (dummyHash ??= bcrypt.hash("not-a-real-password", 12));
 
 export async function POST(request: NextRequest) {
   // ── Rate limiting: 10 attempts / 15 min per IP ────────────────────────────
@@ -76,14 +82,45 @@ export async function POST(request: NextRequest) {
       ],
     });
 
+    // The member login, when there is no staff login to use. (Looked up now so that both kinds share one
+    // failure counter and one lock, keyed on the account, or on what was typed when nothing matches.)
+    const member =
+      user && user.passwordHash
+        ? null
+        : await db.collection("members").findOne({
+            "auth.username": { $regex: `^${loginRegex}$`, $options: "i" },
+          });
+    const account =
+      user && user.passwordHash
+        ? { kind: "user" as const, id: String(user.userId || user._id) }
+        : member?.auth?.passwordHash
+          ? { kind: "member" as const, id: String(member._id) }
+          : null;
+    const attemptsKey = attemptKey(account, loginIdentifier);
+
+    // ── Locked after too many wrong passwords ───────────────────────────────
+    const attempts = await getAttempts(db, attemptsKey);
+    if (isLocked(attempts)) {
+      const minutes = minutesLeft(attempts);
+      await logAuthEvent(db, "login_blocked", { actor: { username: loginIdentifier }, ...requestMeta(request), detail: { reason: "locked", minutes } });
+      return NextResponse.json({ error: lockedMessage(minutes), locked: true }, { status: 429 });
+    }
+
+    /** One wrong-password answer for every case: unknown name, wrong password, or the one that locks. */
+    const wrongPassword = async (actor: { username: string; userId?: string; memberId?: string }) => {
+      if (!account) await bcrypt.compare(password, await getDummyHash()); // same time as a real check, so timing doesn't reveal the name
+      const r = await recordFailure(db, attemptsKey);
+      await logAuthEvent(db, "login_failed", { actor, ...requestMeta(request), detail: { known: !!account } });
+      if (r.locked) {
+        await logAuthEvent(db, "account_locked", { actor, ...requestMeta(request), detail: { minutes: minutesLeft(r.state), lockCount: r.state.lockCount } });
+      }
+      return NextResponse.json({ error: "Invalid username or password" }, { status: 401 });
+    };
+
     if (user && user.passwordHash) {
       const isValid = await bcrypt.compare(password, user.passwordHash);
       if (!isValid) {
-        await logAuthEvent(db, "login_failed", { actor: { username: String(user.username ?? loginIdentifier), userId: user.userId }, ...requestMeta(request) });
-        return NextResponse.json(
-          { error: "Invalid username or password" },
-          { status: 401 },
-        );
+        return wrongPassword({ username: String(user.username ?? loginIdentifier), userId: user.userId });
       }
 
       const sessionResult = await createStaffUserSession(db, user);
@@ -95,6 +132,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      await clearAttempts(db, attemptsKey);
       await logAuthEvent(db, "login", {
         actor: { ...actorFromSession(sessionResult.sessionData), roles: rolesOfUserDoc(user) },
         ...requestMeta(request), detail: { account: "staff" },
@@ -125,19 +163,11 @@ export async function POST(request: NextRequest) {
       return res;
     }
 
-    // ── 2. Check members collection (portal / player accounts) ──────────────
-    const member = await db.collection("members").findOne({
-      "auth.username": { $regex: `^${loginRegex}$`, $options: "i" },
-    });
-
+    // ── 2. Member logins (portal / player accounts) ─────────────────────────
     if (member && member.auth?.passwordHash) {
       const isValid = await verifyPassword(password, member.auth.passwordHash);
       if (!isValid) {
-        await logAuthEvent(db, "login_failed", { actor: { username: String(member.auth?.username ?? loginIdentifier), memberId: String(member.memberId ?? "") }, ...requestMeta(request) });
-        return NextResponse.json(
-          { error: "Invalid username or password" },
-          { status: 401 },
-        );
+        return wrongPassword({ username: String(member.auth?.username ?? loginIdentifier), memberId: String(member.memberId ?? "") });
       }
 
       const sessionResult = await createMemberSession(db, member);
@@ -149,6 +179,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      await clearAttempts(db, attemptsKey);
       await logAuthEvent(db, "login", {
         actor: actorFromSession({ ...sessionResult.sessionData, username: sessionResult.user.username }),
         ...requestMeta(request), detail: { account: "member" },
@@ -178,11 +209,8 @@ export async function POST(request: NextRequest) {
       return res;
     }
 
-    // ── 3. Not found in either collection ───────────────────────────────────
-    return NextResponse.json(
-      { error: "Invalid username or password" },
-      { status: 401 },
-    );
+    // ── 3. Not found in either collection: same answer, same counting, as a wrong password ──
+    return wrongPassword({ username: loginIdentifier });
   } catch (error: unknown) {
     console.error("💥 Login error:", error);
     if (isMongoAuthError(error)) {

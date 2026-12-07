@@ -2,33 +2,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { performAccountAction } from "@/lib/auth/accountServer";
 import { accountStateForSession, forgetAccountState } from "@/lib/auth/accountGate";
+import { fakeMongo } from "../helpers/fakeMongo";
 import { actorFromSession, buildAuthEvent, rolesOf, rolesOfUserDoc } from "@/lib/auth/authEvents";
 
-// A very small in-memory stand-in for the parts of the Mongo driver these functions use.
-function fakeDb(data: Record<string, any[]>) {
-  const match = (d: any, q: any) => Object.entries(q ?? {}).every(([k, v]) => {
-    const got = k.split(".").reduce((o: any, p) => o?.[p], d);
-    if (v && typeof v === "object" && "$in" in (v as any)) return (v as any).$in.includes(got);
-    if (v && typeof v === "object" && "$ne" in (v as any)) return got !== (v as any).$ne;
-    return String(got) === String(v);
-  });
-  const setPath = (d: any, path: string, val: any) => { const parts = path.split("."); let o = d; for (const p of parts.slice(0, -1)) o = o[p] ??= {}; o[parts.at(-1)!] = val; };
-  return {
-    collection: (name: string) => {
-      const rows = (data[name] ??= []);
-      return {
-        findOne: async (q: any) => rows.find((r) => match(r, q)) ?? null,
-        find: (q: any) => ({ toArray: async () => rows.filter((r) => match(r, q)), sort: () => ({ limit: () => ({ toArray: async () => rows }) }) }),
-        insertOne: async (d: any) => { rows.push(d); },
-        updateOne: async (q: any, u: any) => {
-          const r = rows.find((x) => match(x, q)); if (!r) return;
-          for (const [k, v] of Object.entries(u.$set ?? {})) setPath(r, k, v);
-          for (const k of Object.keys(u.$unset ?? {})) delete r[k];
-        },
-      };
-    },
-  } as any;
-}
+const fakeDb = (d: Record<string, any[]>) => fakeMongo(d);
 
 const data = () => ({
   associations: [{ associationId: "bhl", parentAssociationId: null }],
@@ -99,6 +76,45 @@ describe("performAccountAction", () => {
     d.members.push({ _id: "m1", memberId: "MBR-1", clubId: "chc", personalInfo: { firstName: "A", lastName: "B" }, auth: { username: "ab001", role: "member", status: "active" } });
     const r = await performAccountAction(db, clubAdmin, "member", "m1", "disable");
     expect(r.ok).toBe(false); // not an ObjectId in this fake => not found
+  });
+});
+
+describe("unlock and sign out everywhere", () => {
+  let d: Record<string, any[]>; let db: any;
+  beforeEach(() => { d = data(); d.users.forEach((u) => { u._id = u.userId; }); d.login_attempts = [{ _id: "u:coach", fails: 0, lockCount: 1, lockedUntil: new Date(Date.now() + 600_000) }]; db = fakeDb(d); forgetAccountState(); });
+
+  it("an administrator can unlock a locked login, and it is logged", async () => {
+    const r = await performAccountAction(db, clubAdmin, "user", "coach", "unlock");
+    expect(r.ok).toBe(true);
+    expect(d.login_attempts).toHaveLength(0);
+    expect(d.auth_events.at(-1)).toMatchObject({ type: "account_unlock", target: { username: "coach1" } });
+  });
+
+  it("sign out everywhere raises the session version, so existing cookies stop working", async () => {
+    const session = { userId: "coach", staffUser: true, sessionVersion: 0 };
+    expect(await accountStateForSession(db, session)).toBe("active");
+    await performAccountAction(db, clubAdmin, "user", "coach", "sign-out-everywhere");
+    expect(d.users.find((u) => u.userId === "coach").sessionVersion).toBe(1);
+    expect(await accountStateForSession(db, session)).toBe("disabled");
+    expect(d.auth_events.at(-1).type).toBe("sessions_revoked");
+  });
+
+  it("disabling, removing or resetting a password also signs the person out everywhere", async () => {
+    for (const a of ["disable", "reset-password"] as const) {
+      const before = d.users.find((u) => u.userId === "coach").sessionVersion ?? 0;
+      await performAccountAction(db, clubAdmin, "user", "coach", a);
+      expect(d.users.find((u) => u.userId === "coach").sessionVersion).toBe(before + 1);
+    }
+  });
+
+  it("you may sign yourself out everywhere, but not unlock or disable yourself", async () => {
+    expect((await performAccountAction(db, clubAdmin, "user", "ca", "sign-out-everywhere")).ok).toBe(true);
+    expect((await performAccountAction(db, clubAdmin, "user", "ca", "unlock")).ok).toBe(false);
+  });
+
+  it("peers and other clubs are refused", async () => {
+    expect((await performAccountAction(db, clubAdmin, "user", "ca2", "unlock")).ok).toBe(false);
+    expect((await performAccountAction(db, clubAdmin, "user", "wc", "sign-out-everywhere")).ok).toBe(false);
   });
 });
 

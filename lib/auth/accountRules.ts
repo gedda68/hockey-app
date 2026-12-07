@@ -9,7 +9,8 @@
 export type AccountKind = "user" | "member";
 export type AccountState = "active" | "restricted" | "disabled" | "deleted";
 export type AccountAction =
-  | "update" | "reset-password" | "restrict" | "unrestrict" | "disable" | "enable" | "delete" | "restore" | "unlink";
+  | "update" | "reset-password" | "restrict" | "unrestrict" | "disable" | "enable" | "delete" | "restore" | "unlink"
+  | "unlock" | "sign-out-everywhere";
 
 /** Stored status values (old data used inactive / suspended) → the four states used now. */
 export function normaliseAccountState(raw: unknown): AccountState {
@@ -99,7 +100,7 @@ export function canManageAccount(
   const action = opts.action;
   if (!isAccountAdmin(actor.role)) return { ok: false, reason: "Only administrators can manage logins." };
   const self = !!actor.userId && !!target.userId && actor.userId === target.userId && actor.kind === target.kind;
-  const selfSafe = action === "update" || action === "reset-password";
+  const selfSafe = action === "update" || action === "reset-password" || action === "sign-out-everywhere";
   if (self && !selfSafe) return { ok: false, reason: "You can't do that to your own login." };
 
   if (target.role === "super-admin") {
@@ -126,7 +127,7 @@ export function assignableRoles(actorRole: string, all: string[]): string[] {
   return all.filter((r) => roleRank(r) < mine);
 }
 
-export interface ActionSet { update: boolean; resetPassword: boolean; restrict: boolean; disable: boolean; delete: boolean; link: boolean }
+export interface ActionSet { update: boolean; resetPassword: boolean; restrict: boolean; disable: boolean; delete: boolean; link: boolean; unlock: boolean; signOut: boolean }
 
 /** The buttons to show for one login (the server re-checks every action). */
 export function actionsFor(tree: OrgTree, actor: Person, target: Person & { state: AccountState }, lastSuperAdmin = false): ActionSet {
@@ -139,6 +140,8 @@ export function actionsFor(tree: OrgTree, actor: Person, target: Person & { stat
     disable: live && ok("disable"),
     delete: live && ok("delete"),
     link: live && ok("update"),
+    unlock: live && ok("unlock"),
+    signOut: live && ok("sign-out-everywhere"),
   };
 }
 
@@ -304,3 +307,6 @@ export function planOrgAdmins(orgs: OrgRef[], existingAdmins: Set<string>, taken
   }
   return plans;
 }
+
+/** A session is revoked when its cookie's version differs from the login's stored one (missing counts as 0). */
+export const sessionRevoked = (cookieVersion: unknown, storedVersion: unknown) => (Number(cookieVersion) || 0) !== (Number(storedVersion) || 0);

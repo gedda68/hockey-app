@@ -84,6 +84,8 @@ export interface SessionData {
    * (memberId) so it can hold matrix roles; it still signs in, and changes its password, as a staff account.
    */
   staffUser?: boolean;
+  /** The login's session version at sign-in; a newer stored version signs this session out (sessionVersion.ts). */
+  sessionVersion?: number;
   username?: string;
   forcePasswordChange?: boolean;
   /**

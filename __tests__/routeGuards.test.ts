@@ -78,6 +78,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "auth/idle-settings": "the idle time-out in minutes; the page needs it before it knows who is signed in, no personal data",
   "auth/consume-session": "one-time session handoff",
   "auth/forgot-password": "password reset request",
+  "auth/forgot-username": "username reminder by email; same reply whether or not the address has a login",
   "auth/reset-password": "password reset with emailed token",
   "auth/sso/callback": "SSO callback",
   // Development only (404s in production)

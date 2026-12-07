@@ -9,6 +9,8 @@ interface PasswordResetOptions {
   firstName: string;
   resetToken: string;
   expiryMinutes?: number;
+  /** Shown so a family sharing one email address can tell which login the link is for. */
+  username?: string;
 }
 
 export function buildPasswordResetEmail(opts: PasswordResetOptions): {
@@ -16,7 +18,7 @@ export function buildPasswordResetEmail(opts: PasswordResetOptions): {
   html: string;
   text: string;
 } {
-  const { firstName, resetToken, expiryMinutes = 60 } = opts;
+  const { firstName, resetToken, expiryMinutes = 30, username } = opts;
   const resetUrl = `${APP_URL}/reset-password?token=${resetToken}`;
 
   const subject = "Reset your Hockey App password";
@@ -51,8 +53,8 @@ export function buildPasswordResetEmail(opts: PasswordResetOptions): {
                 Hi ${firstName},
               </h2>
               <p style="color:#475569;font-size:15px;line-height:1.6;margin:0 0 24px;">
-                We received a request to reset your Hockey App password. Click the button below
-                to create a new password. This link expires in <strong>${expiryMinutes} minutes</strong>.
+                We received a request to reset your Hockey App password${username ? ` (username <strong>${username}</strong>)` : ""}. Click the button below
+                to create a new password. This link can be used once and expires in <strong>${expiryMinutes} minutes</strong>.
               </p>
 
               <!-- CTA Button -->
@@ -103,9 +105,9 @@ export function buildPasswordResetEmail(opts: PasswordResetOptions): {
   const text = `
 Hi ${firstName},
 
-We received a request to reset your Hockey App password.
+We received a request to reset your Hockey App password${username ? ` (username ${username})` : ""}.
 
-Reset your password here (expires in ${expiryMinutes} minutes):
+Reset your password here (one use, expires in ${expiryMinutes} minutes):
 ${resetUrl}
 
 If you didn't request this, you can safely ignore this email.
