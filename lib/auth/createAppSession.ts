@@ -204,6 +204,7 @@ export async function createStaffUserSession(
     // Set when this login has been linked to the person's member record (scripts/link-users-to-members.ts).
     ...(user.memberId ? { memberId: String(user.memberId) } : {}),
     staffUser: true,
+    sessionVersion: Number(user.sessionVersion) || 0,
     email: user.email || `${user.username}@local`,
     name: fullName,
     firstName,
@@ -396,6 +397,7 @@ export async function createMemberSession(
 
   const sessionData: SessionData = {
     userId: member._id.toString(),
+    sessionVersion: Number(member.auth?.sessionVersion) || 0,
     email: memberEmail,
     name: fullName,
     firstName,

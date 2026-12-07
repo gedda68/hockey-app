@@ -1,153 +1,93 @@
 /**
- * POST /api/auth/reset-password
+ * POST /api/auth/reset-password   Body: { token, password, confirmPassword }
+ * GET  /api/auth/reset-password?token=...   checks a link without using it
  *
- * Validates the reset token and updates the user/member password.
- *
- * Body: { token: string; password: string; confirmPassword: string }
+ * The link is single-use and expires after 30 minutes. Setting the password signs the login out everywhere
+ * (its session version is raised), clears any lock, and emails the person a notice.
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { ObjectId } from "mongodb";
 import { getDatabase } from "@/lib/mongodb";
 import { hashPassword } from "@/lib/auth/username";
 import { rateLimitResponse } from "@/lib/rateLimit";
+import { consumeReset, findValidReset } from "@/lib/auth/passwordReset";
+import { bumpOp } from "@/lib/auth/sessionVersion";
+import { forgetAccountState } from "@/lib/auth/accountGate";
+import { attemptKey } from "@/lib/auth/lockout";
+import { clearAttempts } from "@/lib/auth/loginAttempts";
+import { logAuthEvent, requestMeta } from "@/lib/auth/authEvents";
+import { sendEmail } from "@/lib/email/client";
+import { buildPasswordChangedEmail } from "@/lib/email/templates/passwordChanged";
 
 const MIN_PASSWORD_LENGTH = 8;
+const INVALID = "Invalid or expired reset link";
 
 export async function POST(request: NextRequest) {
-  // ── Rate limiting: 10 attempts / 15 min per IP ────────────────────────────
   const limited = rateLimitResponse(request, "reset-password");
   if (limited) return limited;
 
   try {
-    const body = await request.json();
-    const { token, password, confirmPassword } = body;
-
-    // ── Validate inputs ────────────────────────────────────────────────────
-    if (!token || typeof token !== "string") {
-      return NextResponse.json(
-        { error: "Reset token is required" },
-        { status: 400 }
-      );
-    }
-
+    const { token, password, confirmPassword } = await request.json();
+    if (!token || typeof token !== "string") return NextResponse.json({ error: "Reset token is required" }, { status: 400 });
     if (!password || password.length < MIN_PASSWORD_LENGTH) {
-      return NextResponse.json(
-        {
-          error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
-        },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` }, { status: 400 });
     }
-
-    if (password !== confirmPassword) {
-      return NextResponse.json(
-        { error: "Passwords do not match" },
-        { status: 400 }
-      );
-    }
+    if (password !== confirmPassword) return NextResponse.json({ error: "Passwords do not match" }, { status: 400 });
 
     const db = await getDatabase();
+    const resetDoc = await findValidReset(db, token);
+    if (!resetDoc) return NextResponse.json({ error: INVALID }, { status: 400 });
 
-    // ── Look up token ──────────────────────────────────────────────────────
-    const resetDoc = await db
-      .collection("password_reset_tokens")
-      .findOne({ token, used: false });
-
-    if (!resetDoc) {
-      return NextResponse.json(
-        { error: "Invalid or expired reset link" },
-        { status: 400 }
-      );
-    }
-
-    // ── Check expiry ───────────────────────────────────────────────────────
-    if (new Date() > new Date(resetDoc.expiresAt)) {
-      return NextResponse.json(
-        { error: "This reset link has expired. Please request a new one." },
-        { status: 400 }
-      );
-    }
-
-    // ── Hash new password ──────────────────────────────────────────────────
+    const kind = resetDoc.kind === "member" ? "member" : "user";
     const passwordHash = await hashPassword(password);
+    const now = new Date();
 
-    // ── Update the correct collection ─────────────────────────────────────
-    const col = resetDoc.collection as "users" | "members";
-    const idField = col === "users" ? "userId" : "memberId";
-
-    const result = await db.collection(col).updateOne(
-      { [idField]: resetDoc.accountId },
-      {
-        $set: {
-          passwordHash,
-          forcePasswordChange: false,
-          updatedAt: new Date().toISOString(),
-        },
-      }
-    );
-
-    if (result.matchedCount === 0) {
-      return NextResponse.json(
-        { error: "Account not found" },
-        { status: 404 }
-      );
+    let filter: Record<string, unknown>;
+    let set: Record<string, unknown>;
+    if (kind === "user") {
+      filter = { userId: resetDoc.accountId };
+      set = { passwordHash, forcePasswordChange: false, lastPasswordChange: now.toISOString(), updatedAt: now };
+    } else {
+      if (!ObjectId.isValid(String(resetDoc.accountId))) return NextResponse.json({ error: INVALID }, { status: 400 });
+      filter = { _id: new ObjectId(String(resetDoc.accountId)) };
+      // A member's password lives under `auth` (this used to write to the wrong field, so member resets never worked).
+      set = { "auth.passwordHash": passwordHash, "auth.forcePasswordChange": false, "auth.lastPasswordChange": now.toISOString() };
     }
+    const coll = db.collection(kind === "user" ? "users" : "members");
+    const before = await coll.findOne(filter, { projection: { memberId: 1, username: 1, firstName: 1, email: 1, status: 1, auth: 1, personalInfo: 1, contact: 1 } });
+    if (!before) return NextResponse.json({ error: INVALID }, { status: 400 });
 
-    // ── Mark token as used ─────────────────────────────────────────────────
-    await db.collection("password_reset_tokens").updateOne(
-      { token },
-      { $set: { used: true, usedAt: new Date() } }
-    );
+    // The link is used up before the password changes, so two clicks can't both succeed.
+    await consumeReset(db, resetDoc, now);
+    await coll.updateOne(filter, { $set: set, ...bumpOp(kind) });
+    forgetAccountState();
+    await clearAttempts(db, attemptKey({ kind, id: String(resetDoc.accountId) }, ""));
 
-    return NextResponse.json({
-      message: "Password updated successfully. You can now log in.",
-    });
+    const username = String(kind === "user" ? before.username ?? "" : before.auth?.username ?? "");
+    const meta = requestMeta(request);
+    await logAuthEvent(db, "password_reset", { actor: { username, ...(kind === "member" ? { memberId: String(before.memberId ?? "") } : { userId: String(resetDoc.accountId) }) }, ...meta, detail: { via: "email-link", signedOutEverywhere: true } });
+
+    const to = String(resetDoc.email ?? "");
+    if (to) {
+      const mail = buildPasswordChangedEmail({ firstName: String(kind === "user" ? before.firstName ?? "" : before.personalInfo?.firstName ?? "") || "there", username });
+      await sendEmail({ to, ...mail }).catch((e) => console.error("password-changed email failed:", e));
+    }
+    return NextResponse.json({ message: "Password updated successfully. You can now log in." });
   } catch (error: unknown) {
     console.error("💥 reset-password error:", error);
-    return NextResponse.json(
-      { error: "Something went wrong. Please try again." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 }
 
-/**
- * GET /api/auth/reset-password?token=...
- * Validate a token without consuming it (used by the UI to pre-validate
- * before showing the new-password form).
- */
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const token = searchParams.get("token");
-
-    if (!token) {
-      return NextResponse.json(
-        { valid: false, error: "Token is required" },
-        { status: 400 }
-      );
-    }
-
-    const db = await getDatabase();
-
-    const resetDoc = await db
-      .collection("password_reset_tokens")
-      .findOne({ token, used: false });
-
-    if (!resetDoc) {
-      return NextResponse.json({ valid: false, error: "Invalid or expired token" });
-    }
-
-    if (new Date() > new Date(resetDoc.expiresAt)) {
-      return NextResponse.json({ valid: false, error: "Token has expired" });
-    }
-
-    return NextResponse.json({ valid: true });
+    const token = new URL(request.url).searchParams.get("token");
+    if (!token) return NextResponse.json({ valid: false, error: "Token is required" }, { status: 400 });
+    const doc = await findValidReset(await getDatabase(), token);
+    return NextResponse.json(doc ? { valid: true } : { valid: false, error: "Invalid or expired token" });
   } catch (error: unknown) {
     console.error("💥 reset-password validate error:", error);
-    return NextResponse.json(
-      { valid: false, error: "Something went wrong" },
-      { status: 500 }
-    );
+    return NextResponse.json({ valid: false, error: "Something went wrong" }, { status: 500 });
   }
 }

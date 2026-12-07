@@ -11,6 +11,9 @@ import {
 } from "@/lib/auth/accountRules";
 import { logAuthEvent, rolesOfUserDoc, type AuthEventActor, type AuthEventType } from "@/lib/auth/authEvents";
 import { forgetAccountState } from "@/lib/auth/accountGate";
+import { bumpOp } from "@/lib/auth/sessionVersion";
+import { attemptKey } from "@/lib/auth/lockout";
+import { clearAttempts } from "@/lib/auth/loginAttempts";
 import { NextResponse } from "next/server";
 import { getFreshSession } from "@/lib/auth/sessionFreshness";
 import { isAccountAdmin, associationChain, roleRank } from "@/lib/auth/accountRules";
@@ -95,6 +98,7 @@ export function newTempPassword(): string {
 const EVENT_FOR: Partial<Record<AccountAction, AuthEventType>> = {
   restrict: "account_restrict", unrestrict: "account_unrestrict", disable: "account_disable", enable: "account_enable",
   delete: "account_delete", restore: "account_restore", "reset-password": "password_reset", unlink: "account_unlink", update: "account_update",
+  unlock: "account_unlock", "sign-out-everywhere": "sessions_revoked",
 };
 
 export type ActionResult =
@@ -135,6 +139,8 @@ export async function performAccountAction(
     if (kind === "user") { set.loginAttempts = 0; set.lockedUntil = null; }
   } else if (action === "update") {
     for (const [k, v] of Object.entries(opts.patch ?? {})) set[k] = v;
+  } else if (action === "unlock" || action === "sign-out-everywhere") {
+    // no field changes here: unlock clears the failure counters, sign-out raises the session version (below)
   } else if (action !== "unlink") {
     const next = nextState(action, before);
     set[kind === "user" ? "status" : "auth.status"] = next;
@@ -152,11 +158,16 @@ export async function performAccountAction(
     if (kind !== "user") return { ok: false, status: 400, error: "Only a staff login can be unlinked from a member." };
     await coll.updateOne({ _id: account.doc._id }, { $set: { updatedAt: now, updatedBy: by.userId }, $unset: { memberId: "" } });
   } else {
-    await coll.updateOne({ _id: account.doc._id }, { $set: set });
+    // Signing the person out everywhere: a new password, a disable or removal, or an explicit request.
+    const revoke = action === "reset-password" || action === "disable" || action === "delete" || action === "sign-out-everywhere";
+    await coll.updateOne({ _id: account.doc._id }, { $set: set, ...(revoke ? bumpOp(kind) : {}) });
+  }
+  if (action === "unlock" || action === "reset-password") {
+    await clearAttempts(db, attemptKey({ kind, id: kind === "user" ? String(account.doc.userId) : String(account.doc._id) }, ""));
   }
   forgetAccountState();
 
-  const after = action === "unlink" ? before : action === "reset-password" || action === "update" ? before : nextState(action, before);
+  const after = action === "unlink" || action === "unlock" || action === "sign-out-everywhere" || action === "reset-password" || action === "update" ? before : nextState(action, before);
   await logAuthEvent(db, EVENT_FOR[action] ?? "account_update", {
     actor: by, target: targetActor(account),
     detail: { action, before, after, ...(opts.reason ? { reason: opts.reason } : {}), ...(opts.meta ?? {}), ...(action === "update" ? { fields: Object.keys(opts.patch ?? {}) } : {}) },

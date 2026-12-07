@@ -19,6 +19,7 @@ import {
   generateRandomPassword,
 } from "@/lib/auth/username";
 import { newTempPassword } from "@/lib/auth/accountServer";
+import { bumpOp } from "@/lib/auth/sessionVersion";
 import type { UserRole } from "@/lib/types/roles";
 import { ObjectId } from "mongodb";
 
@@ -168,6 +169,7 @@ async function POST_handler(
             "auth.forcePasswordChange": true,
             "auth.passwordResetAt": new Date().toISOString(),
           },
+          ...bumpOp("member"), // an administrator's reset signs the person out everywhere
         }
       );
 

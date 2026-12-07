@@ -8,7 +8,8 @@ import { randomBytes } from "node:crypto";
 
 export type AuthEventType =
   | "login" | "login_failed" | "login_blocked" | "logout" | "idle_logout"
-  | "persona_switch" | "role_change" | "password_reset" | "password_changed"
+  | "persona_switch" | "role_change" | "password_reset" | "password_changed" | "password_reset_requested"
+  | "account_locked" | "account_unlock" | "sessions_revoked"
   | "account_update" | "account_restrict" | "account_unrestrict" | "account_disable" | "account_enable"
   | "account_delete" | "account_restore" | "account_link" | "account_unlink" | "account_invite" | "account_create"
   | "settings_change";

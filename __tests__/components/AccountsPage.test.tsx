@@ -27,6 +27,21 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+describe("Logins & Access page: locked logins", () => {
+  it("shows when a login is locked and lets an allowed administrator unlock it", async () => {
+    const locked = { ...payload, accounts: [{ ...payload.accounts[0], locked: true, lockedUntil: new Date(Date.now() + 600_000).toISOString(), actions: { ...all, unlock: true, signOut: true } }] };
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      return new Response(JSON.stringify(url.startsWith("/api/admin/accounts/action") ? { success: true } : locked));
+    }));
+    render(<AccountsPage />);
+    await screen.findByText(/Locked until/);
+    await userEvent.click(screen.getByRole("button", { name: "Unlock" }));
+    await waitFor(() => expect(calls.find((c) => c.url === "/api/admin/accounts/action")?.body).toMatchObject({ id: "coach", action: "unlock" }));
+    expect(screen.getByRole("button", { name: "Sign out everywhere" })).toBeTruthy();
+  });
+});
+
 describe("Logins & Access page", () => {
   it("shows only the buttons the server allows for each login", async () => {
     render(<AccountsPage />);

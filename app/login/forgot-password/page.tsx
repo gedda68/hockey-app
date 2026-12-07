@@ -16,6 +16,17 @@ function ForgotPasswordForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [usernameSent, setUsernameSent] = useState(false);
+
+  const sendUsername = async () => {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) { setError("Enter your email address first."); return; }
+    setError(null);
+    try {
+      await fetch("/api/auth/forgot-username", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: trimmed }) });
+      setUsernameSent(true);
+    } catch { setError("A connection error occurred. Please try again."); }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -94,7 +105,7 @@ function ForgotPasswordForm() {
                 </div>
 
                 <p className="text-xs text-slate-500 font-semibold text-center">
-                  The link expires in <strong>60 minutes</strong>.
+                  The link works once and expires in <strong>30 minutes</strong>.
                 </p>
 
                 <div className="space-y-3">
@@ -185,6 +196,11 @@ function ForgotPasswordForm() {
                       Sign in
                     </Link>
                   </p>
+                </div>
+              <div className="border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
+                  {usernameSent
+                    ? "If that address is used by a login, we've emailed the username to it."
+                    : <>Don&apos;t remember your username?{" "}<button type="button" onClick={sendUsername} className="font-bold text-[#06054e] underline">Email it to me</button></>}
                 </div>
               </form>
             )}

@@ -7,6 +7,8 @@ import {
   actionsFor, canManageAccount, normaliseAccountState, reconcile, roleRank, assignableRoles, type Person,
 } from "@/lib/auth/accountRules";
 import { getAuthSettings } from "@/lib/auth/authSettings";
+import { attemptKey } from "@/lib/auth/lockout";
+import { lockedKeys } from "@/lib/auth/loginAttempts";
 import {
   clubIdsInScope, countActiveSuperAdmins, personOfActor, personOfMember, personOfUser, requireAccountAdmin,
 } from "@/lib/auth/accountServer";
@@ -73,6 +75,13 @@ export async function GET(request: NextRequest) {
       memberId: m.memberId ?? null, memberName: nameOfMember(m), isSelf: false,
       actions: actionsFor(tree, me, { ...person, state }),
     });
+  }
+  // Who is locked out right now (too many wrong passwords).
+  const locks = await lockedKeys(db, rows.map((r) => attemptKey({ kind: r.kind as "user" | "member", id: String(r.id) }, "")));
+  for (const r of rows) {
+    const until = locks.get(attemptKey({ kind: r.kind as "user" | "member", id: String(r.id) }, ""));
+    r.locked = !!until;
+    r.lockedUntil = until ? until.toISOString() : null;
   }
   const filtered = q ? rows.filter((r) => `${r.username} ${r.name} ${r.email} ${r.role}`.toLowerCase().includes(q)) : rows;
   filtered.sort((a, b) => roleRank(b.role) - roleRank(a.role) || String(a.name).localeCompare(String(b.name)));
