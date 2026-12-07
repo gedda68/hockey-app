@@ -383,7 +383,7 @@ function LoginFormInner() {
             {/* Submit */}
             <label className="flex items-start gap-2 text-xs font-semibold text-slate-600">
               <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="mt-0.5" />
-              <span>Keep me signed in on this device<span className="block font-normal text-slate-400">Personal devices only. Not available for administrator and staff logins.</span></span>
+              <span>Keep me signed in on this device<span className="block font-normal text-slate-600">Personal devices only. Not available for administrator and staff logins.</span></span>
             </label>
 
             <button
