@@ -145,6 +145,7 @@ interface FormState {
   teamIdsRaw: string;
   teamIds: string[];
   calendarPropagation: CalendarPropagation;
+  shareToSocial: boolean;
 
   // Media (file refs handled separately)
   currentFeaturedImage: string;   // URL if editing
@@ -233,6 +234,7 @@ function buildInitialState(
       teamIdsRaw:         (event.references?.teamNames ?? event.references?.teamIds ?? []).join(", "),
       teamIds:            event.references?.teamNames ?? event.references?.teamIds ?? [],
       calendarPropagation: event.calendarPropagation ?? "none",
+      shareToSocial: false,
 
       currentFeaturedImage: event.images?.featured ?? "",
       currentFlyer:         event.flyer ?? "",
@@ -286,6 +288,7 @@ function buildInitialState(
     orgType: "", orgName: "",
     associationId: "", clubId: "", teamIdsRaw: "", teamIds: [],
     calendarPropagation: "none",
+    shareToSocial: false,
 
     currentFeaturedImage: "", currentFlyer: "", documents: [],
 
@@ -829,6 +832,7 @@ export default function EventCreateEditForm({
           teamIds:       event?.references?.teamIds,
         },
         calendarPropagation: form.calendarPropagation,
+        shareToSocial: form.shareToSocial,
 
         // Documents are already uploaded URLs
         documents: form.documents,
@@ -877,13 +881,19 @@ export default function EventCreateEditForm({
         throw new Error(body?.error ?? `Request failed (${res.status})`);
       }
 
-      const data = await res.json() as { id?: string; slug?: string; event?: { id: string } };
+      const data = await res.json() as { id?: string; slug?: string; event?: { id: string }; social?: { status: string; queued?: number; reason?: string } };
       const savedId = data.id ?? data.event?.id ?? existingId ?? "";
 
       setForm((f) => ({ ...f, status: currentStatus as EventStatus }));
       setSaved({ id: savedId, slug: data.slug ?? saved?.slug });
       setLocked(true);
       toast.success(existingId ? "Event updated." : "Event saved.");
+      if (data.social) {
+        if (data.social.status === "queued") toast.success(`Shared to ${data.social.queued} social media page${data.social.queued === 1 ? "" : "s"}.`);
+        else if (data.social.status === "not-connected") toast.info("Not shared: no social media page is connected for this organisation yet.");
+        else if (data.social.status === "not-public") toast.info("Not shared: only public events can be posted to social media.");
+        else toast.info(`Not shared: ${data.social.reason ?? "you can't post for this organisation"}.`);
+      }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "An unexpected error occurred";
       setSaveError(`Not saved: ${message}`);
@@ -1176,6 +1186,29 @@ export default function EventCreateEditForm({
             </>
           )}
         </div>
+
+
+        <SectionHeading>Who sees this event, and sharing</SectionHeading>
+
+        {form.orgType === "association" ? (
+          <FieldWrap label="Visibility on other events pages" hint="A global event is listed on the events pages of every association and club below this one. Club events are never shown to other clubs or associations.">
+            <select value={form.calendarPropagation} onChange={(e) => set("calendarPropagation", e.target.value as CalendarPropagation)} className={SELECT_CLS}>
+              <option value="none">Only this association</option>
+              <option value="association">This association and its clubs</option>
+              <option value="global">Global: every association and club below</option>
+            </select>
+          </FieldWrap>
+        ) : (
+          <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">This event is only shown for {form.orgType === "club" ? "this club" : "its organisation"}. It is not shared with any other club or association.</p>
+        )}
+
+        <label className="flex items-start gap-3 rounded-xl border-2 border-slate-200 p-3 text-sm">
+          <input type="checkbox" className="mt-1" checked={form.shareToSocial} onChange={(e) => set("shareToSocial", e.target.checked)} />
+          <span>
+            <strong>Share on social media</strong>
+            <span className="block text-slate-600">Posts the event to the Facebook pages connected for this organisation when you save. If no page is connected yet, nothing is posted and you will be told.</span>
+          </span>
+        </label>
 
         <SectionHeading>Timezone</SectionHeading>
 

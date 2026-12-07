@@ -46,7 +46,7 @@ describe("event form: club defaults", () => {
   it("public club events read the saved name and match id or slug", () => {
     const site = readFileSync("lib/public/clubSite.ts", "utf8");
     expect(site).toContain("e.name ?? e.title");
-    expect(site).toContain("$in: [club.id, club.slug]");
+    expect(site).toContain("clubEventConditions([club.id, club.slug]");
   });
 });
 
