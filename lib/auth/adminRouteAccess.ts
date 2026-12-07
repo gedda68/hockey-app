@@ -182,6 +182,8 @@ interface RouteRule {
 
 const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/users(\/|$)/, allowedRoles: SUPER_ADMIN },
+  // Logins & access: every administrator manages the logins below them (the API enforces the hierarchy).
+  { pattern: /^\/admin\/accounts(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin"] },
   { pattern: /^\/admin\/global-config(\/|$)/, allowedRoles: SUPER_ADMIN },
   { pattern: /^\/admin\/config(\/|$)/, allowedRoles: SUPER_ADMIN },
 

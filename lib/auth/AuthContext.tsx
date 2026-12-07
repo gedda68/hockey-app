@@ -16,10 +16,12 @@ import type { ScopedRole } from "@/lib/auth/session";
 import type { AccessPayload } from "@/lib/access/memberAccess";
 import type { PersonaOption } from "@/lib/auth/sessionPersona";
 import { syncBrowserToPortalSubdomain } from "@/lib/tenant/clientTenantHost";
+import { encodeActivity, homePathFromLocation, idleExpired, idleMs, LAST_ACTIVITY_KEY, lastActivityFor } from "@/lib/auth/idle";
 
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 
 export interface User {
+  /** When this sign-in was issued (seconds since 1970); ties idle tracking to one sign-in. */
+  sessionIssuedAt?: number;
   userId?: string;
   memberId?: string;
   username: string;
@@ -64,6 +66,7 @@ function mapMePayload(raw: Record<string, unknown>): User {
     userId: raw.userId as string | undefined,
     memberId: raw.memberId ? String(raw.memberId) : undefined,
     username: (raw.username as string) || "",
+    sessionIssuedAt: typeof raw.sessionIssuedAt === "number" ? raw.sessionIssuedAt : undefined,
     email: (raw.email as string) || "",
     firstName:
       (raw.firstName as string) ||
@@ -162,6 +165,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Idle time-out in minutes: set by an administrator (1-60, default 5).
+  const [idleMinutes, setIdleMinutes] = useState(5);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -309,7 +314,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await fetch("/api/auth/logout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to, reason }),
+        body: JSON.stringify({ to, reason, returnPath: reason === "idle" ? homePathFromLocation(window.location.pathname) : undefined }),
       });
       const data = await res.json().catch(() => ({}));
       if (typeof data.redirectTo === "string" && data.redirectTo) redirectTo = data.redirectTo;
@@ -324,14 +329,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback((to: "home" | "login" = "login", reason?: string) => signOut(to, reason), [signOut]);
 
-  // ── 30-minute inactivity timer ───────────────────────────────────────────
+  // ── Idle sign-out ────────────────────────────────────────────────────────
+  // After the configured idle time the person is signed out completely and returned to the club or
+  // association home page they were in. The time of the last activity is kept so a closed tab or a sleeping
+  // computer is caught too.
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/auth/idle-settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive && d && Number.isFinite(d.idleMinutes)) setIdleMinutes(d.idleMinutes); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+
+  const markActive = useCallback(() => {
+    try { localStorage.setItem(LAST_ACTIVITY_KEY, encodeActivity(user?.sessionIssuedAt, Date.now())); } catch { /* ignore */ }
+  }, [user?.sessionIssuedAt]);
+
   const resetIdleTimer = useCallback(() => {
     if (idleTimer.current) clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(() => {
-      // Auto-logout on 30 min idle
-      void signOut("login", "idle");
-    }, IDLE_TIMEOUT_MS);
-  }, [signOut]);
+      void signOut("home", "idle");
+    }, idleMs(idleMinutes));
+  }, [signOut, idleMinutes]);
 
   // Attach / detach activity listeners when user is logged in
   useEffect(() => {
@@ -340,17 +360,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const EVENTS = ["mousedown", "keydown", "touchstart", "scroll", "click"];
-    const handleActivity = () => resetIdleTimer();
+    const lastSeen = () => {
+      try { return lastActivityFor(localStorage.getItem(LAST_ACTIVITY_KEY), user.sessionIssuedAt); } catch { return null; }
+    };
+    // Coming back to a page after the idle time has already passed: sign out straight away.
+    if (idleExpired(lastSeen(), Date.now(), idleMinutes)) {
+      void signOut("home", "idle");
+      return;
+    }
 
+    let lastWrite = 0;
+    const EVENTS = ["mousedown", "mousemove", "keydown", "touchstart", "scroll", "click"];
+    const handleActivity = () => {
+      resetIdleTimer();
+      const now = Date.now();
+      if (now - lastWrite > 2000) { lastWrite = now; markActive(); }
+    };
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (idleExpired(lastSeen(), Date.now(), idleMinutes)) void signOut("home", "idle");
+    };
+
+    markActive();
     resetIdleTimer(); // start timer on login
     EVENTS.forEach((ev) => window.addEventListener(ev, handleActivity, { passive: true }));
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
       if (idleTimer.current) clearTimeout(idleTimer.current);
       EVENTS.forEach((ev) => window.removeEventListener(ev, handleActivity));
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [user, resetIdleTimer]);
+  }, [user, resetIdleTimer, markActive, signOut, idleMinutes]);
 
   const hasPermission = useCallback(
     (permission: string) => {

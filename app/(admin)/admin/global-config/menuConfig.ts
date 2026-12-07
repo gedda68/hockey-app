@@ -1201,6 +1201,17 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: ["super-admin"],
   },
 
+  // ── Logins & access: administrators at every level manage the logins below them ────────────────
+  {
+    label: "Logins & Access",
+    href: "/admin/accounts",
+    icon: "🔑",
+    description: "Reset passwords, restrict, disable or remove logins below you; link logins to members; sign-in activity",
+    color: "from-pink-500 to-pink-600",
+    section: "governance",
+    allowedRoles: ["super-admin", "association-admin", "club-admin"],
+  },
+
   // ── Users (super-admin only) ─────────────────────────────────────────────────
   {
     label: "Users",

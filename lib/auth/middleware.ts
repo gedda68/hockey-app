@@ -4,6 +4,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { type SessionData } from "@/lib/auth/session";
 import { getFreshSession } from "@/lib/auth/sessionFreshness";
+import { accountStateForSession } from "@/lib/auth/accountGate";
+import { getDatabase } from "@/lib/mongodb";
 import { sessionDataToAssignments } from "@/lib/auth/sessionAssignments";
 import {
   userCanAccessAssociationResource,
@@ -43,11 +45,30 @@ export async function getUserFromRequest(
   return sessionToUserSession(session);
 }
 
+/** A restricted login is read-only: answer writes with 403. */
+async function restrictedWriteResponse(): Promise<NextResponse | null> {
+  try {
+    const s = await getFreshSession();
+    if (!s) return null;
+    if ((await accountStateForSession(await getDatabase(), s)) === "restricted") {
+      return NextResponse.json({ error: "This login is restricted to viewing only." }, { status: 403 });
+    }
+  } catch {
+    // never fail a request because of the check
+  }
+  return null;
+}
+
 export async function requireAuth(request: NextRequest): Promise<{
   user: UserSession;
   response?: NextResponse;
 }> {
   const user = await getUserFromRequest(request);
+
+  if (user && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+    const blocked = await restrictedWriteResponse();
+    if (blocked) return { user, response: blocked };
+  }
 
   if (!user) {
     return {

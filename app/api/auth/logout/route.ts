@@ -8,8 +8,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { deleteSession, expiredSessionCookieHeaders } from "@/lib/auth/session";
-import { logoutDestination, type LogoutTarget } from "@/lib/auth/logoutDestination";
-import { buildApexSiteOrigin } from "@/lib/tenant/subdomainUrls";
+import { idleDestination, logoutDestination, type LogoutTarget } from "@/lib/auth/logoutDestination";
+import { actorFromSession, logAuthEvent, requestMeta } from "@/lib/auth/authEvents";
+import { getSession } from "@/lib/auth/session";
+import { getDatabase } from "@/lib/mongodb";
+import { extractPortalSlugFromHost } from "@/lib/tenant/portalHost";
+import { buildApexSiteOrigin, extractPortalSlugFromTenantOrigin } from "@/lib/tenant/subdomainUrls";
 
 function targetOf(to: unknown): LogoutTarget {
   return to === "login" ? "login" : "home";
@@ -23,8 +27,18 @@ async function clear(res: NextResponse) {
   for (const h of expiredSessionCookieHeaders()) res.headers.append("Set-Cookie", h);
 }
 
+async function recordSignOut(request: NextRequest, reason: string | null) {
+  try {
+    const session = await getSession();
+    if (!session) return;
+    await logAuthEvent(await getDatabase(), reason === "idle" ? "idle_logout" : "logout", { actor: actorFromSession(session), ...requestMeta(request) });
+  } catch {
+    // signing out must always work
+  }
+}
+
 export async function POST(request: NextRequest) {
-  let body: { to?: string; reason?: string } = {};
+  let body: { to?: string; reason?: string; returnPath?: string } = {};
   try {
     body = await request.json();
   } catch {
@@ -33,14 +47,24 @@ export async function POST(request: NextRequest) {
   const target = targetOf(body.to);
   const reason = reasonOf(body.reason);
   const apexOrigin = buildApexSiteOrigin();
-  const destination = logoutDestination({ target, apexOrigin, reason });
+  await recordSignOut(request, reason);
+  const idle = reason === "idle";
+  const host = request.headers.get("host");
+  const tenantHere = !!extractPortalSlugFromHost(host);
+  const tenantOrigin = tenantHere ? `${request.nextUrl.protocol}//${host}` : null;
+  // An idle sign-out returns to the club or association home the person was in; a normal one goes to the top-level site.
+  const destination = idle
+    ? idleDestination({ apexOrigin, tenantOrigin, returnPath: body.returnPath })
+    : logoutDestination({ target, apexOrigin, reason });
 
   let redirectTo = destination;
   try {
-    const onApex = new URL(apexOrigin).host === request.headers.get("host");
+    const onApex = new URL(apexOrigin).host === host;
     if (!onApex) {
+      // Clear the top-level site's cookie too, then continue to the destination.
       const q = new URLSearchParams({ to: target });
       if (reason) q.set("reason", reason);
+      if (idle && tenantOrigin) q.set("next", tenantOrigin);
       redirectTo = `${apexOrigin.replace(/\/+$/, "")}/api/auth/logout?${q}`;
     }
   } catch {
@@ -55,11 +79,13 @@ export async function POST(request: NextRequest) {
 /** Top-level site: clear this host's session cookie and continue to the destination. */
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
-  const destination = logoutDestination({
-    target: targetOf(sp.get("to")),
-    apexOrigin: buildApexSiteOrigin(),
-    reason: reasonOf(sp.get("reason")),
-  });
+  const reason = reasonOf(sp.get("reason"));
+  const next = sp.get("next");
+  // Only ever hand the person back to one of our own club/association hosts.
+  const tenantOrigin = reason === "idle" && next && extractPortalSlugFromTenantOrigin(next) ? new URL(next).origin : null;
+  const destination = tenantOrigin
+    ? idleDestination({ apexOrigin: buildApexSiteOrigin(), tenantOrigin })
+    : logoutDestination({ target: targetOf(sp.get("to")), apexOrigin: buildApexSiteOrigin(), reason });
   const res = NextResponse.redirect(destination, 303);
   await clear(res);
   return res;

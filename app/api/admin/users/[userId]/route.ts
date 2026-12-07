@@ -6,6 +6,7 @@ import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
+import { guardUserEdit, logUserChange } from "@/lib/auth/accountServer";
 
 // GET single user
 export async function GET(
@@ -82,17 +83,10 @@ async function PATCH_handler(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Check access rights
-    if (currentUser.role !== "super-admin") {
-      if (currentUser.role === "association-admin") {
-        if (existingUser.associationId !== currentUser.associationId) {
-          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-        }
-      } else if (currentUser.role === "club-admin") {
-        if (existingUser.clubId !== currentUser.clubId) {
-          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-        }
-      }
+    // Hierarchy: you can only change logins below you, and give roles below your own.
+    {
+      const denied = await guardUserEdit(db, currentUser, existingUser, body);
+      if (denied) return denied;
     }
 
     // Prevent users from modifying their own status
@@ -148,6 +142,8 @@ async function PATCH_handler(
         return userWithoutPassword;
       });
 
+    await logUserChange(db, { ...currentUser, userId: currentUser.userId, role: currentUser.role, name: `${currentUser.firstName} ${currentUser.lastName}`.trim() }, existingUser, updatedUser);
+
     return NextResponse.json({
       message: "User updated successfully",
       user: updatedUser,
@@ -181,17 +177,10 @@ async function PUT_handler(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Check access rights
-    if (currentUser.role !== "super-admin") {
-      if (currentUser.role === "association-admin") {
-        if (existingUser.associationId !== currentUser.associationId) {
-          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-        }
-      } else if (currentUser.role === "club-admin") {
-        if (existingUser.clubId !== currentUser.clubId) {
-          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-        }
-      }
+    // Hierarchy: you can only change logins below you, and give roles below your own.
+    {
+      const denied = await guardUserEdit(db, currentUser, existingUser, body);
+      if (denied) return denied;
     }
 
     // Validate email is unique (if changed)
@@ -230,6 +219,8 @@ async function PUT_handler(
         const { passwordHash, ...userWithoutPassword } = u as any;
         return userWithoutPassword;
       });
+
+    await logUserChange(db, { ...currentUser, userId: currentUser.userId, role: currentUser.role, name: `${currentUser.firstName} ${currentUser.lastName}`.trim() }, existingUser, updatedUser);
 
     return NextResponse.json({
       message: "User updated successfully",

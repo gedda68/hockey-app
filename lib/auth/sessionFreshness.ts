@@ -12,6 +12,8 @@ import { createSession, getSession, type ScopedRole, type SessionData } from "@/
 import { normalizeMemberRoles } from "@/lib/auth/memberRoles";
 import { toScopedRoles } from "@/lib/auth/toScopedRoles";
 import { legacyAssignmentsFor } from "@/lib/access/matrix";
+import { accountStateForSession } from "@/lib/auth/accountGate";
+import { canSignIn } from "@/lib/auth/accountRules";
 import { blueCardStatus } from "@/lib/members/blueCard";
 import { buildPersonaOptions, sessionWithPersona, PERSONAL_PERSONA_KEY } from "@/lib/auth/sessionPersona";
 import type { RoleAssignment } from "@/lib/types/roles";
@@ -100,6 +102,8 @@ export async function getFreshSession(): Promise<SessionData | null> {
   if (!session) return null;
   try {
     const db = await getDatabase();
+    // A login that has been disabled or deleted stops working on its next request.
+    if (!canSignIn(await accountStateForSession(db, session))) return null;
     const r = await refreshStaleSession(db, session);
     if (r.changed) {
       try {

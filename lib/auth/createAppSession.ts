@@ -6,6 +6,7 @@ import { legacyAssignmentsFor, type RoleHolding } from "@/lib/access/matrix";
 import { blueCardStatus } from "@/lib/members/blueCard";
 import { normalizeMemberRoles } from "@/lib/auth/memberRoles";
 import { memberStatusString } from "@/lib/members/statusValue";
+import { canSignIn, normaliseAccountState } from "@/lib/auth/accountRules";
 import type { Db, Document } from "mongodb";
 import type { SessionData } from "@/lib/auth/session";
 import { generateSlug } from "@/lib/utils/slug";
@@ -93,7 +94,8 @@ export async function createStaffUserSession(
   db: Db,
   user: Document,
 ): Promise<SessionEstablishResult> {
-  if (user.status && user.status !== "active") {
+  // Active and restricted (read-only) logins may sign in; disabled and deleted ones may not.
+  if (!canSignIn(normaliseAccountState(user.status))) {
     return {
       ok: false,
       status: 403,
@@ -254,6 +256,13 @@ export async function createMemberSession(
   db: Db,
   member: Document,
 ): Promise<SessionEstablishResult> {
+  if (!canSignIn(normaliseAccountState(member.auth?.status))) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Account is not active. Please contact your club administrator.",
+    };
+  }
   const memberStatus = memberStatusString(member);
   if (memberStatus && memberStatus !== "active") {
     return {

@@ -8,7 +8,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(process.cwd(), "app", "api");
-const TRACED = /auditedRoute|logPlatformAudit|logMemberChange|logAudit|archiveDelete|restoreDeleted/;
+// logAuthEvent / performAccountAction / ensureOrgAdmins write to the auth_events log (who did what to which login).
+const TRACED = /auditedRoute|logPlatformAudit|logMemberChange|logAudit|archiveDelete|restoreDeleted|logAuthEvent|performAccountAction|ensureOrgAdmins/;
 const MUTATES = /^export\s+async\s+function\s+(POST|PUT|PATCH|DELETE)\b|^export\s+const\s+(POST|PUT|PATCH|DELETE)\b/m;
 
 const EXEMPT: Record<string, string> = {

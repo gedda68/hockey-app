@@ -201,6 +201,22 @@ export async function runDedupe(db: DbLike, opts: RunOptions): Promise<RunResult
     );
     await db.collection("members").replaceOne({ _id: survivorDoc._id }, merged);
 
+    // Logins follow the person: a staff login linked to a removed duplicate moves to the surviving record, and a
+    // member login on a duplicate is kept if the survivor has none (one login per person).
+    let carriedAuth: Doc | null = null;
+    const authOf = (d: Doc): Doc | undefined => (d as { auth?: Doc }).auth;
+    for (const id of p.loserIds) {
+      const loser = byId.get(id)!;
+      const linked = await db.collection("users").find({ memberId: String(loser._id) }).toArray();
+      for (const u of linked) {
+        await db.collection("users").replaceOne({ _id: u._id }, { ...u, memberId: String(survivorDoc._id) });
+        result.referencesRewritten++;
+      }
+      const hasLogin = !!authOf(merged as Doc)?.username || !!carriedAuth;
+      if (!hasLogin && authOf(loser as Doc)?.username) carriedAuth = authOf(loser as Doc) ?? null;
+    }
+    if (carriedAuth) await db.collection("members").replaceOne({ _id: survivorDoc._id }, { ...(merged as Doc), auth: carriedAuth });
+
     // Archive, then remove, the extras (last, so a crash never loses a record).
     for (const id of p.loserIds) {
       const loser = byId.get(id)!;

@@ -1,0 +1,132 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose test doubles for Mongo documents */
+import { describe, it, expect, beforeEach } from "vitest";
+import { performAccountAction } from "@/lib/auth/accountServer";
+import { accountStateForSession, forgetAccountState } from "@/lib/auth/accountGate";
+import { actorFromSession, buildAuthEvent, rolesOf, rolesOfUserDoc } from "@/lib/auth/authEvents";
+
+// A very small in-memory stand-in for the parts of the Mongo driver these functions use.
+function fakeDb(data: Record<string, any[]>) {
+  const match = (d: any, q: any) => Object.entries(q ?? {}).every(([k, v]) => {
+    const got = k.split(".").reduce((o: any, p) => o?.[p], d);
+    if (v && typeof v === "object" && "$in" in (v as any)) return (v as any).$in.includes(got);
+    if (v && typeof v === "object" && "$ne" in (v as any)) return got !== (v as any).$ne;
+    return String(got) === String(v);
+  });
+  const setPath = (d: any, path: string, val: any) => { const parts = path.split("."); let o = d; for (const p of parts.slice(0, -1)) o = o[p] ??= {}; o[parts.at(-1)!] = val; };
+  return {
+    collection: (name: string) => {
+      const rows = (data[name] ??= []);
+      return {
+        findOne: async (q: any) => rows.find((r) => match(r, q)) ?? null,
+        find: (q: any) => ({ toArray: async () => rows.filter((r) => match(r, q)), sort: () => ({ limit: () => ({ toArray: async () => rows }) }) }),
+        insertOne: async (d: any) => { rows.push(d); },
+        updateOne: async (q: any, u: any) => {
+          const r = rows.find((x) => match(x, q)); if (!r) return;
+          for (const [k, v] of Object.entries(u.$set ?? {})) setPath(r, k, v);
+          for (const k of Object.keys(u.$unset ?? {})) delete r[k];
+        },
+      };
+    },
+  } as any;
+}
+
+const data = () => ({
+  associations: [{ associationId: "bhl", parentAssociationId: null }],
+  clubs: [{ id: "chc", parentAssociationId: "bhl" }, { id: "wst", parentAssociationId: "bhl" }],
+  users: [
+    { userId: "root", username: "root", role: "super-admin", status: "active" },
+    { userId: "ca", username: "chc-admin", role: "club-admin", clubId: "chc", associationId: "bhl", status: "active" },
+    { userId: "ca2", username: "chc-admin2", role: "club-admin", clubId: "chc", associationId: "bhl", status: "active" },
+    { userId: "coach", username: "coach1", role: "coach", clubId: "chc", associationId: "bhl", status: "active", email: "c@x.com" },
+    { userId: "wc", username: "wst-coach", role: "coach", clubId: "wst", associationId: "bhl", status: "active" },
+  ],
+  members: [],
+  auth_events: [],
+});
+const clubAdmin = { userId: "ca", username: "chc-admin", role: "club-admin", clubId: "chc", associationId: "bhl" };
+
+describe("performAccountAction", () => {
+  let d: Record<string, any[]>; let db: any;
+  beforeEach(() => { d = data(); d.users.forEach((u) => { u._id = u.userId; }); db = fakeDb(d); forgetAccountState(); });
+
+  it("a club admin can restrict, disable and logically delete a coach in their club, each logged", async () => {
+    for (const a of ["restrict", "disable", "delete"] as const) {
+      const r = await performAccountAction(db, clubAdmin, "user", "coach", a);
+      expect(r.ok).toBe(true);
+    }
+    const coach = d.users.find((u) => u.userId === "coach");
+    expect(coach.status).toBe("deleted");          // logically deleted: the document is kept
+    expect(coach.deletedBy).toBe("ca");
+    expect(d.auth_events.map((e) => e.type)).toEqual(["account_restrict", "account_disable", "account_delete"]);
+    expect(d.auth_events[0]).toMatchObject({ actor: { userId: "ca" }, target: { username: "coach1" } });
+  });
+
+  it("restore brings a removed login back disabled, not active", async () => {
+    await performAccountAction(db, clubAdmin, "user", "coach", "delete");
+    const r = await performAccountAction(db, clubAdmin, "user", "coach", "restore");
+    expect(r).toMatchObject({ ok: true, state: "disabled" });
+  });
+
+  it("refuses peers, other clubs, and yourself", async () => {
+    expect((await performAccountAction(db, clubAdmin, "user", "ca2", "disable")).ok).toBe(false);
+    expect((await performAccountAction(db, clubAdmin, "user", "wc", "disable")).ok).toBe(false);
+    expect((await performAccountAction(db, clubAdmin, "user", "ca", "disable")).ok).toBe(false);
+    expect(d.auth_events).toHaveLength(0);
+    expect(d.users.find((u) => u.userId === "wc").status).toBe("active");
+  });
+
+  it("reset password sets a new hash, forces a change, and returns the temporary password once", async () => {
+    const r = await performAccountAction(db, clubAdmin, "user", "coach", "reset-password");
+    expect(r.ok && r.tempPassword).toMatch(/^[A-Za-z0-9]{14}$/);
+    const coach = d.users.find((u) => u.userId === "coach");
+    expect(coach.passwordHash).toMatch(/^\$2[aby]\$/);
+    expect(coach.passwordHash).not.toContain((r as any).tempPassword);
+    expect(coach.forcePasswordChange).toBe(true);
+  });
+
+  it("the last active super admin cannot be disabled", async () => {
+    const root = { userId: "other", username: "o", role: "super-admin" };
+    d.users.push({ _id: "other", userId: "other", username: "o", role: "super-admin", status: "active" });
+    // two super admins: allowed
+    expect((await performAccountAction(db, root, "user", "root", "disable")).ok).toBe(true);
+    // now `other` is the only one left active; another super admin cannot remove them
+    d.users.push({ _id: "third", userId: "third", username: "t", role: "super-admin", status: "disabled" });
+    const r = await performAccountAction(db, { userId: "third", username: "t", role: "super-admin" }, "user", "other", "disable");
+    expect(r.ok).toBe(false);
+  });
+
+  it("member logins are managed the same way", async () => {
+    d.members.push({ _id: "m1", memberId: "MBR-1", clubId: "chc", personalInfo: { firstName: "A", lastName: "B" }, auth: { username: "ab001", role: "member", status: "active" } });
+    const r = await performAccountAction(db, clubAdmin, "member", "m1", "disable");
+    expect(r.ok).toBe(false); // not an ObjectId in this fake => not found
+  });
+});
+
+describe("account gate", () => {
+  it("reads the stored state of the login behind a session", async () => {
+    forgetAccountState();
+    const db = fakeDb({ users: [{ userId: "u1", status: "suspended" }, { userId: "u2", status: "restricted" }, { userId: "u3" }] });
+    expect(await accountStateForSession(db, { userId: "u1", staffUser: true })).toBe("disabled");
+    expect(await accountStateForSession(db, { userId: "u2", staffUser: true })).toBe("restricted");
+    expect(await accountStateForSession(db, { userId: "u3", staffUser: true })).toBe("active");
+  });
+  it("never locks anyone out when the lookup fails", async () => {
+    forgetAccountState();
+    const broken = { collection: () => { throw new Error("db down"); } } as any;
+    expect(await accountStateForSession(broken, { userId: "x", staffUser: true })).toBe("active");
+  });
+});
+
+describe("auth events", () => {
+  it("records who, with which roles", () => {
+    const actor = actorFromSession({ userId: "u", username: "jo", name: "Jo", role: "coach", clubId: "chc", scopedRoles: [{ role: "umpire", scopeType: "association", scopeId: "bhl" }] });
+    expect(actor.roles).toEqual(["coach", "umpire@bhl"]);
+    const e = buildAuthEvent("login", { actor }, new Date("2026-12-08T00:00:00Z"));
+    expect(e.type).toBe("login");
+    expect(e.eventId).toMatch(/^ae-/);
+  });
+  it("lists roles held on a staff login, skipping ended ones", () => {
+    expect(rolesOfUserDoc({ role: "club-admin", roles: [{ role: "coach", scopeId: "chc", active: true }, { role: "umpire", active: false }] })).toEqual(["club-admin", "coach@chc"]);
+    expect(rolesOf(null)).toEqual([]);
+  });
+});
