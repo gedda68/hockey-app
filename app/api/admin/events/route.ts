@@ -27,6 +27,9 @@ import path from "path";
 import { v4 as uuidv4 } from "uuid";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 import { completePastEvents } from "@/lib/events/autoComplete";
+import { shareEventToSocial, type SocialShareResult } from "@/lib/events/socialShare";
+import { APP_URL } from "@/lib/email/client";
+import { allowedPropagation, associationChain, associationEventConditions, clubChain, clubEventConditions } from "@/lib/events/visibility";
 
 const uri = process.env.MONGODB_URI!;
 
@@ -78,20 +81,18 @@ export async function GET(request: NextRequest) {
       query.deleted = { $ne: true };
     }
 
-    // Scope filters
+    await client.connect();
+    const db = client.db(dbName());
+
+    // Scope filters: an organisation sees its own events plus what is shared down to it; a club's events are never
+    // visible to another club or association.
     if (effAssoc) {
-      query.$or = [
-        { "organization.type": "association", "organization.id": effAssoc },
-        { "references.associationId": effAssoc },
-      ];
+      const above = (await associationChain(db, effAssoc)).slice(1);
+      query.$or = associationEventConditions(effAssoc, above);
     } else if (effClub) {
       // A club can be named by its id or its slug (older events used the slug) — accept both, comma-separated.
       const clubKeys = effClub.split(",").map((k) => k.trim()).filter(Boolean);
-      query.$or = [
-        { "organization.type": "club", "organization.id": { $in: clubKeys } },
-        { "organization.clubId": { $in: clubKeys } },
-        { "references.clubId": { $in: clubKeys } },
-      ];
+      query.$or = clubEventConditions(clubKeys, await clubChain(db, clubKeys));
     } else if (teamId) {
       query.$or = [
         { "organization.type": "team", "organization.id": teamId },
@@ -113,8 +114,6 @@ export async function GET(request: NextRequest) {
       query.startDate = range;
     }
 
-    await client.connect();
-    const db = client.db(dbName());
     await completePastEvents(db);
 
     const events = await db
@@ -235,7 +234,7 @@ async function POST_handler(request: NextRequest) {
       slug: generateSlug(name),
       ...eventData,
       // Ensure calendarPropagation defaults to "none" if not provided
-      calendarPropagation: eventData.calendarPropagation ?? "none",
+      calendarPropagation: allowedPropagation((eventData.organization as { type?: string } | undefined)?.type, eventData.calendarPropagation),
       startDate: new Date(String(startRaw)),
       endDate:
         eventData.endDate != null && eventData.endDate !== ""
@@ -262,8 +261,16 @@ async function POST_handler(request: NextRequest) {
 
     const result = await db.collection("events").insertOne(event);
 
+    // "Share on social media": never fails the save; says whether anything went out.
+    let social: SocialShareResult | undefined;
+    if (eventData.shareToSocial === true) {
+      const me = await getFreshSession();
+      social = me ? await shareEventToSocial(db, me, event as Record<string, unknown>, APP_URL).catch(() => ({ status: "not-connected" as const })) : { status: "not-allowed", reason: "Not signed in" };
+    }
+
     return NextResponse.json({
       ...event,
+      ...(social ? { social } : {}),
       _id: result.insertedId.toString(),
       startDate: event.startDate.toISOString(),
       endDate: event.endDate?.toISOString(),

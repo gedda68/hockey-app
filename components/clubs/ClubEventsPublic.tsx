@@ -1,6 +1,7 @@
 // Simple public events list for a club's own site: the club's and its association's upcoming events. Read-only:
 // no filters, no calendar, and no way to add, edit or delete events (that is done in the admin area).
 
+import { clubChain, clubEventConditions, inheritedConditions } from "@/lib/events/visibility";
 import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { dbName } from "@/lib/dbName";
@@ -38,9 +39,9 @@ export default async function ClubEventsPublic({ clubKey }: { clubKey: string })
   const now = new Date();
   const [own, assoc] = club
     ? await Promise.all([
-        queryEvents(db, [{ "organization.id": club.id }, { "organization.clubId": club.id }, { "references.clubId": club.id }], now, 50).catch(() => []),
+        queryEvents(db, clubEventConditions([club.id], []), now, 50).catch(() => []),
         club.associationId
-          ? queryEvents(db, [{ "organization.id": club.associationId }, { "references.associationId": club.associationId, calendarPropagation: { $in: ["global", "association", "club"] } }], now, 50).catch(() => [])
+          ? clubChain(db, [club.id]).then((chain) => queryEvents(db, inheritedConditions(chain, { includeNearestPropagated: true }), now, 50)).catch(() => [])
           : Promise.resolve([] as SiteEvent[]),
       ])
     : [[], []];

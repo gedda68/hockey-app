@@ -8,6 +8,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { MongoClient, ObjectId } from "mongodb";
 import { requireRole } from "@/lib/auth/middleware";
 import { guardEvent, sessionCoversOrgDb } from "@/lib/events/eventAccess";
+import { shareEventToSocial, type SocialShareResult } from "@/lib/events/socialShare";
+import { APP_URL } from "@/lib/email/client";
+import { allowedPropagation } from "@/lib/events/visibility";
 import { eventOwner } from "@/lib/access/orgScope";
 import { getFreshSession } from "@/lib/auth/sessionFreshness";
 import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
@@ -134,10 +137,17 @@ export async function PUT(
     }
 
     // Prepare update
+    const wantsSocial = updateData.shareToSocial === true;
+    delete updateData.shareToSocial;
     const update: Record<string, unknown> = {
       ...updateData,
       updatedAt: new Date(),
     };
+    // Only an association can share an event down; a club's event stays with the club.
+    if ("calendarPropagation" in updateData) {
+      const orgType = (updateData.organization as { type?: string } | undefined)?.type ?? (existing.organization as { type?: string } | undefined)?.type;
+      update.calendarPropagation = allowedPropagation(orgType, updateData.calendarPropagation);
+    }
 
     // Postponing moves the event to its new date (the original is kept) so it stays on the public list.
     if (updateData.status === "postponed" && typeof updateData.postponedTo === "string" && updateData.postponedTo) {
@@ -171,8 +181,15 @@ export async function PUT(
       { returnDocument: "after" },
     );
 
+    let social: SocialShareResult | undefined;
+    if (wantsSocial && result) {
+      const me = await getFreshSession();
+      social = me ? await shareEventToSocial(database, me, result as Record<string, unknown>, APP_URL).catch(() => ({ status: "not-connected" as const })) : { status: "not-allowed", reason: "Not signed in" };
+    }
+
     return NextResponse.json({
       ...result,
+      ...(social ? { social } : {}),
       _id: result?._id.toString(),
       startDate: result?.startDate.toISOString(),
       endDate: result?.endDate?.toISOString(),

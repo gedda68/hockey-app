@@ -6,6 +6,7 @@
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
+import { associationChain, associationEventConditions, clubChain, clubEventConditions } from "@/lib/events/visibility";
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
@@ -57,45 +58,17 @@ export async function GET(request: NextRequest) {
     //   2. Association-global events (calendarPropagation = "global"|"association")
     //      that belong to the same association as the club
 
-    let associationIdForGlobals: string | null = null;
-
     if (clubId) {
-      // Determine the club's association so we can include global events
-      const club = await db.collection("clubs").findOne(
-        { $or: [{ id: clubId }, { slug: clubId }] },
-        { projection: { parentAssociationId: 1, associationId: 1 } },
-      );
-      associationIdForGlobals =
-        (club?.parentAssociationId as string) ||
-        (club?.associationId as string) ||
-        null;
-
-      const clubConditions: Record<string, unknown>[] = [
-        { "organization.id": clubId },
-        { "organization.clubId": clubId },
-        { "references.clubId": clubId },
-      ];
-
-      if (associationIdForGlobals) {
-        clubConditions.push({
-          "references.associationId": associationIdForGlobals,
-          calendarPropagation: { $in: ["global", "association", "club"] },
-        });
-      }
-
-      baseFilter.$or = clubConditions;
+      // The club's own events plus what the associations above share down; never another club's events.
+      baseFilter.$or = clubEventConditions([clubId], await clubChain(db, [clubId]));
     } else if (teamId) {
       baseFilter.$or = [
         { "organization.id": teamId },
         { "references.teamIds": teamId },
       ];
     } else if (assocId) {
-      // Association calendar — include all events under this association
-      // plus global propagation from sibling associations if desired (not implemented)
-      baseFilter.$or = [
-        { "organization.id": assocId },
-        { "references.associationId": assocId },
-      ];
+      // Association calendar: its own events plus what the associations above share down
+      baseFilter.$or = associationEventConditions(assocId, (await associationChain(db, assocId)).slice(1));
     }
 
     const events = await db
