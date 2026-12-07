@@ -6,7 +6,7 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, Camera, Mail, Newspaper, UserRoundPlus } from "lucide-react";
+import { CalendarDays, Camera, Mail, Newspaper, UserRoundPlus, ArrowRight } from "lucide-react";
 import PageSections from "@/components/clubs/PageSections";
 import { loadBuiltinPage } from "@/lib/public/clubSiteContent";
 import { loadClubSiteData, type SiteEvent } from "@/lib/public/clubSite";
@@ -20,7 +20,7 @@ function Section({ id, icon, title, action, children }: { id?: string; icon: Rea
     <section id={id} className="scroll-mt-24 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[#06054e]">{icon}{title}</h2>
-        {action && <Link href={action.href} className="text-xs font-black uppercase tracking-wide text-slate-500 hover:text-[#06054e]">{action.label} →</Link>}
+        {action && <Link href={action.href} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-[#06054e] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{action.label} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></Link>}
       </div>
       {children}
     </section>

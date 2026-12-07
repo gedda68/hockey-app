@@ -4,7 +4,7 @@
 // "none live" notice) above the latest results. Every game links to its match page.
 
 import Link from "next/link";
-import { Handshake, Trophy } from "lucide-react";
+import { Handshake, Trophy, ArrowRight } from "lucide-react";
 import type { SiteMatch } from "@/lib/public/clubSite";
 import LiveScoresCard from "@/components/clubs/LiveScoresCard";
 import type { ClubSidebarData } from "@/lib/public/clubSidebar";
@@ -23,7 +23,7 @@ function Card({ icon, title, sub, action, children }: { icon: React.ReactNode; t
           <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[#06054e]">{icon}{title}</h2>
           {sub && <p className="mt-0.5 text-xs font-semibold text-slate-400">{sub}</p>}
         </div>
-        {action && <Link href={action.href} className="shrink-0 text-xs font-black uppercase tracking-wide text-slate-500 hover:text-[#06054e]">{action.label} →</Link>}
+        {action && <Link href={action.href} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-[#06054e] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{action.label} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></Link>}
       </div>
       {children}
     </section>

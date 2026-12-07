@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 // Public list of a club's men's (boys', masters men) or women's (girls', masters women) teams.
 // Team names, grades and next game only: no player or staff names.
 
@@ -54,7 +55,7 @@ export default async function ClubGenderTeams({ clubKey, side }: { clubKey: stri
                       Next: {new Date(g.when).toLocaleDateString("en-AU", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" })} · {g.home} v {g.away}
                     </Link>
                   )}
-                  <Link href={`/competitions/matches?teamId=${encodeURIComponent(t.id)}`} className="mt-2 inline-block text-xs font-black uppercase tracking-wide text-slate-500 hover:text-[#06054e]">Fixtures &amp; results →</Link>
+                  <Link href={`/competitions/matches?teamId=${encodeURIComponent(t.id)}`} className="mt-2 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-[#06054e] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">Fixtures &amp; results <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></Link>
                 </li>
               );
             })}
