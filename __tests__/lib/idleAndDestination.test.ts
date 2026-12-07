@@ -44,3 +44,11 @@ describe("idle destination", () => {
     expect(safeHomePath("/clubs/chc")).toBe("/clubs/chc");
   });
 });
+
+import { lastActivityFor as _laf } from "@/lib/auth/idle";
+describe("lastActivityFor without an issue time", () => {
+  it("is ignored, so old activity can't sign a fresh session out", () => {
+    expect(_laf("0:1000", undefined)).toBeNull();
+    expect(_laf("123:1000", 123)).toBe(1000);
+  });
+});
