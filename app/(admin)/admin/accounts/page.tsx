@@ -24,7 +24,7 @@ interface Report {
   leftStillActive: { kind: Kind; id: string; username: string; memberId: string; name: string }[];
   twoLogins: { memberId: string; memberObjectId: string; name: string; username: string; userUsername: string }[];
 }
-interface Settings { idleMinutes: number; juniorLoginAge: number }
+interface Settings { idleMinutes: number; juniorLoginAge: number; sessionHours?: number; allowRemember?: boolean; rememberDays?: number }
 interface EventRow { eventId: string; at: string; type: string; actor?: { username?: string; name?: string; role?: string; roles?: string[] }; target?: { username?: string; name?: string }; ip?: string; detail?: Record<string, unknown> }
 
 const STATE_STYLE: Record<string, string> = {
@@ -345,6 +345,14 @@ function SettingsTab({ setSecret }: { setSecret: (s: { title: string; lines: { l
         <label className="block text-sm font-semibold text-slate-700">Juniors under
           <span className="ml-2 inline-flex items-center gap-2"><input type="number" min={10} max={18} className={`${input} w-24`} value={s.juniorLoginAge} onChange={(e) => setS({ ...s, juniorLoginAge: Number(e.target.value) })} /> years</span>
           <span className="mt-1 block text-xs font-normal text-slate-500">don&apos;t get a login of their own; a parent or guardian&apos;s login acts for them.</span></label>
+        <label className="block text-sm font-semibold text-slate-700">A sign-in lasts
+          <span className="ml-2 inline-flex items-center gap-2"><input type="number" min={1} max={72} className={`${input} w-24`} value={s.sessionHours ?? 12} onChange={(e) => setS({ ...s, sessionHours: Number(e.target.value) })} /> hours</span>
+          <span className="mt-1 block text-xs font-normal text-slate-500">The sign-in ends when the browser closes, or after this long, whichever comes first.</span></label>
+        <label className="flex items-start gap-2 text-sm font-semibold text-slate-700">
+          <input type="checkbox" className="mt-1" checked={s.allowRemember !== false} onChange={(e) => setS({ ...s, allowRemember: e.target.checked })} />
+          <span>Allow &quot;keep me signed in on this device&quot;
+            <span className="mt-1 block text-xs font-normal text-slate-500">Never offered to administrator and staff roles. When used, the person stays signed in for
+              <input type="number" min={1} max={30} className={`${input} mx-2 w-20`} value={s.rememberDays ?? 14} onChange={(e) => setS({ ...s, rememberDays: Number(e.target.value) })} />days and isn&apos;t signed out for being idle.</span></span></label>
         <button className={btnPrimary} disabled={saving} onClick={save}>{saving ? "Saving…" : "Save settings"}</button>
       </section>
       <section className="space-y-3 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">

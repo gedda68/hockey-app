@@ -1,6 +1,7 @@
 // lib/auth/AuthContext.tsx
 "use client";
 
+import { skipsIdleSignOut } from "@/lib/auth/sessionLifetime";
 import { getRoleDashboard } from "@/lib/auth/roleRedirects";
 import {
   createContext,
@@ -22,6 +23,8 @@ import { encodeActivity, homePathFromLocation, idleExpired, idleMs, LAST_ACTIVIT
 export interface User {
   /** When this sign-in was issued (seconds since 1970); ties idle tracking to one sign-in. */
   sessionIssuedAt?: number;
+  /** Signed in with "keep me signed in on this device". */
+  remembered?: boolean;
   userId?: string;
   memberId?: string;
   username: string;
@@ -66,6 +69,7 @@ function mapMePayload(raw: Record<string, unknown>): User {
     userId: raw.userId as string | undefined,
     memberId: raw.memberId ? String(raw.memberId) : undefined,
     username: (raw.username as string) || "",
+    remembered: raw.remembered === true,
     sessionIssuedAt: typeof raw.sessionIssuedAt === "number" ? raw.sessionIssuedAt : undefined,
     email: (raw.email as string) || "",
     firstName:
@@ -355,7 +359,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Attach / detach activity listeners when user is logged in
   useEffect(() => {
-    if (!user) {
+    if (!user || skipsIdleSignOut(user.remembered, user.role)) {
       if (idleTimer.current) clearTimeout(idleTimer.current);
       return;
     }

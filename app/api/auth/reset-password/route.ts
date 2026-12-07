@@ -6,6 +6,7 @@
  * (its session version is raised), clears any lock, and emails the person a notice.
  */
 
+import { passwordProblem } from "@/lib/auth/passwordPolicy";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDatabase } from "@/lib/mongodb";
@@ -20,7 +21,6 @@ import { logAuthEvent, requestMeta } from "@/lib/auth/authEvents";
 import { sendEmail } from "@/lib/email/client";
 import { buildPasswordChangedEmail } from "@/lib/email/templates/passwordChanged";
 
-const MIN_PASSWORD_LENGTH = 8;
 const INVALID = "Invalid or expired reset link";
 
 export async function POST(request: NextRequest) {
@@ -30,9 +30,8 @@ export async function POST(request: NextRequest) {
   try {
     const { token, password, confirmPassword } = await request.json();
     if (!token || typeof token !== "string") return NextResponse.json({ error: "Reset token is required" }, { status: 400 });
-    if (!password || password.length < MIN_PASSWORD_LENGTH) {
-      return NextResponse.json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` }, { status: 400 });
-    }
+    const weak = passwordProblem(password);
+    if (weak) return NextResponse.json({ error: weak }, { status: 400 });
     if (password !== confirmPassword) return NextResponse.json({ error: "Passwords do not match" }, { status: 400 });
 
     const db = await getDatabase();

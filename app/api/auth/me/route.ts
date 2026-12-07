@@ -86,6 +86,7 @@ export async function GET() {
         userId: session.userId,
         memberId: session.memberId || null,
         username: session.username || "",
+        remembered: !!session.remember,
         sessionIssuedAt: ((session as unknown as { iat?: unknown }).iat as number | undefined) ?? null,
         email: session.email || "",
         firstName:

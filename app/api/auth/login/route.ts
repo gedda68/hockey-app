@@ -14,7 +14,10 @@ import {
   createMemberSession,
   createStaffUserSession,
 } from "@/lib/auth/createAppSession";
-import { createSessionCookieParts } from "@/lib/auth/session";
+import { createSessionCookieParts, type SessionData } from "@/lib/auth/session";
+import { getAuthSettings, type AuthSettings } from "@/lib/auth/authSettings";
+import { notifyNewSignIn, recordSignIn } from "@/lib/auth/signInHistory";
+import { lifetimeFor } from "@/lib/auth/sessionLifetime";
 import { pickTenantOriginForLogin } from "@/lib/auth/postLoginTenant";
 import { rateLimitResponse } from "@/lib/rateLimit";
 import { activeSessionCookieName } from "@/lib/auth/cookieName";
@@ -49,6 +52,12 @@ function shouldReturnSessionJwtForCrossHostLogin(
   }
 }
 
+/** The session as it will be issued: how long it lasts, and whether it is a remembered one. */
+function withLifetime(sd: SessionData, wantsRemember: boolean, settings: AuthSettings): SessionData {
+  const life = lifetimeFor({ wantsRemember, role: sd.role }, settings);
+  return { ...sd, remember: life.remember, lifetimeHours: life.hours };
+}
+
 // A real bcrypt hash, compared against when no login matches so the response takes as long as a real check.
 let dummyHash: Promise<string> | null = null;
 const getDummyHash = () => (dummyHash ??= bcrypt.hash("not-a-real-password", 12));
@@ -61,6 +70,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { username, email, password } = body;
+    const wantsRemember = body.rememberMe === true;
 
     const loginIdentifier = (username || email || "").trim();
     const loginRegex = escapeRegex(loginIdentifier);
@@ -73,6 +83,7 @@ export async function POST(request: NextRequest) {
     }
 
     const db = await getDatabase();
+    const authSettings = await getAuthSettings(db);
 
     // ── 1. Check users collection (admin / staff accounts) ──────────────────
     const user = await db.collection("users").findOne({
@@ -133,11 +144,14 @@ export async function POST(request: NextRequest) {
       }
 
       await clearAttempts(db, attemptsKey);
+      const meta = requestMeta(request);
+      const where = await recordSignIn(db, { kind: "user", filter: { _id: user._id }, knownRaw: user.knownDevices, accountKey: attemptsKey }, meta);
       await logAuthEvent(db, "login", {
         actor: { ...actorFromSession(sessionResult.sessionData), roles: rolesOfUserDoc(user) },
-        ...requestMeta(request), detail: { account: "staff" },
+        ...meta, detail: { account: "staff", device: where.label, place: where.place, newDevice: where.newDevice, newCountry: where.newCountry, remember: wantsRemember },
       });
-      const parts = await createSessionCookieParts(sessionResult.sessionData);
+      if (where.warn) await notifyNewSignIn(user.email, String(user.firstName ?? ""), where);
+      const parts = await createSessionCookieParts(withLifetime(sessionResult.sessionData, wantsRemember, authSettings));
       const resBody: Record<string, unknown> = {
         success: true,
         forcePasswordChange: sessionResult.forcePasswordChange,
@@ -180,11 +194,14 @@ export async function POST(request: NextRequest) {
       }
 
       await clearAttempts(db, attemptsKey);
+      const meta = requestMeta(request);
+      const where = await recordSignIn(db, { kind: "member", filter: { _id: member._id }, knownRaw: member.auth?.knownDevices, accountKey: attemptsKey }, meta);
       await logAuthEvent(db, "login", {
         actor: actorFromSession({ ...sessionResult.sessionData, username: sessionResult.user.username }),
-        ...requestMeta(request), detail: { account: "member" },
+        ...meta, detail: { account: "member", device: where.label, place: where.place, newDevice: where.newDevice, newCountry: where.newCountry, remember: wantsRemember },
       });
-      const parts = await createSessionCookieParts(sessionResult.sessionData);
+      if (where.warn) await notifyNewSignIn(member.contact?.primaryEmail ?? member.contact?.email, String(member.personalInfo?.firstName ?? ""), where);
+      const parts = await createSessionCookieParts(withLifetime(sessionResult.sessionData, wantsRemember, authSettings));
       const resBody: Record<string, unknown> = {
         success: true,
         forcePasswordChange: sessionResult.forcePasswordChange,

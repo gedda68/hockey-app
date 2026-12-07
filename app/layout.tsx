@@ -6,6 +6,7 @@ import { isTrainingMode } from "@/lib/dbName";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import SignInNotice from "@/components/auth/SignInNotice";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import { PublicTenantProvider } from "@/lib/contexts/PublicTenantContext";
 import { Toaster } from "sonner";
@@ -121,6 +122,7 @@ export default async function RootLayout({
         <TrainingBanner />
         <ThemeController />
         <AuthProvider>
+          <SignInNotice />
           <PublicTenantProvider initialTenant={initialTenant}>
             {/* Public header — hidden automatically on /admin routes */}
             {clubDoc ? (

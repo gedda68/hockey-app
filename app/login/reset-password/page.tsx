@@ -3,6 +3,7 @@
 
 "use client";
 
+import { passwordProblem } from "@/lib/auth/passwordPolicy";
 import { useState, useEffect, FormEvent, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -105,8 +106,9 @@ function ResetPasswordForm() {
     e.preventDefault();
     setFormError(null);
 
-    if (!newPassword || newPassword.length < 8) {
-      setFormError("Password must be at least 8 characters.");
+    const weak = !newPassword ? "Enter a new password." : passwordProblem(newPassword);
+    if (weak) {
+      setFormError(weak);
       return;
     }
     if (newPassword !== confirmPassword) {
