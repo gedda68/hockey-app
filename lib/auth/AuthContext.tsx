@@ -350,9 +350,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(LAST_ACTIVITY_KEY, encodeActivity(user?.sessionIssuedAt, Date.now())); } catch { /* ignore */ }
   }, [user?.sessionIssuedAt]);
 
-  const resetIdleTimer = useCallback(() => {
+  const onSetupPage = () => typeof window !== "undefined" && /^\/(two-step|change-password)(\/|$)/.test(window.location.pathname);
+  const resetIdleTimer = useCallback((): void => {
     if (idleTimer.current) clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(() => {
+      // Setting up 2-step means switching to a phone for minutes: don't sign out part-way through.
+      if (onSetupPage()) { resetIdleTimer(); return; }
       void signOut("home", "idle");
     }, idleMs(idleMinutes));
   }, [signOut, idleMinutes]);
@@ -368,7 +371,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try { return lastActivityFor(localStorage.getItem(LAST_ACTIVITY_KEY), user.sessionIssuedAt); } catch { return null; }
     };
     // Coming back to a page after the idle time has already passed: sign out straight away.
-    if (idleExpired(lastSeen(), Date.now(), idleMinutes)) {
+    if (!onSetupPage() && idleExpired(lastSeen(), Date.now(), idleMinutes)) {
       void signOut("home", "idle");
       return;
     }
@@ -382,7 +385,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
-      if (idleExpired(lastSeen(), Date.now(), idleMinutes)) void signOut("home", "idle");
+      if (!onSetupPage() && idleExpired(lastSeen(), Date.now(), idleMinutes)) void signOut("home", "idle");
     };
 
     markActive();

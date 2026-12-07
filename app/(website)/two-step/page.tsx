@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AlertCircle, CheckCircle, Copy, Loader2, ShieldCheck, Smartphone, Mail } from "lucide-react";
 import { toast } from "sonner";
+import { getRoleDashboard } from "@/lib/auth/roleRedirects";
 
 interface Status { enabled: boolean; method: "app" | "email" | null; backupCodesLeft: number; required: boolean; email: string | null }
 
@@ -37,6 +38,17 @@ function TwoStep() {
     try { const r = await fetch("/api/account/two-step", { credentials: "include" }); if (r.ok) setSt(await r.json()); } catch { /* shown as loading */ }
   }, []);
   useEffect(() => { void load(); }, [load]);
+  // After setting up, carry on to this person's own home screen (not a generic dashboard).
+  const [home, setHome] = useState("/admin/dashboard");
+  useEffect(() => {
+    void (async () => {
+      try {
+        const r = await fetch("/api/auth/me", { credentials: "include" });
+        const u = r.ok ? (await r.json()).user : null;
+        if (u) setHome(getRoleDashboard(u.role, u.clubSlug || u.clubId, u.associationId));
+      } catch { /* keep the default */ }
+    })();
+  }, []);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true); setError(null);
@@ -78,7 +90,7 @@ function TwoStep() {
             <ul className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-50 p-4 font-mono text-sm font-bold text-slate-800">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
             <div className="flex flex-wrap gap-2">
               <button className={btnLight} onClick={copy}><Copy className="h-4 w-4" />Copy</button>
-              <Link href={setup ? "/admin/dashboard" : "/"} className={btn} onClick={() => setCodes(null)}>I&apos;ve saved them. Continue</Link>
+              <Link href={setup ? home : "/"} className={btn} onClick={() => setCodes(null)}>I&apos;ve saved them. Continue</Link>
             </div>
           </div>
         )}
