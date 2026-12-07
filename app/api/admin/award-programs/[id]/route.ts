@@ -5,6 +5,7 @@
  *                                        | { action: "winners", categoryId, memberIds }
  *                                        | { action: "announce" }
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -41,6 +42,9 @@ export async function GET(_req: NextRequest, { params }: Ctx): Promise<NextRespo
 }
 
 async function PATCH_handler(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("settings", "PATCH");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await load((await params).id);
     if (!c.ok) return c.res;

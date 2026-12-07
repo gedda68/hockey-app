@@ -5,6 +5,7 @@
 //     investigator: submit_findings, note
 //     panel chair:  propose_decision      another panel member: confirm_decision (four-eyes; creates any suspension)
 // Everything is on the case's own timeline; the caller never needs to be an administrator beyond holding the role on this case.
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -42,6 +43,9 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
 }
 
 async function POST_handler(request: NextRequest, { params }: Ctx) {
+  const areaDenied = await areaGuard("incidents", "POST");
+  if (areaDenied) return areaDenied;
+
   const r = await load((await params).caseId);
   if ("error" in r) return r.error;
   const { db, session, ids, roles, c } = r;

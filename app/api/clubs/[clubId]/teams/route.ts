@@ -2,6 +2,7 @@
 // GET - List all teams for a club
 // POST - Create a new team
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -104,6 +105,9 @@ async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string }> }
 ) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { clubId } = await params;
     const body = await request.json();

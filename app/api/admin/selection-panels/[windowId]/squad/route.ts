@@ -3,6 +3,7 @@
 // scored by a quorum of non-conflicted panel members, and free of a conflict with the chair.
 // Ratifying and publishing stay on the window route and are done by someone other than the chair.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { blockIfKeptApart } from "@/lib/protection/server";
@@ -22,6 +23,9 @@ type Params = { params: Promise<{ windowId: string }> };
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function POST_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

@@ -1,4 +1,5 @@
 // POST /api/admin/club-site/pages → add a custom page (it gets its own menu item)
+import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
@@ -21,6 +22,9 @@ const Body = z.object({
 });
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   const auth = await authorizeClubSite(request, parsed.data.clubId);

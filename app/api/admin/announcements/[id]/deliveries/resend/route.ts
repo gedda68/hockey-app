@@ -3,6 +3,7 @@
  * Tries this announcement's failed deliveries again (up to 200 per call). Only for people who manage the announcement.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { loadManageable } from "@/lib/announcements/manage";
@@ -12,6 +13,9 @@ import { resendFailed } from "@/lib/notifications/resend";
 type Ctx = { params: Promise<{ id: string }> };
 
 async function POST_handler(_request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { id } = await params;
     const r = await loadManageable(id);

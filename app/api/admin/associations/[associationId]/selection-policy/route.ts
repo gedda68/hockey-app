@@ -1,5 +1,6 @@
 // GET/PUT — team selection & movement policy for one association (national / state / metro tier).
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -82,6 +83,9 @@ export async function GET(request: NextRequest, ctx: Ctx) {
 }
 
 async function PUT_handler(request: NextRequest, ctx: Ctx) {
+  const areaDenied = await areaGuard("settings", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { associationId } = await ctx.params;
     const aid = associationId?.trim();

@@ -71,6 +71,7 @@ export default function SalutationConfigPage() {
   };
 
   const handleDelete = async (id: string, name: string) => {
+    if (!window.confirm(`Delete "${name}"? This can't be undone.`)) return;
     console.log("🗑️ Deleting salutation ID:", id);
     const res = await fetch(`/api/admin/config/salutation?id=${id}`, {
       method: "DELETE",

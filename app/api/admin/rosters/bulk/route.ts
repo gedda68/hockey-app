@@ -1,3 +1,4 @@
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -5,6 +6,9 @@ import { requirePermission } from "@/lib/auth/middleware";
 
 // POST - Bulk upload/update rosters
 export async function POST(request: NextRequest) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { response: authRes } = await requirePermission(request, "team.edit");
     if (authRes) return authRes;
@@ -95,6 +99,9 @@ export async function POST(request: NextRequest) {
 
 // DELETE - Bulk delete rosters
 export async function DELETE(request: Request) {
+  const areaDenied = await areaGuard("teams", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const { ageGroups } = await request.json();
 
@@ -131,6 +138,9 @@ export async function DELETE(request: Request) {
 
 // PUT - Bulk update specific fields across multiple rosters
 export async function PUT(request: Request) {
+  const areaDenied = await areaGuard("teams", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { ageGroups, updates } = await request.json();
 

@@ -50,6 +50,9 @@ export async function GET(request: NextRequest, ctx: Ctx) {
 }
 
 async function PUT_handler(request: NextRequest, ctx: Ctx) {
+  const areaDenied = await areaGuard("settings", "PUT");
+  if (areaDenied) return areaDenied;
+
   const s = await scope(request, ctx, "PUT");
   if ("res" in s) return s.res;
   const key = request.nextUrl.searchParams.get("key");
@@ -64,6 +67,9 @@ async function PUT_handler(request: NextRequest, ctx: Ctx) {
 }
 
 async function DELETE_handler(request: NextRequest, ctx: Ctx) {
+  const areaDenied = await areaGuard("settings", "DELETE");
+  if (areaDenied) return areaDenied;
+
   const s = await scope(request, ctx, "DELETE");
   if ("res" in s) return s.res;
   const key = request.nextUrl.searchParams.get("key");

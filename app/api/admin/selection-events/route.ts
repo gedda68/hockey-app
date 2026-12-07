@@ -1,6 +1,7 @@
 // /api/admin/selection-events
 //   GET  ?windowId=  sessions for a nomination window, with each nominee's attendance summary
 //   POST            schedule a trial, training session or camp; accepted nominees are told
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -45,6 +46,9 @@ export async function GET(request: NextRequest) {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;

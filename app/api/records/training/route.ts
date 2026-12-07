@@ -7,6 +7,7 @@
  * Collection: training_sessions.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { recordsContext, isDenied } from "@/lib/records/context";
@@ -55,6 +56,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("training", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await recordsContext(request, "training", "edit");
     if (isDenied(c)) return c.response;

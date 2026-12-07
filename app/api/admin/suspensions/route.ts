@@ -4,6 +4,7 @@
 // Imposed by the association's administrators. The reason is kept with the decision; clubs and selectors
 // see only that the person is suspended, for what, and until when.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -18,6 +19,9 @@ import { notifyMember } from "@/lib/exemptions/notify";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("incidents", "POST");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

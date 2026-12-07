@@ -4,6 +4,7 @@
  * or who still have no address on file, are skipped. Needs the same access as the delivery log.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -13,6 +14,9 @@ import { DELIVERIES, latestFailed, type DeliveryRow } from "@/lib/notifications/
 import { resendFailed } from "@/lib/notifications/resend";
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });

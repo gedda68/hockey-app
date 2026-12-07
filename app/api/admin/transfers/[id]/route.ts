@@ -1,6 +1,7 @@
 // PATCH /api/admin/transfers/[id]  { action, note?, ground? }
 //   accept | decline (new club) · release | refuse_release (old club) · override_release | deem_release | clear | refuse_clearance (association) · withdraw (player)
 // The last approval moves the player to the new club and records the move in their history.
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -16,6 +17,9 @@ type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 const ACTIONS: Action[] = ["accept", "decline", "release", "refuse_release", "override_release", "deem_release", "clear", "refuse_clearance", "withdraw"];
 
 async function PATCH_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const areaDenied = await areaGuard("members", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { id } = await params;

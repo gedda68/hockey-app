@@ -2,6 +2,7 @@
 //   GET ?view=mine          feedback for me or my children, only for published squads where the chair switched feedback on
 //   GET ?windowId=          the panel and window administrators: who isn't selected, and feedback written so far
 //   PUT { windowId, nominationId, text }   chair or a panel member writes (or edits) feedback for an unselected player
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -48,6 +49,9 @@ export async function GET(request: NextRequest) {
 }
 
 async function PUT_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("teams", "PUT");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const b = (await request.json().catch(() => ({}))) as Doc;

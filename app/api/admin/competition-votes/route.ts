@@ -5,6 +5,7 @@
  *                                   { seasonCompetitionId, action: "decide", roundId, winnerId }   → choose the player of the match when the officials tied
  *                                   { seasonCompetitionId, action: "settings", officials: { enabled?, closeDays? } }
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -52,6 +53,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("competitions", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { response } = await requireAnyPermission(request, PERMS);
     if (response) return response;

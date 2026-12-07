@@ -5,6 +5,7 @@
  * leaves the position open to be filled at a special meeting. A disciplinary vacancy also writes the Disciplinary
  * Register record (President, Secretary or Member Protection Officer only); the public reason never mentions why.
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { after, NextRequest, NextResponse } from "next/server";
 import { alertCommittee, type VacancyLike } from "@/lib/meetings/vacancyAlert";
@@ -26,6 +27,9 @@ export async function GET() {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("volunteers", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await managerContext();
     if ("error" in c) return c.error;

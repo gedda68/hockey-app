@@ -20,6 +20,7 @@
  *                "deadlock" for super-admin resolution
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -34,6 +35,9 @@ import type { UserRole } from "@/lib/types/roles";
 type Params = { params: Promise<{ ballotId: string }> };
 
 async function POST_handler(req: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   const { response: authRes } = await requirePermission(req, "selection.manage");
   if (authRes) return authRes;
 

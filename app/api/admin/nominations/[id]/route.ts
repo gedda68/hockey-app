@@ -11,6 +11,7 @@
  * DELETE /api/admin/nominations/[id]  — remove (draft / pending only)
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { feeBlock, onWithdraw } from "@/lib/nominations/fee";
 import { currentFee } from "@/lib/nominations/feeStore";
 import { assertScopeMatch } from "@/lib/auth/scopeGuard";
@@ -38,6 +39,9 @@ function nominationFilter(id: string) {
 
 // ── PATCH ─────────────────────────────────────────────────────────────────────
 export async function PATCH(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("teams", "PATCH");
+  if (areaDenied) return areaDenied;
+
   try {
     const { response: authRes } = await requirePermission(
       request,
@@ -271,6 +275,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
 // ── DELETE ────────────────────────────────────────────────────────────────────
 export async function DELETE(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("teams", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const reg = await requirePermission(request, "registration.manage");
     if (reg.response) {

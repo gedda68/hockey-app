@@ -14,6 +14,7 @@
  *   ratified  → published  (squad announced; congratulations emails sent)
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { cleanFee } from "@/lib/nominations/fee";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
@@ -49,6 +50,9 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
 // ── PATCH ─────────────────────────────────────────────────────────────────────
 export async function PATCH(req: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("teams", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(req, "selection.manage");
   if (response) return response;
 
@@ -202,6 +206,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
 // ── DELETE ────────────────────────────────────────────────────────────────────
 export async function DELETE(_req: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("teams", "DELETE");
+  if (areaDenied) return areaDenied;
+
   const { response } = await requirePermission(_req, "selection.manage");
   if (response) return response;
 

@@ -4,6 +4,7 @@
 // Coach accreditation, umpire level and safety requirements. Evidence is private (see lib/evidence/files);
 // the association's verifying office confirms each credential. Clubs see the result but can't change it.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -19,6 +20,9 @@ import { prepareEvidence, isPrepared } from "@/lib/evidence/files";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("training", "POST");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

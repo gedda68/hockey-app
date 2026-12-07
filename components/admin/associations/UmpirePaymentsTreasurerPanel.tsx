@@ -369,6 +369,7 @@ export default function UmpirePaymentsTreasurerPanel({
   }
 
   function deletePendingLine(paymentLineId: string) {
+    if (!window.confirm("Delete this pending payment line? This can't be undone.")) return;
     startTransition(async () => {
       const res = await fetch(
         `${base}/umpire-payment-lines?paymentLineId=${encodeURIComponent(paymentLineId)}`,

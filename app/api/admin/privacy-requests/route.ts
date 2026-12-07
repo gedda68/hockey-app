@@ -4,6 +4,7 @@
 // The 30-day clock starts when the request was received, not when it was logged, so a received date up to 60 days
 // back can be entered.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -36,6 +37,9 @@ export async function GET(request: NextRequest) {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("incidents", "POST");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;

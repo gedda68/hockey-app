@@ -1,5 +1,6 @@
 //app/api/rosters/route.ts
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -80,6 +81,9 @@ export async function GET(request: Request) {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   // Writes need an association-level admin; GET stays public for the website.
   const { response: authRes } = await requireRole(request, [
     "super-admin",

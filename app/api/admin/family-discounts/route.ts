@@ -4,12 +4,16 @@
  * Applying adds a negative "Family discount" line to each affected unpaid payment, once.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { treasurerContext } from "@/lib/fees/treasurer";
 import { familyDiscounts } from "@/lib/fees/service";
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("fees", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const t = await treasurerContext(request, "POST");
     if (!t.ok) return t.res;

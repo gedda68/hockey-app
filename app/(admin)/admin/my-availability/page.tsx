@@ -48,6 +48,7 @@ export default function MyAvailabilityPage() {
   };
 
   const remove = async (id: string) => {
+    if (!window.confirm("Remove this entry?")) return;
     const r = await fetch(`/api/member/my-availability?id=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" });
     if (r.ok) { toast.success("Removed"); await load(); } else toast.error("Couldn't remove it");
   };

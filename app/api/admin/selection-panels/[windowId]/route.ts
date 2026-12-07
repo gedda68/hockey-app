@@ -4,6 +4,7 @@
 // Until the squad is finalised a panel member sees only their own scores (so scores aren't anchored by each other);
 // the chair and administrators see all.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -23,6 +24,9 @@ type Params = { params: Promise<{ windowId: string }> };
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function PUT_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("teams", "PUT");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

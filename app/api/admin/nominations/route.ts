@@ -2,6 +2,7 @@
 // GET  - list nominations (filter by season, ageGroup, clubId, status)
 // POST - create a new nomination
 
+import { areaGuard } from "@/lib/access/enforce";
 import { createNominationFee, notifyFeeDue } from "@/lib/nominations/feeStore";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
@@ -102,6 +103,9 @@ export async function GET(request: NextRequest) {
 
 // ─── POST /api/admin/nominations ─────────────────────────────────────────────
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { response: authRes } = await requirePermission(
       request,

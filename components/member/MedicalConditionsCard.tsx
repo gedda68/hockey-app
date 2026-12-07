@@ -41,6 +41,7 @@ export default function MedicalConditionsCard({ items, locked, onChanged }: { it
   };
 
   const remove = async (id: string) => {
+    if (!window.confirm("Remove this medical item?")) return;
     setSaving(true);
     try {
       const r = await fetch(`/api/member/my-profile/medical-items?id=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" });

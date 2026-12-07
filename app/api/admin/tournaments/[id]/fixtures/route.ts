@@ -1,6 +1,7 @@
 // GET  — list rep tournament fixtures (D4)
 // POST — generate pool round-robin and/or knockout rows from draw (D3)
 
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -84,6 +85,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const areaDenied = await areaGuard("competitions", "POST");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(request, "selection.manage");
   if (response) return response;
   try {

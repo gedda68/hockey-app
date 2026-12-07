@@ -3,6 +3,7 @@
  * DELETE /api/records/training/{id}                                                                        (admin level)
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { recordsContext, isDenied } from "@/lib/records/context";
@@ -12,6 +13,9 @@ const COL = "training_sessions";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("training", "PATCH");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await recordsContext(request, "training", "edit");
     if (isDenied(c)) return c.response;
@@ -42,6 +46,9 @@ export async function PATCH(request: NextRequest, { params }: Ctx): Promise<Next
 }
 
 export async function DELETE(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("training", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await recordsContext(request, "training", "admin");
     if (isDenied(c)) return c.response;

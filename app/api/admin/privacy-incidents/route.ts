@@ -1,6 +1,7 @@
 // /api/admin/privacy-incidents — the data breach register.
 //   GET   incidents you may see, each with its deadlines and clocks
 //   POST  report a suspected or actual breach (any club or association administrator or registrar)
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -31,6 +32,9 @@ export async function GET() {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("incidents", "POST");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   if (!(REPORTERS as readonly string[]).includes(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

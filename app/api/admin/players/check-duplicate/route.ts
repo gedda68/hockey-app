@@ -2,6 +2,7 @@
 // Case-insensitive match on firstName + lastName + dateOfBirth in the members
 // collection. Optionally scoped to a single club via the clubId body field.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -9,6 +10,9 @@ import { requirePermission } from "@/lib/auth/middleware";
 import clientPromise from "@/lib/mongodb";
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("members", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { response: authRes } = await requirePermission(
       request,

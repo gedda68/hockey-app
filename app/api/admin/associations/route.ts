@@ -1,6 +1,7 @@
 // app/api/admin/associations/route.ts
 // Associations API with hierarchical filtering + comprehensive validation
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
@@ -270,6 +271,9 @@ export async function GET(request: NextRequest) {
 
 // POST /api/admin/associations - Create new association
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("settings", "POST");
+  if (areaDenied) return areaDenied;
+
   const { user, response: authRes } = await requirePermission(
     request,
     "association.create",

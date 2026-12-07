@@ -2,6 +2,7 @@
 // PUT /api/admin/credential-ladders/[associationId]  { kind, levels: [{ key, label }] }   association administrators
 // Order in the list is the order of the ladder: first is lowest.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -26,6 +27,9 @@ async function GET_handler(request: NextRequest, { params }: Params) {
 }
 
 async function PUT_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("training", "PUT");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

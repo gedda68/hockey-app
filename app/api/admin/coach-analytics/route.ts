@@ -5,6 +5,7 @@
  * and club resource access.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -32,6 +33,9 @@ const BodySchema = z.object({
 });
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("training", "POST");
+  if (areaDenied) return areaDenied;
+
   const { response: permRes } = await requireAnyPermission(request, [
     "team.edit",
     "team.roster",

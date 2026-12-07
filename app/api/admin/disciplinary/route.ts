@@ -3,6 +3,7 @@
  * POST /api/admin/disciplinary   { memberId, findingDate, constitutionClause, reason, decisionBy, appeal?, memberNotifiedDate?, roleKey? }
  * Restricted to the President, Secretary and Member Protection Officer. A record makes the member permanently ineligible for any position.
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { registerContext, cleanRecord, createDisciplinaryRecord, logRead, unseal, DISCIPLINARY } from "@/lib/meetings/register";
@@ -23,6 +24,9 @@ export async function GET() {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("incidents", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await registerContext();
     if ("error" in c) return c.error;

@@ -1,6 +1,7 @@
 // /api/admin/transfers
 //   GET   transfers I am part of: my own and my children's, or any involving a club or association I look after
 //   POST  { memberId?, toClubId, reason? }  ask to move a player to another club
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -36,6 +37,9 @@ export async function GET(request: NextRequest) {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("members", "POST");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const b = (await request.json().catch(() => ({}))) as Doc;

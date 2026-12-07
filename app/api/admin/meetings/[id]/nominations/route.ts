@@ -4,6 +4,7 @@
  *   Floor nominations are checked on the spot; an ineligible nominee is ruled out without a public reason.
  * PATCH { nominationId, action: "withdraw" }
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { managerContext, MEETINGS, NOMINATIONS } from "@/lib/meetings/server";
@@ -12,6 +13,9 @@ import { submitNomination, managerView, type MeetingDoc } from "@/lib/meetings/n
 type Ctx = { params: Promise<{ id: string }> };
 
 async function POST_handler(request: NextRequest, { params }: Ctx) {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await managerContext();
     if ("error" in c) return c.error;
@@ -37,6 +41,9 @@ async function POST_handler(request: NextRequest, { params }: Ctx) {
 export const POST = auditedRoute(POST_handler);
 
 async function PATCH_handler(request: NextRequest, { params }: Ctx) {
+  const areaDenied = await areaGuard("comms", "PATCH");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await managerContext();
     if ("error" in c) return c.error;

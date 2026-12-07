@@ -13,6 +13,7 @@
  * recalculated, so running distribute again after partial payment is safe.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -50,6 +51,9 @@ async function POST_handler(
   req: NextRequest,
   { params }: { params: Promise<{ entryId: string }> }
 ) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   const { response } = await requirePermission(req, "registration.payments");
   if (response) return response;
 

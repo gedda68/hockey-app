@@ -4,6 +4,7 @@
  * DELETE                                      → cancel the shift (its volunteers drop off)
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -26,6 +27,9 @@ async function load(id: string) {
 }
 
 async function PUT_handler(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("volunteers", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const l = await load((await params).id);
     if (!l.ok) return l.res;
@@ -43,6 +47,9 @@ async function PUT_handler(request: NextRequest, { params }: Ctx): Promise<NextR
 }
 
 async function POST_handler(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("volunteers", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const l = await load((await params).id);
     if (!l.ok) return l.res;
@@ -67,6 +74,9 @@ async function POST_handler(request: NextRequest, { params }: Ctx): Promise<Next
 }
 
 async function DELETE_handler(_r: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("volunteers", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const l = await load((await params).id);
     if (!l.ok) return l.res;

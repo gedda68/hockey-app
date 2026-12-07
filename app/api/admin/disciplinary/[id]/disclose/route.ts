@@ -5,6 +5,7 @@
  * A sporting body or an authority needs a written request; another club needs a written request naming the person and
  * the purpose, approved by two executive officers. President and Secretary only.
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { registerContext, heldKeys, DISCIPLINARY, DISCLOSURES } from "@/lib/meetings/register";
@@ -13,6 +14,9 @@ import { newId } from "@/lib/meetings/server";
 const TYPES = ["governing-body", "authority", "other-club"];
 
 async function POST_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const areaDenied = await areaGuard("incidents", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await registerContext();
     if ("error" in c) return c.error;

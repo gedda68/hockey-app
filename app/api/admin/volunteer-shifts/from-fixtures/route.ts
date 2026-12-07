@@ -5,6 +5,7 @@
  * Matches that already have their shifts (from an earlier run) are skipped.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -18,6 +19,9 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const OFFSET = "+10:00";
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("volunteers", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });

@@ -7,6 +7,7 @@
  * Who may change which role follows the appointment rules (same authority, never above your own level, not your own roles).
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -83,6 +84,9 @@ export async function GET(request: NextRequest) {
 }
 
 async function PATCH_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("roles", "PATCH");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await context();
     if ("error" in c) return c.error;

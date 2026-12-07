@@ -3,6 +3,7 @@
  * How many people a survey would go to, and how many of them can be emailed. Same permissions as running it.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -13,6 +14,9 @@ import { resolveRespondents } from "@/lib/surveys/audience";
 import { LEVELS, type SurveyLevel } from "@/lib/surveys/types";
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });

@@ -4,6 +4,7 @@
  *   POST { ownerLevel?, ownerId?, accountIds[], text, link?, postAt?, source? }  → queue a post (goes out now, or at postAt)
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -29,6 +30,9 @@ export async function GET(): Promise<NextResponse> {
 }
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });

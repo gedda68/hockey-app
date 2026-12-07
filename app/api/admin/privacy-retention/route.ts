@@ -2,6 +2,7 @@
 //   GET   members whose membership ended more than 7 years ago and who have not been de-identified
 //   POST  { memberIds } start an erasure request for each (they then go through the normal plan and second-administrator approval)
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -27,6 +28,9 @@ export async function GET() {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("incidents", "POST");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   if (!allowed(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

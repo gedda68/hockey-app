@@ -25,6 +25,7 @@ export default function AssociationViewClient({
   const { toasts, dismiss, success, error: toastError } = useToast();
 
   const handleDelete = async () => {
+    if (!window.confirm("Delete this association? This can't be undone.")) return;
     setIsDeleting(true);
     try {
       const res = await fetch(`/api/admin/associations/${associationId}`, {

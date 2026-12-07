@@ -1,5 +1,6 @@
 // PATCH — rep tournament fixture result (D4; mirrors league result shape, auto-approve for host).
 
+import { areaGuard } from "@/lib/access/enforce";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
@@ -55,6 +56,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string; fixtureId: string }> },
 ) {
+  const areaDenied = await areaGuard("competitions", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(request, "selection.manage");
   if (response) return response;
   try {

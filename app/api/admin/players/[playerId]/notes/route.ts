@@ -1,6 +1,7 @@
 // app/api/admin/players/[playerId]/notes/route.ts
 // Player notes — stored on the members collection.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -48,6 +49,9 @@ async function POST_handler(
   request: NextRequest,
   { params }: Params,
 ) {
+  const areaDenied = await areaGuard("members", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { playerId } = await params;
 
@@ -98,6 +102,9 @@ async function PUT_handler(
   request: NextRequest,
   { params }: Params,
 ) {
+  const areaDenied = await areaGuard("members", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { playerId } = await params;
 
@@ -144,6 +151,9 @@ async function DELETE_handler(
   request: NextRequest,
   { params }: Params,
 ) {
+  const areaDenied = await areaGuard("members", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const { playerId } = await params;
 

@@ -1,4 +1,5 @@
 // PATCH /api/admin/privacy-incidents/[id] — one step: contain | assess | review | record_regulator | record_individuals | close
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -11,6 +12,9 @@ import { INCIDENTS, withClocks } from "../route";
 const ACTIONS: Action[] = ["contain", "assess", "review", "record_regulator", "record_individuals", "close"];
 
 async function PATCH_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const areaDenied = await areaGuard("incidents", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { id } = await params;
