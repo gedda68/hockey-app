@@ -56,6 +56,13 @@ export async function countActiveSuperAdmins(db: Db): Promise<number> {
   return all.filter((u) => normaliseAccountState(u.status) === "active").length;
 }
 
+/** Backup cover: how many super admins can sign in, and how many of them have 2-step set up. */
+export async function superAdminCover(db: Db): Promise<{ active: number; withTwoStep: number }> {
+  const all = await db.collection("users").find({ role: "super-admin" }, { projection: { status: 1, twoStep: 1 } }).toArray();
+  const active = all.filter((u) => normaliseAccountState(u.status) === "active");
+  return { active: active.length, withTwoStep: active.filter((u) => u.twoStep?.enabled).length };
+}
+
 export type AccountDoc = { kind: AccountKind; doc: Doc };
 
 export async function findAccount(db: Db, kind: AccountKind, id: string): Promise<AccountDoc | null> {
