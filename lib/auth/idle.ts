@@ -27,7 +27,8 @@ export function homePathFromLocation(pathname: string): string | undefined {
 export const encodeActivity = (sessionIssuedAt: number | null | undefined, at: number) => `${sessionIssuedAt ?? 0}:${at}`;
 
 export function lastActivityFor(raw: string | null | undefined, sessionIssuedAt: number | null | undefined): number | null {
-  if (!raw) return null;
+  // Without an issue time we can't tell this sign-in's activity from an older one's, so don't trust it.
+  if (!raw || !sessionIssuedAt) return null;
   const [iat, t] = raw.split(":");
   if (Number(iat) !== Number(sessionIssuedAt ?? 0)) return null;
   const n = Number(t);

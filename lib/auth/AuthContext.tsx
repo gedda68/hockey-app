@@ -327,6 +327,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setUserState(null);
     localStorage.removeItem("user");
+    // Forget the last-activity time too, so a session that somehow survives the sign-out can't be signed out again at once.
+    try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch { /* ignore */ }
     // Full page load on the top-level site: drops the signed-in client state and any club/association host.
     window.location.assign(redirectTo);
   }, []);
