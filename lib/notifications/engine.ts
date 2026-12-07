@@ -3,6 +3,7 @@
 // Runs when they open the app (at most every REFRESH_MINUTES), so there is no fan-out job to keep running.
 // Each thing notifies once: the dedupe key keeps dismissed or read notifications from coming back.
 
+import { sharedToPerson } from "@/lib/sharing/reach";
 import { meetingCandidates, type MeetingLike } from "@/lib/meetings/candidates";
 import { vacancyCandidates, type VacancyLike } from "@/lib/meetings/vacancyAlert";
 import { randomUUID } from "node:crypto";
@@ -85,6 +86,9 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
     ...(clubRefs.length ? [{ scopeType: "club", scopeId: { $in: clubRefs } }] : []),
     ...(associationId ? [{ scopeType: "association", scopeId: associationId }] : []),
   ];
+  // Plus what associations above have shared down to me (nominations, team and officials selections).
+  const sharedWindows = await sharedToPerson(db, { clubKeys: clubRefs, associationId }, { type: "scopeType", id: "scopeId" }).catch(() => []);
+  scopes.push(...(sharedWindows as never[]));
   if (scopes.length) {
     const today = dayInZone(now) as string;
     const inAWeek = dayInZone(new Date(now.getTime() + 8 * DAY)) as string;
@@ -102,7 +106,8 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
   // Events: mine (club / association) plus national and international ones.
   const eventOr: Record<string, unknown>[] = [{ scope: { $in: ["national", "international"] } }];
   if (clubRefs.length) eventOr.push({ "organization.id": { $in: clubRefs } }, { "references.clubId": { $in: clubRefs } });
-  if (associationId) eventOr.push({ "organization.id": associationId }, { "references.associationId": associationId, calendarPropagation: { $in: ["global", "association", "club"] } });
+  if (associationId) eventOr.push({ "organization.type": "association", "organization.id": associationId });
+  eventOr.push(...(await sharedToPerson(db, { clubKeys: clubRefs, associationId }, { type: "organization.type", id: "organization.id" }).catch(() => [])));
   const events = (await db
     .collection("events")
     .find({ deleted: { $ne: true }, status: { $in: ["scheduled", "postponed"] }, visibility: { $in: ["public", "members-only"] }, startDate: { $gte: now, $lte: new Date(now.getTime() + 7 * DAY) }, $or: eventOr })
@@ -114,6 +119,7 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
   const annScopes: Record<string, unknown>[] = [{ level: "global" }];
   if (clubRefs.length) annScopes.push({ level: "club", scopeId: { $in: clubRefs } });
   if (associationId) annScopes.push({ level: "association", scopeId: associationId });
+  annScopes.push(...(await sharedToPerson(db, { clubKeys: clubRefs, associationId }, { type: "level", id: "scopeId" }).catch(() => [])));
   const announcements = (await db
     .collection("announcements")
     .find({ status: "published", publishAt: { $lte: now.toISOString() }, $or: annScopes })

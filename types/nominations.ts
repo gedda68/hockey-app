@@ -61,6 +61,8 @@ export interface AgeEligibilityRange {
 
 export interface NominationWindow {
   windowId: string;
+  /** Association windows only: shared with associations and/or clubs below. */
+  sharing?: { childAssociations: boolean; clubs: boolean };
   category: NominationCategory;
   workflow: NominationWorkflow;
 

@@ -2,6 +2,7 @@
 
 "use client";
 
+import { describeSharing } from "@/lib/sharing/reach";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Megaphone, Trash2 } from "lucide-react";
@@ -33,6 +34,7 @@ export default function AnnouncementsPage() {
   const [target, setTarget] = useState<{ teamIds: string[]; maxAge: string; includeGuardians: boolean }>({ teamIds: [], maxAge: "", includeGuardians: true });
   const [defaults, setDefaults] = useState({ clubId: "", associationId: "" });
   const [form, setForm] = useState({ level: "club" as Audience, title: "", body: "", link: "", publishAt: "", expiresAt: "" });
+  const [sharing, setSharing] = useState({ childAssociations: false, clubs: false });
   const [busy, setBusy] = useState(false);
   const [pages, setPages] = useState<{ ownerLevel: string; ownerId: string }[]>([]);
   const [toSocial, setToSocial] = useState(false);
@@ -90,7 +92,7 @@ export default function AnnouncementsPage() {
     setBusy(true);
     try {
       const scopeId = form.level === "club" ? defaults.clubId : form.level === "association" ? defaults.associationId : "";
-      await api("/api/admin/announcements", { method: "POST", body: JSON.stringify({ ...form, scopeId, postToSocial: canPost && toSocial, targeting: form.level === "global" ? undefined : { teamIds: form.level === "club" ? target.teamIds : [], maxAge: target.maxAge ? Number(target.maxAge) : null, includeGuardians: target.includeGuardians }, link: form.link || null, publishAt: form.publishAt || null, expiresAt: form.expiresAt || null }) });
+      await api("/api/admin/announcements", { method: "POST", body: JSON.stringify({ ...form, sharing: form.level === "association" ? sharing : undefined, scopeId, postToSocial: canPost && toSocial, targeting: form.level === "global" ? undefined : { teamIds: form.level === "club" ? target.teamIds : [], maxAge: target.maxAge ? Number(target.maxAge) : null, includeGuardians: target.includeGuardians }, link: form.link || null, publishAt: form.publishAt || null, expiresAt: form.expiresAt || null }) });
       toast.success("Announcement published");
       setForm({ ...form, title: "", body: "", link: "", publishAt: "", expiresAt: "" });
       setTarget({ teamIds: [], maxAge: "", includeGuardians: true });
@@ -120,6 +122,14 @@ export default function AnnouncementsPage() {
               {audiences.map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
             </select></div>
           <div><label className={labelCls}>Link (optional)</label><input className={inputCls} placeholder="/events or https://…" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} /></div>
+          {form.level === "association" && (
+            <div className="space-y-2 rounded-xl bg-slate-50 p-3 sm:col-span-2">
+              <div className="text-xs font-black uppercase tracking-wide text-slate-400">Share down (optional)</div>
+              <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={sharing.childAssociations} onChange={(e) => setSharing({ ...sharing, childAssociations: e.target.checked })} /> Also to all associations reporting to this one</label>
+              <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={sharing.clubs} onChange={(e) => setSharing({ ...sharing, clubs: e.target.checked })} /> Also to all clubs reporting to this one</label>
+              <p className="text-xs text-slate-600">{describeSharing(sharing)}. Tick both for a global announcement.</p>
+            </div>
+          )}
           {form.level !== "global" && (
             <div className="space-y-3 rounded-xl bg-slate-50 p-3 sm:col-span-2">
               <div className="text-xs font-black uppercase tracking-wide text-slate-400">Narrow it down (optional)</div>

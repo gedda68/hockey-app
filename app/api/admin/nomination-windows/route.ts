@@ -3,6 +3,7 @@
  * POST /api/admin/nomination-windows  — create a new window
  */
 
+import { cleanSharing } from "@/lib/sharing/reach";
 import { areaGuard } from "@/lib/access/enforce";
 import { classifyPosition } from "@/lib/nominations/clubPositions";
 import { resolveWindowScope } from "@/lib/nominations/scopeResolve";
@@ -149,6 +150,8 @@ async function POST_handler(req: NextRequest) {
     scopeType,
     scopeId,
     scopeName,
+    // An association's window can be shared with associations and/or clubs below it; a club's never.
+    sharing: cleanSharing(scopeType, (body as { sharing?: unknown }).sharing),
     ...(associationLevel   ? { associationLevel }    : {}),
     seasonYear,
     openDate,
