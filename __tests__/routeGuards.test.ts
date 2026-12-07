@@ -74,6 +74,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "public/partner-strip-impression": "anonymous impression counter",
   // Authentication itself
   "auth/login": "sign-in",
+  "auth/two-step": "second step of sign-in; needs the signed challenge from the password step",
   "auth/logout": "sign-out",
   "auth/idle-settings": "the idle time-out in minutes; the page needs it before it knows who is signed in, no personal data",
   "auth/consume-session": "one-time session handoff",

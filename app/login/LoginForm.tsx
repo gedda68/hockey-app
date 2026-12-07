@@ -39,6 +39,8 @@ function LoginFormInner() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rememberMe, setRememberMe] = useState(false);
+  const [step, setStep] = useState<{ challenge: string; method: "app" | "email" } | null>(null);
+  const [code, setCode] = useState("");
 
   function withTenantOriginIfNeeded(
     pathOrUrl: string,
@@ -88,27 +90,13 @@ function LoginFormInner() {
     return `${tenantBase}${internalPath}`;
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData, rememberMe }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.error || "Invalid username or password");
-        setIsLoading(false);
-        return;
-      }
-
+  // Everything after a successful sign-in (password only, or password plus the second step).
+  const finishSignIn = async (data: SignInResponse) => {
+    // Administrators who still have to set up two-step verification go straight to the set-up page.
+    if (data.twoStepSetup && !data.forcePasswordChange) {
+      router.push("/two-step?setup=1");
+      return;
+    }
       // Force password change takes priority — send to change-password page
       if (data.forcePasswordChange) {
         const nextRaw =
@@ -195,11 +183,55 @@ function LoginFormInner() {
       } else {
         router.push(finalDest);
       }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const second = step !== null;
+      const response = await fetch(second ? "/api/auth/two-step" : "/api/auth/login", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(second ? { challenge: step.challenge, code } : { ...formData, rememberMe }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (data.expired) { setStep(null); setCode(""); }
+        setError(data.error || "Invalid username or password");
+        setIsLoading(false);
+        return;
+      }
+
+      // Right password, but this login also needs a code.
+      if (data.twoStep) {
+        setStep({ challenge: data.challenge, method: data.method });
+        setCode("");
+        setIsLoading(false);
+        return;
+      }
+
+      await finishSignIn(data);
     } catch {
       setError("An error occurred during login. Please try again.");
     } finally {
       setIsLoading(false);
     }
+  };
+
+
+  const resendCode = async () => {
+    if (!step) return;
+    setError(null);
+    const r = await fetch("/api/auth/two-step", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ challenge: step.challenge, resend: true }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) setError(d.error || "Couldn't send a new code");
+    else toast.success("We've emailed you a new code.");
   };
 
   const isPortalContext = callbackUrl.startsWith("/nominate") || callbackUrl.startsWith("/nomination");
@@ -331,6 +363,7 @@ function LoginFormInner() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            {!step && (<>
             {/* Username */}
             <div>
               <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">
@@ -371,6 +404,35 @@ function LoginFormInner() {
                 />
               </div>
             </div>
+
+            </>)}
+
+            {step && (
+              <div>
+                <label className="block text-xs font-black uppercase text-slate-500 mb-1.5" htmlFor="two-step-code">
+                  Sign-in code
+                </label>
+                <input
+                  id="two-step-code"
+                  type="text"
+                  inputMode="text"
+                  autoFocus
+                  autoComplete="one-time-code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  required
+                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold tracking-widest focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+                  placeholder="123456"
+                />
+                <p className="text-[11px] text-slate-600 font-semibold mt-1.5 ml-1">
+                  {step.method === "email" ? "Enter the 6-digit code we emailed you." : "Enter the 6-digit code from your authenticator app."} Lost your phone? Use one of your backup codes instead.
+                </p>
+                <div className="mt-2 flex gap-4 text-xs font-bold">
+                  {step.method === "email" && <button type="button" onClick={resendCode} className="text-[#06054e] underline">Email me a new code</button>}
+                  <button type="button" onClick={() => { setStep(null); setCode(""); setError(null); }} className="text-slate-600 underline">Start again</button>
+                </div>
+              </div>
+            )}
 
             {/* Error */}
             {error && (
@@ -441,6 +503,12 @@ function LoginFormInner() {
 import { Suspense } from "react";
 
 import BackLink from "@/components/ui/BackLink";
+interface SignInResponse {
+  forcePasswordChange?: boolean; twoStepSetup?: boolean; sessionJwt?: string;
+  clubPortalOrigin?: string | null; associationPortalOrigin?: string | null;
+  user: { role: string; username: string; firstName?: string; clubSlug?: string | null; clubId?: string | null; associationId?: string | null };
+}
+
 export default function LoginForm() {
   return (
     <Suspense>

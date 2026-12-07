@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
       kind: "user", id: person.id, username: u.username, name: `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || u.username,
       email: u.email ?? "", role: u.role ?? "member", clubId: u.clubId ?? null, associationId: u.associationId ?? null, state,
       lastLogin: u.lastLogin ?? null, memberId: linked ? linked.memberId : u.memberId ? String(u.memberId) : null, memberName: linked ? nameOfMember(linked) : null,
-      isSelf: person.userId === actor.userId,
+      isSelf: person.userId === actor.userId, twoStep: !!u.twoStep?.enabledAt,
       actions: actionsFor(tree, me, { ...person, state }, superCount <= 1 && u.role === "super-admin"),
     });
   }
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
     rows.push({
       kind: "member", id: person.id, username: m.auth.username, name: nameOfMember(m), email: m.contact?.primaryEmail ?? m.contact?.email ?? "",
       role: m.auth?.role ?? "member", clubId: person.clubId, associationId: m.associationId ?? null, state, lastLogin: m.auth?.lastLogin ?? null,
-      memberId: m.memberId ?? null, memberName: nameOfMember(m), isSelf: false,
+      memberId: m.memberId ?? null, memberName: nameOfMember(m), isSelf: false, twoStep: !!m.auth?.twoStep?.enabledAt,
       actions: actionsFor(tree, me, { ...person, state }),
     });
   }

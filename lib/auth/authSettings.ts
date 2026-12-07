@@ -16,10 +16,12 @@ export interface AuthSettings {
   allowRemember: boolean;
   /** How long a remembered sign-in lasts (days). */
   rememberDays: number;
+  /** Administrators (super, association, club) must use two-step verification. */
+  twoStepForAdmins: boolean;
 }
 export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
   idleMinutes: IDLE_DEFAULT_MINUTES, juniorLoginAge: JUNIOR_LOGIN_AGE_DEFAULT,
-  sessionHours: SESSION_HOURS_DEFAULT, allowRemember: true, rememberDays: REMEMBER_DAYS_DEFAULT,
+  sessionHours: SESSION_HOURS_DEFAULT, allowRemember: true, rememberDays: REMEMBER_DAYS_DEFAULT, twoStepForAdmins: true,
 };
 
 export async function getAuthSettings(db: Db): Promise<AuthSettings> {
@@ -30,6 +32,7 @@ export async function getAuthSettings(db: Db): Promise<AuthSettings> {
     sessionHours: clampSessionHours(doc?.sessionHours),
     allowRemember: doc?.allowRemember !== false,
     rememberDays: clampRememberDays(doc?.rememberDays),
+    twoStepForAdmins: doc?.twoStepForAdmins !== false,
   };
 }
 
@@ -41,6 +44,7 @@ export async function saveAuthSettings(db: Db, patch: Partial<AuthSettings>, by:
     sessionHours: patch.sessionHours === undefined ? cur.sessionHours : clampSessionHours(patch.sessionHours),
     allowRemember: patch.allowRemember === undefined ? cur.allowRemember : patch.allowRemember !== false,
     rememberDays: patch.rememberDays === undefined ? cur.rememberDays : clampRememberDays(patch.rememberDays),
+    twoStepForAdmins: patch.twoStepForAdmins === undefined ? cur.twoStepForAdmins : patch.twoStepForAdmins !== false,
   };
   await db.collection("auth_settings").updateOne(
     { _id: "auth" } as never,

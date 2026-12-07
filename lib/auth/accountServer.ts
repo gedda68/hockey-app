@@ -98,7 +98,7 @@ export function newTempPassword(): string {
 const EVENT_FOR: Partial<Record<AccountAction, AuthEventType>> = {
   restrict: "account_restrict", unrestrict: "account_unrestrict", disable: "account_disable", enable: "account_enable",
   delete: "account_delete", restore: "account_restore", "reset-password": "password_reset", unlink: "account_unlink", update: "account_update",
-  unlock: "account_unlock", "sign-out-everywhere": "sessions_revoked",
+  unlock: "account_unlock", "sign-out-everywhere": "sessions_revoked", "reset-two-step": "two_step_reset",
 };
 
 export type ActionResult =
@@ -139,7 +139,7 @@ export async function performAccountAction(
     if (kind === "user") { set.loginAttempts = 0; set.lockedUntil = null; }
   } else if (action === "update") {
     for (const [k, v] of Object.entries(opts.patch ?? {})) set[k] = v;
-  } else if (action === "unlock" || action === "sign-out-everywhere") {
+  } else if (action === "unlock" || action === "sign-out-everywhere" || action === "reset-two-step") {
     // no field changes here: unlock clears the failure counters, sign-out raises the session version (below)
   } else if (action !== "unlink") {
     const next = nextState(action, before);
@@ -159,15 +159,17 @@ export async function performAccountAction(
     await coll.updateOne({ _id: account.doc._id }, { $set: { updatedAt: now, updatedBy: by.userId }, $unset: { memberId: "" } });
   } else {
     // Signing the person out everywhere: a new password, a disable or removal, or an explicit request.
-    const revoke = action === "reset-password" || action === "disable" || action === "delete" || action === "sign-out-everywhere";
-    await coll.updateOne({ _id: account.doc._id }, { $set: set, ...(revoke ? bumpOp(kind) : {}) });
+    const revoke = action === "reset-password" || action === "disable" || action === "delete" || action === "sign-out-everywhere" || action === "reset-two-step";
+    // Resetting two-step verification (lost phone) removes the secret and backup codes; they set it up again at next sign-in.
+    const unsetTwoStep = action === "reset-two-step" ? { $unset: { [kind === "user" ? "twoStep" : "auth.twoStep"]: "" } } : {};
+    await coll.updateOne({ _id: account.doc._id }, { $set: set, ...(revoke ? bumpOp(kind) : {}), ...unsetTwoStep });
   }
   if (action === "unlock" || action === "reset-password") {
     await clearAttempts(db, attemptKey({ kind, id: kind === "user" ? String(account.doc.userId) : String(account.doc._id) }, ""));
   }
   forgetAccountState();
 
-  const after = action === "unlink" || action === "unlock" || action === "sign-out-everywhere" || action === "reset-password" || action === "update" ? before : nextState(action, before);
+  const after = action === "unlink" || action === "unlock" || action === "sign-out-everywhere" || action === "reset-two-step" || action === "reset-password" || action === "update" ? before : nextState(action, before);
   await logAuthEvent(db, EVENT_FOR[action] ?? "account_update", {
     actor: by, target: targetActor(account),
     detail: { action, before, after, ...(opts.reason ? { reason: opts.reason } : {}), ...(opts.meta ?? {}), ...(action === "update" ? { fields: Object.keys(opts.patch ?? {}) } : {}) },

@@ -70,6 +70,14 @@ export async function requireAuth(request: NextRequest): Promise<{
     if (blocked) return { user, response: blocked };
   }
 
+  // An administrator who hasn't set up two-step verification can't use the admin APIs yet.
+  if (user) {
+    const s = await getFreshSession();
+    if (s?.twoStepRequired) {
+      return { user, response: NextResponse.json({ error: "Set up two-step verification first (open /two-step).", twoStepSetup: true }, { status: 403 }) };
+    }
+  }
+
   if (!user) {
     return {
       user: null as unknown as UserSession,

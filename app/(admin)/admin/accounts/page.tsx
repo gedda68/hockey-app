@@ -10,10 +10,10 @@ import { Check, Copy, KeyRound, Loader2, Search, ShieldAlert, UserCheck, UserMin
 import PageBanner from "@/components/clubs/PageBanner";
 
 type Kind = "user" | "member";
-interface Actions { update: boolean; resetPassword: boolean; restrict: boolean; disable: boolean; delete: boolean; link: boolean; unlock: boolean; signOut: boolean }
+interface Actions { update: boolean; resetPassword: boolean; restrict: boolean; disable: boolean; delete: boolean; link: boolean; unlock: boolean; signOut: boolean; resetTwoStep?: boolean }
 interface Row {
   kind: Kind; id: string; username: string; name: string; email: string; role: string; clubId: string | null; associationId: string | null;
-  state: "active" | "restricted" | "disabled" | "deleted"; lastLogin: string | null; memberId: string | null; memberName: string | null; isSelf: boolean; actions: Actions; locked?: boolean; lockedUntil?: string | null;
+  state: "active" | "restricted" | "disabled" | "deleted"; lastLogin: string | null; memberId: string | null; memberName: string | null; isSelf: boolean; actions: Actions; locked?: boolean; lockedUntil?: string | null; twoStep?: boolean;
 }
 interface MemberRow { memberId: string; objectId: string; name: string; email: string; clubId: string }
 interface Report {
@@ -24,7 +24,7 @@ interface Report {
   leftStillActive: { kind: Kind; id: string; username: string; memberId: string; name: string }[];
   twoLogins: { memberId: string; memberObjectId: string; name: string; username: string; userUsername: string }[];
 }
-interface Settings { idleMinutes: number; juniorLoginAge: number; sessionHours?: number; allowRemember?: boolean; rememberDays?: number }
+interface Settings { idleMinutes: number; juniorLoginAge: number; twoStepForAdmins?: boolean; sessionHours?: number; allowRemember?: boolean; rememberDays?: number }
 interface EventRow { eventId: string; at: string; type: string; actor?: { username?: string; name?: string; role?: string; roles?: string[] }; target?: { username?: string; name?: string }; ip?: string; detail?: Record<string, unknown> }
 
 const STATE_STYLE: Record<string, string> = {
@@ -39,6 +39,7 @@ const EVENT_LABEL: Record<string, string> = {
   account_delete: "Removed", account_restore: "Restored", account_link: "Linked to member", account_unlink: "Unlinked", account_invite: "Login created for member",
   account_create: "Login created", settings_change: "Settings changed",
   account_locked: "Locked (too many wrong passwords)", account_unlock: "Unlocked", sessions_revoked: "Signed out everywhere", password_reset_requested: "Password reset requested",
+  two_step_enabled: "Two-step verification turned on", two_step_disabled: "Two-step verification turned off", two_step_reset: "Two-step verification reset", backup_codes_regenerated: "New backup codes",
 };
 const btn = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold shadow-sm transition disabled:opacity-50";
 const btnLight = `${btn} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
@@ -127,7 +128,8 @@ export default function AccountsPage() {
                       <div className="text-xs text-slate-500">{r.username}{r.email ? ` · ${r.email}` : ""}</div></td>
                     <td className="pr-3 font-semibold text-slate-700">{r.role}<div className="text-xs font-normal text-slate-400">{r.kind === "member" ? "Member login" : "Staff login"}</div></td>
                     <td className="pr-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${STATE_STYLE[r.state]}`}>{STATE_LABEL[r.state]}</span>
-                      {r.locked && <span className="ml-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200" title="Too many wrong passwords">Locked until {when(r.lockedUntil)}</span>}</td>
+                      {r.locked && <span className="ml-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200" title="Too many wrong passwords">Locked until {when(r.lockedUntil)}</span>}
+                      {r.twoStep && <span className="ml-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200" title="Uses two-step verification">2-step on</span>}</td>
                     <td className="pr-3 text-slate-600">{r.memberName ? `${r.memberName}${r.memberId ? ` (${r.memberId})` : ""}` : <span className="text-slate-400">{r.kind === "user" ? "Staff only" : "—"}</span>}</td>
                     <td className="pr-3 text-xs text-slate-500">{when(r.lastLogin)}</td>
                     <td className="py-2"><div className="flex flex-wrap justify-end gap-1.5">
@@ -140,6 +142,7 @@ export default function AccountsPage() {
                       {r.actions.disable && (r.state === "disabled"
                         ? <button className={btnLight} disabled={!!busy} onClick={() => act(r, "enable")}><UserCheck className="h-3.5 w-3.5" />Enable</button>
                         : r.state !== "deleted" && <button className={btnLight} disabled={!!busy} onClick={() => setConfirm({ row: r, action: "disable", label: "disable", needsReason: true })}><UserMinus className="h-3.5 w-3.5" />Disable</button>)}
+                      {r.twoStep && r.actions.resetTwoStep && <button className={btnLight} disabled={!!busy} onClick={() => setConfirm({ row: r, action: "reset-two-step", label: "reset two-step verification for (they will set it up again, and are signed out)" })}>Reset 2-step</button>}
                       {r.actions.signOut && r.state !== "deleted" && <button className={btnLight} disabled={!!busy} onClick={() => setConfirm({ row: r, action: "sign-out-everywhere", label: r.isSelf ? "sign yourself out on every device:" : "sign out on every device" })}>Sign out everywhere</button>}
                       {r.actions.delete && r.state !== "deleted" && <button className={btnDanger} disabled={!!busy} onClick={() => setConfirm({ row: r, action: "delete", label: "remove", needsReason: true })}>Remove</button>}
                       {r.state === "deleted" && <button className={btnLight} disabled={!!busy} onClick={() => act(r, "restore")}>Restore</button>}
@@ -353,6 +356,10 @@ function SettingsTab({ setSecret }: { setSecret: (s: { title: string; lines: { l
           <span>Allow &quot;keep me signed in on this device&quot;
             <span className="mt-1 block text-xs font-normal text-slate-500">Never offered to administrator and staff roles. When used, the person stays signed in for
               <input type="number" min={1} max={30} className={`${input} mx-2 w-20`} value={s.rememberDays ?? 14} onChange={(e) => setS({ ...s, rememberDays: Number(e.target.value) })} />days and isn&apos;t signed out for being idle.</span></span></label>
+        <label className="flex items-start gap-2 text-sm font-semibold text-slate-700">
+          <input type="checkbox" className="mt-1" checked={s.twoStepForAdmins !== false} onChange={(e) => setS({ ...s, twoStepForAdmins: e.target.checked })} />
+          <span>Require two-step verification for administrators
+            <span className="mt-1 block text-xs font-normal text-slate-500">Super, association and club administrators must set up an authenticator app or emailed codes before they can use the admin area. If someone loses their phone, use &quot;Reset 2-step&quot; on their login.</span></span></label>
         <button className={btnPrimary} disabled={saving} onClick={save}>{saving ? "Saving…" : "Save settings"}</button>
       </section>
       <section className="space-y-3 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">

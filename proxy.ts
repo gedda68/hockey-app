@@ -56,6 +56,7 @@ interface SessionData {
   clubSlug?: string | null;
   memberId?: string | null;
   forcePasswordChange?: boolean;
+  twoStepRequired?: boolean;
   portalSubdomain?: string | null;
 }
 
@@ -71,7 +72,7 @@ async function getSession(req: NextRequest): Promise<SessionData | null> {
 }
 
 // Routes requiring login but no role restriction
-const AUTH_REQUIRED_PATHS = ["/change-password"];
+const AUTH_REQUIRED_PATHS = ["/change-password", "/two-step"];
 
 // Fully public paths — skip all auth checks
 function isPublicPath(path: string): boolean {
@@ -104,6 +105,7 @@ function isPublicPath(path: string): boolean {
     "/news",
     "/search",
     "/api/auth/login",
+    "/api/auth/two-step",
     "/api/auth/consume-session",
     "/api/auth/logout",
     "/api/auth/session",
@@ -208,6 +210,18 @@ export async function proxy(request: NextRequest) {
     const changeUrl = new URL("/change-password", request.url);
     changeUrl.searchParams.set("force", "1");
     return NextResponse.redirect(changeUrl);
+  }
+
+  // 4b. Administrators must set up two-step verification before using anything else
+  if (
+    session.twoStepRequired &&
+    !path.startsWith("/two-step") &&
+    !path.startsWith("/change-password") &&
+    !path.startsWith("/api/")
+  ) {
+    const setupUrl = new URL("/two-step", request.url);
+    setupUrl.searchParams.set("setup", "1");
+    return NextResponse.redirect(setupUrl);
   }
 
   // 5. Auth-required (any logged-in user)

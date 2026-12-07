@@ -12,6 +12,7 @@ export type AuthEventType =
   | "account_locked" | "account_unlock" | "sessions_revoked"
   | "account_update" | "account_restrict" | "account_unrestrict" | "account_disable" | "account_enable"
   | "account_delete" | "account_restore" | "account_link" | "account_unlink" | "account_invite" | "account_create"
+  | "two_step_enabled" | "two_step_disabled" | "two_step_reset" | "backup_codes_regenerated"
   | "settings_change";
 
 export interface AuthEventActor {
