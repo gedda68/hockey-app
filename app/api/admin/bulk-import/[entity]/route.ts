@@ -1,6 +1,7 @@
 // Unified bulk-import endpoint for all entity types.
 // POST { rows: Record<string, string>[] } → { imported, updated, skipped, errors }
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -16,6 +17,9 @@ import type { ImportRow } from "@/lib/bulk-import/types";
 type Ctx = { params: Promise<{ entity: string }> };
 
 async function POST_handler(req: NextRequest, ctx: Ctx) {
+  const areaDenied = await areaGuard("members", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { user, response: authRes } = await requireAuth(req);
     if (authRes) return authRes;

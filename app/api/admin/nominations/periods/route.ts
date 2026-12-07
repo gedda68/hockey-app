@@ -3,6 +3,7 @@
 // PUT – upsert (create or update) a nomination period — allows admins to
 //       override the start/end dates that were auto-calculated from the tournament
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -53,6 +54,9 @@ export async function GET(request: NextRequest) {
 
 // ─── PUT /api/admin/nominations/periods ──────────────────────────────────────
 async function PUT_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("teams", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { response: authRes } = await requirePermission(
       request,

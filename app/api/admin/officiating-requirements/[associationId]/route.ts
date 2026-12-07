@@ -3,6 +3,7 @@
 // The minimum umpire level for a slot, by division and match type (e.g. finals need a higher level). The most
 // specific rule wins. Levels are from the association's umpire ladder.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -32,6 +33,9 @@ async function GET_handler(request: NextRequest, { params }: Params) {
 }
 
 async function PUT_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("competitions", "PUT");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

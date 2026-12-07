@@ -2,6 +2,7 @@
  * GET  /api/admin/match-votes   → player-of-the-match votes for the teams I coach, manage or run, with progress and results
  * POST /api/admin/match-votes   { roundId, action: "close" } | { roundId, action: "decide", winnerId }   (settles a tie)
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -39,6 +40,9 @@ export async function GET(): Promise<NextResponse> {
 }
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("competitions", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });

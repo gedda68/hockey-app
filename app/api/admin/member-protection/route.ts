@@ -2,6 +2,7 @@
 //   GET   protections waiting for confirmation, and requests to switch off, with the reasons given
 //   POST  { memberId, action: "confirm" | "approve_off" | "decline_off", note }
 // Nobody reviews their own protection. Switching off needs a written reason from the reviewer.
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -36,6 +37,9 @@ export async function GET() {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("incidents", "POST");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   if (!(OFFICERS as readonly string[]).includes(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

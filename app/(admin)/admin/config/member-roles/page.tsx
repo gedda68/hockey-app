@@ -70,6 +70,7 @@ export default function MemberRolesConfigPage() {
   };
 
   const handleDelete = async (id: string, name: string) => {
+    if (!window.confirm(`Delete "${name}"? This can't be undone.`)) return;
     console.log("🗑️ Deleting member role ID:", id);
 
     const res = await fetch(`/api/admin/config/member-role?id=${id}`, {

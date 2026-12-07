@@ -132,6 +132,7 @@ export default function HomeGalleryAdminPage() {
   };
 
   const onDelete = async (filename: string) => {
+    if (!window.confirm("Delete this image from the gallery? This can't be undone.")) return;
     setDeleting(filename);
     setError(null);
     try {

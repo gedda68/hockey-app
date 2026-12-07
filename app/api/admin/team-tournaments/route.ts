@@ -7,6 +7,7 @@
  *   Looks up team and tournament to denormalise names.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -97,6 +98,9 @@ export async function GET(req: NextRequest) {
 }
 
 async function POST_handler(req: NextRequest) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   const { response } = await requirePermission(req, "registration.payments");
   if (response) return response;
 

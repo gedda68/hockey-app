@@ -15,7 +15,8 @@ export default function TrainingOutboxPage() {
     if (r.ok) setMsgs(j.messages ?? []); else setErr(r.status === 404 ? "This only exists on the training site." : j.error ?? "Could not load");
   }, []);
   useEffect(() => { fetch("/api/admin/training/outbox").then(async (r) => { const j = await r.json().catch(() => ({})); if (r.ok) setMsgs(j.messages ?? []); else setErr(r.status === 404 ? "This only exists on the training site." : j.error ?? "Could not load"); }).catch(() => setErr("Could not load")); }, []);
-  async function clear() { await fetch("/api/admin/training/outbox", { method: "DELETE" }); load(); }
+  async function clear() {
+    if (!window.confirm("Clear everything waiting in the outbox?")) return; await fetch("/api/admin/training/outbox", { method: "DELETE" }); load(); }
 
   return (
     <div className="min-h-screen bg-slate-50 pb-16">

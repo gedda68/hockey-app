@@ -6,6 +6,7 @@
  * - Vote is private — other voters cannot see the breakdown while ballot is open.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -17,6 +18,9 @@ import type { Ballot, BallotVote } from "@/types/nominations";
 type Params = { params: Promise<{ ballotId: string }> };
 
 async function POST_handler(req: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   const { response: authRes } = await requirePermission(req, "profile.view");
   if (authRes) return authRes;
 

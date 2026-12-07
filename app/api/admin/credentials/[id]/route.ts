@@ -1,6 +1,7 @@
 // PATCH /api/admin/credentials/[id]  { action: "verify" | "reject" | "withdraw", reason? }
 // GET   /api/admin/credentials/[id]  full record (owner and verifying office only)
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -15,6 +16,9 @@ type Params = { params: Promise<{ id: string }> };
 const ACTIONS: VerifyAction[] = ["verify", "reject", "withdraw"];
 
 async function PATCH_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("training", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

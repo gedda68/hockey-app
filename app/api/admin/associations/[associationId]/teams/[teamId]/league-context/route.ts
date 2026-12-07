@@ -1,6 +1,7 @@
 // PATCH — N4: set `seasonCompetitionId` / `competitionDivisionId` (and optional legacy label sync)
 // for a team in a member club, without going through the club-scoped team PUT.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -39,6 +40,9 @@ const BodySchema = z
   );
 
 async function PATCH_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("settings", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requireAnyPermission(request, [...PATCH_PERMS]);
   if (response) return response;
 

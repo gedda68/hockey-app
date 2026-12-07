@@ -11,6 +11,7 @@
  * - List ballots for a window (admin only)
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -99,6 +100,9 @@ export async function GET(req: NextRequest) {
 // ── POST ────────────────────────────���──────────────────────────────────���──────
 
 async function POST_handler(req: NextRequest) {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(req, "selection.manage");
   if (response) return response;
 

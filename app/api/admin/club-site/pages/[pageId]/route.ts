@@ -1,5 +1,6 @@
 // PUT    /api/admin/club-site/pages/[pageId] → edit a custom page, or write a built-in page (pageId "builtin-info" …)
 // DELETE /api/admin/club-site/pages/[pageId] → remove a custom page (built-in pages are cleared instead)
+import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
@@ -26,6 +27,9 @@ const builtinKey = (pageId: string): EditableBuiltin | null => {
 };
 
 async function PUT_handler(request: NextRequest, { params }: { params: Promise<{ pageId: string }> }) {
+  const areaDenied = await areaGuard("comms", "PUT");
+  if (areaDenied) return areaDenied;
+
   const { pageId } = await params;
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
@@ -55,6 +59,9 @@ async function PUT_handler(request: NextRequest, { params }: { params: Promise<{
 }
 
 async function DELETE_handler(request: NextRequest, { params }: { params: Promise<{ pageId: string }> }) {
+  const areaDenied = await areaGuard("comms", "DELETE");
+  if (areaDenied) return areaDenied;
+
   const { pageId } = await params;
   const auth = await authorizeClubSite(request, new URL(request.url).searchParams.get("clubId") ?? "");
   if ("response" in auth && auth.response) return auth.response;

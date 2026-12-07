@@ -15,6 +15,7 @@
  *   notes             — optional
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { createNominationFee, notifyFeeDue } from "@/lib/nominations/feeStore";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
@@ -28,6 +29,9 @@ import { evaluateEligibility } from "@/lib/nominations/evaluateEligibility";
 import { loadEligibilityFacts } from "@/lib/nominations/eligibilityFacts";
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const nom = await requirePermission(request, "selection.nominate");
     if (!nom.response) {

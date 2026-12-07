@@ -1,6 +1,7 @@
 // app/api/admin/club-roles/route.ts
 // CRUD operations for club roles
 
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -64,6 +65,9 @@ export async function GET(request: NextRequest) {
 
 // POST - Create new role
 export async function POST(request: NextRequest) {
+  const areaDenied = await areaGuard("roles", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { response: authRes } = await requirePermission(
       request,
@@ -131,6 +135,9 @@ export async function POST(request: NextRequest) {
 
 // PUT - Update role
 export async function PUT(request: NextRequest) {
+  const areaDenied = await areaGuard("roles", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { response: authRes } = await requirePermission(
       request,
@@ -184,6 +191,9 @@ export async function PUT(request: NextRequest) {
 
 // DELETE - Delete role
 export async function DELETE(request: NextRequest) {
+  const areaDenied = await areaGuard("roles", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const { response: authRes } = await requirePermission(
       request,

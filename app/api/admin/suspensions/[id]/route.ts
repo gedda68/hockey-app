@@ -1,6 +1,7 @@
 // PATCH /api/admin/suspensions/[id]  { action: "lift" | "amend", reason, to? }
 // Lifting or changing a suspension needs a written reason and is recorded as a step.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -14,6 +15,9 @@ import { notifyMember } from "@/lib/exemptions/notify";
 type Params = { params: Promise<{ id: string }> };
 
 async function PATCH_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("incidents", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

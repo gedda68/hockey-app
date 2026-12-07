@@ -1,5 +1,6 @@
 // GET/PUT — club-level team selection policy (overrides parent association chain).
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
@@ -80,6 +81,9 @@ export async function GET(request: NextRequest, ctx: Ctx) {
 }
 
 async function PUT_handler(request: NextRequest, ctx: Ctx) {
+  const areaDenied = await areaGuard("settings", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { id } = await ctx.params;
     const ref = id?.trim();

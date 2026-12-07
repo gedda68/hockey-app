@@ -1,6 +1,7 @@
 // PATCH /api/admin/selection-panels/[windowId]/settings  { appealsEnabled?: boolean, feedbackEnabled?: boolean }
 // Only the chair of the selection panel switches appeals and player feedback on or off for this squad.
 // Appeals already lodged are still decided when appeals are switched off; the switch only stops new ones.
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -12,6 +13,9 @@ import { settingsOf } from "@/lib/selection/feedback";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function PATCH_handler(request: NextRequest, { params }: { params: Promise<{ windowId: string }> }) {
+  const areaDenied = await areaGuard("teams", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { windowId } = await params;

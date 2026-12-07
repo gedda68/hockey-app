@@ -3,6 +3,7 @@
 // PUT - Update team
 // DELETE - Delete team
 
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -129,6 +130,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string; teamId: string }> }
 ) {
+  const areaDenied = await areaGuard("teams", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { clubId, teamId } = await params;
     const body = await request.json();
@@ -319,6 +323,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string; teamId: string }> }
 ) {
+  const areaDenied = await areaGuard("teams", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const { clubId, teamId } = await params;
 

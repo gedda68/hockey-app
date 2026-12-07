@@ -25,6 +25,7 @@
  * Scope: caller must have access to the window's scopeType + scopeId.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -35,6 +36,9 @@ import type { NominationWindow } from "@/types/nominations";
 type Params = { params: Promise<{ windowId: string }> };
 
 async function POST_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   // ── Auth ───────────────────────────────────────────────────────────────────
   const { response: authRes } = await requirePermission(request, "selection.manage");
   if (authRes) return authRes;

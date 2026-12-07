@@ -2,6 +2,7 @@
 // PUT - Update roster member
 // DELETE - Remove member from roster
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -23,6 +24,9 @@ async function PUT_handler(
     params,
   }: { params: Promise<{ clubId: string; teamId: string; memberId: string }> }
 ) {
+  const areaDenied = await areaGuard("teams", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { clubId, teamId, memberId } = await params;
     const guard = await guardClubRoute(request, clubId, ["team.roster", "team.edit"]);
@@ -193,6 +197,9 @@ async function DELETE_handler(
     params,
   }: { params: Promise<{ clubId: string; teamId: string; memberId: string }> }
 ) {
+  const areaDenied = await areaGuard("teams", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const { clubId, teamId, memberId } = await params;
     const guard = await guardClubRoute(request, clubId, ["team.roster", "team.edit"]);

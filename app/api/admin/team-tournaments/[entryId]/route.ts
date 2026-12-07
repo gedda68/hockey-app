@@ -4,6 +4,7 @@
  * DELETE /api/admin/team-tournaments/[entryId]   — delete (draft/withdrawn only)
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete, archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -77,6 +78,9 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ entryId: string }> }
 ) {
+  const areaDenied = await areaGuard("teams", "PUT");
+  if (areaDenied) return areaDenied;
+
   const { response } = await requirePermission(req, "registration.payments");
   if (response) return response;
 
@@ -159,6 +163,9 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ entryId: string }> }
 ) {
+  const areaDenied = await areaGuard("teams", "DELETE");
+  if (areaDenied) return areaDenied;
+
   const { response } = await requirePermission(req, "registration.payments");
   if (response) return response;
 

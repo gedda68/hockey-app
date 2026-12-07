@@ -1,5 +1,6 @@
 // GET  /api/admin/club-site?clubId=…  → header image, menu names, sponsors and every page (with content)
 // PUT  /api/admin/club-site           → save header image, menu names and sponsors
+import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
@@ -30,6 +31,9 @@ const Body = z.object({
 });
 
 async function PUT_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("comms", "PUT");
+  if (areaDenied) return areaDenied;
+
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   const auth = await authorizeClubSite(request, parsed.data.clubId);

@@ -3,6 +3,7 @@
 //   { nominationId, declareConflict: true, comment? }   say you can't judge this nominee
 // A panel member with a conflict (own child, relative, household, club-mate) can't score that nominee.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -16,6 +17,9 @@ import { conflictBetween } from "@/lib/selection/conflictFacts";
 type Params = { params: Promise<{ windowId: string }> };
 
 async function POST_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

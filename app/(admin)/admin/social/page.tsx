@@ -64,6 +64,7 @@ export default function SocialPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } finally { setBusy(false); }
   };
   const disconnect = async (a: Account) => {
+    if (!window.confirm("Disconnect this page? Posts queued for it will not be sent.")) return;
     try { await api(`/api/admin/social/accounts/${a.accountId}`, { method: "DELETE" }); toast.success("Disconnected"); await load(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   };

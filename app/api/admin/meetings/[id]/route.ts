@@ -5,6 +5,7 @@
  *   run-check          the Returning Officer's eligibility check; nominees found ineligible are told privately
  *   publish-candidates shows the valid candidate list to members
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { after, NextRequest, NextResponse } from "next/server";
 import { deliverMeetingNotice } from "@/lib/meetings/notice";
@@ -36,6 +37,9 @@ export async function GET(_r: NextRequest, { params }: Ctx) {
 }
 
 async function PATCH_handler(request: NextRequest, { params }: Ctx) {
+  const areaDenied = await areaGuard("comms", "PATCH");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await managerContext();
     if ("error" in c) return c.error;

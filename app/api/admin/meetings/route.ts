@@ -3,6 +3,7 @@
  * POST /api/admin/meetings              { kind, purpose, title?, meetingAt, location?, onlineLink?, description?, quorum?, positions[] }
  * Needs Users & Roles at Edit or above (the Secretary and President have it).
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { managerContext, positionRoles, cleanPositions, MEETINGS, newId } from "@/lib/meetings/server";
@@ -21,6 +22,9 @@ export async function GET() {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await managerContext();
     if ("error" in c) return c.error;

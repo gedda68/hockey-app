@@ -13,6 +13,7 @@
  * - Dedupes in-flight renewals (won't create duplicates)
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { syncMatrixHoldingsForRemoval } from "@/lib/access/legacySync";
 import { NextRequest, NextResponse } from "next/server";
@@ -67,6 +68,9 @@ async function resolveAssociationScopeClubIds(db: Db, associationId: string): Pr
 }
 
 async function POST_handler(request: NextRequest, ctx: { params: Promise<{ associationId: string }> }) {
+  const areaDenied = await areaGuard("settings", "POST");
+  if (areaDenied) return areaDenied;
+
   const { response: permRes } = await requirePermission(request, "registration.manage");
   if (permRes) return permRes;
 

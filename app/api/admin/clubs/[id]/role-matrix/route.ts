@@ -51,6 +51,9 @@ export async function GET(request: NextRequest, ctx: Ctx) {
 }
 
 async function POST_handler(request: NextRequest, ctx: Ctx) {
+  const areaDenied = await areaGuard("settings", "POST");
+  if (areaDenied) return areaDenied;
+
   const s = await scope(request, ctx, "POST");
   if ("res" in s) return s.res;
   const body = (await request.json().catch(() => null)) as RoleChange | null;

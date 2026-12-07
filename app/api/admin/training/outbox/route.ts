@@ -1,4 +1,5 @@
 // /api/admin/training/outbox  GET  the messages a training site would have sent (newest first). Not found anywhere else.
+import { areaGuard } from "@/lib/access/enforce";
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { dbName, isTrainingMode } from "@/lib/dbName";
@@ -16,6 +17,9 @@ export async function GET() {
 }
 
 async function DELETE_handler() {
+  const areaDenied = await areaGuard("training", "DELETE");
+  if (areaDenied) return areaDenied;
+
   if (!isTrainingMode()) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });

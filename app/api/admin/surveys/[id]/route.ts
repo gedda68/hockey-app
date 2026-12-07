@@ -5,6 +5,7 @@
  * DELETE /api/admin/surveys/{id}   remove a draft (published surveys are closed instead)
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { COL, INVITES, RESPONSES, canRunSurveyAt, surveyLevels } from "@/lib/surveys/access";
@@ -29,6 +30,9 @@ export async function GET(_req: NextRequest, { params }: Ctx): Promise<NextRespo
 }
 
 export async function PUT(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const r = await loadManaged((await params).id);
     if (!r.ok) return r.res;
@@ -59,6 +63,9 @@ export async function PUT(request: NextRequest, { params }: Ctx): Promise<NextRe
 }
 
 export async function DELETE(_req: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const r = await loadManaged((await params).id);
     if (!r.ok) return r.res;

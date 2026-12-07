@@ -1,5 +1,6 @@
 /** DELETE /api/admin/social/accounts/{id} — disconnect a page (its token is discarded; queued posts to it are cancelled). */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -8,6 +9,9 @@ import { resolveOwner } from "@/lib/social/access";
 import { ACCOUNTS, POSTS } from "@/lib/social/posts";
 
 async function DELETE_handler(_request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });

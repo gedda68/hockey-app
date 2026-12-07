@@ -75,6 +75,7 @@ export default function TrainingPage() {
   };
 
   const remove = async (s: Session) => {
+    if (!window.confirm("Delete this training session? This can't be undone.")) return;
     try { await api(`/api/records/training/${s.sessionId}`, { method: "DELETE" }); toast.success("Deleted"); await load(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   };

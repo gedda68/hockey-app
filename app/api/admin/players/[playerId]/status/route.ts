@@ -1,6 +1,7 @@
 // app/api/admin/players/[playerId]/status/route.ts
 // API for player status data - FULL DATABASE INTEGRATION
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -69,6 +70,9 @@ async function PUT_handler(
   request: NextRequest,
   { params }: { params: Promise<{ playerId: string }> },
 ) {
+  const areaDenied = await areaGuard("members", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { playerId } = await params; // ✅ AWAIT params
     const status = await request.json();

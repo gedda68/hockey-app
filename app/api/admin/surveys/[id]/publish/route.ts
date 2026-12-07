@@ -4,6 +4,7 @@
  * Emails go out straight away when it opens now, otherwise when it opens (hourly job).
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { COL } from "@/lib/surveys/access";
@@ -12,6 +13,9 @@ import { createInvites, processDueSurveys } from "@/lib/surveys/process";
 import { cleanSurvey } from "@/lib/surveys/validate";
 
 async function POST_handler(_req: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const r = await loadManaged((await params).id);
     if (!r.ok) return r.res;

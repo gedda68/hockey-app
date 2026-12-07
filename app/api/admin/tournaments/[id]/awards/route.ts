@@ -1,5 +1,6 @@
 // GET / POST — awards for a representative tournament.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
@@ -82,6 +83,9 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 export async function POST(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("competitions", "POST");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(request, "selection.manage");
   if (response) return response;
 

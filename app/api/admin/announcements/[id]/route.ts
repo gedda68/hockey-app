@@ -4,6 +4,7 @@
  * Only people who may write to that announcement's audience can change it.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { COL } from "@/lib/announcements/access";
@@ -26,6 +27,9 @@ type Ctx = { params: Promise<{ id: string }> };
 const load = loadManageable;
 
 export async function PATCH(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "PATCH");
+  if (areaDenied) return areaDenied;
+
   try {
     const { id } = await params;
     const r = await load(id);
@@ -42,6 +46,9 @@ export async function PATCH(request: NextRequest, { params }: Ctx): Promise<Next
 }
 
 export async function DELETE(_request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const { id } = await params;
     const r = await load(id);

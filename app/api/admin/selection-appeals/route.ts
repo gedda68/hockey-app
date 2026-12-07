@@ -2,6 +2,7 @@
 //   GET  ?view=mine            my nominations I can appeal, and my appeals (a parent sees their children's)
 //   GET  ?windowId=            appeals for a window (administrators of that organisation)
 //   POST { nominationId, ground, statement }   lodge an appeal
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -51,6 +52,9 @@ export async function GET(request: NextRequest) {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const b = (await request.json().catch(() => ({}))) as Doc;

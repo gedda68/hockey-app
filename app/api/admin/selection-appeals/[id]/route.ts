@@ -1,6 +1,7 @@
 // PATCH /api/admin/selection-appeals/[id]
 //   { action: "decide", outcome: "upheld"|"dismissed", reason, remedy? }  someone uninvolved in the selection
 //   { action: "withdraw" }                                               the person who lodged it
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -15,6 +16,9 @@ import { APPEALS } from "../route";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function PATCH_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const areaDenied = await areaGuard("teams", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { id } = await params;

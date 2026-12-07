@@ -1,6 +1,7 @@
 // app/api/clubs/[clubId]/teams/[teamId]/leadership/route.ts
 // PUT - Update team leadership (captain and vice captains)
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -17,6 +18,9 @@ async function PUT_handler(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string; teamId: string }> }
 ) {
+  const areaDenied = await areaGuard("teams", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { clubId, teamId } = await params;
     const guard = await guardClubRoute(request, clubId, ["team.roster", "team.edit"]);

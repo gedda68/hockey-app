@@ -1,6 +1,7 @@
 // app/api/clubs/[clubId]/members/[memberId]/renew/route.ts
 // Requires sign-in, a member permission and access to the club.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -12,6 +13,9 @@ async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string; memberId: string }> },
 ) {
+  const areaDenied = await areaGuard("members", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { clubId: clubIdOrSlug, memberId } = await params;
 

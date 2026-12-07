@@ -1,6 +1,7 @@
 // GET  – current tournament draw
 // PUT  – merge patch into `rep_tournaments.draw` (validated entry IDs)
 
+import { areaGuard } from "@/lib/access/enforce";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
@@ -56,6 +57,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const areaDenied = await areaGuard("competitions", "PUT");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(request, "selection.manage");
   if (response) return response;
   try {

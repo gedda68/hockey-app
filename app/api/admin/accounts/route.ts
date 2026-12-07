@@ -10,7 +10,7 @@ import { getAuthSettings } from "@/lib/auth/authSettings";
 import { attemptKey } from "@/lib/auth/lockout";
 import { lockedKeys } from "@/lib/auth/loginAttempts";
 import {
-  clubIdsInScope, countActiveSuperAdmins, personOfActor, personOfMember, personOfUser, requireAccountAdmin,
+  clubIdsInScope, countActiveSuperAdmins, superAdminCover, personOfActor, personOfMember, personOfUser, requireAccountAdmin,
 } from "@/lib/auth/accountServer";
 
 export const dynamic = "force-dynamic";
@@ -97,5 +97,6 @@ export async function GET(request: NextRequest) {
     counts: { membersWithoutLogin: report.membersWithoutLogin.length, needGuardian: report.needGuardian.length },
     roles: assignableRoles(actor.role, ALL_ROLES),
     me: { role: actor.role, canEditSettings: actor.role === "super-admin" },
+    ...(actor.role === "super-admin" ? { superAdmins: await superAdminCover(db) } : {}),
   });
 }

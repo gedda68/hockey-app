@@ -3,6 +3,7 @@
 // PUT    – update tournament (re-calculates nomination period end date if not custom)
 // DELETE – remove tournament
 
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -86,6 +87,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const areaDenied = await areaGuard("competitions", "PUT");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(request, "selection.manage");
   if (response) return response;
   try {
@@ -302,6 +306,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const areaDenied = await areaGuard("competitions", "DELETE");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(request, "selection.manage");
   if (response) return response;
   try {

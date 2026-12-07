@@ -1,5 +1,6 @@
 // app/api/admin/rosters/[ageGroup]/route.ts
 
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -52,6 +53,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ ageGroup: string }> },
 ) {
+  const areaDenied = await areaGuard("teams", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { ageGroup: encodedAgeGroup } = await params;
     const ageGroup = decodeURIComponent(encodedAgeGroup);
@@ -137,6 +141,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ ageGroup: string }> },
 ) {
+  const areaDenied = await areaGuard("teams", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const { ageGroup } = await params;
     const { searchParams } = new URL(request.url);

@@ -5,6 +5,7 @@
  * term that ends at the close of the AGM in the final year, or at the end of the vacated term for a casual fill.
  * A returning holder has their term extended. Positions nobody filled are recorded as vacant for a special meeting.
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { managerContext, MEETINGS, NOMINATIONS } from "@/lib/meetings/server";
@@ -16,6 +17,9 @@ type Ctx = { params: Promise<{ id: string }> };
 type Row = { positionId?: string; method?: ElectionMethod; electedIds?: string[]; voteCounts?: Record<string, number> };
 
 async function POST_handler(request: NextRequest, { params }: Ctx) {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await managerContext();
     if ("error" in c) return c.error;

@@ -2,6 +2,7 @@
 // GET  – list tournaments (filter by season, ageGroup); D1 host scope filter
 // POST – create a new tournament (auto-creates a nomination period when saved)
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -71,6 +72,9 @@ export async function GET(request: NextRequest) {
 
 // ─── POST /api/admin/tournaments ──────────────────────────────────────────────
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("competitions", "POST");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(request, "selection.manage");
   if (response) return response;
   try {

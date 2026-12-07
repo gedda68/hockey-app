@@ -1,6 +1,7 @@
 // app/api/clubs/[clubId]/members/[memberId]/route.ts
 // Requires sign-in, a member permission and access to the club on every method.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -44,6 +45,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string; memberId: string }> },
 ) {
+  const areaDenied = await areaGuard("members", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const { clubId: clubIdOrSlug, memberId } = await params;
 
@@ -91,6 +95,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string; memberId: string }> },
 ) {
+  const areaDenied = await areaGuard("members", "DELETE");
+  if (areaDenied) return areaDenied;
+
   try {
     const { clubId: clubIdOrSlug, memberId } = await params;
 

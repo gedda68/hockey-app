@@ -4,6 +4,7 @@
 //   uphold-appeal | dismiss-appeal                       (a reviewer who did not decline it)
 // GET   /api/admin/exemptions/[id]  full request (requester and reviewers only)
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -26,6 +27,9 @@ const MESSAGE: Partial<Record<Status, string>> = {
 };
 
 async function PATCH_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("members", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

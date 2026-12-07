@@ -71,6 +71,7 @@ export default function RelationshipTypeConfigPage() {
   };
 
   const handleDelete = async (id: string, name: string) => {
+    if (!window.confirm(`Delete "${name}"? This can't be undone.`)) return;
     console.log("🗑️ Deleting relationship type ID:", id);
     const res = await fetch(`/api/admin/config/relationship-type?id=${id}`, {
       method: "DELETE",

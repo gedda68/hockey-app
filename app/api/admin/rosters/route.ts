@@ -1,3 +1,4 @@
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -46,6 +47,9 @@ export async function GET(request: NextRequest) {
 
 // POST - Create new roster with season validation
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const { response: authRes } = await requirePermission(request, "team.edit");
     if (authRes) return authRes;

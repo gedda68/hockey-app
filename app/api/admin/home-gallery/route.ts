@@ -1,3 +1,4 @@
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { readdir, unlink } from "fs/promises";
@@ -59,6 +60,9 @@ export async function GET(request: NextRequest) {
 }
 
 async function DELETE_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("comms", "DELETE");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requireRole(request, MEDIA_CONTENT_ADMIN_ROLES);
   if (response) return response;
 

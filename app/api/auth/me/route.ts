@@ -36,10 +36,13 @@ export async function GET() {
     }
 
     // A login that has been disabled or deleted is signed out here, so the page notices straight away.
+    let readOnly = false;
     try {
-      if (!canSignIn(await accountStateForSession(await getDatabase(), stored))) {
+      const accountState = await accountStateForSession(await getDatabase(), stored);
+      if (!canSignIn(accountState)) {
         return NextResponse.json({ error: "Account is not active" }, { status: 401 });
       }
+      readOnly = accountState === "restricted";
     } catch (e) {
       console.error("[auth/me] account state check failed:", e);
     }
@@ -92,6 +95,7 @@ export async function GET() {
         memberId: session.memberId || null,
         username: session.username || "",
         remembered: !!session.remember,
+        readOnly,
         sessionIssuedAt: ((session as unknown as { iat?: unknown }).iat as number | undefined) ?? null,
         email: session.email || "",
         firstName:

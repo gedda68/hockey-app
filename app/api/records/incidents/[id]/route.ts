@@ -3,6 +3,7 @@
  * Closing or escalating a report needs admin level. Every change is added to the report's timeline.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { recordsContext, isDenied } from "@/lib/records/context";
@@ -13,6 +14,9 @@ const COL = "club_incidents";
 type Ctx = { params: Promise<{ id: string }> };
 
 async function PATCH_handler(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("incidents", "PATCH");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await recordsContext(request, "incidents", "edit");
     if (isDenied(c)) return c.response;

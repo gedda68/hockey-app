@@ -4,6 +4,7 @@
  * Counts are for up to the first 5000 people in the audience (`capped` says when that limit applied).
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -20,6 +21,9 @@ const PROJ = { memberId: 1, personalInfo: 1, family: 1, notificationPrefs: 1 };
 const toReach = (m: any, guardianIds?: string[]): ReachMember => ({ memberId: String(m.memberId), dateOfBirth: m.personalInfo?.dateOfBirth, prefs: m.notificationPrefs, guardianIds });
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });

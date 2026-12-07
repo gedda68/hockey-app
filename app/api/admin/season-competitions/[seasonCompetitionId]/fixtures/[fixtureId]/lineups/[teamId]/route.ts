@@ -8,6 +8,7 @@
 //  - Association admins may correct a roster later, but must give a reason; the
 //    change is audited.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { suspensionsInForce } from "@/lib/suspensions/store";
 import { dbName } from "@/lib/dbName";
 import { blockIfKeptApart } from "@/lib/protection/server";
@@ -155,6 +156,9 @@ export async function GET(request: NextRequest, { params }: Params) {
 }
 
 export async function PUT(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("competitions", "PUT");
+  if (areaDenied) return areaDenied;
+
   try {
     const p = await params;
     const ctx = await resolveContext(request, p);

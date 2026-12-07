@@ -4,6 +4,7 @@
 //   { action: "mark_refunded", note? }             after a flagged refund has been paid back
 // The payment record behind the fee is updated too, so it shows correctly wherever payments are listed.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -23,6 +24,9 @@ const METHODS = ["cash", "bank_transfer", "card_in_person", "other"];
 const filterFor = (id: string) => (ObjectId.isValid(id) ? { _id: new ObjectId(id) } : { nominationId: id });
 
 async function PATCH_handler(request: NextRequest, { params }: Params) {
+  const areaDenied = await areaGuard("teams", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   if (!FEE_ROLES.includes(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

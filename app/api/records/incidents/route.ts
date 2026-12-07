@@ -5,6 +5,7 @@
  * Collection: club_incidents. Conduct and child-safety reports are always confidential.
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { recordsContext, isDenied } from "@/lib/records/context";
@@ -30,6 +31,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("incidents", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await recordsContext(request, "incidents", "own");
     if (isDenied(c)) return c.response;

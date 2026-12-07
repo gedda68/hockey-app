@@ -2,6 +2,7 @@
 //   { action: "update", ...fields }            change title, times, venue, compulsory (administrator)
 //   { action: "cancel", reason }               cancel; nominees are told (administrator)
 //   { action: "attendance", marks: [{ nominationId, status, note?, exemptionId? }] }   administrator or panel member
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -16,6 +17,9 @@ import { EVENTS } from "../route";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function PATCH_handler(request: NextRequest, { params }: { params: Promise<{ eventId: string }> }) {
+  const areaDenied = await areaGuard("teams", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { eventId } = await params;

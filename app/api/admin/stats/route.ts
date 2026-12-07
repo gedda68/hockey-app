@@ -1,3 +1,4 @@
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -5,6 +6,9 @@ import clientPromise from "../../../../lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("reports", "POST");
+  if (areaDenied) return areaDenied;
+
   const { response } = await requirePermission(request, "team.edit");
   if (response) return response;
 

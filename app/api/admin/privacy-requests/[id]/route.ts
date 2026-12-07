@@ -5,6 +5,7 @@
 // Erasure is prepared by one administrator and approved by a different association or platform administrator.
 // Approving carries it out; the plan is re-checked at that moment.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -37,6 +38,9 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
 }
 
 async function PATCH_handler(request: NextRequest, { params }: Ctx) {
+  const areaDenied = await areaGuard("incidents", "PATCH");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const { id } = await params;

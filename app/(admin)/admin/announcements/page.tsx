@@ -104,6 +104,7 @@ export default function AnnouncementsPage() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   };
   const remove = async (a: Ann) => {
+    if (!window.confirm("Delete this announcement? This can't be undone.")) return;
     try { await api(`/api/admin/announcements/${a.announcementId}`, { method: "DELETE" }); toast.success("Deleted"); await load(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   };

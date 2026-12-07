@@ -4,6 +4,7 @@
 // Evidence is private: stored in the database (never the public uploads folder), returned only through
 // /[id]/evidence/[evidenceId], which logs every view.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -19,6 +20,9 @@ import { reviewerGuard, isRequester } from "@/lib/exemptions/access";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("members", "POST");
+  if (areaDenied) return areaDenied;
+
   const auth = await requirePermission(request, "profile.view");
   if (auth.response) return auth.response;
   const session = await getSession();

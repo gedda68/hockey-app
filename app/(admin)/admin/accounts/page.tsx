@@ -62,6 +62,7 @@ export default function AccountsPage() {
   const [report, setReport] = useState<Report | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [me, setMe] = useState<{ role: string; canEditSettings: boolean } | null>(null);
+  const [cover, setCover] = useState<{ active: number; withTwoStep: number } | null>(null);
   const [q, setQ] = useState("");
   const [showDeleted, setShowDeleted] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -77,7 +78,7 @@ export default function AccountsPage() {
       if (q.trim()) p.set("q", q.trim());
       if (showDeleted) p.set("deleted", "1");
       const d = await call(`/api/admin/accounts?${p}`, undefined, "GET");
-      setRows(d.accounts); setReport(d.report); setRoles(d.roles); setMe(d.me); setError("");
+      setRows(d.accounts); setReport(d.report); setRoles(d.roles); setMe(d.me); setCover(d.superAdmins ?? null); setError("");
     } catch (e) { setError((e as Error).message); } finally { setLoading(false); }
   }, [q, showDeleted]);
   useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
@@ -100,6 +101,16 @@ export default function AccountsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
       <PageBanner kicker="Administration" title="Logins & Access" subtitle="Manage the logins below you: reset passwords, restrict, disable or remove them, and keep every login tied to the right person." />
+      {cover && cover.active < 2 && (
+        <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <strong>Only one super admin can sign in.</strong> If you lose your phone and your backup codes you would be locked out of everything. Add a second super admin: create a login here with the role &ldquo;super-admin&rdquo; (a different person or a second account you keep safe) and have them set up 2-step verification. You can also run <code>npx tsx scripts/create-super-admin.ts --username=… --email=…</code> from the project folder.
+        </div>
+      )}
+      {cover && cover.active >= 2 && cover.withTwoStep < cover.active && (
+        <div role="status" className="rounded-xl border border-slate-300 bg-slate-50 p-4 text-sm text-slate-700">
+          {cover.active - cover.withTwoStep} of {cover.active} super admins haven&rsquo;t set up 2-step verification yet.
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {([["logins", "Logins"], ["todo", `Clean-up${todoCount ? ` (${todoCount})` : ""}`], ["activity", "Activity"], ...(me?.canEditSettings ? [["settings", "Settings"]] : [])] as [string, string][]).map(([k, label]) => (

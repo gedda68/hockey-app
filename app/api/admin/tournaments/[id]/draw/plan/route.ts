@@ -4,6 +4,7 @@
 //   POST { action: "apply", placement, priorTournamentId? }   write the pools/divisions and seeds into the draw (finals stay manual)
 //   POST { action: "placings", placings: { [entryId]: place } }  record this tournament's final placings, used to seed next year
 // Seeding comes from the prior tournament's recorded placings (matched by canonical team); new teams go last.
+import { areaGuard } from "@/lib/access/enforce";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
@@ -19,6 +20,9 @@ type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 const filter = (id: string) => (ObjectId.isValid(id) ? { _id: new ObjectId(id) } : { tournamentId: id });
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const areaDenied = await areaGuard("competitions", "POST");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(request, "selection.manage");
   if (response) return response;
   const { id } = await params;

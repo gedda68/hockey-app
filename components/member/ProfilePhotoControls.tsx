@@ -45,6 +45,7 @@ export default function ProfilePhotoControls({ hasPhoto, onChanged }: { hasPhoto
   }
 
   async function remove() {
+    if (!window.confirm("Remove your profile photo?")) return;
     setBusy(true);
     try {
       const res = await fetch("/api/member/my-profile/photo", { method: "DELETE", credentials: "include" });

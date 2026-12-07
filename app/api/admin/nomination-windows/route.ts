@@ -3,6 +3,7 @@
  * POST /api/admin/nomination-windows  — create a new window
  */
 
+import { areaGuard } from "@/lib/access/enforce";
 import { classifyPosition } from "@/lib/nominations/clubPositions";
 import { resolveWindowScope } from "@/lib/nominations/scopeResolve";
 import { cleanFee } from "@/lib/nominations/fee";
@@ -57,6 +58,9 @@ export async function GET(req: NextRequest) {
 
 // ── POST ──────────────────────────────────────────────────────────────────────
 async function POST_handler(req: NextRequest) {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
+
   const { user, response } = await requirePermission(req, "selection.manage");
   if (response) return response;
 

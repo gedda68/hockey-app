@@ -1,4 +1,5 @@
 /** GET / PUT /api/admin/award-settings?clubId=  → whether player-of-the-match votes open after each game, and for how long */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -20,6 +21,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   return NextResponse.json({ club: { id: c.club.clubId, name: c.club.name }, settings: await loadAwardSettings(c.db, c.club.clubId) });
 }
 async function PUT_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("settings", "PUT");
+  if (areaDenied) return areaDenied;
+
   const c = await ctx(request);
   if (!c.ok) return c.res;
   return NextResponse.json({ settings: await saveAwardSettings(c.db, c.club.clubId, await request.json().catch(() => ({}))) });

@@ -3,6 +3,7 @@
  * An elected nominee who wasn't a member has now joined the club. Link their membership and give them the role for the
  * term that was declared. They must be a current financial member.
  */
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { managerContext, MEETINGS, NOMINATIONS, isFinancial } from "@/lib/meetings/server";
@@ -10,6 +11,9 @@ import { electPerson } from "@/lib/meetings/elect";
 import { isValid, type MeetingDoc, type NominationDoc } from "@/lib/meetings/nominate";
 
 async function POST_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
+
   try {
     const c = await managerContext();
     if ("error" in c) return c.error;

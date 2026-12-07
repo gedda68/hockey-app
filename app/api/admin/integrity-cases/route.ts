@@ -2,6 +2,7 @@
 //   GET   the cases you are on, as the role you hold on each (manager, investigator, panel, complainant, respondent),
 //         each shown only as much as that role may see. ?people=name searches uninvolved people to appoint.
 //   POST  a case manager records a concern on someone's behalf (phone, email, in person)
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -54,6 +55,9 @@ export async function GET(request: NextRequest) {
 }
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("incidents", "POST");
+  if (areaDenied) return areaDenied;
+
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   if (!["club-admin", "association-admin", "super-admin"].includes(session.role)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });

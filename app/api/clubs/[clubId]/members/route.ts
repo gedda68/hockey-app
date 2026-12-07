@@ -2,6 +2,7 @@
 // Complete API: Create member + List members (with unique ID check)
 // Both methods require authentication and club-level scope validation.
 
+import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { protectMember } from "@/lib/members/sharing";
@@ -57,6 +58,9 @@ async function POST_handler(
   request: NextRequest,
   { params }: { params: Promise<{ clubId: string }> }
 ) {
+  const areaDenied = await areaGuard("members", "POST");
+  if (areaDenied) return areaDenied;
+
   // Require member.create permission and club-level scope
   const { response: authRes } = await requireAnyPermission(request, [
     "member.create",
