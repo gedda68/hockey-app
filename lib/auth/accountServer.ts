@@ -2,6 +2,7 @@
 // Database side of account management: the organisation tree, turning stored logins into the people the
 // rules reason about, and the one place account actions are carried out and logged.
 
+import { nextHistory } from "@/lib/auth/passwordHistory";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { ObjectId, type Db, type Document } from "mongodb";
@@ -133,6 +134,7 @@ export async function performAccountAction(
   if (action === "reset-password") {
     tempPassword = newTempPassword();
     const hash = await bcrypt.hash(tempPassword, 12);
+    set[`${prefix}passwordHistory`] = nextHistory(kind === "user" ? account.doc.passwordHash : account.doc.auth?.passwordHash, kind === "user" ? account.doc.passwordHistory : account.doc.auth?.passwordHistory);
     set[`${prefix}passwordHash`] = hash;
     set[kind === "user" ? "forcePasswordChange" : "auth.forcePasswordChange"] = true;
     set[`${prefix}passwordResetToken`] = null;

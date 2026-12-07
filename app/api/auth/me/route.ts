@@ -77,6 +77,11 @@ export async function GET() {
         const k = (m as any)?.preferences?.lastPersonaKey;
         if (typeof k === "string") lastPersonaKey = k;
       }
+      if (!lastPersonaKey && session.staffUser && session.userId) {
+        const u = await db.collection("users").findOne({ userId: session.userId }, { projection: { "preferences.lastPersonaKey": 1 } });
+        const k = (u as any)?.preferences?.lastPersonaKey;
+        if (typeof k === "string") lastPersonaKey = k;
+      }
     } catch (e) {
       console.error("[auth/me] persona/access list failed:", e);
     }

@@ -7,7 +7,10 @@ const superAdmin: ScopeSession = { role: "super-admin" };
 const assocA: ScopeSession = { role: "association-admin", associationId: "assoc-a" };
 const clubA: ScopeSession = { role: "club-admin", clubId: "club-a", clubSlug: "club-a-slug", associationId: "assoc-a" };
 const clubB: ScopeSession = { role: "club-admin", clubId: "club-b", clubSlug: "club-b-slug", associationId: "assoc-b" };
-const multi: ScopeSession = { role: "coach", clubId: "club-a", scopedRoles: [{ role: "club-admin", scopeType: "club", scopeId: "club-c" }] };
+// Signed in as a player at club D, then switched to club admin at club A: the old list still names the player role at D.
+const switchedUp: ScopeSession = { role: "club-admin", clubId: "club-a", associationId: "assoc-a", scopedRoles: [{ role: "player", scopeType: "club", scopeId: "club-d" }] };
+// Signed in as club admin at A, then switched to player at club D: the old list still names the admin role at A.
+const switchedDown: ScopeSession = { role: "player", clubId: "club-d", associationId: "assoc-d", scopedRoles: [{ role: "club-admin", scopeType: "club", scopeId: "club-a" }] };
 
 describe("one rule for who covers an organisation", () => {
   it("super-admin covers everything", () => {
@@ -33,9 +36,11 @@ describe("one rule for who covers an organisation", () => {
     expect(sessionCoversOrg(assocA, { type: "club", id: "club-b" }, "assoc-b")).toBe(false);
     expect(sessionCoversOrg(assocA, { type: "club", id: "club-x" }, null)).toBe(false);
   });
-  it("a second role in another club covers that club too", () => {
-    expect(sessionCoversOrg(multi, { type: "club", id: "club-c" })).toBe(true);
-    expect(sessionCoversOrg(multi, { type: "club", id: "club-b" })).toBe(false);
+  it("only the role being used counts: a role held in another club adds nothing (switching organisation)", () => {
+    expect(sessionCoversOrg(switchedUp, { type: "club", id: "club-a" })).toBe(true);
+    expect(sessionCoversOrg(switchedUp, { type: "club", id: "club-d" })).toBe(false); // the player role at D must not widen the admin role at A
+    expect(sessionCoversOrg(switchedDown, { type: "club", id: "club-d" })).toBe(true);
+    expect(sessionCoversOrg(switchedDown, { type: "club", id: "club-a" })).toBe(false); // the old admin role at A is not in use now
   });
   it("nobody and blank ids cover nothing", () => {
     expect(sessionCoversOrg(null, { type: "club", id: "club-a" })).toBe(false);
@@ -102,5 +107,25 @@ describe("menu / page / API agree", () => {
   it.each(["/admin/news", "/admin/events"])("%s: the roles the page lets in are the roles the API lets in", (path) => {
     const page = ALL_ROLES.filter((r) => canOpenAdminPath(path, [r]));
     expect(page.sort()).toEqual([...MEDIA_CONTENT_ADMIN_ROLES].sort());
+  });
+});
+
+// ── Switching organisation: roles held elsewhere don't open pages here ─────────────────────────────────────────
+import { activeScopedRoles, evaluateAdminRouteAccess } from "@/lib/auth/adminRouteAccess";
+describe("pages after switching organisation", () => {
+  const staleAdmin = { role: "player", clubId: "club-d", associationId: "assoc-d", scopedRoles: [{ role: "club-admin", scopeType: "club" as const, scopeId: "club-a" }] };
+  it("a player (who signed in as a club admin elsewhere) can't open the accounts page", () => {
+    // before the fix the stale admin entry opened it
+    expect(evaluateAdminRouteAccess("/admin/accounts", staleAdmin)).toBe("allow"); // raw list: the leak
+    expect(evaluateAdminRouteAccess("/admin/accounts", { ...staleAdmin, scopedRoles: activeScopedRoles(staleAdmin) })).toBe("deny");
+  });
+  it("keeps the entry for the role and organisation in use", () => {
+    const s = { role: "club-admin", clubId: "club-a", scopedRoles: [{ role: "club-admin", scopeType: "club" as const, scopeId: "club-a" }, { role: "club-admin", scopeType: "club" as const, scopeId: "club-b" }] };
+    expect(activeScopedRoles(s)).toEqual([{ role: "club-admin", scopeType: "club", scopeId: "club-a" }]);
+    expect(evaluateAdminRouteAccess("/admin/accounts", { ...s, scopedRoles: activeScopedRoles(s) })).toBe("allow");
+  });
+  it("an association admin keeps their association entry; a global entry needs the same role", () => {
+    expect(activeScopedRoles({ role: "association-admin", associationId: "assoc-a", scopedRoles: [{ role: "association-admin", scopeType: "association", scopeId: "assoc-a" }] })).toHaveLength(1);
+    expect(activeScopedRoles({ role: "player", scopedRoles: [{ role: "super-admin", scopeType: "global" }] })).toHaveLength(0);
   });
 });

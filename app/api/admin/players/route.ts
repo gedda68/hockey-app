@@ -1,3 +1,4 @@
+import { areaGuard } from "@/lib/access/enforce";
 /**
  * GET  /api/admin/players  — list players (sourced from members collection)
  * POST /api/admin/players  — create player (creates a member record)
@@ -233,6 +234,8 @@ export async function GET(request: NextRequest) {
 // Delegates to /api/admin/members for the actual creation logic.
 async function POST_handler(request: NextRequest) {
   try {
+    const areaDenied = await areaGuard("members", "POST");
+    if (areaDenied) return areaDenied;
     const { response: authRes } = await requirePermission(request, "member.create");
     if (authRes) return authRes;
 

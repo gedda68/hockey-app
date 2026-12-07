@@ -9,6 +9,7 @@ import { Building2, ChevronDown, User as UserIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { groupPersonasByOrg, rolesInOrg } from "@/lib/auth/orgPersonas";
 import { toast } from "sonner";
+import { hasUnsavedEdits, clearUnsaved } from "@/lib/admin/unsavedEdits";
 
 export default function AdminPersonaSwitcher() {
   const router = useRouter();
@@ -36,9 +37,11 @@ export default function AdminPersonaSwitcher() {
 
   const select = async (personaKey: string, active: boolean) => {
     if (active) { setOpen(false); return; }
+    if (hasUnsavedEdits() && !window.confirm("You have changes on this page that haven't been saved. Switching will lose them. Switch anyway?")) return;
     setPending(true);
     try {
       await switchPersona(personaKey);
+      clearUnsaved();
       toast.success("Switched");
       setOpen(false);
       router.refresh();

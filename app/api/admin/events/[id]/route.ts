@@ -1,5 +1,6 @@
 // app/api/admin/events/[id]/route.ts
 // Admin API - GET one event, PUT update event, DELETE event
+import { areaGuard } from "@/lib/access/enforce";
 
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
@@ -57,6 +58,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const areaDenied = await areaGuard("comms", "PUT");
+  if (areaDenied) return areaDenied;
+
   const { response } = await requireRole(request, MEDIA_CONTENT_ADMIN_ROLES);
   if (response) return response;
 
@@ -191,6 +195,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const areaDenied = await areaGuard("comms", "DELETE");
+  if (areaDenied) return areaDenied;
+
   const { response } = await requireRole(request, MEDIA_CONTENT_ADMIN_ROLES);
   if (response) return response;
 

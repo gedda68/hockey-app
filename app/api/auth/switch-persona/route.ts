@@ -51,6 +51,13 @@ export async function POST(request: NextRequest) {
         .updateOne({ _id: new ObjectId(String(session.memberId)) }, { $set: { "preferences.lastPersonaKey": personaKey } })
         .catch(() => undefined);
     }
+    // Staff logins that aren't linked to a member remember it on the login itself.
+    if (session.staffUser && session.userId) {
+      await db
+        .collection("users")
+        .updateOne({ userId: session.userId }, { $set: { "preferences.lastPersonaKey": personaKey } })
+        .catch(() => undefined);
+    }
 
     // A profile that lives on a different tenant host needs the session established there too: the cookie is
     // host-only, so hand the browser the token to carry across (/api/auth/consume-session on that host).

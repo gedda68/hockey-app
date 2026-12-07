@@ -156,9 +156,8 @@ export default function AdminHeader() {
                 </p>
               )}
               <p className={`text-xs font-semibold ${mutedColor} mt-0.5 drop-shadow-sm`}>
-                {brand?.shortName
-                  ? `${roleDefinition?.icon ?? ""} ${roleDefinition?.label ?? user.role}`
-                  : "Management System"}
+                {`${roleDefinition?.icon ?? ""} ${roleDefinition?.label ?? user.role}`.trim()}
+                {!brand?.shortName && " · Management System"}
               </p>
             </div>
           </div>

@@ -429,6 +429,20 @@ function hasAccessViaScopedRoles(
 }
 
 /**
+ * The session's role list, reduced to the role and organisation in use right now. A person who switches
+ * organisation keeps the list they signed in with; roles held elsewhere must not open pages while acting here.
+ */
+export function activeScopedRoles(session: AdminRouteSession): AdminRouteScopedRole[] {
+  return (session.scopedRoles ?? []).filter((sr) => {
+    if (sr.role !== session.role) return false;
+    if (sr.scopeType === "global") return true;
+    if (sr.scopeType === "club") return !!session.clubId && sr.scopeId === session.clubId;
+    if (sr.scopeType === "association") return !!session.associationId && !session.clubId && sr.scopeId === session.associationId;
+    return sr.scopeType === "team" ? !!session.clubId : false;
+  });
+}
+
+/**
  * Returns whether an authenticated user may access this pathname under admin/portal rules.
  * Does not handle public paths, password-change redirects, or unauthenticated users.
  */
