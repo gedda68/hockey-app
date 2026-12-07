@@ -294,3 +294,17 @@ describe("runDedupe — confirmed people", () => {
     expect(e.data.members).toHaveLength(1);
   });
 });
+
+describe("runDedupe — logins follow the surviving person", () => {
+  it("moves a staff login linked by record id, and keeps a member login the survivor lacks", async () => {
+    const s = seed();
+    s.users.push({ _id: "u2", memberId: "oid-MBR-ALT-OFF-AITCHISON-MITCHELL", username: "staffmit" });
+    const dup = s.members.find((m) => m.memberId === "MBR-ALT-OFF-AITCHISON-MITCHELL")!;
+    (dup as Doc).auth = { username: "maitchison001", passwordHash: "x" };
+    const e = fakeDb(s);
+    await runDedupe(e.db, { apply: true });
+    expect(e.data.users.find((u) => u._id === "u2")!.memberId).toBe("oid-MBR-ALT-11226");
+    const survivor = e.data.members.find((m) => m.memberId === "MBR-ALT-11226")!;
+    expect((survivor as Doc).auth).toMatchObject({ username: "maitchison001" });
+  });
+});

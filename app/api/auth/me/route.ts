@@ -16,6 +16,8 @@ import {
 import { requirePermission } from "@/lib/auth/middleware";
 import { escapeRegex } from "@/lib/utils/regex";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
+import { accountStateForSession } from "@/lib/auth/accountGate";
+import { canSignIn } from "@/lib/auth/accountRules";
 import { childrenOf } from "@/lib/access/guardians";
 
 const PatchMeSchema = z.object({
@@ -31,6 +33,15 @@ export async function GET() {
 
     if (!stored) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
+    // A login that has been disabled or deleted is signed out here, so the page notices straight away.
+    try {
+      if (!canSignIn(await accountStateForSession(await getDatabase(), stored))) {
+        return NextResponse.json({ error: "Account is not active" }, { status: 401 });
+      }
+    } catch (e) {
+      console.error("[auth/me] account state check failed:", e);
     }
 
     // A role may have been ended or granted since this session was issued: bring it up to date.
@@ -75,6 +86,7 @@ export async function GET() {
         userId: session.userId,
         memberId: session.memberId || null,
         username: session.username || "",
+        sessionIssuedAt: ((session as unknown as { iat?: unknown }).iat as number | undefined) ?? null,
         email: session.email || "",
         firstName:
           session.firstName || session.name?.split(" ")[0] || "",

@@ -16,9 +16,9 @@ import {
 import {
   generateUsername,
   hashPassword,
-  generateTempPassword,
   generateRandomPassword,
 } from "@/lib/auth/username";
+import { newTempPassword } from "@/lib/auth/accountServer";
 import type { UserRole } from "@/lib/types/roles";
 import { ObjectId } from "mongodb";
 
@@ -107,7 +107,7 @@ async function POST_handler(
       }
 
       const username = await generateUsername(firstName, lastName, db);
-      const plainPassword = password || generateTempPassword();
+      const plainPassword = password || newTempPassword();
       const passwordHash = await hashPassword(plainPassword);
       const shouldForceChange = forcePasswordChange !== false; // default true
 
@@ -157,7 +157,7 @@ async function POST_handler(
         );
       }
 
-      const plainPassword = password || generateTempPassword();
+      const plainPassword = password || newTempPassword();
       const passwordHash = await hashPassword(plainPassword);
 
       await db.collection("members").updateOne(

@@ -108,6 +108,7 @@ function isPublicPath(path: string): boolean {
     "/api/auth/logout",
     "/api/auth/session",
     "/api/auth/me",
+    "/api/auth/idle-settings",
     "/api/auth/forgot-password",
     "/api/auth/reset-password",
     "/api/auth/switch-persona",

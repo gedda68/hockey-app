@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession, attachSessionCookie, createSessionCookieParts } from "@/lib/auth/session";
+import { actorFromSession, logAuthEvent, requestMeta } from "@/lib/auth/authEvents";
 import { extractPortalSlugFromHost } from "@/lib/tenant/portalHost";
 import {
   parsePersonaKey,
@@ -63,6 +64,12 @@ export async function POST(request: NextRequest) {
       ...(sessionJwt ? { sessionJwt } : {}),
     });
     await attachSessionCookie(res, nextSession);
+    // Changing role is recorded so the audit trail shows who acted as what, and where.
+    await logAuthEvent(db, "persona_switch", {
+      actor: actorFromSession(nextSession),
+      ...requestMeta(request),
+      detail: { from: { role: session.role, clubId: session.clubId ?? null, associationId: session.associationId ?? null }, to: { role: nextSession.role, clubId: nextSession.clubId ?? null, associationId: nextSession.associationId ?? null }, personaKey },
+    });
     return res;
   } catch (e) {
     console.error("switch-persona:", e);

@@ -75,6 +75,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   // Authentication itself
   "auth/login": "sign-in",
   "auth/logout": "sign-out",
+  "auth/idle-settings": "the idle time-out in minutes; the page needs it before it knows who is signed in, no personal data",
   "auth/consume-session": "one-time session handoff",
   "auth/forgot-password": "password reset request",
   "auth/reset-password": "password reset with emailed token",

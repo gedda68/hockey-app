@@ -4,6 +4,8 @@
 import { NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
+import { accountStateForSession } from "@/lib/auth/accountGate";
+import { canSignIn } from "@/lib/auth/accountRules";
 import { accessForSession, loadMemberHoldings } from "@/lib/access/memberAccess";
 import { decideArea, decideAreaForTarget, needForMethod, type LogicalArea } from "@/lib/access/areaAccess";
 import type { AccessCode, ScopeTarget } from "@/lib/access/matrix";
@@ -14,6 +16,12 @@ export async function areaGuard(area: LogicalArea, method: string, opts: { need?
   try {
     const session = await getSession();
     if (!session) return null; // the route's own auth check answers (401)
+    // A disabled login is signed out; a restricted one may only read.
+    const state = await accountStateForSession(await getDatabase(), session);
+    if (!canSignIn(state)) return NextResponse.json({ error: "Account is not active" }, { status: 401 });
+    if (state === "restricted" && method.toUpperCase() !== "GET" && method.toUpperCase() !== "HEAD") {
+      return NextResponse.json({ error: "This login is restricted to viewing only." }, { status: 403 });
+    }
     const need = opts.need ?? needForMethod(method, opts.readNeed ?? "R");
     // Cheap exit: no member record means no matrix roles.
     if (!session.memberId) return null;
