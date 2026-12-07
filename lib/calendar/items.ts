@@ -1,6 +1,7 @@
 // lib/calendar/items.ts — what goes on a person's calendar: their matches and training, umpiring, volunteer shifts and events.
 
-import { clubChain, clubEventConditions } from "@/lib/events/visibility";
+import { clubEventConditions } from "@/lib/events/visibility";
+import { sharedToPerson } from "@/lib/sharing/reach";
 import type { Db } from "mongodb";
 import { roleTag, rolesOnTeam } from "@/lib/comingUp/build";
 import { umpireIdKeysFromRegister } from "@/lib/member/umpireSelfService";
@@ -94,9 +95,10 @@ export async function calendarItems(db: Db, memberId: string, o: { includes: Inc
   if (inc.events) {
     const clubRef = String(member.membership?.clubId ?? member.clubId ?? ""), assocId = String(member.membership?.associationId ?? member.associationId ?? "");
     const or: Record<string, unknown>[] = [{ scope: { $in: ["national", "international"] } }];
-    // Own club's events, plus what the associations above share down; never another club's events.
-    or.push(...clubEventConditions(clubRef ? [clubRef] : [], await clubChain(db, clubRef ? [clubRef] : []).then((c) => (c.length ? c : assocId ? [assocId] : [])).catch(() => (assocId ? [assocId] : [])))
-      .filter((c) => clubRef || !("organization.id" in c || "organization.clubId" in c || "references.clubId" in c)));
+    // Own club's and association's events, plus what associations above share down; never another club's events.
+    if (clubRef) or.push(...clubEventConditions([clubRef], []));
+    if (assocId) or.push({ "organization.type": "association", "organization.id": assocId });
+    or.push(...(await sharedToPerson(db, { clubKeys: clubRef ? [clubRef] : [], associationId: assocId }, { type: "organization.type", id: "organization.id" }).catch(() => [])));
     const events: any[] = await db.collection("events").find({ deleted: { $ne: true }, status: { $in: ["scheduled", "postponed", "cancelled"] }, visibility: { $in: ["public", "members-only"] }, startDate: { $gte: from, $lte: to }, $or: or }, { projection: { id: 1, title: 1, startDate: 1, endDate: 1, location: 1, status: 1, description: 1 } }).limit(300).toArray();
     for (const e of events) {
       const start = new Date(e.startDate), end = e.endDate ? new Date(e.endDate) : new Date(start.getTime() + 2 * 3600_000);

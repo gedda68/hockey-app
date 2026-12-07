@@ -3,7 +3,7 @@
 // open nominations, sponsors and a photo gallery. Public data only: no member lists, no counts, no admin tools.
 // Each part is loaded on its own, so one failing never blanks the page.
 
-import { clubChain, clubEventConditions, inheritedConditions } from "@/lib/events/visibility";
+import { clubChain, clubEventConditions, inheritedToClub } from "@/lib/events/visibility";
 import { completePastEvents, startOfBrisbaneDay } from "@/lib/events/autoComplete";
 import type { Db } from "mongodb";
 import { dbName } from "@/lib/dbName";
@@ -78,7 +78,7 @@ export async function loadClubSiteData(key: string, tenant: PublicTenantPayload 
     }),
     part<SiteEvent[]>([], async () => queryEvents(db, clubEventConditions([club.id, club.slug].filter(Boolean) as string[], []), now)),
     part<SiteEvent[]>([], async () => club.associationId
-      ? queryEvents(db, inheritedConditions(await clubChain(db, [club.id]), { includeNearestPropagated: true }), now)
+      ? queryEvents(db, inheritedToClub(await clubChain(db, [club.id])), now)
       : []),
     part<string[]>([], async () => (await listHomeGalleryImageUrlsForTenant(tenant)).slice(0, 8)),
   ]);

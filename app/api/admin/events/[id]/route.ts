@@ -10,7 +10,7 @@ import { requireRole } from "@/lib/auth/middleware";
 import { guardEvent, sessionCoversOrgDb } from "@/lib/events/eventAccess";
 import { shareEventToSocial, type SocialShareResult } from "@/lib/events/socialShare";
 import { APP_URL } from "@/lib/email/client";
-import { allowedPropagation } from "@/lib/events/visibility";
+import { eventSharingFields } from "@/lib/events/visibility";
 import { eventOwner } from "@/lib/access/orgScope";
 import { getFreshSession } from "@/lib/auth/sessionFreshness";
 import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
@@ -144,9 +144,9 @@ export async function PUT(
       updatedAt: new Date(),
     };
     // Only an association can share an event down; a club's event stays with the club.
-    if ("calendarPropagation" in updateData) {
+    if ("calendarPropagation" in updateData || "sharing" in updateData) {
       const orgType = (updateData.organization as { type?: string } | undefined)?.type ?? (existing.organization as { type?: string } | undefined)?.type;
-      update.calendarPropagation = allowedPropagation(orgType, updateData.calendarPropagation);
+      Object.assign(update, eventSharingFields(orgType, updateData));
     }
 
     // Postponing moves the event to its new date (the original is kept) so it stays on the public list.

@@ -6,6 +6,7 @@
  * Admins can create, open, close, and finalise windows from here.
  */
 
+import { describeSharing } from "@/lib/sharing/reach";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import {
@@ -50,6 +51,7 @@ interface CreateForm {
   closeDate: string;
   requiresFinancialMembership: boolean;
   requiresStatement: boolean;
+  sharing: { childAssociations: boolean; clubs: boolean };
   electorateType: "committee" | "all-members";
   feeDollars: string;
   feeLabel: string;
@@ -115,6 +117,7 @@ const EMPTY_FORM: CreateForm = {
   closeDate:                   "",
   requiresFinancialMembership: true,
   requiresStatement:           false,
+  sharing:                     { childAssociations: false, clubs: false },
   electorateType:              "committee",
   feeDollars:                  "",
   feeLabel:                    "",
@@ -416,6 +419,7 @@ function CreateModal({ onClose, onCreated }: CreateModalProps) {
       requiresFinancialMembership: form.requiresFinancialMembership,
       requiresStatement:           form.requiresStatement,
       electorateType:              form.electorateType,
+      sharing:                     form.sharing,
     };
     if (form.feeDollars.trim()) {
       const cents = Math.round(parseFloat(form.feeDollars) * 100);
@@ -634,6 +638,14 @@ function CreateModal({ onClose, onCreated }: CreateModalProps) {
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
               />
             </div>
+          </div>
+
+          {/* Who else sees this window (association windows only) */}
+          <div className="rounded-xl bg-slate-50 p-3 space-y-2">
+            <p className="text-xs font-black uppercase text-slate-500">Share down (association windows)</p>
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={form.sharing.childAssociations} onChange={(e) => set("sharing", { ...form.sharing, childAssociations: e.target.checked })} /> All associations reporting to this one</label>
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={form.sharing.clubs} onChange={(e) => set("sharing", { ...form.sharing, clubs: e.target.checked })} /> All clubs reporting to this one</label>
+            <p className="text-xs text-slate-600">{describeSharing(form.sharing)}. Club windows are never shared.</p>
           </div>
 
           {/* Flags */}

@@ -1,24 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { allowedPropagation, associationEventConditions, clubEventConditions, inheritedConditions } from "@/lib/events/visibility";
+import { associationEventConditions, clubEventConditions, eventSharingFields } from "@/lib/events/visibility";
+import { sharedDownConditions } from "@/lib/sharing/reach";
 import { composeEventPost } from "@/lib/events/socialShare";
 
 describe("event visibility", () => {
   it("a club never lists another club's own events through a reference", () => {
     const c = clubEventConditions(["chc"], ["qld", "ha"]);
-    const ref = c.find((x) => "references.clubId" in x)!;
-    expect(ref["organization.type"]).toEqual({ $ne: "club" });
+    expect(c.find((x) => "references.clubId" in x)!["organization.type"]).toEqual({ $ne: "club" });
   });
-  it("global association events reach every level below", () => {
-    const g = inheritedConditions(["qld", "ha"], { includeNearestPropagated: false });
-    expect(g).toEqual([{ "organization.type": "association", "organization.id": { $in: ["qld", "ha"] }, calendarPropagation: "global" }]);
-    expect(associationEventConditions("brisbane", ["qld", "ha"])).toContainEqual(g[0]);
+  it("clubs and associations are shared with separately", () => {
+    const club = clubEventConditions(["chc"], ["qld", "ha"]).filter((c) => "sharing.clubs" in c);
+    expect(club).toHaveLength(1);
+    expect(club[0]["organization.id"]).toEqual({ $in: ["qld", "ha"] });
+    const assoc = associationEventConditions("brisbane", ["qld", "ha"]).filter((c) => "sharing.childAssociations" in c);
+    expect(assoc).toHaveLength(1);
+    expect(associationEventConditions("brisbane", ["qld"]).some((c) => "sharing.clubs" in c)).toBe(false);
   });
-  it("nothing is inherited with no association above", () => expect(inheritedConditions([], { includeNearestPropagated: true })).toEqual([]));
-  it("only an association can make an event global", () => {
-    expect(allowedPropagation("club", "global")).toBe("none");
-    expect(allowedPropagation("team", "association")).toBe("none");
-    expect(allowedPropagation("club", "team")).toBe("team");
-    expect(allowedPropagation("association", "global")).toBe("global");
+  it("nothing is inherited with no association above", () => expect(sharedDownConditions([], "club", { type: "t", id: "i" })).toEqual([]));
+  it("only an association can share an event", () => {
+    expect(eventSharingFields("club", { sharing: { clubs: true }, calendarPropagation: "global" })).toEqual({ sharing: { childAssociations: false, clubs: false }, calendarPropagation: "none" });
+    expect(eventSharingFields("club", { calendarPropagation: "team" }).calendarPropagation).toBe("team");
+    expect(eventSharingFields("association", { sharing: { clubs: true } })).toEqual({ sharing: { childAssociations: false, clubs: true }, calendarPropagation: "association" });
+    expect(eventSharingFields("association", { sharing: { clubs: true, childAssociations: true } }).calendarPropagation).toBe("global");
+    expect(eventSharingFields("association", { calendarPropagation: "global" }).sharing).toEqual({ childAssociations: true, clubs: true });
   });
 });
 describe("event social post", () => {

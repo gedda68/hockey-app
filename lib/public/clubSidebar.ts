@@ -2,6 +2,7 @@
 // Data for the two sidebars every public club page shows: nominations and sponsors on the left, live scores and
 // latest results on the right. Public data only.
 
+import { sharedToPerson } from "@/lib/sharing/reach";
 import type { Db } from "mongodb";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
@@ -60,7 +61,7 @@ export async function loadClubSidebar(key: string): Promise<ClubSidebarData> {
     const nominationsP = (async () => {
       const today = new Date().toISOString().split("T")[0];
       const scopeIds = [club.id, ...(club.associationId ? [club.associationId] : [])];
-      const rows = await db.collection("nomination_windows").find({ status: "open", openDate: { $lte: today }, closeDate: { $gte: today }, scopeId: { $in: scopeIds } }).sort({ closeDate: 1 }).limit(6).toArray();
+      const rows = await db.collection("nomination_windows").find({ status: "open", openDate: { $lte: today }, closeDate: { $gte: today }, $or: [{ scopeId: { $in: scopeIds } }, ...(await sharedToPerson(db, { clubKeys: [club.id, club.slug].filter(Boolean) as string[] }, { type: "scopeType", id: "scopeId" }))] }).sort({ closeDate: 1 }).limit(6).toArray();
       return rows.map((w): SiteNomination => ({ id: String(w.windowId ?? w._id), title: String(w.title ?? "Nominations open"), closeDate: String(w.closeDate), scopeName: String(w.scopeName ?? ""), ageGroup: w.ageGroup ? String(w.ageGroup) : undefined }));
     })().catch(() => [] as SiteNomination[]);
 

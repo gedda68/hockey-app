@@ -1,66 +1,43 @@
 // lib/events/visibility.ts
-// Who sees which events.
-//   • A club's own events belong to that club only: no other club or association lists them.
-//   • An association event marked "global" (calendarPropagation = "global") is listed on the events pages of every
-//     association and club below it, however many levels down.
-//   • "association" / "club" propagation (older setting) still reaches the association's own clubs.
-import type { Db } from "mongodb";
+// Who sees which events. A club's own events stay with that club. An association's event can be shared, separately, with
+// every association below it and/or every club below it (both = global); see lib/sharing/reach.ts.
+import { associationChain, cleanSharing, clubChain, legacyPropagation, NO_SHARING, sharedDownConditions, sharingOf, type Cond, type Sharing } from "@/lib/sharing/reach";
 
-export type Cond = Record<string, unknown>;
+export { associationChain, clubChain };
+export type { Cond };
 
-/** The association and every association above it (nearest first). Stops on a loop. */
-export async function associationChain(db: Db, associationId: string | null | undefined): Promise<string[]> {
-  const chain: string[] = [];
-  let cur = associationId ? String(associationId) : "";
-  while (cur && !chain.includes(cur) && chain.length < 12) {
-    chain.push(cur);
-    const a = await db.collection("associations").findOne({ $or: [{ associationId: cur }, { id: cur }] }, { projection: { parentAssociationId: 1 } });
-    cur = a?.parentAssociationId ? String(a.parentAssociationId) : "";
-  }
-  return chain;
-}
+const EVENT_OWNER = { type: "organization.type", id: "organization.id" };
 
-/** The association chain above a club (by id or slug). */
-export async function clubChain(db: Db, clubKeys: string[]): Promise<string[]> {
-  if (!clubKeys.length) return [];
-  const club = await db.collection("clubs").findOne({ $or: [{ id: { $in: clubKeys } }, { slug: { $in: clubKeys } }] }, { projection: { parentAssociationId: 1, associationId: 1 } });
-  return associationChain(db, (club?.parentAssociationId as string) || (club?.associationId as string) || null);
-}
-
-/** Events from the associations above that are shared down: global ones at any level, older propagation one level. */
-export function inheritedConditions(chain: string[], opts: { includeNearestPropagated: boolean }): Cond[] {
-  if (!chain.length) return [];
-  const out: Cond[] = [{ "organization.type": "association", "organization.id": { $in: chain }, calendarPropagation: "global" }];
-  if (opts.includeNearestPropagated) {
-    out.push({ "organization.type": "association", "organization.id": chain[0], calendarPropagation: { $in: ["association", "club"] } });
-    out.push({ "references.associationId": chain[0], "organization.type": { $ne: "club" }, calendarPropagation: { $in: ["global", "association", "club"] } });
-  }
-  return out;
-}
-
-/** What a club's events page lists: its own events plus what is shared down to it. Never another club's events. */
+/** What a club's events page lists: its own events plus what is shared down to clubs. Never another club's events. */
 export function clubEventConditions(clubKeys: string[], chain: string[]): Cond[] {
   return [
     { "organization.id": { $in: clubKeys }, "organization.type": { $in: ["club", "team"] } },
     { "organization.clubId": { $in: clubKeys } },
     // other things that point at this club (an association fixture, say) but never a different club's own event
     { "references.clubId": { $in: clubKeys }, "organization.type": { $ne: "club" } },
-    ...inheritedConditions(chain, { includeNearestPropagated: true }),
+    ...sharedDownConditions(chain, "club", EVENT_OWNER),
   ];
 }
 
-/** What an association's events page lists: its own, those that name it, and what is shared down from above. */
+/** What an association's events page lists: its own, those that name it, and what is shared down to associations. */
 export function associationEventConditions(associationId: string, chainAbove: string[]): Cond[] {
   return [
     { "organization.type": "association", "organization.id": associationId },
     { "references.associationId": associationId, "organization.type": { $ne: "club" } },
-    ...inheritedConditions(chainAbove, { includeNearestPropagated: true }),
+    ...sharedDownConditions(chainAbove, "association", EVENT_OWNER),
   ];
 }
 
-/** Only an association can share an event up or across: a club's event can't be made global or association-wide. */
-export function allowedPropagation(orgType: unknown, requested: unknown): string {
-  const v = typeof requested === "string" ? requested : "none";
-  if ((orgType === "club" || orgType === "team") && (v === "global" || v === "association")) return "none";
-  return v;
+/** Events shared down from above to a club (for pages that show them in their own list). */
+export function inheritedToClub(chain: string[]): Cond[] { return sharedDownConditions(chain, "club", EVENT_OWNER); }
+
+/** The stored `sharing` and the older single setting for an event being saved. Clubs and teams can't share sideways or up. */
+export function eventSharingFields(orgType: unknown, body: { sharing?: unknown; calendarPropagation?: unknown }): { sharing: Sharing; calendarPropagation: string } {
+  if (orgType !== "association") {
+    const v = typeof body.calendarPropagation === "string" ? body.calendarPropagation : "none";
+    return { sharing: NO_SHARING, calendarPropagation: v === "global" || v === "association" ? "none" : v };
+  }
+  // The form sends `sharing`; an older client may still send the single setting.
+  const sharing = body.sharing !== undefined ? cleanSharing("association", body.sharing) : sharingOf({ calendarPropagation: String(body.calendarPropagation ?? "none") });
+  return { sharing, calendarPropagation: legacyPropagation(sharing) };
 }

@@ -29,7 +29,7 @@ import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 import { completePastEvents } from "@/lib/events/autoComplete";
 import { shareEventToSocial, type SocialShareResult } from "@/lib/events/socialShare";
 import { APP_URL } from "@/lib/email/client";
-import { allowedPropagation, associationChain, associationEventConditions, clubChain, clubEventConditions } from "@/lib/events/visibility";
+import { eventSharingFields, associationChain, associationEventConditions, clubChain, clubEventConditions } from "@/lib/events/visibility";
 
 const uri = process.env.MONGODB_URI!;
 
@@ -234,7 +234,7 @@ async function POST_handler(request: NextRequest) {
       slug: generateSlug(name),
       ...eventData,
       // Ensure calendarPropagation defaults to "none" if not provided
-      calendarPropagation: allowedPropagation((eventData.organization as { type?: string } | undefined)?.type, eventData.calendarPropagation),
+      ...eventSharingFields((eventData.organization as { type?: string } | undefined)?.type, eventData),
       startDate: new Date(String(startRaw)),
       endDate:
         eventData.endDate != null && eventData.endDate !== ""

@@ -26,6 +26,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { describeSharing, sharingOf } from "@/lib/sharing/reach";
 import SiteHtmlEditor from "@/components/club-site/SiteHtmlEditor";
 import EventMap, { hasMappablePlace, type EventMapPlace } from "@/components/events/EventMap";
 import { descriptionToHtml } from "@/lib/utils/richText";
@@ -145,6 +146,7 @@ interface FormState {
   teamIdsRaw: string;
   teamIds: string[];
   calendarPropagation: CalendarPropagation;
+  sharing: { childAssociations: boolean; clubs: boolean };
   shareToSocial: boolean;
 
   // Media (file refs handled separately)
@@ -234,6 +236,7 @@ function buildInitialState(
       teamIdsRaw:         (event.references?.teamNames ?? event.references?.teamIds ?? []).join(", "),
       teamIds:            event.references?.teamNames ?? event.references?.teamIds ?? [],
       calendarPropagation: event.calendarPropagation ?? "none",
+      sharing: sharingOf(event),
       shareToSocial: false,
 
       currentFeaturedImage: event.images?.featured ?? "",
@@ -288,6 +291,7 @@ function buildInitialState(
     orgType: "", orgName: "",
     associationId: "", clubId: "", teamIdsRaw: "", teamIds: [],
     calendarPropagation: "none",
+    sharing: { childAssociations: false, clubs: false },
     shareToSocial: false,
 
     currentFeaturedImage: "", currentFlyer: "", documents: [],
@@ -832,6 +836,7 @@ export default function EventCreateEditForm({
           teamIds:       event?.references?.teamIds,
         },
         calendarPropagation: form.calendarPropagation,
+        sharing: form.orgType === "association" ? form.sharing : undefined,
         shareToSocial: form.shareToSocial,
 
         // Documents are already uploaded URLs
@@ -1191,12 +1196,12 @@ export default function EventCreateEditForm({
         <SectionHeading>Who sees this event, and sharing</SectionHeading>
 
         {form.orgType === "association" ? (
-          <FieldWrap label="Visibility on other events pages" hint="A global event is listed on the events pages of every association and club below this one. Club events are never shown to other clubs or associations.">
-            <select value={form.calendarPropagation} onChange={(e) => set("calendarPropagation", e.target.value as CalendarPropagation)} className={SELECT_CLS}>
-              <option value="none">Only this association</option>
-              <option value="association">This association and its clubs</option>
-              <option value="global">Global: every association and club below</option>
-            </select>
+          <FieldWrap label="Share this event down" hint="It always shows for this association. Choose who else lists it on their events pages. Tick both for global. Club events are never shared.">
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sharing.childAssociations} onChange={(e) => set("sharing", { ...form.sharing, childAssociations: e.target.checked })} /> All associations reporting to this one</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sharing.clubs} onChange={(e) => set("sharing", { ...form.sharing, clubs: e.target.checked })} /> All clubs reporting to this one</label>
+              <p className="text-xs font-semibold text-slate-600">{describeSharing(form.sharing)}</p>
+            </div>
           </FieldWrap>
         ) : (
           <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">This event is only shown for {form.orgType === "club" ? "this club" : "its organisation"}. It is not shared with any other club or association.</p>

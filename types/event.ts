@@ -110,6 +110,8 @@ export interface EventDocument {
    * is automatically surfaced in beyond its owning organisation.
    */
   calendarPropagation?: CalendarPropagation;
+  /** Association events only: shared with associations and/or clubs below (both = global). */
+  sharing?: { childAssociations: boolean; clubs: boolean };
 
   requiresRegistration: boolean;
   registrationConfig?: {
