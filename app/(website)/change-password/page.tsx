@@ -2,6 +2,7 @@
 // Shown after first login (forcePasswordChange) or accessible from profile.
 "use client";
 
+import { passwordProblem } from "@/lib/auth/passwordPolicy";
 import { useState, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -92,8 +93,9 @@ function ChangePasswordForm() {
       setError("Please enter a new password.");
       return;
     }
-    if (newPassword.length < 8) {
-      setError("Password must be at least 8 characters.");
+    const weak = passwordProblem(newPassword);
+    if (weak) {
+      setError(weak);
       return;
     }
     if (newPassword !== confirmPassword) {

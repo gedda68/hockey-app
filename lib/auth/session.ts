@@ -84,6 +84,10 @@ export interface SessionData {
    * (memberId) so it can hold matrix roles; it still signs in, and changes its password, as a staff account.
    */
   staffUser?: boolean;
+  /** Signed in with "keep me signed in on this device" (personal devices; see sessionLifetime.ts). */
+  remember?: boolean;
+  /** How long this sign-in lasts, in hours; every re-issue of the cookie keeps it. */
+  lifetimeHours?: number;
   /** The login's session version at sign-in; a newer stored version signs this session out (sessionVersion.ts). */
   sessionVersion?: number;
   username?: string;
@@ -100,12 +104,15 @@ export interface SessionData {
   roleVersion?: number;
 }
 
+// Sessions without a stored lifetime (issued before it existed) get the standard 12 hours when next re-issued.
+const DEFAULT_SESSION_HOURS = 12;
+
 // Encrypt session data into a JWT
 async function encrypt(payload: SessionData): Promise<string> {
   return await new SignJWT(payload as unknown as Record<string, unknown>)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime(`${Math.max(1, Math.round(payload.lifetimeHours ?? DEFAULT_SESSION_HOURS))}h`)
     .sign(getKey());
 }
 
@@ -154,17 +161,18 @@ export async function createSessionCookieParts(data: SessionData): Promise<{
     secure: boolean;
     sameSite: "lax";
     path: string;
-    expires: Date;
+    expires?: Date;
     domain?: string;
   };
 }> {
-  const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const value = await encrypt(data);
   return {
     value,
     options: {
       ...sessionCookieBase(data.portalSubdomain),
-      expires,
+      // A remembered sign-in keeps its cookie for the whole lifetime; any other ends when the browser closes
+      // (and the token itself stops working after `lifetimeHours` either way).
+      ...(data.remember ? { expires: new Date(Date.now() + (data.lifetimeHours ?? DEFAULT_SESSION_HOURS) * 3_600_000) } : {}),
     },
   };
 }

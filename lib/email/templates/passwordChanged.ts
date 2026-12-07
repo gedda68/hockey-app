@@ -38,3 +38,15 @@ export function buildUsernameReminderEmail(opts: { usernames: string[] }) {
   const text = `You asked which username goes with this email address:\n${opts.usernames.map((u) => `- ${u}`).join("\n")}\n\nSign in: ${APP_URL}/login\nIf you didn't ask for this, ignore this email.`;
   return { subject, html, text };
 }
+
+export function buildNewSignInEmail(opts: { firstName: string; device: string; place: string; newCountry: boolean; when: Date }) {
+  const when = opts.when.toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" });
+  const where = opts.place ? ` near ${opts.place}` : "";
+  const subject = opts.newCountry ? "Sign-in from a new country" : "Sign-in from a new device";
+  const html = wrap(subject, `
+    <h2 style="color:#06054e;margin:0 0 12px;">Hi ${opts.firstName},</h2>
+    <p>Your login was just used from a device or place we haven't seen before: <strong>${opts.device}</strong>${where}, ${when}.</p>
+    <p><strong>If that was you, there is nothing to do.</strong> If it wasn't, <a href="${APP_URL}/login/forgot-password">reset your password now</a>. That signs everyone else out.</p>`);
+  const text = `Hi ${opts.firstName},\n\nYour login was just used from a device or place we haven't seen before: ${opts.device}${where}, ${when}.\n\nIf that was you, there is nothing to do. If it wasn't, reset your password now (${APP_URL}/login/forgot-password). That signs everyone else out.`;
+  return { subject, html, text };
+}

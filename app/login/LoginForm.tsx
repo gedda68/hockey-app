@@ -38,6 +38,7 @@ function LoginFormInner() {
   const [formData, setFormData] = useState({ username: "", password: "" });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rememberMe, setRememberMe] = useState(false);
 
   function withTenantOriginIfNeeded(
     pathOrUrl: string,
@@ -97,7 +98,7 @@ function LoginFormInner() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, rememberMe }),
       });
 
       const data = await response.json();
@@ -380,6 +381,11 @@ function LoginFormInner() {
             )}
 
             {/* Submit */}
+            <label className="flex items-start gap-2 text-xs font-semibold text-slate-600">
+              <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="mt-0.5" />
+              <span>Keep me signed in on this device<span className="block font-normal text-slate-600">Personal devices only. Not available for administrator and staff logins.</span></span>
+            </label>
+
             <button
               type="submit"
               disabled={isLoading}

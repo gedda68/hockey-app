@@ -3,6 +3,7 @@
 // Forced change: deletes session so user must log in fresh with new password.
 // Voluntary change: refreshes session in place.
 
+import { passwordProblem } from "@/lib/auth/passwordPolicy";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession, deleteSession } from "@/lib/auth/session";
@@ -51,12 +52,8 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    if (newPassword.length < 8) {
-      return NextResponse.json(
-        { error: "Password must be at least 8 characters" },
-        { status: 400 }
-      );
-    }
+    const weak = passwordProblem(newPassword, { username: session.username, email: session.email, firstName: session.firstName, lastName: session.lastName });
+    if (weak) return NextResponse.json({ error: weak }, { status: 400 });
 
     const db = await getDatabase();
 

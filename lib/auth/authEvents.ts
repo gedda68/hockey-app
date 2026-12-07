@@ -24,7 +24,7 @@ export interface AuthEvent {
   actor: AuthEventActor;
   /** For actions done to someone else. */
   target?: AuthEventActor & { kind?: string };
-  ip?: string; userAgent?: string; host?: string;
+  ip?: string; userAgent?: string; host?: string; country?: string; city?: string;
   detail?: Record<string, unknown>;
 }
 
@@ -44,6 +44,9 @@ export function requestMeta(request: { headers: { get(n: string): string | null 
     ip: (fwd.split(",")[0] || request.headers.get("x-real-ip") || "").trim() || undefined,
     userAgent: (request.headers.get("user-agent") ?? "").slice(0, 200) || undefined,
     host: request.headers.get("host") ?? undefined,
+    // Approximate place, from the hosting platform's headers (absent in local development).
+    country: request.headers.get("x-vercel-ip-country") ?? undefined,
+    city: request.headers.get("x-vercel-ip-city") ?? undefined,
   };
 }
 
