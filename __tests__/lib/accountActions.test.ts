@@ -52,6 +52,19 @@ describe("performAccountAction", () => {
     expect(d.users.find((u) => u.userId === "wc").status).toBe("active");
   });
 
+  it("reset two-step removes the secret and codes, signs them out, and is logged; peers can't do it", async () => {
+    d.users.find((u) => u.userId === "coach").twoStep = { method: "app", enabledAt: new Date(), secretEnc: "x", backupCodes: ["a"] };
+    d.users.find((u) => u.userId === "ca2").twoStep = { method: "app", enabledAt: new Date() };
+    expect((await performAccountAction(db, clubAdmin, "user", "ca2", "reset-two-step")).ok).toBe(false);
+    expect(d.users.find((u) => u.userId === "ca2").twoStep).toBeTruthy();
+    const r = await performAccountAction(db, clubAdmin, "user", "coach", "reset-two-step");
+    expect(r.ok).toBe(true);
+    const coach = d.users.find((u) => u.userId === "coach");
+    expect(coach.twoStep).toBeUndefined();
+    expect(coach.sessionVersion).toBeGreaterThan(0);
+    expect(d.auth_events.map((e) => e.type)).toContain("two_step_reset");
+  });
+
   it("reset password sets a new hash, forces a change, and returns the temporary password once", async () => {
     const r = await performAccountAction(db, clubAdmin, "user", "coach", "reset-password");
     expect(r.ok && r.tempPassword).toMatch(/^[A-Za-z0-9]{14}$/);

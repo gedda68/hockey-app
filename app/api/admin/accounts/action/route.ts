@@ -7,7 +7,7 @@ import { findAccount, performAccountAction, requireAccountAdmin, targetActor } f
 import { logAuthEvent, rolesOfUserDoc } from "@/lib/auth/authEvents";
 import { sendEmail } from "@/lib/email/client";
 
-const ACTIONS: AccountAction[] = ["update", "reset-password", "restrict", "unrestrict", "disable", "enable", "delete", "restore", "unlink", "unlock", "sign-out-everywhere"];
+const ACTIONS: AccountAction[] = ["update", "reset-password", "restrict", "unrestrict", "disable", "enable", "delete", "restore", "unlink", "unlock", "sign-out-everywhere", "reset-two-step"];
 const ALL_ROLES = [
   "association-admin", "assoc-committee", "assoc-coach", "assoc-selector", "assoc-registrar", "assoc-competition", "media-marketing",
   "club-admin", "club-committee", "registrar", "coach", "manager", "team-selector", "umpire", "technical-official", "volunteer", "player", "parent", "member",

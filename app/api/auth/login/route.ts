@@ -14,49 +14,14 @@ import {
   createMemberSession,
   createStaffUserSession,
 } from "@/lib/auth/createAppSession";
-import { createSessionCookieParts, type SessionData } from "@/lib/auth/session";
-import { getAuthSettings, type AuthSettings } from "@/lib/auth/authSettings";
-import { notifyNewSignIn, recordSignIn } from "@/lib/auth/signInHistory";
-import { lifetimeFor } from "@/lib/auth/sessionLifetime";
-import { pickTenantOriginForLogin } from "@/lib/auth/postLoginTenant";
+import { getAuthSettings } from "@/lib/auth/authSettings";
+import { completeLogin } from "@/lib/auth/completeLogin";
+import { hasTwoStep, signChallenge, type Challenge, type TwoStepState } from "@/lib/auth/twoStep";
+import { sendTwoStepEmailCode } from "@/lib/auth/twoStepEmail";
 import { rateLimitResponse } from "@/lib/rateLimit";
-import { activeSessionCookieName } from "@/lib/auth/cookieName";
 import { attemptKey, isLocked, lockedMessage, minutesLeft } from "@/lib/auth/lockout";
-import { clearAttempts, getAttempts, recordFailure } from "@/lib/auth/loginAttempts";
-import { actorFromSession, logAuthEvent, requestMeta, rolesOfUserDoc } from "@/lib/auth/authEvents";
-
-/**
- * When login POST runs on the apex host but the client will redirect to a tenant
- * subdomain (same logic as `pickTenantOriginForLogin` / LoginForm), a host-only
- * cookie on apex is invisible on the tenant host. Return the JWT in the JSON body
- * so the client can hit `/api/auth/consume-session` on the tenant origin (dev + prod).
- */
-function shouldReturnSessionJwtForCrossHostLogin(
-  request: NextRequest,
-  role: string,
-  associationPortalOrigin?: string | null,
-  clubPortalOrigin?: string | null,
-): boolean {
-  const tenantOrigin = pickTenantOriginForLogin(
-    role,
-    clubPortalOrigin ?? undefined,
-    associationPortalOrigin ?? undefined,
-  );
-  if (!tenantOrigin?.trim()) return false;
-  try {
-    const reqHost = new URL(request.url).hostname;
-    const tenantHost = new URL(tenantOrigin).hostname;
-    return tenantHost !== reqHost;
-  } catch {
-    return false;
-  }
-}
-
-/** The session as it will be issued: how long it lasts, and whether it is a remembered one. */
-function withLifetime(sd: SessionData, wantsRemember: boolean, settings: AuthSettings): SessionData {
-  const life = lifetimeFor({ wantsRemember, role: sd.role }, settings);
-  return { ...sd, remember: life.remember, lifetimeHours: life.hours };
-}
+import { getAttempts, recordFailure } from "@/lib/auth/loginAttempts";
+import { logAuthEvent, requestMeta } from "@/lib/auth/authEvents";
 
 // A real bcrypt hash, compared against when no login matches so the response takes as long as a real check.
 let dummyHash: Promise<string> | null = null;
@@ -117,6 +82,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: lockedMessage(minutes), locked: true }, { status: 429 });
     }
 
+    /** The password was right but this login uses two-step verification: no session yet, just a short-lived challenge. */
+    const twoStepChallenge = async (c: Challenge, state: TwoStepState) => {
+      if (state.method === "email") await sendTwoStepEmailCode(db, c);
+      return NextResponse.json({ twoStep: true, method: state.method, challenge: await signChallenge(c) });
+    };
+
     /** One wrong-password answer for every case: unknown name, wrong password, or the one that locks. */
     const wrongPassword = async (actor: { username: string; userId?: string; memberId?: string }) => {
       if (!account) await bcrypt.compare(password, await getDummyHash()); // same time as a real check, so timing doesn't reveal the name
@@ -143,38 +114,10 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      await clearAttempts(db, attemptsKey);
-      const meta = requestMeta(request);
-      const where = await recordSignIn(db, { kind: "user", filter: { _id: user._id }, knownRaw: user.knownDevices, accountKey: attemptsKey }, meta);
-      await logAuthEvent(db, "login", {
-        actor: { ...actorFromSession(sessionResult.sessionData), roles: rolesOfUserDoc(user) },
-        ...meta, detail: { account: "staff", device: where.label, place: where.place, newDevice: where.newDevice, newCountry: where.newCountry, remember: wantsRemember },
-      });
-      if (where.warn) await notifyNewSignIn(user.email, String(user.firstName ?? ""), where);
-      const parts = await createSessionCookieParts(withLifetime(sessionResult.sessionData, wantsRemember, authSettings));
-      const resBody: Record<string, unknown> = {
-        success: true,
-        forcePasswordChange: sessionResult.forcePasswordChange,
-        clubPortalOrigin: sessionResult.clubPortalOrigin,
-        associationPortalOrigin: sessionResult.associationPortalOrigin,
-        user: sessionResult.user,
-      };
-      if (
-        shouldReturnSessionJwtForCrossHostLogin(
-          request,
-          sessionResult.user.role,
-          sessionResult.associationPortalOrigin,
-          sessionResult.clubPortalOrigin,
-        )
-      ) {
-        resBody.sessionJwt = parts.value;
+      if (hasTwoStep(user.twoStep)) {
+        return twoStepChallenge({ kind: "user", id: String(user._id), attemptsKey, remember: wantsRemember }, user.twoStep);
       }
-      const res = NextResponse.json(resBody);
-      // Host-only on this origin; cross-host tenants use `sessionJwt` + `/api/auth/consume-session`.
-      const { domain: _domain, ...hostOnly } = parts.options;
-      void _domain;
-      res.cookies.set(activeSessionCookieName(), parts.value, hostOnly);
-      return res;
+      return completeLogin(request, db, { kind: "user", doc: user, sessionResult, attemptsKey, wantsRemember, settings: authSettings });
     }
 
     // ── 2. Member logins (portal / player accounts) ─────────────────────────
@@ -193,37 +136,10 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      await clearAttempts(db, attemptsKey);
-      const meta = requestMeta(request);
-      const where = await recordSignIn(db, { kind: "member", filter: { _id: member._id }, knownRaw: member.auth?.knownDevices, accountKey: attemptsKey }, meta);
-      await logAuthEvent(db, "login", {
-        actor: actorFromSession({ ...sessionResult.sessionData, username: sessionResult.user.username }),
-        ...meta, detail: { account: "member", device: where.label, place: where.place, newDevice: where.newDevice, newCountry: where.newCountry, remember: wantsRemember },
-      });
-      if (where.warn) await notifyNewSignIn(member.contact?.primaryEmail ?? member.contact?.email, String(member.personalInfo?.firstName ?? ""), where);
-      const parts = await createSessionCookieParts(withLifetime(sessionResult.sessionData, wantsRemember, authSettings));
-      const resBody: Record<string, unknown> = {
-        success: true,
-        forcePasswordChange: sessionResult.forcePasswordChange,
-        clubPortalOrigin: sessionResult.clubPortalOrigin,
-        associationPortalOrigin: sessionResult.associationPortalOrigin,
-        user: sessionResult.user,
-      };
-      if (
-        shouldReturnSessionJwtForCrossHostLogin(
-          request,
-          sessionResult.user.role,
-          sessionResult.associationPortalOrigin,
-          sessionResult.clubPortalOrigin,
-        )
-      ) {
-        resBody.sessionJwt = parts.value;
+      if (hasTwoStep(member.auth?.twoStep)) {
+        return twoStepChallenge({ kind: "member", id: String(member._id), attemptsKey, remember: wantsRemember }, member.auth.twoStep);
       }
-      const res = NextResponse.json(resBody);
-      const { domain: _domain, ...hostOnly } = parts.options;
-      void _domain;
-      res.cookies.set(activeSessionCookieName(), parts.value, hostOnly);
-      return res;
+      return completeLogin(request, db, { kind: "member", doc: member, sessionResult, attemptsKey, wantsRemember, settings: authSettings });
     }
 
     // ── 3. Not found in either collection: same answer, same counting, as a wrong password ──

@@ -50,3 +50,14 @@ export function buildNewSignInEmail(opts: { firstName: string; device: string; p
   const text = `Hi ${opts.firstName},\n\nYour login was just used from a device or place we haven't seen before: ${opts.device}${where}, ${when}.\n\nIf that was you, there is nothing to do. If it wasn't, reset your password now (${APP_URL}/login/forgot-password). That signs everyone else out.`;
   return { subject, html, text };
 }
+
+export function buildTwoStepCodeEmail(opts: { firstName: string; code: string; minutes: number }) {
+  const subject = `Your sign-in code: ${opts.code}`;
+  const html = wrap(subject, `
+    <h2 style="color:#06054e;margin:0 0 12px;">Hi ${opts.firstName},</h2>
+    <p>Your sign-in code is:</p>
+    <p style="font-size:28px;font-weight:800;letter-spacing:6px;color:#06054e;margin:8px 0;">${opts.code}</p>
+    <p>It works for ${opts.minutes} minutes. If you didn't just try to sign in, ignore this email and <a href="${APP_URL}/login/forgot-password">reset your password</a>.</p>`);
+  const text = `Hi ${opts.firstName},\n\nYour sign-in code is ${opts.code}. It works for ${opts.minutes} minutes.\nIf you didn't just try to sign in, ignore this email and reset your password: ${APP_URL}/login/forgot-password`;
+  return { subject, html, text };
+}

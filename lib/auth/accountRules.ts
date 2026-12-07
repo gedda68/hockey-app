@@ -10,7 +10,7 @@ export type AccountKind = "user" | "member";
 export type AccountState = "active" | "restricted" | "disabled" | "deleted";
 export type AccountAction =
   | "update" | "reset-password" | "restrict" | "unrestrict" | "disable" | "enable" | "delete" | "restore" | "unlink"
-  | "unlock" | "sign-out-everywhere";
+  | "unlock" | "sign-out-everywhere" | "reset-two-step";
 
 /** Stored status values (old data used inactive / suspended) → the four states used now. */
 export function normaliseAccountState(raw: unknown): AccountState {
@@ -127,7 +127,7 @@ export function assignableRoles(actorRole: string, all: string[]): string[] {
   return all.filter((r) => roleRank(r) < mine);
 }
 
-export interface ActionSet { update: boolean; resetPassword: boolean; restrict: boolean; disable: boolean; delete: boolean; link: boolean; unlock: boolean; signOut: boolean }
+export interface ActionSet { update: boolean; resetPassword: boolean; restrict: boolean; disable: boolean; delete: boolean; link: boolean; unlock: boolean; signOut: boolean; resetTwoStep: boolean }
 
 /** The buttons to show for one login (the server re-checks every action). */
 export function actionsFor(tree: OrgTree, actor: Person, target: Person & { state: AccountState }, lastSuperAdmin = false): ActionSet {
@@ -142,6 +142,7 @@ export function actionsFor(tree: OrgTree, actor: Person, target: Person & { stat
     link: live && ok("update"),
     unlock: live && ok("unlock"),
     signOut: live && ok("sign-out-everywhere"),
+    resetTwoStep: live && ok("reset-two-step"),
   };
 }
 

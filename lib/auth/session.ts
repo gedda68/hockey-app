@@ -92,6 +92,8 @@ export interface SessionData {
   sessionVersion?: number;
   username?: string;
   forcePasswordChange?: boolean;
+  /** An administrator who hasn't set up two-step verification yet; limited to the set-up page until they do. */
+  twoStepRequired?: boolean;
   /**
    * Subdomain label for the active persona's portal ({slug}.{PORTAL_ROOT_DOMAIN}).
    * Used by middleware to keep /admin and /portal on the correct tenant host.

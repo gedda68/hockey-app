@@ -19,7 +19,7 @@ export async function PUT(request: NextRequest) {
   if (ctx.actor.role !== "super-admin") return NextResponse.json({ error: "Only a super admin can change these settings." }, { status: 403 });
   const body = await request.json().catch(() => ({}));
   const before = await getAuthSettings(db);
-  const settings = await saveAuthSettings(db, { idleMinutes: body.idleMinutes, juniorLoginAge: body.juniorLoginAge, sessionHours: body.sessionHours, allowRemember: body.allowRemember, rememberDays: body.rememberDays }, ctx.actor.userId);
+  const settings = await saveAuthSettings(db, { idleMinutes: body.idleMinutes, juniorLoginAge: body.juniorLoginAge, sessionHours: body.sessionHours, allowRemember: body.allowRemember, rememberDays: body.rememberDays, twoStepForAdmins: body.twoStepForAdmins }, ctx.actor.userId);
   await logAuthEvent(db, "settings_change", { actor: ctx.actor, detail: { before, after: settings } });
   return NextResponse.json({ settings });
 }
