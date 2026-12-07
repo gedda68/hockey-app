@@ -1,3 +1,4 @@
+import { areaGuard } from "@/lib/access/enforce";
 /**
  * GET    /api/admin/players/[playerId]  — fetch single player (from members collection)
  * PUT    /api/admin/players/[playerId]  — update player
@@ -137,6 +138,8 @@ async function PUT_handler(
     const { playerId } = await params;
     const body = await request.json();
 
+    const areaDenied = await areaGuard("members", "PUT");
+    if (areaDenied) return areaDenied;
     const { response: authRes } = await requirePermission(request, "member.edit");
     if (authRes) return authRes;
 
@@ -239,6 +242,8 @@ async function PATCH_handler(
     const { playerId } = await params;
     const body = await request.json();
 
+    const areaDenied = await areaGuard("members", "PATCH");
+    if (areaDenied) return areaDenied;
     const { response: authRes } = await requirePermission(request, "member.edit");
     if (authRes) return authRes;
 
@@ -300,6 +305,8 @@ async function DELETE_handler(
   try {
     const { playerId } = await params;
 
+    const areaDenied = await areaGuard("members", "DELETE");
+    if (areaDenied) return areaDenied;
     const { response: authRes } = await requirePermission(request, "member.delete");
     if (authRes) return authRes;
 

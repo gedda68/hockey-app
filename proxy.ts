@@ -5,7 +5,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
-import { evaluateAdminRouteAccess, isAdminRole, SELF_SERVICE_LANDING } from "@/lib/auth/adminRouteAccess";
+import { activeScopedRoles, evaluateAdminRouteAccess, isAdminRole, SELF_SERVICE_LANDING } from "@/lib/auth/adminRouteAccess";
 import { ssoAutoRedirectFromMiddleware } from "@/lib/auth/oidc/config";
 import { tenantHostRedirectUrl } from "@/lib/tenant/middlewareTenantRedirect";
 import { tryApexToTenantPublicRedirect } from "@/lib/tenant/publicApexTenantRedirect";
@@ -248,7 +248,7 @@ export async function proxy(request: NextRequest) {
   // 6. Admin + portal route RBAC (see lib/auth/adminRouteAccess.ts)
   const decision = evaluateAdminRouteAccess(path, {
     role: session.role || "public",
-    scopedRoles: session.scopedRoles,
+    scopedRoles: activeScopedRoles({ role: session.role || "public", scopedRoles: session.scopedRoles, associationId: session.associationId, clubId: session.clubId }),
     associationId: session.associationId,
     clubId: session.clubId,
     clubSlug: session.clubSlug,

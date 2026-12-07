@@ -6,6 +6,7 @@
  * (its session version is raised), clears any lock, and emails the person a notice.
  */
 
+import { isReusedPassword, nextHistory, REUSED_MESSAGE } from "@/lib/auth/passwordHistory";
 import { passwordProblem } from "@/lib/auth/passwordPolicy";
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
@@ -54,8 +55,14 @@ export async function POST(request: NextRequest) {
       set = { "auth.passwordHash": passwordHash, "auth.forcePasswordChange": false, "auth.lastPasswordChange": now.toISOString() };
     }
     const coll = db.collection(kind === "user" ? "users" : "members");
-    const before = await coll.findOne(filter, { projection: { memberId: 1, username: 1, firstName: 1, email: 1, status: 1, auth: 1, personalInfo: 1, contact: 1 } });
+    const before = await coll.findOne(filter, { projection: { memberId: 1, username: 1, firstName: 1, email: 1, status: 1, auth: 1, personalInfo: 1, contact: 1, passwordHash: 1, passwordHistory: 1 } });
     if (!before) return NextResponse.json({ error: INVALID }, { status: 400 });
+
+    // Checked before the link is used up, so the person can try again with a different password.
+    const oldHash = kind === "user" ? before.passwordHash : before.auth?.passwordHash;
+    const oldHistory = kind === "user" ? before.passwordHistory : before.auth?.passwordHistory;
+    if (await isReusedPassword(password, oldHash, oldHistory)) return NextResponse.json({ error: REUSED_MESSAGE }, { status: 400 });
+    set[kind === "user" ? "passwordHistory" : "auth.passwordHistory"] = nextHistory(oldHash, oldHistory);
 
     // The link is used up before the password changes, so two clicks can't both succeed.
     await consumeReset(db, resetDoc, now);

@@ -7,8 +7,8 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth/session", async (orig) => ({ ...(await orig<object>()), getSession: vi.fn(async () => h.session), deleteSession: vi.fn(async () => {}) }));
 vi.mock("@/lib/mongodb", () => ({ getDatabase: async () => ({ collection: (n: string) => (n === "users" ? h.users : h.members) }) }));
-vi.mock("@/lib/auth/username", () => ({ verifyPassword: vi.fn(async () => true), hashPassword: vi.fn(async () => "member-hash") }));
-vi.mock("bcryptjs", () => ({ default: { compare: vi.fn(async () => true), hash: vi.fn(async () => "user-hash") } }));
+vi.mock("@/lib/auth/username", () => ({ verifyPassword: vi.fn(async (p: string) => p === "old-password"), hashPassword: vi.fn(async () => "member-hash") }));
+vi.mock("bcryptjs", () => ({ default: { compare: vi.fn(async (p: string) => p === "old-password"), hash: vi.fn(async () => "user-hash") } }));
 
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/auth/change-password/route";

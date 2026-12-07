@@ -12,6 +12,7 @@ import {
   AdminEditingScopeProvider,
   AdminScopeMismatchBanner,
 } from "@/components/admin/AdminEditingScopeProvider";
+import ActingAsGuard from "@/components/admin/ActingAsGuard";
 import NominationOpenBanner from "@/components/admin/NominationOpenBanner";
 import RenewalReminderBanner from "@/components/admin/RenewalReminderBanner";
 import ComingUpPanel from "@/components/admin/ComingUpPanel";
@@ -34,6 +35,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             {/* Representative nominations open for an age group the member is eligible for */}
             <NominationOpenBanner />
             <AdminScopeMismatchBanner />
+            <ActingAsGuard />
             <div className="flex flex-1 min-h-0">
               <AdminSidebar />
               <main className="min-w-0 flex-1 min-h-[calc(100vh-64px)] pt-2 pb-2 md:pt-3 md:pb-4">

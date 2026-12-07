@@ -67,6 +67,9 @@ describe("password policy", () => {
     expect(passwordProblem("onlylowercaseletters")).toBeNull(); // 20 chars passphrase
     expect(passwordProblem("lowercase")).toBeTruthy();
   });
+  it("rejects common words with digits or symbols added", () => {
+    for (const p of ["Password123!", "Welcome2026!!", "Qwerty12345", "Hockey2026!!", "Brisbane#2026", "Summer2026!!"]) expect(passwordProblem(p), p).toMatch(/common/);
+  });
   it("accepts a reasonable password", () => {
     expect(passwordProblem("Blue-Hockey-Sticks-42")).toBeNull();
     expect(passwordProblem("hunter2hunter2")).toBeNull();

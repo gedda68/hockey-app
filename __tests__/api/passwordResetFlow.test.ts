@@ -96,6 +96,22 @@ describe("reset password", () => {
     expect(again.status).toBe(400);
   });
 
+  it("refuses a password used recently, without using up the link, and remembers the old one", async () => {
+    data.users[0].passwordHash = await bcrypt.hash("Old-pass-in-use-1", 4);
+    data.users[0].passwordHistory = [await bcrypt.hash("Older-pass-used-2", 4)];
+    await forgot(post("/api/auth/forgot-password", { email: "shared@x.com" }));
+    const t = [0, 1].map((i) => tokenFromEmail(i)).find((x) => data.password_reset_tokens.find((d) => d.tokenHash === hashResetToken(x))?.kind === "user")!;
+    for (const reused of ["Old-pass-in-use-1", "Older-pass-used-2"]) {
+      const r = await reset.POST(post("/api/auth/reset-password", { token: t, password: reused, confirmPassword: reused }));
+      expect(r.status).toBe(400);
+      expect((await r.json()).error).toMatch(/used recently/);
+    }
+    const ok = await reset.POST(post("/api/auth/reset-password", { token: t, password: "Fresh-and-new-pass-3", confirmPassword: "Fresh-and-new-pass-3" }));
+    expect(ok.status).toBe(200);
+    expect(data.users[0].passwordHistory).toHaveLength(2);
+    expect(await bcrypt.compare("Old-pass-in-use-1", data.users[0].passwordHistory[0])).toBe(true);
+  });
+
   it("resets a member login in its own `auth` field (it used to write the wrong place)", async () => {
     await forgot(post("/api/auth/forgot-password", { email: "shared@x.com" }));
     const memberToken = [0, 1].map((i) => tokenFromEmail(i)).find((t) => data.password_reset_tokens.find((d) => d.tokenHash === hashResetToken(t))?.kind === "member")!;

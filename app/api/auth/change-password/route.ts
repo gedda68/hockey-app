@@ -3,6 +3,7 @@
 // Forced change: deletes session so user must log in fresh with new password.
 // Voluntary change: refreshes session in place.
 
+import { isReusedPassword, nextHistory, REUSED_MESSAGE } from "@/lib/auth/passwordHistory";
 import { passwordProblem } from "@/lib/auth/passwordPolicy";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -98,6 +99,9 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      if (await isReusedPassword(newPassword, member.auth.passwordHash, member.auth.passwordHistory)) {
+        return NextResponse.json({ error: REUSED_MESSAGE }, { status: 400 });
+      }
       const newHash = await hashPassword(newPassword);
 
       await db.collection("members").updateOne(
@@ -105,6 +109,7 @@ export async function POST(request: NextRequest) {
         {
           $set: {
             "auth.passwordHash":        newHash,
+            "auth.passwordHistory":     nextHistory(member.auth.passwordHash, member.auth.passwordHistory),
             "auth.forcePasswordChange": false,
             "auth.lastPasswordChange":  new Date().toISOString(),
           },
@@ -130,7 +135,7 @@ export async function POST(request: NextRequest) {
       // Try by userId string field first
       let userDoc: Record<string, any> | null = await db
         .collection("users")
-        .findOne({ userId: session.userId }, { projection: { _id: 1, passwordHash: 1, username: 1, firstName: 1, email: 1 } });
+        .findOne({ userId: session.userId }, { projection: { _id: 1, passwordHash: 1, passwordHistory: 1, username: 1, firstName: 1, email: 1 } });
 
       // Fallback: try by MongoDB _id
       if (!userDoc) {
@@ -138,7 +143,7 @@ export async function POST(request: NextRequest) {
           const oid = new ObjectId(session.userId);
           userDoc = await db
             .collection("users")
-            .findOne({ _id: oid }, { projection: { _id: 1, passwordHash: 1, username: 1, firstName: 1, email: 1 } });
+            .findOne({ _id: oid }, { projection: { _id: 1, passwordHash: 1, passwordHistory: 1, username: 1, firstName: 1, email: 1 } });
         } catch {
           // userId is not a valid ObjectId — skip
         }
@@ -167,6 +172,9 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      if (await isReusedPassword(newPassword, userDoc.passwordHash, userDoc.passwordHistory)) {
+        return NextResponse.json({ error: REUSED_MESSAGE }, { status: 400 });
+      }
       const newHash = await bcrypt.hash(newPassword, 12);
 
       await db.collection("users").updateOne(
@@ -174,6 +182,7 @@ export async function POST(request: NextRequest) {
         {
           $set: {
             passwordHash:        newHash,
+            passwordHistory:     nextHistory(userDoc.passwordHash, userDoc.passwordHistory),
             forcePasswordChange: false,
             lastPasswordChange:  new Date().toISOString(),
           },

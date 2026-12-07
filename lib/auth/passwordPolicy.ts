@@ -4,10 +4,17 @@
 export const MIN_PASSWORD_LENGTH = 10;
 
 const COMMON = new Set([
-  "password","password1","password12","password123","passw0rd","qwerty","qwerty123","qwertyuiop","letmein","welcome",
-  "welcome1","welcome123","admin","admin123","administrator","iloveyou","monkey","dragon","football","hockey",
-  "hockey123","changeme","change-me","abc123","abcd1234","123456","1234567","12345678","123456789","1234567890",
-  "111111","000000","trustno1","sunshine","princess","master","login","letmein1","test1234","hockeyclub",
+  // the usual suspects (checked as typed, and again with digits and symbols stripped)
+  "password","passw0rd","pass","passwort","qwerty","qwertyuiop","qwertyui","asdfgh","asdfghjkl","zxcvbn","zxcvbnm","azerty","qazwsx",
+  "letmein","welcome","admin","administrator","root","user","guest","login","signin","secret","changeme","change-me","default","temp","temporary",
+  "iloveyou","monkey","dragon","football","baseball","basketball","soccer","hockey","cricket","rugby","tennis","golf","sunshine","princess","master",
+  "shadow","superman","batman","trustno","starwars","pokemon","mustang","michael","jennifer","jessica","ashley","charlie","daniel","matthew",
+  "thomas","jordan","hunter","buster","soccer","killer","freedom","whatever","computer","internet","football","liverpool","chelsea","arsenal",
+  "abc","abcd","abcde","abcdef","abcdefg","aaaa","hello","hellothere","hockeyclub","hockeyteam","hockeyplayer","clubadmin","clubmember","hockeyaustralia",
+  "queensland","brisbane","australia","commercial","welcome1","welcomehome","spring","summer","autumn","winter","january","february","march","april","may",
+  "june","july","august","september","october","november","december","monday","tuesday","wednesday","thursday","friday","saturday","sunday",
+  // digit-only passwords (letters stripped leaves "" so these are matched as typed)
+  "123456","1234567","12345678","123456789","1234567890","12345","1234","111111","000000","654321","123123","112233","121212","987654321","1q2w3e4r","1qaz2wsx",
 ]);
 
 export interface PolicyContext { username?: string; email?: string; firstName?: string; lastName?: string }

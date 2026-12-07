@@ -11,6 +11,7 @@
 //   deleted        → "true" to include soft-deleted events
 //   from / to      → ISO date range on startDate
 //   limit          → max results (default 200)
+import { areaGuard } from "@/lib/access/enforce";
 
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
@@ -144,6 +145,8 @@ export async function GET(request: NextRequest) {
 // ── POST ──────────────────────────────────────────────────────────────────────
 
 async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("comms", "POST");
+  if (areaDenied) return areaDenied;
   const { response } = await requireRole(request, MEDIA_CONTENT_ADMIN_ROLES);
   if (response) return response;
 
