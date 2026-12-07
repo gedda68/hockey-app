@@ -11,8 +11,8 @@ import { plainTextExcerpt } from "@/lib/seo/plainTextExcerpt";
 import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import { requestMetadataBase } from "@/lib/tenant/requestMetadataBase";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
-
 import PageBanner from "@/components/clubs/PageBanner";
+
 export const dynamic = "force-dynamic";
 
 type Props = {
@@ -77,53 +77,61 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
   // (The absolute form built for link previews points at the current host, which next/image rejects.)
   const heroSrc = (item.imageUrl || item.image || "").trim();
   const hero = heroSrc || null;
+  const dateLine = [
+    item.publishDate
+      ? item.publishDate.toLocaleDateString("en-AU", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })
+      : "",
+    item.author ?? "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
-      <article className="max-w-3xl mx-auto px-4 py-12">
-        <header>
-          <PageBanner title={item.title} back={{ href: "/news", label: "All news" }} />
-          <div className="mt-3 text-sm text-slate-500">
-            {item.publishDate
-              ? item.publishDate.toLocaleDateString("en-AU", {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })
-              : null}
-            {item.author ? ` · ${item.author}` : ""}
-          </div>
-        </header>
+      <article className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
+        <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
+          <PageBanner
+            flat
+            kicker="News"
+            title={item.title}
+            subtitle={dateLine || undefined}
+            back={{ href: "/news", label: "All news" }}
+          />
 
-        {hero && (
-          <div className="mt-8 rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-            <Image
-              src={hero}
-              alt={item.title}
-              width={1200}
-              height={630}
-              className="w-full h-auto object-cover max-h-[480px]"
-              unoptimized
-              priority
+          <div className="space-y-6 p-5 sm:p-8">
+            {hero && (
+              <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
+                <Image
+                  src={hero}
+                  alt={item.title}
+                  width={1200}
+                  height={630}
+                  className="h-auto max-h-[480px] w-full object-cover"
+                  unoptimized
+                  priority
+                />
+              </div>
+            )}
+
+            <PublicNewsAttachmentsWrapper
+              item={item}
+              heroImageUrl={item.imageUrl || item.image}
             />
+
+            {item.content ? (
+              <div
+                className="prose prose-slate max-w-none [&>p]:mb-3 [&>h2]:text-xl [&>h2]:font-bold [&>h2]:mt-6 [&>h2]:mb-2 [&>h3]:text-lg [&>h3]:font-bold [&>h3]:mt-4 [&>h3]:mb-2 [&>ul]:mb-3 [&>ol]:mb-3"
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeSiteHtml(item.content),
+                }}
+              />
+            ) : null}
           </div>
-        )}
-
-        <div className="mt-8">
-          <PublicNewsAttachmentsWrapper
-            item={item}
-            heroImageUrl={item.imageUrl || item.image}
-          />
         </div>
-
-        {item.content ? (
-          <div
-            className="prose prose-slate max-w-none mt-8 [&>p]:mb-3 [&>h2]:text-xl [&>h2]:font-bold [&>h2]:mt-6 [&>h2]:mb-2 [&>h3]:text-lg [&>h3]:font-bold [&>h3]:mt-4 [&>h3]:mb-2 [&>ul]:mb-3 [&>ol]:mb-3"
-            dangerouslySetInnerHTML={{
-              __html: sanitizeSiteHtml(item.content),
-            }}
-          />
-        ) : null}
       </article>
     </div>
   );
