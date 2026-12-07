@@ -18,6 +18,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { MongoClient } from "mongodb";
 import { requireRole } from "@/lib/auth/middleware";
 import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
+import { sessionCoversOrgDb } from "@/lib/events/eventAccess";
+import { eventOwner } from "@/lib/access/orgScope";
+import { getFreshSession } from "@/lib/auth/sessionFreshness";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
@@ -49,19 +52,40 @@ export async function GET(request: NextRequest) {
 
     const query: Record<string, unknown> = {};
 
+    // Only the organisations this login covers: the one asked for must be one of them, and with none asked for the list is
+    // limited to their own club or association.
+    const me = await getFreshSession();
+    let effClub = clubId;
+    let effAssoc = associationId;
+    if (me && me.role !== "super-admin") {
+      if (associationId) {
+        if (!(await sessionCoversOrgDb({ type: "association", id: associationId }))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      } else if (clubId) {
+        for (const k of clubId.split(",").map((x) => x.trim()).filter(Boolean)) {
+          if (!(await sessionCoversOrgDb({ type: "club", id: k }))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+      } else if (me.clubId) {
+        effClub = me.clubId;
+      } else if (me.associationId) {
+        effAssoc = me.associationId;
+      } else {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    }
+
     if (!includeDeleted) {
       query.deleted = { $ne: true };
     }
 
     // Scope filters
-    if (associationId) {
+    if (effAssoc) {
       query.$or = [
-        { "organization.type": "association", "organization.id": associationId },
-        { "references.associationId": associationId },
+        { "organization.type": "association", "organization.id": effAssoc },
+        { "references.associationId": effAssoc },
       ];
-    } else if (clubId) {
+    } else if (effClub) {
       // A club can be named by its id or its slug (older events used the slug) — accept both, comma-separated.
-      const clubKeys = clubId.split(",").map((k) => k.trim()).filter(Boolean);
+      const clubKeys = effClub.split(",").map((k) => k.trim()).filter(Boolean);
       query.$or = [
         { "organization.type": "club", "organization.id": { $in: clubKeys } },
         { "organization.clubId": { $in: clubKeys } },
@@ -194,6 +218,13 @@ async function POST_handler(request: NextRequest) {
     }
     eventData.references = refs;
     eventData.organization = org;
+
+    // New events can only be created for an organisation this login covers.
+    const target = eventOwner({ organization: org as never, references: refs as never });
+    const poster = await getFreshSession();
+    if (poster?.role !== "super-admin" && (!target || !(await sessionCoversOrgDb(target)))) {
+      return NextResponse.json({ error: "Forbidden - you can't add events for that organisation" }, { status: 403 });
+    }
 
     const now = new Date();
     const event = {
