@@ -8,6 +8,10 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
+import { getSession } from "@/lib/auth/session";
+import { userCanAccessAssociationResource, userCanAccessClubResource } from "@/lib/auth/resourceAccessDb";
+import { cleanSharing } from "@/lib/sharing/reach";
+import { periodOwnerFor, viewerFromSession, visiblePeriodsFilter } from "@/lib/nominations/periodScope";
 import { requirePermission } from "@/lib/auth/middleware";
 import {
   defaultNominationStart,
@@ -30,9 +34,12 @@ export async function GET(request: NextRequest) {
     const client = await clientPromise;
     const db = client.db(dbName());
 
-    const query: Record<string, string> = {};
+    const query: Record<string, unknown> = {};
     if (season) query.season = season;
     if (ageGroup) query.ageGroup = ageGroup;
+    // Only the periods this login owns or has had shared down to it
+    const session = await getSession();
+    if (session) Object.assign(query, await visiblePeriodsFilter(db, viewerFromSession(session)));
 
     const periods = await db
       .collection("rep_nomination_periods")
@@ -94,10 +101,23 @@ async function PUT_handler(request: NextRequest) {
 
     const now = new Date().toISOString();
 
+    // The period belongs to the tournament's host; with no tournament, to the saver's own association or club.
+    const session = await getSession();
+    const linked = linkedTournamentId ? await db.collection("rep_tournaments").findOne({ tournamentId: linkedTournamentId }, { projection: { hostType: 1, hostId: 1 } }) : null;
+    const owned = periodOwnerFor(linked as never)
+      ?? (session?.associationId && !session.clubId ? periodOwnerFor({ hostType: "association", hostId: session.associationId }) : session?.clubId ? periodOwnerFor({ hostType: "club", hostId: session.clubId }) : null);
+    if (owned && session && session.role !== "super-admin") {
+      const covers = owned.owner.type === "association" ? await userCanAccessAssociationResource(session, owned.owner.id) : await userCanAccessClubResource(session, owned.owner.id);
+      if (!covers) return NextResponse.json({ error: "Forbidden - this nomination period belongs to another organisation" }, { status: 403 });
+    }
+    const sharing = owned ? (body.sharing !== undefined ? cleanSharing(owned.owner.type, body.sharing) : undefined) : undefined;
+
     const result = await db.collection("rep_nomination_periods").findOneAndUpdate(
-      { season, ageGroup },
+      { season, ageGroup, ...(owned ? { $or: [{ ownerId: owned.owner.id }, { ownerId: { $exists: false } }] } : {}) },
       {
         $set: {
+          ...(owned ? { ownerType: owned.owner.type, ownerId: owned.owner.id } : {}),
+          ...(sharing ? { sharing } : {}),
           startDate,
           endDate,
           isStartCustom,
@@ -109,6 +129,7 @@ async function PUT_handler(request: NextRequest) {
           periodId: `period-${Date.now()}`,
           season,
           ageGroup,
+          ...(owned && !sharing ? { sharing: owned.sharing } : {}),
           createdAt: now,
         },
       },

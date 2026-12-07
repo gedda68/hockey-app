@@ -2,6 +2,7 @@
 // GET  – list tournaments (filter by season, ageGroup); D1 host scope filter
 // POST – create a new tournament (auto-creates a nomination period when saved)
 
+import { periodOwnerFor } from "@/lib/nominations/periodScope";
 import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
@@ -176,6 +177,8 @@ async function POST_handler(request: NextRequest) {
       ageGroup,
       tournamentStartDate: startDate,
       tournamentId,
+      hostType: hostNorm.hostType,
+      hostId: hostNorm.hostId,
     });
 
     return NextResponse.json(
@@ -200,13 +203,16 @@ async function POST_handler(request: NextRequest) {
 // ─── Helper: upsert nomination period ────────────────────────────────────────
 export async function upsertNominationPeriod(
   db: Db,
-  opts: { season: string; ageGroup: string; tournamentStartDate: string; tournamentId: string },
+  opts: { season: string; ageGroup: string; tournamentStartDate: string; tournamentId: string; hostType?: string; hostId?: string | null },
 ) {
   const { season, ageGroup, tournamentStartDate, tournamentId } = opts;
+  const owned = periodOwnerFor({ hostType: opts.hostType, hostId: opts.hostId });
+  const ownerKey = owned ? { ownerId: owned.owner.id } : {};
 
+  // The owner's own period, or one saved before owners existed (it is adopted by the tournament's host).
   const existing = await db
     .collection("rep_nomination_periods")
-    .findOne({ season, ageGroup });
+    .findOne({ season, ageGroup, ...(owned ? { $or: [{ ownerId: owned.owner.id }, { ownerId: { $exists: false } }] } : {}) });
 
   const now = new Date().toISOString();
   const calculatedEndDate = friday8WeeksBefore(tournamentStartDate);
@@ -222,6 +228,7 @@ export async function upsertNominationPeriod(
       isStartCustom: false,
       isEndCustom: false,
       linkedTournamentId: tournamentId,
+      ...(owned ? { ownerType: owned.owner.type, ownerId: owned.owner.id, sharing: owned.sharing } : {}),
       createdAt: now,
       updatedAt: now,
     });
@@ -229,13 +236,14 @@ export async function upsertNominationPeriod(
     const updateFields: Record<string, unknown> = {
       linkedTournamentId: tournamentId,
       updatedAt: now,
+      ...(owned && !existing.ownerId ? { ownerType: owned.owner.type, ownerId: owned.owner.id, sharing: owned.sharing } : {}),
     };
     if (!existing.isEndCustom) {
       updateFields.endDate = calculatedEndDate;
     }
     await db
       .collection("rep_nomination_periods")
-      .updateOne({ season, ageGroup }, { $set: updateFields });
+      .updateOne({ _id: existing._id }, { $set: updateFields });
   }
 }
 

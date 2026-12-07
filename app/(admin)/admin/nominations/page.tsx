@@ -3,6 +3,7 @@
 // app/admin/nominations/page.tsx
 // Representative Nominations — nominate club members for rep age groups
 
+import { describeSharing, sharingOf } from "@/lib/sharing/reach";
 import { ageGroupOptions, seasonOptions } from "@/lib/nominations/options";
 import { useState, useEffect, useCallback } from "react";
 import {
@@ -152,11 +153,13 @@ function PeriodBanner({ period, season, ageGroup, onPeriodSaved }: PeriodBannerP
   const [endDate, setEndDate] = useState(period?.endDate ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [sharing, setSharing] = useState(sharingOf(period));
 
   // Keep local state in sync when period data arrives
   useEffect(() => {
     setStartDate(period?.startDate ?? defaultStart);
     setEndDate(period?.endDate ?? "");
+    setSharing(sharingOf(period));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period?.startDate, period?.endDate, season]);
 
@@ -186,6 +189,7 @@ function PeriodBanner({ period, season, ageGroup, onPeriodSaved }: PeriodBannerP
           isStartCustom: startDate !== defaultStart,
           isEndCustom: true,
           linkedTournamentId: period?.linkedTournamentId,
+          ...(period?.ownerType !== "club" ? { sharing } : {}),
         }),
       });
       if (!res.ok) {
@@ -239,6 +243,14 @@ function PeriodBanner({ period, season, ageGroup, onPeriodSaved }: PeriodBannerP
           </div>
         )}
 
+        {period?.ownerType !== "club" && (
+          <div className="rounded-xl bg-slate-50 p-3 mb-4 space-y-1.5">
+            <p className="text-[10px] font-black uppercase text-slate-500">Who can nominate</p>
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={sharing.childAssociations} onChange={(e) => setSharing({ ...sharing, childAssociations: e.target.checked })} /> All associations reporting to this one</label>
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={sharing.clubs} onChange={(e) => setSharing({ ...sharing, clubs: e.target.checked })} /> All clubs reporting to this one</label>
+            <p className="text-xs text-slate-600">{describeSharing(sharing)}</p>
+          </div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <div>
             <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">

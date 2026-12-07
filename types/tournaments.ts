@@ -110,6 +110,9 @@ export interface NominationPeriod {
   isStartCustom: boolean;     // true = admin has manually overridden the start date
   isEndCustom: boolean;       // true = admin has manually overridden the end date
   linkedTournamentId?: string;// tournamentId that drove the calculated endDate
+  ownerType?: "association" | "club";
+  ownerId?: string;
+  sharing?: { childAssociations: boolean; clubs: boolean };
   createdAt: string;
   updatedAt: string;
 }
@@ -122,6 +125,8 @@ export interface UpsertNominationPeriodRequest {
   isStartCustom?: boolean;
   isEndCustom?: boolean;
   linkedTournamentId?: string;
+  /** Association-owned periods: also shown to associations and/or clubs below. */
+  sharing?: { childAssociations: boolean; clubs: boolean };
 }
 
 // ─── Open Opportunity ─────────────────────────────────────────────────────────
