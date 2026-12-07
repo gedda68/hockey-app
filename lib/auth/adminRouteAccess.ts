@@ -2,6 +2,8 @@
 // Pure admin UI route access rules — shared by middleware.ts and Vitest (K3).
 // Edge-safe: no Node-only imports.
 
+import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
+
 export interface AdminRouteScopedRole {
   role: string;
   scopeType: "global" | "association" | "club" | "team";
@@ -237,17 +239,9 @@ const ROUTE_RULES: RouteRule[] = [
 
   { pattern: /^\/admin\/representative(\/|$)/, allowedRoles: ASSOC_STAFF_ROLES, scopeCheck: true },
 
-  {
-    pattern: /^\/admin\/news(\/|$)/,
-    allowedRoles: [
-      "super-admin",
-      "association-admin",
-      "assoc-committee",
-      "media-marketing",
-      "club-admin",
-      "club-committee",
-    ],
-  },
+  // News and events share one list with their APIs (lib/auth/mediaContentRoles.ts), so page, menu and API agree.
+  { pattern: /^\/admin\/news(\/|$)/, allowedRoles: MEDIA_CONTENT_ADMIN_ROLES },
+  { pattern: /^\/admin\/events(\/|$)/, allowedRoles: MEDIA_CONTENT_ADMIN_ROLES },
 
   /** A club's side of the player draft: club management. */
   {
@@ -399,7 +393,7 @@ const CLUB_SCOPED_ROLES = [
   "technical-official",
 ];
 
-const ASSOC_SCOPED_ROLES = [
+export const ASSOC_SCOPED_ROLES = [
   "association-admin",
   "assoc-committee",
   "assoc-coach",

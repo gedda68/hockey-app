@@ -6,6 +6,9 @@ import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { MongoClient, ObjectId } from "mongodb";
 import { requireRole } from "@/lib/auth/middleware";
+import { guardEvent, sessionCoversOrgDb } from "@/lib/events/eventAccess";
+import { eventOwner } from "@/lib/access/orgScope";
+import { getFreshSession } from "@/lib/auth/sessionFreshness";
 import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
 import { writeFile, mkdir, unlink } from "fs/promises";
 import path from "path";
@@ -30,6 +33,8 @@ export async function GET(
     if (ObjectId.isValid(id)) or.push({ _id: new ObjectId(id) });
     const e = await db.collection("events").findOne({ $or: or, deleted: { $ne: true } });
     if (!e) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    const denied = await guardEvent(e);
+    if (denied) return denied;
     const iso = (v: unknown) => (v as Date | undefined)?.toISOString?.() ?? v;
     return NextResponse.json({
       ...e,
@@ -99,6 +104,13 @@ export async function PUT(
 
     if (!existing) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    }
+    const deniedPut = await guardEvent(existing);
+    if (deniedPut) return deniedPut;
+    // An event can't be handed to an organisation the editor doesn't cover.
+    if (updateData.organization && typeof updateData.organization === "object") {
+      const moved = eventOwner({ organization: updateData.organization as never, references: existing.references });
+      if (moved && !(await sessionCoversOrgDb(moved)) && (await getFreshSession())?.role !== "super-admin") return NextResponse.json({ error: "Forbidden - you can't move an event to another organisation" }, { status: 403 });
     }
 
     // Delete old files if replacing
@@ -201,6 +213,8 @@ export async function DELETE(
     if (!event) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
+    const deniedDel = await guardEvent(event);
+    if (deniedDel) return deniedDel;
 
     if (hard) {
       // Hard delete - remove from database and delete files

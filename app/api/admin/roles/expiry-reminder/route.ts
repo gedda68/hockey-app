@@ -53,6 +53,8 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission } from "@/lib/auth/middleware";
+import { ObjectId } from "mongodb";
+import { sessionCoversOrgDb } from "@/lib/events/eventAccess";
 import { sendEmail } from "@/lib/email/client";
 import { buildSeasonalRegistrationReminderEmail } from "@/lib/email/templates/seasonalRegistrationReminder";
 import { getDatabase } from "@/lib/mongodb";
@@ -128,8 +130,26 @@ async function POST_handler(request: NextRequest) {
     const memberId   = String(row.memberId ?? "").trim();
     const memberName = String(row.memberName ?? "Member").trim();
 
+    // The address and the organisation come from the member's own record, never from the request: otherwise this
+    // would send our branded email to any address, about any club. The member must hold a role in an organisation
+    // the sender covers.
+    const member = ObjectId.isValid(memberId)
+      ? await db.collection("members").findOne({ _id: new ObjectId(memberId) }, { projection: { roles: 1, contact: 1 } })
+      : await db.collection("members").findOne({ memberId }, { projection: { roles: 1, contact: 1 } });
+    const orgs = ((member?.roles as { scopeType?: string; scopeId?: string; active?: boolean }[] | undefined) ?? [])
+      .filter((r) => r.active !== false && r.scopeId && (r.scopeType === "club" || r.scopeType === "association"));
+    let covered = false;
+    for (const r of orgs) {
+      if (await sessionCoversOrgDb({ type: r.scopeType as "club" | "association", id: String(r.scopeId) })) { covered = true; break; }
+    }
+    if (!member || !covered) {
+      results.push({ memberId, memberName, status: "skipped", reason: "not a member of your organisation" });
+      skipped++;
+      continue;
+    }
+
     // Need a valid email
-    const email = String(row.email ?? "").trim();
+    const email = String(member.contact?.primaryEmail ?? member.contact?.email ?? "").trim();
     if (!email || !email.includes("@")) {
       results.push({ memberId, memberName, status: "skipped", reason: "no email address" });
       skipped++;
