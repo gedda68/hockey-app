@@ -22,6 +22,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "config/global": "site-wide public settings",
   "public/tenant": "portal branding lookup",
   "public/resolve-portal-host": "portal host to slug lookup",
+  "public/ladder": "published ladder with club logos for the portal frame",
   "public/division-matches": "published fixtures",
   "public/match-centre/[fixtureId]": "published match page data",
   "public/leagues": "published leagues",
