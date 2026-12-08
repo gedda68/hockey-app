@@ -16,6 +16,8 @@ import {
   Play,
   LogIn,
 } from "lucide-react";
+import type { PublicSitePartner } from "@/lib/tenant/tenantPartners";
+import { PUBLIC_NAV } from "@/lib/public/publicNav";
 import { usePublicTenant } from "@/lib/contexts/PublicTenantContext";
 import { LinkButton } from "@/components/ui/LinkButton";
 import ClubsDrawer from "@/components/ui/ClubsDrawer";
@@ -25,54 +27,8 @@ import HomeResultsTicker, {
   type TickerLine,
 } from "@/components/website/home/HomeResultsTicker";
 
-interface NavLink { name: string; href: string }
-interface NavGroup { label: string; links: NavLink[] }
-interface NavItem { name: string; icon: typeof Calendar; href?: string; groups?: NavGroup[] }
-
-// Few top-level buttons; related pages sit in labelled groups inside each dropdown
-const navItems: NavItem[] = [
-  {
-    name: "Competitions",
-    icon: Calendar,
-    groups: [
-      { label: "Compete", links: [
-        { name: "Competitions", href: "/competitions" },
-        { name: "Leagues", href: "/competitions/leagues" },
-        { name: "Tournaments", href: "/tournaments" },
-        { name: "Awards", href: "/competitions/awards" },
-      ] },
-      { label: "Results & fixtures", links: [
-        { name: "Matches", href: "/competitions/matches" },
-        { name: "Ladder", href: "/competitions/standings" },
-        { name: "Calendar", href: "/competitions/events" },
-        { name: "Statistics", href: "/competitions/statistics" },
-      ] },
-      { label: "Find", links: [
-        { name: "News", href: "/news" },
-        { name: "Search", href: "/search" },
-      ] },
-    ],
-  },
-  {
-    name: "Play",
-    icon: Play,
-    groups: [
-      { label: "Get playing", links: [{ name: "Play Hockey", href: "/play" }] },
-      { label: "Pathways", links: [{ name: "Representative", href: "/representative" }] },
-    ],
-  },
-  {
-    name: "Officials",
-    icon: Users,
-    groups: [
-      { label: "Umpires & officials", links: [
-        { name: "Officials", href: "/officials" },
-        { name: "Umpire allocations", href: "/competitions/officials" },
-      ] },
-    ],
-  },
-  { name: "Contact", href: "/contact", icon: Phone },
-];
+const NAV_ICONS = { calendar: Calendar, play: Play, users: Users, phone: Phone } as const;
+const navItems = PUBLIC_NAV.map((n) => ({ ...n, icon: NAV_ICONS[n.icon] }));
 
 interface TopNavbarProps {
   clubs: Array<{
@@ -90,6 +46,28 @@ interface TopNavbarProps {
   tickerLines?: TickerLine[];
 }
 
+/** Small external sponsor links either side of the association name. */
+function SponsorRail({ partners, align }: { partners: PublicSitePartner[]; align: "start" | "end" }) {
+  if (partners.length === 0) return <div />;
+  return (
+    <ul aria-label="Sponsors" className={`hidden min-w-0 items-center gap-2 lg:flex ${align === "end" ? "justify-end" : "justify-start"}`}>
+      {partners.map((p) => {
+        const inner = p.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- sponsor logo URL
+          <img src={p.logoUrl} alt={p.name} className="h-7 w-auto max-w-[5.5rem] rounded bg-white/90 object-contain px-1.5 py-0.5" />
+        ) : (
+          <span className="rounded bg-white/15 px-2 py-1 text-[10px] font-bold uppercase text-white">{p.name}</span>
+        );
+        return (
+          <li key={p.name} className="shrink-0">
+            {p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer sponsored" title={p.name}>{inner}</a> : inner}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [openSubMenu, setOpenSubMenu] = useState<string | null>(null);
@@ -99,6 +77,10 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
   const { tenant: portalTenant } = usePublicTenant();
   const publicHeaderBannerUrl = portalTenant?.publicHeaderBannerUrl?.trim();
   const usePublicHeaderBanner = Boolean(portalTenant && publicHeaderBannerUrl);
+  const isAssoc = portalTenant?.kind === "association";
+  const sponsors = (portalTenant?.partners ?? []).slice(0, 6);
+  const sponsorsLeft = sponsors.filter((_, i) => i % 2 === 0);
+  const sponsorsRight = sponsors.filter((_, i) => i % 2 === 1);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const mobileDrawerRef = useRef<HTMLElement>(null);
   const mobileNavTitleId = useId();
@@ -174,6 +156,75 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
               />
             </>
           ) : null}
+          {isAssoc ? (
+          <div className="relative grid min-h-[52px] w-full max-w-[1600px] flex-1 mx-auto grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:gap-4 sm:px-4">
+            <SponsorRail partners={sponsorsLeft} align="start" />
+            <Link
+              href="/"
+              aria-label={`${portalTenant?.displayName ?? "Association"} home`}
+              className="flex min-w-0 items-center justify-center gap-3 rounded-lg px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+            >
+              {portalTenant?.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- remote association logo
+                <img src={portalTenant.logo} alt="" className="h-12 w-auto max-w-[30vw] shrink-0 rounded-lg object-contain drop-shadow sm:h-14 md:h-[4.25rem]" />
+              ) : null}
+              <span className="truncate text-base font-black uppercase leading-tight tracking-wide text-white drop-shadow sm:text-xl md:text-3xl">
+                {portalTenant?.displayName}
+              </span>
+            </Link>
+            <div className="flex min-w-0 items-center justify-end gap-3" ref={dropdownRef}>
+              <SponsorRail partners={sponsorsRight} align="end" />
+              <button
+                type="button"
+                onClick={() => setIsOpen((v) => !v)}
+                className="rounded-lg p-2 hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 md:hidden"
+                aria-expanded={isOpen}
+                aria-controls="public-mobile-nav"
+                aria-label={isOpen ? "Close menu" : "Open menu"}
+              >
+                {isOpen ? <X className="h-7 w-7 text-white" /> : <Menu className="h-7 w-7 text-white" />}
+              </button>
+              <div className="hidden shrink-0 items-center gap-1 md:flex">
+                {/* On the home page the menu lives in the left-hand Menu panel; elsewhere it is one button here. */}
+                {pathname !== "/" && (
+                  <div className="relative">
+                    <button
+                      onClick={() => toggleDesktopMenu("__menu")}
+                      className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-bold uppercase tracking-wider transition-colors ${openDesktopMenu === "__menu" ? "bg-white/20 text-yellow-300" : "text-white hover:bg-white/10 hover:text-yellow-200"}`}
+                      aria-expanded={openDesktopMenu === "__menu"}
+                    >
+                      <Menu className="h-4 w-4" />
+                      Menu
+                      <ChevronDown className={`h-3 w-3 transition-transform ${openDesktopMenu === "__menu" ? "rotate-180" : ""}`} />
+                    </button>
+                    {openDesktopMenu === "__menu" && (
+                      <div className="absolute right-0 top-full mt-2 max-h-[70vh] w-64 overflow-y-auto rounded-xl border border-slate-100 bg-white shadow-2xl" style={{ zIndex: 99000 }}>
+                        {navItems.flatMap((item) =>
+                          item.groups
+                            ? item.groups.map((g) => (
+                                <div key={`${item.name}-${g.label}`} className="border-b border-slate-100 last:border-b-0">
+                                  <p className="px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-[#06054e]" style={{ backgroundColor: "color-mix(in srgb, var(--club-accent, #facc15) 35%, white)" }}>{item.name} · {g.label}</p>
+                                  {g.links.map((child) => (
+                                    <Link key={child.href} href={child.href} onClick={() => setOpenDesktopMenu(null)} className={`flex items-center px-4 py-2 text-sm font-semibold hover:bg-yellow-50 hover:text-[#06054e] ${pathname === child.href ? "bg-yellow-50 text-[#06054e]" : "text-slate-700"}`}>{child.name}</Link>
+                                  ))}
+                                </div>
+                              ))
+                            : [<Link key={item.name} href={item.href!} onClick={() => setOpenDesktopMenu(null)} className="flex items-center border-b border-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-yellow-50 hover:text-[#06054e]">{item.name}</Link>],
+                        )}
+                        <button onClick={() => { setOpenDesktopMenu(null); setClubsDrawerOpen(true); }} className="flex w-full items-center px-4 py-2 text-left text-sm font-semibold text-slate-700 hover:bg-yellow-50 hover:text-[#06054e]">Clubs</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <ThemeToggle className="ml-1" />
+                <LinkButton href="/login" bgColor="bg-yellow-400" textColor="text-[#06054e]" hoverBgColor="hover:bg-yellow-300" hoverTextColor="hover:text-slate-800">
+                  <LogIn className="h-4 w-4" />
+                  Login
+                </LinkButton>
+              </div>
+            </div>
+          </div>
+          ) : (
           <div className="relative flex-1 min-h-0 w-full max-w-[1600px] mx-auto pl-1.5 pr-3 sm:pl-2 sm:pr-4 flex items-center justify-between gap-2 sm:gap-3 min-h-[52px]">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 md:flex-initial">
               <Link
@@ -324,6 +375,7 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
             </div>
           </div>
 
+          )}
           <div className="relative shrink-0 px-3 sm:px-4 pb-2">
             <HomeResultsTicker lines={tickerLines} />
           </div>
