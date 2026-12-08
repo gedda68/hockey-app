@@ -8,6 +8,24 @@ import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { fuzzyMatch, nextWeek } from "@/lib/public/fuzzy";
 import type { UpcomingLite } from "@/components/website/home/HomeDivisionExplorer";
 
+/** Club logo (or an initial when there isn't one) beside the team name. */
+function TeamRow({ team, className = "" }: { team: { name: string; icon?: string }; className?: string }) {
+  const isImg = Boolean(team.icon && /^(\/|https?:)/.test(team.icon));
+  return (
+    <div className={`flex items-center gap-2 ${className}`}>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-xs font-black text-slate-500">
+        {isImg ? (
+          // eslint-disable-next-line @next/next/no-img-element -- club logo URL
+          <img src={team.icon} alt="" className="h-full w-full object-contain" />
+        ) : (
+          team.icon || team.name.charAt(0)
+        )}
+      </span>
+      <span className="truncate text-sm font-black">{team.name}</span>
+    </div>
+  );
+}
+
 export default function NextGamesStrip({ games, divisions = [], allHref }: { games: UpcomingLite[]; divisions?: string[]; allHref: string }) {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
@@ -95,9 +113,9 @@ export default function NextGamesStrip({ games, divisions = [], allHref }: { gam
                       <p className="mt-0.5 text-[11px] font-bold text-slate-500">
                         {d.toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                       </p>
-                      <p className="mt-2 truncate text-sm font-black">{g.homeTeam.name}</p>
-                      <p className="text-[10px] font-black uppercase text-slate-400">v</p>
-                      <p className="truncate text-sm font-black">{g.awayTeam.name}</p>
+                      <TeamRow team={g.homeTeam} className="mt-2" />
+                      <p className="pl-9 text-[10px] font-black uppercase leading-none text-slate-400">v</p>
+                      <TeamRow team={g.awayTeam} />
                       {g.venue ? <p className="mt-2 truncate text-[11px] font-semibold text-slate-500">{g.venue}</p> : null}
                     </Link>
                   );
