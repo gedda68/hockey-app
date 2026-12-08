@@ -1,7 +1,7 @@
 // components/layout/TopNavbar.tsx
 "use client";
 
-import { useState, useEffect, useRef, useId } from "react";
+import { useState, useEffect, useRef, useId, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -16,6 +16,7 @@ import {
   Play,
   LogIn,
 } from "lucide-react";
+import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 import type { PublicSitePartner } from "@/lib/tenant/tenantPartners";
 import { PUBLIC_NAV } from "@/lib/public/publicNav";
 import { usePublicTenant } from "@/lib/contexts/PublicTenantContext";
@@ -44,6 +45,8 @@ interface TopNavbarProps {
     };
   }>;
   tickerLines?: TickerLine[];
+  /** The tenant the server resolved for this request: used until the page has hydrated so both renders agree. */
+  serverTenant?: PublicTenantPayload | null;
 }
 
 /** Small external sponsor links either side of the association name. */
@@ -68,13 +71,16 @@ function SponsorRail({ partners, align }: { partners: PublicSitePartner[]; align
   );
 }
 
-export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
+export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null }: TopNavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [openSubMenu, setOpenSubMenu] = useState<string | null>(null);
   const [openDesktopMenu, setOpenDesktopMenu] = useState<string | null>(null);
   const [clubsDrawerOpen, setClubsDrawerOpen] = useState(false);
   const pathname = usePathname();
-  const { tenant: portalTenant } = usePublicTenant();
+  const { tenant: contextTenant } = usePublicTenant();
+  // First render (server and hydration) uses the server's own answer; afterwards the live context, which may refresh.
+  const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const portalTenant = hydrated ? contextTenant : serverTenant;
   const publicHeaderBannerUrl = portalTenant?.publicHeaderBannerUrl?.trim();
   const usePublicHeaderBanner = Boolean(portalTenant && publicHeaderBannerUrl);
   const isAssoc = portalTenant?.kind === "association";
