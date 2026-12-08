@@ -24,9 +24,9 @@ export function portalMenu(clubsHref: string): PortalMenuItem[] {
       children: [
         { label: "Nominations", href: "/nominate" },
         { label: "Nomination status", href: "/nomination-status" },
-        { label: "Selected teams", href: "/representative#selected-teams" },
-        { label: "Trial info", href: "/representative#trials" },
-        { label: "Training", href: "/representative#training" },
+        { label: "Selected teams", href: "/representative/selected-teams" },
+        { label: "Trial info", href: "/representative/trials" },
+        { label: "Training", href: "/representative/training" },
         { label: "Tournaments", href: "/tournaments" },
         { label: "Officials", href: "/officials" },
       ],

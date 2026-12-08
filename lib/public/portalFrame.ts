@@ -10,12 +10,17 @@ import { associationEventConditions, associationChain } from "@/lib/events/visib
 import { queryEvents, type SiteEvent, type SiteNomination } from "@/lib/public/clubSite";
 import { listPublicClubsByAssociation } from "@/lib/public/publicClubs";
 import { listPublicLeagues } from "@/lib/public/publicLeagues";
+import { associationPortalPageUrl } from "@/lib/tenant/subdomainUrls";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 import type { UpcomingLite } from "@/components/website/home/HomeDivisionExplorer";
 
 export type PortalNews = { id: string; title: string; date?: string };
 export type PortalClub = { slug: string; name: string; shortName?: string; logo?: string };
+export type RelatedAssociation = { id: string; name: string; logo?: string; href: string };
+export type RelatedAssociations = { above: RelatedAssociation[]; alongside: RelatedAssociation[] };
+
 export type PortalFrameData = {
+  related: RelatedAssociations;
   games: UpcomingLite[];
   /** Divisions the ladder can show */
   ladders: { id: string; label: string }[];
@@ -29,9 +34,34 @@ async function part<T>(fallback: T, fn: () => Promise<T>): Promise<T> {
   try { return await fn(); } catch (e) { console.error("[portalFrame]", e instanceof Error ? e.message : e); return fallback; }
 }
 
+/** The associations above this one (nearest first) and the others under the same parent, each linking to its own portal. */
+export async function loadRelatedAssociations(associationId: string): Promise<RelatedAssociations> {
+  const db = (await clientPromise).db(dbName());
+  const chain = await associationChain(db, associationId);
+  const parentId = chain[1];
+  const active = { active: { $ne: false }, status: { $nin: ["inactive", "archived"] } };
+  const proj = { associationId: 1, name: 1, fullName: 1, code: 1, portalSlug: 1, branding: 1 };
+  const aboveIds = chain.slice(1);
+  const [aboveDocs, siblingDocs] = await Promise.all([
+    aboveIds.length ? db.collection("associations").find({ associationId: { $in: aboveIds }, ...active }, { projection: proj }).toArray() : Promise.resolve([]),
+    parentId ? db.collection("associations").find({ parentAssociationId: parentId, associationId: { $ne: associationId }, ...active }, { projection: proj }).sort({ name: 1 }).toArray() : Promise.resolve([]),
+  ]);
+  const toRel = (d: Record<string, unknown>): RelatedAssociation => ({
+    id: String(d.associationId), name: String(d.name || d.fullName || d.associationId),
+    logo: (d.branding as { logoUrl?: string } | undefined)?.logoUrl || undefined,
+    href: associationPortalPageUrl({ code: d.code as string | undefined, portalSlug: d.portalSlug as string | undefined }, "/"),
+  });
+  const order = new Map(aboveIds.map((id, i) => [id, i]));
+  return {
+    above: aboveDocs.sort((a, b) => (order.get(String(a.associationId)) ?? 0) - (order.get(String(b.associationId)) ?? 0)).map(toRel),
+    alongside: siblingDocs.map(toRel),
+  };
+}
+
 export async function loadPortalFrameData(tenant: PublicTenantPayload): Promise<PortalFrameData> {
   const id = tenant.id;
-  const [games, ladders, news, events, nominations, clubs] = await Promise.all([
+  const [related, games, ladders, news, events, nominations, clubs] = await Promise.all([
+    part<RelatedAssociations>({ above: [], alongside: [] }, () => loadRelatedAssociations(id)),
     part<UpcomingLite[]>([], async () =>
       (await getUpcomingMatches({ owningAssociationId: id })).map((m) => ({
         matchId: m.matchId, division: m.division, dateTime: m.dateTime, venue: m.venue,
@@ -66,5 +96,5 @@ export async function loadPortalFrameData(tenant: PublicTenantPayload): Promise<
     part<PortalClub[]>([], async () =>
       (await listPublicClubsByAssociation(id, { limit: 80 })).map((c) => ({ slug: c.slug, name: c.name, shortName: c.shortName, logo: c.logo }))),
   ]);
-  return { games, ladders, news, events, nominations, clubs };
+  return { related, games, ladders, news, events, nominations, clubs };
 }

@@ -4,9 +4,10 @@
 
 import { usePathname } from "next/navigation";
 
-const STANDALONE = ["/login", "/two-step", "/change-password", "/clubs", "/forgot-password", "/reset-password"];
+const STANDALONE = ["/login", "/two-step", "/change-password", "/forgot-password", "/reset-password"];
 export const inPortalFrame = (pathname: string | null | undefined) =>
-  !STANDALONE.some((p) => pathname === p || pathname?.startsWith(`${p}/`));
+  // /clubs (the directory) is framed; a single club's pages (/clubs/<club>/…) use the club banner instead.
+  !pathname?.startsWith("/clubs/") && !STANDALONE.some((p) => pathname === p || pathname?.startsWith(`${p}/`));
 
 export default function PortalFrameGate({
   top, left, right, bottom, background, children,

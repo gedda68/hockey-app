@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { recordPartnerImpressions, recordPartnerStripClick } from "@/components/website/PartnerStripClickable";
 import type { PublicSitePartner } from "@/lib/tenant/tenantPartners";
-import type { PortalClub } from "@/lib/public/portalFrame";
+import type { PortalClub, RelatedAssociations, RelatedAssociation } from "@/lib/public/portalFrame";
 import { clubPortalHomeUrl } from "@/lib/tenant/subdomainUrls";
 
 export function PortalClubs({ clubs, directoryHref }: { clubs: PortalClub[]; directoryHref: string }) {
@@ -27,6 +27,44 @@ export function PortalClubs({ clubs, directoryHref }: { clubs: PortalClub[]; dir
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+function AssocLink({ a }: { a: RelatedAssociation }) {
+  return (
+    <li>
+      <a href={a.href} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">
+        {a.logo
+          // eslint-disable-next-line @next/next/no-img-element -- association logo URL
+          ? <img src={a.logo} alt="" className="h-5 w-5 rounded-full bg-white object-contain" />
+          : null}
+        {a.name}
+        <span aria-hidden className="text-white/60">↗</span>
+      </a>
+    </li>
+  );
+}
+
+/** Associations above this one, and those sharing its parent. Each opens that association's own site. */
+export function PortalRelated({ related }: { related: RelatedAssociations }) {
+  if (related.above.length === 0 && related.alongside.length === 0) return null;
+  return (
+    <section aria-label="Related associations" className="border-t border-white/15 bg-black/20 px-4 py-4">
+      <div className="mx-auto grid max-w-[96rem] gap-4 md:grid-cols-2">
+        {related.above.length > 0 && (
+          <div>
+            <h2 className="mb-2 text-[10px] font-black uppercase tracking-[0.25em] text-white/70">Governing bodies</h2>
+            <ul className="flex flex-wrap gap-2">{related.above.map((a) => <AssocLink key={a.id} a={a} />)}</ul>
+          </div>
+        )}
+        {related.alongside.length > 0 && (
+          <div>
+            <h2 className="mb-2 text-[10px] font-black uppercase tracking-[0.25em] text-white/70">Associations alongside us</h2>
+            <ul className="flex flex-wrap gap-2">{related.alongside.map((a) => <AssocLink key={a.id} a={a} />)}</ul>
+          </div>
+        )}
       </div>
     </section>
   );
