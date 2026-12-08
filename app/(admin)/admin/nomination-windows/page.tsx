@@ -7,7 +7,8 @@
  */
 
 import { describeSharing } from "@/lib/sharing/reach";
-import { useState, useEffect, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
 import {
   Plus,
@@ -372,8 +373,8 @@ interface CreateModalProps {
   onCreated: (win: NominationWindow) => void;
 }
 
-function CreateModal({ onClose, onCreated }: CreateModalProps) {
-  const [form, setForm]       = useState<CreateForm>(EMPTY_FORM);
+function CreateModal({ onClose, onCreated, startCategory }: CreateModalProps & { startCategory?: NominationCategory | null }) {
+  const [form, setForm]       = useState<CreateForm>(startCategory ? { ...EMPTY_FORM, category: startCategory } : EMPTY_FORM);
   const { user } = useAuth();
   // Only a super admin (no organisation of their own) chooses which club or association the window is for
   const chooseScope = !!user && !user.clubId && !user.associationId;
@@ -739,12 +740,23 @@ function CreateModal({ onClose, onCreated }: CreateModalProps) {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function NominationWindowsPage() {
+  return (
+    <Suspense fallback={null}>
+      <NominationWindowsInner />
+    </Suspense>
+  );
+}
+
+function NominationWindowsInner() {
   const [windows, setWindows]           = useState<NominationWindow[]>([]);
   const [loading, setLoading]           = useState(true);
   const [error, setError]               = useState("");
   const [tab, setTab]                   = useState<TabFilter>("all");
   const [seasonFilter, setSeasonFilter] = useState(CURRENT_YEAR);
-  const [showCreate, setShowCreate]     = useState(false);
+  // ?new=assoc-position (etc.) opens the form straight away, from the association portal's shortcuts
+  const newParam = useSearchParams().get("new");
+  const startCategory = (newParam === "rep-team" || newParam === "grade-pref" || newParam === "club-position" || newParam === "assoc-position") ? newParam : null;
+  const [showCreate, setShowCreate]     = useState(!!startCategory);
   const [transitioning, setTransitioning] = useState<string | null>(null);
   const [transitionError, setTransitionError] = useState("");
 
@@ -965,6 +977,7 @@ export default function NominationWindowsPage() {
       {/* Create modal */}
       {showCreate && (
         <CreateModal
+          startCategory={startCategory}
           onClose={() => setShowCreate(false)}
           onCreated={(win) => {
             setWindows((prev) => [win, ...prev]);

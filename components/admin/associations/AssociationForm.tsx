@@ -653,7 +653,7 @@ export default function AssociationForm({
       );
 
       setTimeout(() => {
-        router.push("/admin/associations");
+        router.push(isEdit && associationId ? `/admin/associations/${encodeURIComponent(associationId)}` : "/admin/associations");
         router.refresh();
       }, 1200);
     } catch (err: unknown) {
@@ -1955,7 +1955,7 @@ export default function AssociationForm({
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center gap-3">
           <button
             type="button"
-            onClick={() => router.push("/admin/associations")}
+            onClick={() => router.push(isEdit && associationId ? `/admin/associations/${encodeURIComponent(associationId)}` : "/admin/associations")}
             className="flex items-center gap-2 px-6 py-3 border-2 border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition-all"
           >
             <X size={18} />
