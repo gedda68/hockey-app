@@ -28,6 +28,8 @@ import PathwaysGrid from "@/components/website/pathways/PathwaysGrid";
 import LeagueIcalSubscribePanel from "@/components/website/LeagueIcalSubscribePanel";
 
 import PageBanner from "@/components/clubs/PageBanner";
+import PageSections from "@/components/clubs/PageSections";
+import { loadBuiltinPage } from "@/lib/public/clubSiteContent";
 function hexToRgba(hex: string, alpha: number): string | null {
   const h = hex.trim().replace(/^#/, "");
   if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
@@ -111,6 +113,7 @@ export default async function AssociationHubView({
   ]);
   const newsFlow = serializeNewsFlowdown(newsFlowRaw);
   const clubs = await listPublicClubsByAssociation(associationId, { limit: 24 });
+  const homeText = await loadBuiltinPage(associationId, "home");
 
   const clubsBack = backToClubsHref ?? `${buildApexSiteOrigin()}/clubs`;
   const level = assoc.level;
@@ -154,6 +157,12 @@ export default async function AssociationHubView({
             Official website ↗
           </a>
         ) : null}
+
+        {(homeText.html || homeText.sections.length > 0) && (
+          <div className="mt-6">
+            <PageSections title={assoc.name} heading={homeText.heading} colors={{ primary, secondary: assoc.branding?.secondaryColor?.trim() || "#090836" }} mainLabel={homeText.mainLabel || "Welcome"} main={homeText.html} sections={homeText.sections} />
+          </div>
+        )}
 
         <div className="mt-5 rounded-2xl border border-white/15 bg-black/25 px-4 py-3 text-xs leading-relaxed text-white/75">
           <p className="font-black uppercase tracking-widest text-[10px] text-white/50">

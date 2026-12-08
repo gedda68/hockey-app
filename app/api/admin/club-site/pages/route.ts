@@ -4,13 +4,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
-import { authorizeClubSite } from "@/lib/public/clubSiteAdmin";
+import { asOwnerType, authorizeClubSite } from "@/lib/public/clubSiteAdmin";
 import { cleanLabel, slugify } from "@/lib/public/clubSiteContent";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 import { cleanHeading, cleanMainLabel, cleanSections } from "@/lib/public/clubSiteMenu";
 
 const Body = z.object({
   clubId: z.string().min(1),
+  ownerType: z.enum(["club", "association"]).optional(),
   title: z.string().trim().min(1).max(120),
   menuLabel: z.string().max(60).optional(),
   html: z.string().max(400_000).default(""),
@@ -27,7 +28,8 @@ async function POST_handler(request: NextRequest) {
 
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  const auth = await authorizeClubSite(request, parsed.data.clubId);
+  const ownerType = asOwnerType(parsed.data.ownerType);
+  const auth = await authorizeClubSite(request, parsed.data.clubId, ownerType);
   if ("response" in auth && auth.response) return auth.response;
   const { db, clubId, user } = auth as Exclude<typeof auth, { response: NextResponse }>;
 
@@ -37,7 +39,7 @@ async function POST_handler(request: NextRequest) {
   for (let i = 2; await col.findOne({ clubId, kind: "custom", slug }, { projection: { _id: 1 } }); i++) slug = `${base}-${i}`;
 
   const doc = {
-    pageId: `page-${randomUUID()}`, clubId, kind: "custom" as const, slug,
+    pageId: `page-${randomUUID()}`, clubId, ownerType, kind: "custom" as const, slug,
     title: parsed.data.title, menuLabel: cleanLabel(parsed.data.menuLabel, cleanLabel(parsed.data.title, "Page")),
     html: sanitizeSiteHtml(parsed.data.html), heading: cleanHeading(parsed.data.heading), mainLabel: cleanMainLabel(parsed.data.mainLabel), sections: cleanSections(parsed.data.sections, sanitizeSiteHtml), published: parsed.data.published, order: parsed.data.order,
     createdAt: new Date(), updatedAt: new Date(), updatedBy: String((user as { userId?: string; username?: string }).userId ?? (user as { username?: string }).username ?? ""),

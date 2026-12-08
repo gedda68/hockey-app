@@ -52,6 +52,7 @@ export function associationHubGroups(id: string): HubGroup[] {
         { label: "Events", desc: "Association events and nomination dates", href: a("/events") },
         { label: "Announcements", desc: "Messages to members, with the same sharing choices", href: "/admin/announcements" },
         { label: "Communications", desc: "Email, SMS and the communication hub", href: a("/communications") },
+        { label: "Website", desc: "Header picture, menu names, your own pages and sponsors", href: a("/website") },
       ],
     },
     {

@@ -4,18 +4,21 @@ import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
-import { authorizeClubSite } from "@/lib/public/clubSiteAdmin";
+import { asOwnerType, authorizeClubSite } from "@/lib/public/clubSiteAdmin";
 import { normalizeSiteConfig } from "@/lib/public/clubSiteContent";
 import { PublicPartnerRowsSchema } from "@/lib/tenant/partnerRowsZod";
 
 export async function GET(request: NextRequest) {
-  const auth = await authorizeClubSite(request, new URL(request.url).searchParams.get("clubId") ?? "");
+  const sp = new URL(request.url).searchParams;
+  const ownerType = asOwnerType(sp.get("ownerType"));
+  const auth = await authorizeClubSite(request, sp.get("clubId") ?? "", ownerType);
   if ("response" in auth && auth.response) return auth.response;
   const { db, club, clubId } = auth as Exclude<typeof auth, { response: NextResponse }>;
   const pages = await db.collection("club_site_pages").find({ clubId }).sort({ order: 1, title: 1 }).toArray();
   return NextResponse.json({
+    ownerType,
     club: { id: clubId, slug: String(club.slug ?? clubId), name: String(club.name ?? club.title ?? "") },
-    config: normalizeSiteConfig(club.site),
+    config: normalizeSiteConfig(club.site, ownerType),
     sponsors: Array.isArray(club.publicPartners) ? club.publicPartners : [],
     pages: pages.map((p) => ({
       pageId: String(p.pageId), kind: p.kind, key: p.key, slug: p.slug, title: p.title, menuLabel: p.menuLabel,
@@ -26,6 +29,7 @@ export async function GET(request: NextRequest) {
 
 const Body = z.object({
   clubId: z.string().min(1),
+  ownerType: z.enum(["club", "association"]).optional(),
   config: z.unknown().optional(),
   sponsors: PublicPartnerRowsSchema.optional(),
 });
@@ -36,12 +40,13 @@ async function PUT_handler(request: NextRequest) {
 
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  const auth = await authorizeClubSite(request, parsed.data.clubId);
+  const ownerType = asOwnerType(parsed.data.ownerType);
+  const auth = await authorizeClubSite(request, parsed.data.clubId, ownerType);
   if ("response" in auth && auth.response) return auth.response;
-  const { db, clubId } = auth as Exclude<typeof auth, { response: NextResponse }>;
+  const { db, clubId, ownerCollection, ownerKey } = auth as Exclude<typeof auth, { response: NextResponse }>;
 
   const $set: Record<string, unknown> = { updatedAt: new Date() };
-  if (parsed.data.config !== undefined) $set.site = normalizeSiteConfig(parsed.data.config);
+  if (parsed.data.config !== undefined) $set.site = normalizeSiteConfig(parsed.data.config, ownerType);
   if (parsed.data.sponsors) {
     $set.publicPartners = parsed.data.sponsors.map((r) => ({
       name: r.name.trim(),
@@ -49,7 +54,7 @@ async function PUT_handler(request: NextRequest) {
       ...(r.logoUrl?.trim() && /^(\/|https:\/\/)/.test(r.logoUrl.trim()) ? { logoUrl: r.logoUrl.trim() } : {}),
     }));
   }
-  await db.collection("clubs").updateOne({ id: clubId }, { $set });
+  await db.collection(ownerCollection).updateOne(ownerKey, { $set });
   return NextResponse.json({ success: true });
 }
 export const PUT = auditedRoute(PUT_handler);
