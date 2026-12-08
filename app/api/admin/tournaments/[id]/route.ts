@@ -285,6 +285,8 @@ export async function PUT(
         ageGroup: (result?.ageGroup ?? existing.ageGroup) as string,
         tournamentStartDate: body.startDate,
         tournamentId: existing.tournamentId as string,
+        hostType: existing.hostType as string | undefined,
+        hostId: existing.hostId as string | undefined,
       });
     }
 

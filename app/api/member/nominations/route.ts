@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
+import { memberViewer } from "@/lib/nominations/periodScope";
 import { loadOpenOpportunities } from "@/lib/nominations/openOpportunities";
 import { evaluatePositions, nominationPosition, STAFF_POSITIONS, type Position } from "@/lib/nominations/positions";
 
@@ -34,7 +35,7 @@ async function POST_handler(request: NextRequest) {
     const member = await db.collection("members").findOne({ memberId: memberKey });
     if (!member) return NextResponse.json({ error: "Member record not found" }, { status: 404 });
 
-    const opps = await loadOpenOpportunities(db, season);
+    const opps = await loadOpenOpportunities(db, season, memberViewer(session, member));
     if (!opps.some((o) => o.ageGroup === ageGroup)) {
       return NextResponse.json({ error: `Nominations for ${ageGroup} are not currently open` }, { status: 409 });
     }

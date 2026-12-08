@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
+import { memberViewer } from "@/lib/nominations/periodScope";
 import { loadOpenOpportunities } from "@/lib/nominations/openOpportunities";
 import {
   evaluatePositions,
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
       ),
     }));
 
-    const opps = await loadOpenOpportunities(db, season);
+    const opps = await loadOpenOpportunities(db, season, memberViewer(session, member));
     const options = opps.map((o) => {
       const positions = evaluatePositions(
         facts,

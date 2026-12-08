@@ -2,6 +2,7 @@
 // Shared by the admin "available" endpoint and the member nomination options.
 
 import type { Db } from "mongodb";
+import { visiblePeriodsFilter, type Viewer } from "@/lib/nominations/periodScope";
 import { rangeWithBand } from "@/types/nominations";
 import type { OpenOpportunity, TournamentGender } from "@/types/tournaments";
 
@@ -20,11 +21,11 @@ export async function nominationFeeFor(db: Db, tournament: { hostType?: string; 
   return (assoc?.nominationFee as number | undefined) ?? 0;
 }
 
-export async function loadOpenOpportunities(db: Db, season: string, now = new Date()): Promise<OpenOpportunity[]> {
+export async function loadOpenOpportunities(db: Db, season: string, viewer?: Viewer, now = new Date()): Promise<OpenOpportunity[]> {
   const today = now.toISOString().split("T")[0];
   const periods = await db
     .collection("rep_nomination_periods")
-    .find({ startDate: { $lte: today }, endDate: { $gte: today }, ...(season ? { season } : {}) })
+    .find({ startDate: { $lte: today }, endDate: { $gte: today }, ...(season ? { season } : {}), ...(viewer ? await visiblePeriodsFilter(db, viewer) : {}) })
     .toArray();
 
   const out: OpenOpportunity[] = [];
@@ -32,7 +33,9 @@ export async function loadOpenOpportunities(db: Db, season: string, now = new Da
     const end = new Date(period.endDate + "T00:00:00");
     const t0 = new Date(today + "T00:00:00");
     const daysRemaining = Math.max(0, Math.round((end.getTime() - t0.getTime()) / 86_400_000));
-    const tournament = await db.collection("rep_tournaments").findOne({ season: period.season, ageGroup: period.ageGroup });
+    // The tournament this period belongs to: the one it is linked to, else the owner's for that season and age group.
+    const tournament = (period.linkedTournamentId ? await db.collection("rep_tournaments").findOne({ tournamentId: period.linkedTournamentId }) : null)
+      ?? await db.collection("rep_tournaments").findOne({ season: period.season, ageGroup: period.ageGroup, ...(period.ownerId ? { hostId: period.ownerId } : {}) });
     out.push({
       ageGroup: period.ageGroup,
       season: period.season,
