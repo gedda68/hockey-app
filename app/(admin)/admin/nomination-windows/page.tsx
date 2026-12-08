@@ -101,6 +101,14 @@ const CATEGORY_LABELS: Record<NominationCategory, string> = {
   "assoc-position": "Association Position",
 };
 
+/** Shortcuts from the menu: ?new=assoc-position&role=coach opens the form already set up for that position. */
+const POSITION_PRESETS: Record<string, { title: string; role: string }> = {
+  coach: { title: "Coach", role: "assoc-coach" },
+  selector: { title: "Selector", role: "assoc-selector" },
+  umpire: { title: "Umpire", role: "umpire" },
+  official: { title: "Technical official", role: "technical-official" },
+};
+
 const EMPTY_FORM: CreateForm = {
   category:                    "rep-team",
   workflow:                    "approval",
@@ -373,8 +381,9 @@ interface CreateModalProps {
   onCreated: (win: NominationWindow) => void;
 }
 
-function CreateModal({ onClose, onCreated, startCategory }: CreateModalProps & { startCategory?: NominationCategory | null }) {
-  const [form, setForm]       = useState<CreateForm>(startCategory ? { ...EMPTY_FORM, category: startCategory } : EMPTY_FORM);
+function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateModalProps & { startCategory?: NominationCategory | null; startRole?: string | null }) {
+  const preset = startRole ? POSITION_PRESETS[startRole] : undefined;
+  const [form, setForm]       = useState<CreateForm>(startCategory ? { ...EMPTY_FORM, category: startCategory, ...(preset ? { positionTitle: preset.title, positionRole: preset.role, title: `${preset.title} nominations` } : {}) } : EMPTY_FORM);
   const { user } = useAuth();
   // Only a super admin (no organisation of their own) chooses which club or association the window is for
   const chooseScope = !!user && !user.clubId && !user.associationId;
@@ -755,6 +764,7 @@ function NominationWindowsInner() {
   const [seasonFilter, setSeasonFilter] = useState(CURRENT_YEAR);
   // ?new=assoc-position (etc.) opens the form straight away, from the association portal's shortcuts
   const newParam = useSearchParams().get("new");
+  const startRole = useSearchParams().get("role");
   const startCategory = (newParam === "rep-team" || newParam === "grade-pref" || newParam === "club-position" || newParam === "assoc-position") ? newParam : null;
   const [showCreate, setShowCreate]     = useState(!!startCategory);
   const [transitioning, setTransitioning] = useState<string | null>(null);
@@ -978,6 +988,7 @@ function NominationWindowsInner() {
       {showCreate && (
         <CreateModal
           startCategory={startCategory}
+          startRole={startRole}
           onClose={() => setShowCreate(false)}
           onCreated={(win) => {
             setWindows((prev) => [win, ...prev]);
