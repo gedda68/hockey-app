@@ -185,37 +185,6 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
                 {isOpen ? <X className="h-7 w-7 text-white" /> : <Menu className="h-7 w-7 text-white" />}
               </button>
               <div className="hidden shrink-0 items-center gap-1 md:flex">
-                {/* On the home page the menu lives in the left-hand Menu panel; elsewhere it is one button here. */}
-                {pathname !== "/" && (
-                  <div className="relative">
-                    <button
-                      onClick={() => toggleDesktopMenu("__menu")}
-                      className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-bold uppercase tracking-wider transition-colors ${openDesktopMenu === "__menu" ? "bg-white/20 text-yellow-300" : "text-white hover:bg-white/10 hover:text-yellow-200"}`}
-                      aria-expanded={openDesktopMenu === "__menu"}
-                    >
-                      <Menu className="h-4 w-4" />
-                      Menu
-                      <ChevronDown className={`h-3 w-3 transition-transform ${openDesktopMenu === "__menu" ? "rotate-180" : ""}`} />
-                    </button>
-                    {openDesktopMenu === "__menu" && (
-                      <div className="absolute right-0 top-full mt-2 max-h-[70vh] w-64 overflow-y-auto rounded-xl border border-slate-100 bg-white shadow-2xl" style={{ zIndex: 99000 }}>
-                        {navItems.flatMap((item) =>
-                          item.groups
-                            ? item.groups.map((g) => (
-                                <div key={`${item.name}-${g.label}`} className="border-b border-slate-100 last:border-b-0">
-                                  <p className="px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-[#06054e]" style={{ backgroundColor: "color-mix(in srgb, var(--club-accent, #facc15) 35%, white)" }}>{item.name} · {g.label}</p>
-                                  {g.links.map((child) => (
-                                    <Link key={child.href} href={child.href} onClick={() => setOpenDesktopMenu(null)} className={`flex items-center px-4 py-2 text-sm font-semibold hover:bg-yellow-50 hover:text-[#06054e] ${pathname === child.href ? "bg-yellow-50 text-[#06054e]" : "text-slate-700"}`}>{child.name}</Link>
-                                  ))}
-                                </div>
-                              ))
-                            : [<Link key={item.name} href={item.href!} onClick={() => setOpenDesktopMenu(null)} className="flex items-center border-b border-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-yellow-50 hover:text-[#06054e]">{item.name}</Link>],
-                        )}
-                        <button onClick={() => { setOpenDesktopMenu(null); setClubsDrawerOpen(true); }} className="flex w-full items-center px-4 py-2 text-left text-sm font-semibold text-slate-700 hover:bg-yellow-50 hover:text-[#06054e]">Clubs</button>
-                      </div>
-                    )}
-                  </div>
-                )}
                 <ThemeToggle className="ml-1" />
                 <LinkButton href="/login" bgColor="bg-yellow-400" textColor="text-[#06054e]" hoverBgColor="hover:bg-yellow-300" hoverTextColor="hover:text-slate-800">
                   <LogIn className="h-4 w-4" />

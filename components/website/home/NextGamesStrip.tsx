@@ -4,8 +4,9 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
-import { fuzzyMatch, nextWeek } from "@/lib/public/fuzzy";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { nextWeek } from "@/lib/public/fuzzy";
+import DivisionCombobox from "@/components/website/home/DivisionCombobox";
 import type { UpcomingLite } from "@/components/website/home/HomeDivisionExplorer";
 
 /** Club logo (or an initial when there isn't one) beside the team name. */
@@ -27,16 +28,13 @@ function TeamRow({ team, className = "" }: { team: { name: string; icon?: string
 }
 
 export default function NextGamesStrip({ games, divisions = [], allHref }: { games: UpcomingLite[]; divisions?: string[]; allHref: string }) {
-  const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
   const [now] = useState(() => Date.now());
   const scroller = useRef<HTMLDivElement>(null);
   const week = useMemo(() => nextWeek(games, new Date(now)), [games, now]);
   // Every current division (from the ladders and from scheduled games), A–Z, narrowed as you type.
   const allDivisions = useMemo(() => [...new Set([...divisions, ...games.map((g) => g.division)].filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [divisions, games]);
-  const options = useMemo(() => allDivisions.filter((d) => fuzzyMatch(q, d)), [allDivisions, q]);
+  const options = useMemo(() => allDivisions.map((d) => ({ id: d, label: d })), [allDivisions]);
   // A chosen division shows all of its forthcoming games; otherwise the coming week across every division.
   const shown = useMemo(
     () => (picked
@@ -44,13 +42,7 @@ export default function NextGamesStrip({ games, divisions = [], allHref }: { gam
       : week),
     [games, week, picked, now],
   );
-  const choose = (d: string | null) => { setPicked(d); setQ(""); setOpen(false); setActive(0); scroller.current?.scrollTo({ left: 0 }); };
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((i) => Math.min(i + 1, options.length - 1)); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
-    else if (e.key === "Enter" && open && options[active]) { e.preventDefault(); choose(options[active]); }
-    else if (e.key === "Escape") setOpen(false);
-  };
+  const choose = (d: string | null) => { setPicked(d); scroller.current?.scrollTo({ left: 0 }); };
   const nudge = (dir: 1 | -1) => scroller.current?.scrollBy({ left: dir * 320, behavior: "smooth" });
 
   return (
@@ -59,35 +51,8 @@ export default function NextGamesStrip({ games, divisions = [], allHref }: { gam
         <div className="w-full shrink-0 md:w-56">
           <h2 className="text-xs font-black uppercase tracking-[0.25em] text-yellow-300">Next games</h2>
           <p className="mt-1 text-[11px] font-semibold text-white/70">{picked ? `Forthcoming games · ${picked}` : "The coming week, all divisions"}</p>
-          <div className="relative mt-3">
-            <label>
-              <span className="sr-only">Search divisions</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
-              <input
-                type="text" role="combobox" aria-expanded={open} aria-controls="next-games-divisions" aria-autocomplete="list"
-                aria-activedescendant={open && options[active] ? `next-games-opt-${active}` : undefined}
-                value={q} autoComplete="off"
-                onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); }}
-                onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)} onKeyDown={onKey}
-                placeholder={picked ?? "Find a division…"}
-                className="w-full rounded-xl border-0 bg-white py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-300"
-              />
-            </label>
-            {open && (
-              <ul id="next-games-divisions" role="listbox" aria-label="Divisions" className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl bg-white py-1 text-slate-800 shadow-2xl">
-                {options.length === 0 ? (
-                  <li className="px-3 py-2 text-sm font-semibold text-slate-500">No division matches “{q}”.</li>
-                ) : options.map((d, i) => (
-                  <li
-                    key={d} id={`next-games-opt-${i}`} role="option" aria-selected={d === picked}
-                    onMouseDown={(e) => { e.preventDefault(); choose(d); }} onMouseEnter={() => setActive(i)}
-                    className={`cursor-pointer px-3 py-2 text-sm font-bold ${i === active ? "bg-yellow-100 text-[#06054e]" : ""} ${d === picked ? "text-[#06054e]" : ""}`}
-                  >
-                    {d}
-                  </li>
-                ))}
-              </ul>
-            )}
+          <div className="mt-3">
+            <DivisionCombobox options={options} selectedId={picked} onSelect={(d) => choose(d)} />
           </div>
           {picked && (
             <button type="button" onClick={() => choose(null)} className="mt-2 inline-flex items-center gap-1 rounded-full bg-yellow-400 px-3 py-1 text-[11px] font-black uppercase text-[#06054e]">

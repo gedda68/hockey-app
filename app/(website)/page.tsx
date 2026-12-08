@@ -320,6 +320,114 @@ export default async function HomePage({
 
   const joinOrgName = associationPortal?.displayName ?? "Brisbane Hockey";
 
+  const mainColumn = (
+          <div className="flex-1 min-w-0 space-y-10 order-1 lg:order-2">
+            <section>
+              <div className="flex items-center justify-between mb-4">
+                <h2
+                  className={`text-xl font-black uppercase ${assocHome ? "text-white" : "text-[#06054e]"}`}
+                >
+                  Gallery
+                </h2>
+                <span
+                  className={`text-xs hidden sm:inline ${assocHome ? "text-white/55" : "text-slate-500"}`}
+                >
+                  Tap a thumbnail or wait — slides advance automatically
+                </span>
+              </div>
+              <HomeHeroGallery slides={gallerySlides} autoAdvanceMs={6500} />
+            </section>
+
+            {featureMatch && !assocHome && (
+              <section
+                className={`rounded-3xl border-2 p-6 md:p-8 shadow-xl ${
+                  assocHome
+                    ? "border-white/30 text-white"
+                    : "border-transparent bg-gradient-to-r from-[#06054e] to-[#12106e] text-white"
+                }`}
+                style={
+                  assocHome && associationPortal
+                    ? {
+                        background: `linear-gradient(135deg, ${associationPortal.primaryColor} 0%, ${associationPortal.secondaryColor} 92%)`,
+                        boxShadow: "0 18px 40px rgba(0,0,0,0.28)",
+                      }
+                    : undefined
+                }
+              >
+                {featureMatch ? (
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-yellow-200 mb-1 drop-shadow-sm">
+                        Next feature fixture
+                      </p>
+                      <p className="text-xl md:text-2xl font-black uppercase drop-shadow-sm">
+                        {featureMatch.division}
+                      </p>
+                      <p className="text-sm text-white/90 mt-1">
+                        {new Date(featureMatch.dateTime).toLocaleString("en-AU", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "long",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}{" "}
+                        · {featureMatch.venue}
+                      </p>
+                      <p className="mt-2 font-bold text-white">
+                        {featureMatch.homeTeam.name}{" "}
+                        <span className="text-white/60 font-black mx-1">v</span>{" "}
+                        {featureMatch.awayTeam.name}
+                      </p>
+                    </div>
+                    <Link
+                      href={withPortalQuery("/competitions/matches")}
+                      className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-yellow-400 text-[#06054e] text-xs font-black uppercase hover:bg-yellow-300 transition-colors shrink-0 ring-2 ring-black/10"
+                    >
+                      All fixtures
+                    </Link>
+                  </div>
+                ) : (
+                  <p className="text-center text-sm sm:text-base font-bold text-white/95 py-2">
+                    No current leagues available.
+                  </p>
+                )}
+              </section>
+            )}
+
+            {associationPortal ? (
+              <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+                <PathwaysGrid
+                  cards={buildPathwaysCards(
+                    {
+                      kind: "association",
+                      associationId: associationPortal.id,
+                      associationName:
+                        associationPortal.displayName ?? "This association",
+                    },
+                    queryPortalParam && isLocalDevHostname(host)
+                      ? queryPortalParam
+                      : null,
+                  )}
+                  variant="light"
+                  heading="Get involved"
+                  intro="Pathways for this portal: registration, nominations, and role requests use the same tenant context as the rest of the site."
+                />
+              </section>
+            ) : null}
+
+            <section className="rounded-3xl bg-white border border-slate-200 shadow-sm p-6 md:p-8">
+              <HomeDivisionExplorer
+                divisions={divisionExplorerData}
+                upcoming={upcomingLite}
+              />
+            </section>
+          </div>
+  );
+
+  // On an association portal the shared frame (Menu, Next games, news and ladder rails, footer) wraps the page,
+  // so the home page is only its own middle section.
+  if (assocHome) return <div className="space-y-8">{mainColumn}</div>;
+
   return (
     <div
       className={
@@ -557,109 +665,7 @@ export default async function HomePage({
             </div>
           </div>
 
-          {/* Main column: gallery, feature fixture, explorer */}
-          <div className="flex-1 min-w-0 space-y-10 order-1 lg:order-2">
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <h2
-                  className={`text-xl font-black uppercase ${assocHome ? "text-white" : "text-[#06054e]"}`}
-                >
-                  Gallery
-                </h2>
-                <span
-                  className={`text-xs hidden sm:inline ${assocHome ? "text-white/55" : "text-slate-500"}`}
-                >
-                  Tap a thumbnail or wait — slides advance automatically
-                </span>
-              </div>
-              <HomeHeroGallery slides={gallerySlides} autoAdvanceMs={6500} />
-            </section>
-
-            {(featureMatch || assocHome) && (
-              <section
-                className={`rounded-3xl border-2 p-6 md:p-8 shadow-xl ${
-                  assocHome
-                    ? "border-white/30 text-white"
-                    : "border-transparent bg-gradient-to-r from-[#06054e] to-[#12106e] text-white"
-                }`}
-                style={
-                  assocHome && associationPortal
-                    ? {
-                        background: `linear-gradient(135deg, ${associationPortal.primaryColor} 0%, ${associationPortal.secondaryColor} 92%)`,
-                        boxShadow: "0 18px 40px rgba(0,0,0,0.28)",
-                      }
-                    : undefined
-                }
-              >
-                {featureMatch ? (
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-widest text-yellow-200 mb-1 drop-shadow-sm">
-                        Next feature fixture
-                      </p>
-                      <p className="text-xl md:text-2xl font-black uppercase drop-shadow-sm">
-                        {featureMatch.division}
-                      </p>
-                      <p className="text-sm text-white/90 mt-1">
-                        {new Date(featureMatch.dateTime).toLocaleString("en-AU", {
-                          weekday: "long",
-                          day: "numeric",
-                          month: "long",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}{" "}
-                        · {featureMatch.venue}
-                      </p>
-                      <p className="mt-2 font-bold text-white">
-                        {featureMatch.homeTeam.name}{" "}
-                        <span className="text-white/60 font-black mx-1">v</span>{" "}
-                        {featureMatch.awayTeam.name}
-                      </p>
-                    </div>
-                    <Link
-                      href={withPortalQuery("/competitions/matches")}
-                      className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-yellow-400 text-[#06054e] text-xs font-black uppercase hover:bg-yellow-300 transition-colors shrink-0 ring-2 ring-black/10"
-                    >
-                      All fixtures
-                    </Link>
-                  </div>
-                ) : (
-                  <p className="text-center text-sm sm:text-base font-bold text-white/95 py-2">
-                    No current leagues available.
-                  </p>
-                )}
-              </section>
-            )}
-
-            {associationPortal ? (
-              <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-                <PathwaysGrid
-                  cards={buildPathwaysCards(
-                    {
-                      kind: "association",
-                      associationId: associationPortal.id,
-                      associationName:
-                        associationPortal.displayName ?? "This association",
-                    },
-                    queryPortalParam && isLocalDevHostname(host)
-                      ? queryPortalParam
-                      : null,
-                  )}
-                  variant="light"
-                  heading="Get involved"
-                  intro="Pathways for this portal: registration, nominations, and role requests use the same tenant context as the rest of the site."
-                />
-              </section>
-            ) : null}
-
-            <section className="rounded-3xl bg-white border border-slate-200 shadow-sm p-6 md:p-8">
-              <HomeDivisionExplorer
-                divisions={divisionExplorerData}
-                upcoming={upcomingLite}
-              />
-            </section>
-          </div>
-
+          {mainColumn}
         </div>
       </div>
 

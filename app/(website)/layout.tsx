@@ -3,6 +3,7 @@
 // three-column frame (sponsors left, page middle, next games and results right) above the full-width footer.
 
 import Footer from "@/components/layout/Footer";
+import AssociationPortalFrame from "@/components/website/associations/AssociationPortalFrame";
 import ClubPageFrame from "@/components/clubs/ClubPageFrame";
 import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
 import { loadClubPublicDocumentByUrlKey } from "@/lib/public/loadClubPublicDocument";
@@ -34,7 +35,7 @@ export default async function WebsiteLayout({
     <div className="min-h-screen flex flex-col">
       {/* Main content - no padding needed (in root layout) */}
       <main className="flex-grow" style={tenantBannerVars(tenant)}>
-        {club ? <ClubPageFrame club={club}>{children}</ClubPageFrame> : children}
+        {club ? <ClubPageFrame club={club}>{children}</ClubPageFrame> : tenant?.kind === "association" ? <AssociationPortalFrame tenant={tenant}>{children}</AssociationPortalFrame> : children}
       </main>
 
       {/* Footer */}
