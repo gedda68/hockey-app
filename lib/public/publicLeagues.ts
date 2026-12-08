@@ -1,5 +1,6 @@
 // Shared query for public (published) season competitions — used by API + server pages.
 
+import { ambientAssociationId } from "@/lib/public/ambientScope";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 
@@ -47,7 +48,11 @@ function competitionMeta(c: Record<string, unknown> | null | undefined): Competi
 export async function listPublicLeagues(opts?: {
   season?: string;
   owningAssociationId?: string;
+  /** Skip the automatic limit to the portal's own association (only for cross-association tools). */
+  allAssociations?: boolean;
 }): Promise<PublicLeagueRow[]> {
+  // On an association portal only that association's competitions are listed, unless one was asked for.
+  const owner = opts?.owningAssociationId ?? (opts?.allAssociations ? null : await ambientAssociationId());
   const client = await clientPromise;
   const db = client.db(dbName());
 
@@ -55,8 +60,7 @@ export async function listPublicLeagues(opts?: {
     status: { $in: [...PUBLIC_SC_STATUSES] },
   };
   if (opts?.season) q.season = opts.season;
-  if (opts?.owningAssociationId)
-    q.owningAssociationId = opts.owningAssociationId;
+  if (owner) q.owningAssociationId = owner;
 
   const scs = await db
     .collection("season_competitions")

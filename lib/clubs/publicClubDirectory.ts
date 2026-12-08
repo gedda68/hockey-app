@@ -68,11 +68,15 @@ export function toPublicClub(d: Doc): Club {
   };
 }
 
-export async function getPublicClubs(db: Db): Promise<Club[]> {
+/** `associationId` limits the list to that association's clubs (an association portal must not show others). */
+export async function getPublicClubs(db: Db, opts?: { associationId?: string | null }): Promise<Club[]> {
   const docs = await db
     .collection("clubs")
     .find(
-      { active: { $ne: false }, status: { $ne: "inactive" } },
+      {
+        active: { $ne: false }, status: { $ne: "inactive" },
+        ...(opts?.associationId ? { $or: [{ associationId: opts.associationId }, { parentAssociationId: opts.associationId }] } : {}),
+      },
       { projection: { _id: 1, id: 1, name: 1, shortName: 1, slug: 1, logo: 1, iconSrc: 1, colors: 1,
         address: 1, contact: 1, socialMedia: 1, committee: 1, established: 1, homeGround: 1,
         description: 1, about: 1, active: 1, status: 1, createdAt: 1, updatedAt: 1 } },

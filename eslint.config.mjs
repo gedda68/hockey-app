@@ -66,6 +66,10 @@ const eslintConfig = defineConfig([
       // Fix incrementally per component; do not add new `any` annotations.
       "@typescript-eslint/no-explicit-any": "warn",
 
+      // The public "still to be done" catch-all route ((website)/[...slug]) matches every path, so this rule can no
+      // longer tell a real page from a missing one. The menuLinkCoverage test checks menu links instead.
+      "@next/next/no-html-link-for-pages": "off",
+
       // CommonJS require() calls in utility scripts that predate ESM migration.
       "@typescript-eslint/no-require-imports": "warn",
 

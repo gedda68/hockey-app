@@ -75,7 +75,8 @@ export default async function TopNavbarWrapper() {
       );
     }
 
-    if (clubs.length === 0) {
+    // Only the main site falls back to every club; an association portal never shows another association's clubs.
+    if (clubs.length === 0 && tenant?.kind !== "association") {
       const raw = await db.collection("clubs").find({ active: true }).toArray();
       clubs = raw.map((club) =>
         mapClubForNav(club as Parameters<typeof mapClubForNav>[0]),

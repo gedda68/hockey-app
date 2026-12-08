@@ -4,12 +4,14 @@
 import ClubsGrid from "@/components/clubs/ClubsGrid";
 import type { Club } from "@/app/(admin)/admin/types/clubs";
 import { getDatabase } from "@/lib/mongodb";
+import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
+import { ambientAssociationId } from "@/lib/public/ambientScope";
 import { getPublicClubs } from "@/lib/clubs/publicClubDirectory";
 
 import PageBanner from "@/components/clubs/PageBanner";
 async function getClubsFromDB(): Promise<Club[]> {
   try {
-    return await getPublicClubs(await getDatabase());
+    return await getPublicClubs(await getDatabase(), { associationId: await ambientAssociationId() });
   } catch (error) {
     console.error("Error fetching clubs:", error);
     return [];
@@ -21,12 +23,13 @@ export const dynamic = "force-dynamic";
 export default async function ClubsPage() {
   // Fetch clubs from database
   const clubs = await getClubsFromDB();
+  const tenant = await loadPublicTenantFromIncomingHost().catch(() => null);
   const activeClubs = clubs.filter((club) => club.active);
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-12">
       {/* Page Header */}
-      <PageBanner className="mb-8" title="All Brisbane Clubs" />
+      <PageBanner className="mb-8" title={tenant?.kind === "association" ? `${tenant.displayName} clubs` : "All clubs"} />
 
       {/* Clubs Grid (Client Component with Modals) */}
       <ClubsGrid clubs={activeClubs} />
