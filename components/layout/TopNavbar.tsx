@@ -79,6 +79,8 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
   const usePublicHeaderBanner = Boolean(portalTenant && publicHeaderBannerUrl);
   const isAssoc = portalTenant?.kind === "association";
   const sponsors = (portalTenant?.partners ?? []).slice(0, 6);
+  // The BHA's public name is "Hockey Brisbane"; other associations show their own name.
+  const headerTitle = portalTenant?.displayName === "Brisbane Hockey Association" ? "Hockey Brisbane" : (portalTenant?.displayName ?? "");
   const sponsorsLeft = sponsors.filter((_, i) => i % 2 === 0);
   const sponsorsRight = sponsors.filter((_, i) => i % 2 === 1);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -158,22 +160,20 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
           ) : null}
           {isAssoc ? (
           <div className="relative grid min-h-[52px] w-full max-w-[1600px] flex-1 mx-auto grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:gap-4 sm:px-4">
-            <SponsorRail partners={sponsorsLeft} align="start" />
+            <SponsorRail partners={sponsorsLeft} align="end" />
+            <div className="flex min-w-0 items-center justify-center gap-3 sm:gap-5">
             <Link
               href="/"
-              aria-label={`${portalTenant?.displayName ?? "Association"} home`}
-              className="flex min-w-0 items-center justify-center gap-3 rounded-lg px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+              aria-label={`${headerTitle} home`}
+              className="flex min-w-0 items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:gap-4"
             >
-              {portalTenant?.logo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- remote association logo
-                <img src={portalTenant.logo} alt="" className="h-12 w-auto max-w-[30vw] shrink-0 rounded-lg object-contain drop-shadow sm:h-14 md:h-[4.25rem]" />
-              ) : null}
-              <span className="truncate text-base font-black uppercase leading-tight tracking-wide text-white drop-shadow sm:text-xl md:text-3xl">
-                {portalTenant?.displayName}
+              {/* eslint-disable-next-line @next/next/no-img-element -- association logo (falls back to the BHA mark) */}
+              <img src={portalTenant?.logo || "/icons/BHA-bg.png"} alt="" className="h-12 w-auto max-w-[30vw] shrink-0 rounded-lg object-contain drop-shadow sm:h-14 md:h-[4.5rem]" />
+              <span className="truncate text-xl font-black uppercase leading-tight tracking-wide text-white drop-shadow sm:text-3xl md:text-4xl lg:text-5xl">
+                {headerTitle}
               </span>
             </Link>
-            <div className="flex min-w-0 items-center justify-end gap-3" ref={dropdownRef}>
-              <SponsorRail partners={sponsorsRight} align="end" />
+            <div className="flex shrink-0 items-center gap-1" ref={dropdownRef}>
               <button
                 type="button"
                 onClick={() => setIsOpen((v) => !v)}
@@ -223,6 +223,8 @@ export default function TopNavbar({ clubs, tickerLines = [] }: TopNavbarProps) {
                 </LinkButton>
               </div>
             </div>
+            </div>
+            <SponsorRail partners={sponsorsRight} align="start" />
           </div>
           ) : (
           <div className="relative flex-1 min-h-0 w-full max-w-[1600px] mx-auto pl-1.5 pr-3 sm:pl-2 sm:pr-4 flex items-center justify-between gap-2 sm:gap-3 min-h-[52px]">
