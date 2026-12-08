@@ -44,6 +44,8 @@ export interface User {
   activePersonaKey?: string;
   /** Whether this person is a recorded parent/guardian (decides if the family pages are offered). */
   family?: { hasChildren: boolean };
+  /** How many clubs and associations report to the association being worked in. */
+  orgBelow?: { clubs: number; associations: number };
   associationId?: string | null;
   /**
    * Hierarchical tier of the user's primary association.
@@ -92,6 +94,7 @@ function mapMePayload(raw: Record<string, unknown>): User {
     activePersonaKey: (raw.activePersonaKey as string) || undefined,
     family: raw.family && typeof (raw.family as { hasChildren?: unknown }).hasChildren === "boolean" ? { hasChildren: (raw.family as { hasChildren: boolean }).hasChildren } : undefined,
     access: (raw.access as AccessPayload | null) ?? null,
+    orgBelow: raw.orgBelow && typeof (raw.orgBelow as { clubs?: unknown }).clubs === "number" ? (raw.orgBelow as { clubs: number; associations: number }) : undefined,
     associationId: (raw.associationId as string) ?? null,
     associationLevel:
       (raw.associationLevel as User["associationLevel"]) ?? null,

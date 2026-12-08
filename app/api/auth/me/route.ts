@@ -89,6 +89,21 @@ export async function GET() {
       console.error("[auth/me] persona/access list failed:", e);
     }
 
+    // Does this association have clubs or associations reporting to it? (decides which menu groups it gets)
+    let orgBelow: { clubs: number; associations: number } | undefined;
+    if (session.associationId) {
+      try {
+        const db = await getDatabase();
+        const [clubs, associations] = await Promise.all([
+          db.collection("clubs").countDocuments({ parentAssociationId: session.associationId }),
+          db.collection("associations").countDocuments({ parentAssociationId: session.associationId }),
+        ]);
+        orgBelow = { clubs, associations };
+      } catch (e) {
+        console.error("[auth/me] org below failed:", e);
+      }
+    }
+
     const res = NextResponse.json({
       user: {
         userId: session.userId,
@@ -115,6 +130,7 @@ export async function GET() {
         activePersonaKey,
         lastPersonaKey,
         family,
+        orgBelow,
         personas,
         access,
       },

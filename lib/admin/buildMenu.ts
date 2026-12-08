@@ -5,6 +5,7 @@
 import { menuConfig, type MenuItem } from "@/app/(admin)/admin/global-config/menuConfig";
 import type { User } from "@/lib/auth/AuthContext";
 import { canOpenAdminPath } from "@/lib/auth/adminRouteAccess";
+import { ASSOC_SECTION_ICONS, ASSOC_SECTION_LABELS, regroupForAssociation } from "@/lib/admin/associationMenu";
 
 // Roles that are scoped to a club
 const SIDEBAR_CLUB_ROLES = [
@@ -42,10 +43,18 @@ function getUserRoles(user: User): string[] {
 const MENU_SECTION_ORDER = [
   "workspace",
   "overview",
+  "a_competition",
+  "a_tournament",
+  "a_nominations",
+  "a_selected",
+  "a_umpires",
+  "a_clubs",
+  "a_assocs",
+  "a_people",
   "competition",
   "directory",
-  "finance",
   "governance",
+  "finance",
   "welfare",
   "content",
   "reporting",
@@ -56,13 +65,14 @@ const MENU_SECTION_ORDER = [
 ] as const;
 
 const MENU_SECTION_LABELS: Record<string, string> = {
+  ...ASSOC_SECTION_LABELS,
   workspace: "Your organisation",
   overview: "Overview",
   competition: "Competition",
   directory: "People & clubs",
   finance: "Finance",
   governance: "Access & roles",
-  welfare: "Safety & welfare",
+  welfare: "Safety & wellness",
   content: "Content",
   reporting: "Reporting & data",
   personal: "My account",
@@ -73,6 +83,7 @@ const MENU_SECTION_LABELS: Record<string, string> = {
 
 /** Header icons for the sidebar's collapsible groups. */
 export const MENU_SECTION_ICONS: Record<string, string> = {
+  ...ASSOC_SECTION_ICONS,
   competition: "🏑", directory: "👥", finance: "💰", governance: "🛡️", welfare: "🩺", content: "📣",
   reporting: "📊", personal: "🙋", participation: "🤝", platform: "⚙️", other: "📁",
 };
@@ -347,6 +358,8 @@ export function buildMenuForUser(user: User | null): MenuItem[] {
       section: "workspace",
     };
     items = [myAssoc, ...items];
+    // An association gets its own groups (competitions, tournaments, nominations, selected teams, umpire pool...).
+    items = regroupForAssociation({ items, associationId: assocId, orgBelow: user.orgBelow, opens: (p) => canOpenAdminPath(p, userRoles) });
   }
 
   return items;
