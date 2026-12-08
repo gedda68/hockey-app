@@ -11,6 +11,7 @@ import {
   resolvePortalSlugForRequest,
   resolveTenantByPortalSlug,
 } from "@/lib/tenant/portalHost";
+import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 import { listPublicClubsByAssociation } from "@/lib/public/publicClubs";
 
 function mapClubForNav(club: {
@@ -51,6 +52,7 @@ export default async function TopNavbarWrapper() {
   const slug = resolvePortalSlugForRequest(host, null);
 
   let clubs: ReturnType<typeof mapClubForNav>[] = [];
+  let serverTenant: PublicTenantPayload | null = null;
   let tickerLines: TickerLine[] = [];
 
   try {
@@ -61,6 +63,7 @@ export default async function TopNavbarWrapper() {
         ? await resolveTenantByPortalSlug(db, slug)
         : null;
 
+    serverTenant = tenant;
     if (tenant?.kind === "association") {
       const rows = await listPublicClubsByAssociation(tenant.id, { limit: 200 });
       clubs = rows.map((c) =>
@@ -96,5 +99,5 @@ export default async function TopNavbarWrapper() {
     console.error(tag, error instanceof Error ? error.message : error);
   }
 
-  return <TopNavbar clubs={clubs} tickerLines={tickerLines} />;
+  return <TopNavbar clubs={clubs} tickerLines={tickerLines} serverTenant={serverTenant} />;
 }
