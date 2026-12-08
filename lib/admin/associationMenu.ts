@@ -135,7 +135,7 @@ function defs(a: string): Def[] {
     { section: "content", href: x("/communications"), label: "Communications", icon: "✉️", extra: true },
     { section: "content", href: "/admin/shop", label: "Shop and events", icon: "🛍️" },
     { section: "content", href: "/admin/deliveries", label: "Delivery log", icon: "📬" },
-    { section: "content", href: "/admin/configuration/go/website", label: "Website pages", icon: "🌐" },
+    { section: "content", href: x("/website"), label: "Website pages", icon: "🌐", extra: true },
     // Configuration
     { section: "platform", href: "/admin/configuration/lists", label: "Lists", icon: "📚" },
     { section: "platform", href: "/admin/configuration/club", label: "Branding & website", icon: "🎨" },

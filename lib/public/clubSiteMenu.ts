@@ -6,6 +6,26 @@
 // Stored on the club document (`site`) and in `club_site_pages`.
 
 
+/** Whose site this is. Clubs and associations share the same editor and storage. */
+export type SiteOwnerType = "club" | "association";
+
+/** The association site's menu: what its public hub offers. Pages and links you add come after Tournaments. */
+export const ASSOC_MENU_KEYS = ["home", "news", "events", "competitions", "tournaments", "clubs", "contact", "login"] as const;
+export type AssocMenuKey = (typeof ASSOC_MENU_KEYS)[number];
+export const ASSOC_DEFAULT_MENU_LABELS: Record<AssocMenuKey, string> = {
+  home: "Home", news: "News", events: "Events", competitions: "Competitions", tournaments: "Tournaments", clubs: "Clubs", contact: "Contact", login: "Login",
+};
+export const ASSOC_ALWAYS_SHOWN: AssocMenuKey[] = ["home", "login"];
+/** Built-in association pages whose text the association can write (the rest are listings that fill themselves). */
+export const ASSOC_EDITABLE_BUILTIN_PAGES = ["home"] as const;
+
+/** Menu keys, labels and built-in pages for one kind of site. */
+export function siteKind(type: SiteOwnerType) {
+  return type === "association"
+    ? { keys: ASSOC_MENU_KEYS as readonly string[], labels: ASSOC_DEFAULT_MENU_LABELS as Record<string, string>, always: ASSOC_ALWAYS_SHOWN as string[], builtins: ASSOC_EDITABLE_BUILTIN_PAGES as readonly string[] }
+    : { keys: MENU_KEYS as readonly string[], labels: DEFAULT_MENU_LABELS as Record<string, string>, always: ALWAYS_SHOWN as string[], builtins: EDITABLE_BUILTIN_PAGES as readonly string[] };
+}
+
 export const MENU_KEYS = ["home", "news", "mens", "womens", "fixtures", "events", "info", "shop", "join", "contact", "login"] as const;
 export type MenuKey = (typeof MENU_KEYS)[number];
 
@@ -63,16 +83,17 @@ export function cleanLinks(raw: unknown): MenuLink[] {
   return out;
 }
 
-export function normalizeSiteConfig(raw: unknown): ClubSiteConfig {
+export function normalizeSiteConfig(raw: unknown, type: SiteOwnerType = "club"): ClubSiteConfig {
+  const kind = siteKind(type);
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const menuIn = (r.menu && typeof r.menu === "object" ? r.menu : {}) as Record<string, { label?: unknown; hidden?: unknown }>;
   const menu: ClubSiteConfig["menu"] = {};
-  for (const k of MENU_KEYS) {
+  for (const k of kind.keys) {
     const m = menuIn[k];
     if (!m) continue;
     const label = cleanLabel(m.label);
-    const hidden = m.hidden === true && !ALWAYS_SHOWN.includes(k);
-    if (label || hidden) menu[k] = { ...(label ? { label } : {}), ...(hidden ? { hidden } : {}) };
+    const hidden = m.hidden === true && !kind.always.includes(k);
+    if (label || hidden) (menu as Record<string, unknown>)[k] = { ...(label ? { label } : {}), ...(hidden ? { hidden } : {}) };
   }
   const img = typeof r.headerImageUrl === "string" ? r.headerImageUrl.trim() : "";
   const links = cleanLinks(r.links);
@@ -137,4 +158,27 @@ export function cleanSections(raw: unknown, sanitize: (html: string) => string =
     out.push({ id, label, heading: typeof o.heading === "string" ? o.heading.trim().slice(0, 80) : "", html: sanitize(typeof o.html === "string" ? o.html.slice(0, 200_000) : "") });
   }
   return out;
+}
+
+
+/** The association site's menu in order, with its own names, hidden items removed, and added pages and links after Tournaments. */
+export function resolveAssocNav(config: ClubSiteConfig, custom: CustomPageLink[], associationId: string): NavItem[] {
+  const base = `/associations/${encodeURIComponent(associationId)}`;
+  const hrefs: Record<AssocMenuKey, string> = {
+    home: base, news: "/news", events: "/competitions/events", competitions: "/competitions", tournaments: "/tournaments",
+    clubs: "/clubs", contact: `${base}/contacts`, login: "/login",
+  };
+  const menu = config.menu as Record<string, { label?: string; hidden?: boolean } | undefined>;
+  const items: NavItem[] = [];
+  for (const key of ASSOC_MENU_KEYS) {
+    const m = menu[key];
+    if (m?.hidden && !ASSOC_ALWAYS_SHOWN.includes(key)) continue;
+    items.push({ key: key as unknown as NavItem["key"], label: m?.label || ASSOC_DEFAULT_MENU_LABELS[key], href: hrefs[key] });
+    if (key === "tournaments") {
+      for (const p of [...custom].sort((a, b) => a.order - b.order || a.menuLabel.localeCompare(b.menuLabel)))
+        items.push({ key: "custom", label: p.menuLabel, href: `${base}/p/${p.slug}` });
+      for (const l of config.links ?? []) items.push({ key: "link", label: l.label, href: l.url, ...(l.newTab ? { newTab: true } : {}) });
+    }
+  }
+  return items;
 }

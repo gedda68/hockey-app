@@ -11,6 +11,8 @@ type Props = {
   onChangePartners: (rows: ClubPartnerRow[]) => void;
   /** Canonical club id for scoped uploads (`clubs/{id}/partners`) */
   clubId?: string;
+  /** Upload folder for logos when it isn't `clubs/{clubId}/partners` (e.g. `associations/{id}/partners`). */
+  uploadCategory?: string;
   isEdit: boolean;
 };
 
@@ -18,6 +20,7 @@ export default function ClubPartnersEditor({
   partners,
   onChangePartners,
   clubId,
+  uploadCategory,
   isEdit,
 }: Props) {
   const { success, error: toastError } = useToast();
@@ -35,7 +38,7 @@ export default function ClubPartnersEditor({
     try {
       const fd = new FormData();
       fd.append("file", file);
-      fd.append("category", `clubs/${clubId.trim()}/partners`);
+      fd.append("category", uploadCategory ?? `clubs/${clubId.trim()}/partners`);
       const res = await fetch("/api/admin/upload/image", {
         method: "POST",
         body: fd,

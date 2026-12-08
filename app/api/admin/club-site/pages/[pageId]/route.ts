@@ -4,13 +4,15 @@ import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
-import { authorizeClubSite } from "@/lib/public/clubSiteAdmin";
-import { cleanLabel, EDITABLE_BUILTIN_PAGES, type EditableBuiltin } from "@/lib/public/clubSiteContent";
+import { asOwnerType, authorizeClubSite } from "@/lib/public/clubSiteAdmin";
+import { cleanLabel } from "@/lib/public/clubSiteContent";
+import { siteKind, type SiteOwnerType } from "@/lib/public/clubSiteMenu";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 import { cleanHeading, cleanMainLabel, cleanSections } from "@/lib/public/clubSiteMenu";
 
 const Body = z.object({
   clubId: z.string().min(1),
+  ownerType: z.enum(["club", "association"]).optional(),
   title: z.string().trim().min(1).max(120).optional(),
   menuLabel: z.string().max(60).optional(),
   html: z.string().max(400_000).optional(),
@@ -21,9 +23,9 @@ const Body = z.object({
   order: z.number().int().min(0).max(999).optional(),
 });
 
-const builtinKey = (pageId: string): EditableBuiltin | null => {
+const builtinKey = (pageId: string, type: SiteOwnerType): string | null => {
   const k = pageId.startsWith("builtin-") ? pageId.slice(8) : "";
-  return (EDITABLE_BUILTIN_PAGES as readonly string[]).includes(k) ? (k as EditableBuiltin) : null;
+  return siteKind(type).builtins.includes(k) ? k : null;
 };
 
 async function PUT_handler(request: NextRequest, { params }: { params: Promise<{ pageId: string }> }) {
@@ -33,7 +35,8 @@ async function PUT_handler(request: NextRequest, { params }: { params: Promise<{
   const { pageId } = await params;
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-  const auth = await authorizeClubSite(request, parsed.data.clubId);
+  const ownerType = asOwnerType(parsed.data.ownerType);
+  const auth = await authorizeClubSite(request, parsed.data.clubId, ownerType);
   if ("response" in auth && auth.response) return auth.response;
   const { db, clubId } = auth as Exclude<typeof auth, { response: NextResponse }>;
   const col = db.collection("club_site_pages");
@@ -45,7 +48,7 @@ async function PUT_handler(request: NextRequest, { params }: { params: Promise<{
   if (b.mainLabel !== undefined) $set.mainLabel = cleanMainLabel(b.mainLabel);
   if (b.sections !== undefined) $set.sections = cleanSections(b.sections, sanitizeSiteHtml);
 
-  const key = builtinKey(pageId);
+  const key = builtinKey(pageId, ownerType);
   if (key) {
     await col.updateOne({ clubId, kind: "builtin", key }, { $set, $setOnInsert: { pageId, clubId, kind: "builtin", key, title: key, menuLabel: key, order: 0, createdAt: new Date() } }, { upsert: true });
     return NextResponse.json({ success: true });
@@ -63,10 +66,12 @@ async function DELETE_handler(request: NextRequest, { params }: { params: Promis
   if (areaDenied) return areaDenied;
 
   const { pageId } = await params;
-  const auth = await authorizeClubSite(request, new URL(request.url).searchParams.get("clubId") ?? "");
+  const sp = new URL(request.url).searchParams;
+  const ownerType = asOwnerType(sp.get("ownerType"));
+  const auth = await authorizeClubSite(request, sp.get("clubId") ?? "", ownerType);
   if ("response" in auth && auth.response) return auth.response;
   const { db, clubId } = auth as Exclude<typeof auth, { response: NextResponse }>;
-  const key = builtinKey(pageId);
+  const key = builtinKey(pageId, ownerType);
   if (key) await db.collection("club_site_pages").deleteOne({ clubId, kind: "builtin", key });
   else await db.collection("club_site_pages").deleteOne({ clubId, kind: "custom", pageId });
   return NextResponse.json({ success: true });
