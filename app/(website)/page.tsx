@@ -28,6 +28,8 @@ import ClubSiteShell from "@/components/clubs/ClubSiteShell";
 import ClubPublicHome from "@/components/clubs/ClubPublicHome";
 import HomeDivisionExplorer from "@/components/website/home/HomeDivisionExplorer";
 import HomeNewsAside from "@/components/website/home/HomeNewsAside";
+import NextGamesStrip from "@/components/website/home/NextGamesStrip";
+import { PUBLIC_NAV } from "@/lib/public/publicNav";
 import HomeHeroGallery from "@/components/website/home/HomeHeroGallery";
 import { getRandomHomeGallerySlides } from "@/lib/data/homeGallery";
 import { listPublicClubsByAssociation } from "@/lib/public/publicClubs";
@@ -327,7 +329,13 @@ export default async function HomePage({
       }
       style={assocBgStyle}
     >
-      {/* Tenant home title + logo (admin: Association → branding logo / colours) */}
+      {assocHome ? (
+        <section className="max-w-7xl mx-auto px-4 pt-6 lg:pt-8">
+          <h1 className="sr-only">{associationPortal?.displayName}</h1>
+          <NextGamesStrip games={upcomingLite} allHref={withPortalQuery("/competitions/matches")} />
+        </section>
+      ) : null}
+      {!assocHome && (
       <section className="max-w-7xl mx-auto px-4 pt-6 pb-2 lg:pt-8">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
           {associationPortal?.logo ? (
@@ -365,12 +373,106 @@ export default async function HomePage({
           </div>
         </div>
       </section>
+      )}
 
       <div className="max-w-7xl mx-auto px-4 py-8 lg:py-10">
         <div className="flex flex-col lg:flex-row lg:items-start gap-8 lg:gap-8">
           {/* Left sidebar: news, sponsors, clubs */}
           <div className="w-full lg:w-72 shrink-0 order-2 lg:order-1">
             <div className="space-y-8 lg:sticky lg:top-24">
+            <div
+              className={`space-y-2 rounded-2xl p-4 ${
+                assocHome
+                  ? "border border-white/25 bg-white/10 backdrop-blur-md shadow-lg"
+                  : "border border-slate-200 bg-white shadow-sm"
+              }`}
+            >
+              <h2
+                className={`text-xs font-black uppercase tracking-[0.2em] mb-3 px-1 ${
+                  assocHome ? "text-white/90" : "text-[#06054e]"
+                }`}
+              >
+                Menu
+              </h2>
+              <nav className="flex flex-col gap-2" aria-label="Menu">
+                {QUICK_LINKS.map(({ href, label, desc, icon: Icon }) => {
+                  const rawHref = href === "/clubs" ? clubsDirectoryHref : href;
+                  const linkHref = withPortalQuery(rawHref);
+                  return (
+                    <Link
+                      key={href}
+                      href={linkHref}
+                      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all ${
+                        assocHome
+                          ? "border border-white/20 bg-white/10 text-white hover:bg-white/18"
+                          : "border border-slate-100 bg-slate-50/80 hover:bg-white hover:border-[#06054e]/20 hover:shadow-sm"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-yellow-400 text-[#06054e] shadow-sm ${
+                          assocHome ? "ring-1 ring-black/10" : ""
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden />
+                      </span>
+                      <span className="min-w-0 text-left">
+                        <span
+                          className={`block font-black text-[11px] uppercase leading-tight tracking-wide truncate ${
+                            assocHome ? "text-white" : "text-slate-900"
+                          }`}
+                        >
+                          {label}
+                        </span>
+                        <span
+                          className={`mt-0.5 block text-[9px] font-bold leading-snug line-clamp-2 ${
+                            assocHome ? "text-white/75" : "text-slate-500"
+                          }`}
+                        >
+                          {desc}
+                        </span>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </nav>
+              <div className="mt-3 space-y-1 border-t border-white/15 pt-3">
+                {PUBLIC_NAV.filter((n) => n.groups).map((n) => (
+                  <details key={n.name} className="group/menu rounded-xl">
+                    <summary
+                      className={`flex cursor-pointer list-none items-center justify-between rounded-xl px-3 py-2 text-[11px] font-black uppercase tracking-wide ${
+                        assocHome ? "text-white hover:bg-white/10" : "text-slate-900 hover:bg-slate-50"
+                      }`}
+                    >
+                      {n.name}
+                      <span aria-hidden className="text-xs transition-transform group-open/menu:rotate-90">›</span>
+                    </summary>
+                    <div className="pb-2 pl-3">
+                      {n.groups!.map((g) => (
+                        <div key={g.label} className="pt-1.5">
+                          <p className={`px-3 text-[9px] font-black uppercase tracking-widest ${assocHome ? "text-yellow-300/80" : "text-slate-400"}`}>{g.label}</p>
+                          {g.links.map((l) => (
+                            <Link
+                              key={l.href}
+                              href={withPortalQuery(l.href)}
+                              className={`block rounded-lg px-3 py-1.5 text-xs font-semibold ${assocHome ? "text-white/90 hover:bg-white/10" : "text-slate-700 hover:bg-slate-50"}`}
+                            >
+                              {l.name}
+                            </Link>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+                <Link
+                  href={withPortalQuery("/contact")}
+                  className={`block rounded-xl px-3 py-2 text-[11px] font-black uppercase tracking-wide ${assocHome ? "text-white hover:bg-white/10" : "text-slate-900 hover:bg-slate-50"}`}
+                >
+                  Contact
+                </Link>
+              </div>
+            </div>
+
             <HomeNewsAside items={newsForAside} />
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -558,65 +660,6 @@ export default async function HomePage({
             </section>
           </div>
 
-          {/* Right sidebar: quick links (tenant paths; ?portal= on apex localhost) */}
-          <aside className="w-full lg:w-56 shrink-0 order-3 lg:pl-0">
-            <div
-              className={`space-y-2 lg:sticky lg:top-24 rounded-2xl p-4 ${
-                assocHome
-                  ? "border border-white/25 bg-white/10 backdrop-blur-md shadow-lg"
-                  : "border border-slate-200 bg-white shadow-sm"
-              }`}
-            >
-              <h2
-                className={`text-xs font-black uppercase tracking-[0.2em] mb-3 px-1 ${
-                  assocHome ? "text-white/90" : "text-[#06054e]"
-                }`}
-              >
-                Quick links
-              </h2>
-              <nav className="flex flex-col gap-2" aria-label="Quick links">
-                {QUICK_LINKS.map(({ href, label, desc, icon: Icon }) => {
-                  const rawHref = href === "/clubs" ? clubsDirectoryHref : href;
-                  const linkHref = withPortalQuery(rawHref);
-                  return (
-                    <Link
-                      key={href}
-                      href={linkHref}
-                      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all ${
-                        assocHome
-                          ? "border border-white/20 bg-white/10 text-white hover:bg-white/18"
-                          : "border border-slate-100 bg-slate-50/80 hover:bg-white hover:border-[#06054e]/20 hover:shadow-sm"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-yellow-400 text-[#06054e] shadow-sm ${
-                          assocHome ? "ring-1 ring-black/10" : ""
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" aria-hidden />
-                      </span>
-                      <span className="min-w-0 text-left">
-                        <span
-                          className={`block font-black text-[11px] uppercase leading-tight tracking-wide truncate ${
-                            assocHome ? "text-white" : "text-slate-900"
-                          }`}
-                        >
-                          {label}
-                        </span>
-                        <span
-                          className={`mt-0.5 block text-[9px] font-bold leading-snug line-clamp-2 ${
-                            assocHome ? "text-white/75" : "text-slate-500"
-                          }`}
-                        >
-                          {desc}
-                        </span>
-                      </span>
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
-          </aside>
         </div>
       </div>
 
