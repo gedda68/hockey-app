@@ -332,7 +332,7 @@ export default async function HomePage({
       {assocHome ? (
         <section className="max-w-7xl mx-auto px-4 pt-6 lg:pt-8">
           <h1 className="sr-only">{associationPortal?.displayName}</h1>
-          <NextGamesStrip games={upcomingLite} allHref={withPortalQuery("/competitions/matches")} />
+          <NextGamesStrip games={upcomingLite} divisions={divisionExplorerData.map((d) => d.divisionName)} allHref={withPortalQuery("/competitions/matches")} />
         </section>
       ) : null}
       {!assocHome && (
