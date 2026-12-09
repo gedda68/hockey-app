@@ -17,7 +17,7 @@ export async function settingsFor(db: Db, payments: Doc[]): Promise<PaymentSetti
   for (const [scopeType, scopeId] of [["club", club], ["association", assoc]] as const) {
     if (!scopeId) continue;
     const d = await db.collection(SETTINGS).findOne({ scopeType, scopeId });
-    if (d) return { ...(d.payid ? { payid: d.payid } : {}), ...(d.transfer ? { transfer: d.transfer } : {}), ...(d.cash ? { cash: d.cash } : {}) } as PaymentSettings;
+    if (d) return { ...(d.stripe ? { stripe: d.stripe } : {}), ...(d.paypal ? { paypal: d.paypal } : {}), ...(d.other ? { other: d.other } : {}), ...(d.payid ? { payid: d.payid } : {}), ...(d.transfer ? { transfer: d.transfer } : {}), ...(d.cash ? { cash: d.cash } : {}) } as PaymentSettings;
   }
   return {};
 }
@@ -58,13 +58,14 @@ export async function startCheckout(db: Db, o: { payments: Doc[]; method: Method
     const attemptId = `ATT-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     const returnUrl = `${o.origin}${o.returnPath}${sep}paid=1`, cancelUrl = `${o.origin}${o.returnPath}${sep}cancelled=1`;
     if (o.method === "stripe") {
-      const session = await getStripe().checkout.sessions.create({ mode: "payment", currency: "aud", line_items: [{ quantity: 1, price_data: { currency: "aud", unit_amount: total, product_data: { name: desc.slice(0, 120) } } }], metadata: { kind: "payments", attemptId }, ...(o.payerEmail ? { customer_email: o.payerEmail } : {}), success_url: returnUrl, cancel_url: cancelUrl });
-      await db.collection(ATTEMPTS).insertOne({ attemptId, method: "stripe", paymentIds: ids, totalCents: total, providerRef: session.id, status: "started", createdAt: new Date() });
+      const dest = settings.stripe?.accountId;
+      const session = await getStripe().checkout.sessions.create({ mode: "payment", currency: "aud", ...(dest ? { payment_intent_data: { transfer_data: { destination: dest } } } : {}), line_items: [{ quantity: 1, price_data: { currency: "aud", unit_amount: total, product_data: { name: desc.slice(0, 120) } } }], metadata: { kind: "payments", attemptId }, ...(o.payerEmail ? { customer_email: o.payerEmail } : {}), success_url: returnUrl, cancel_url: cancelUrl });
+      await db.collection(ATTEMPTS).insertOne({ attemptId, method: "stripe", paymentIds: ids, totalCents: total, providerRef: session.id, ...(dest ? { stripeAccountId: dest } : {}), status: "started", createdAt: new Date() });
       if (!session.url) return { error: "Stripe didn't return a payment page.", status: 502 };
       return { kind: "redirect", url: session.url };
     }
-    const pp = await createOrder({ attemptId, totalCents: total, description: desc, returnUrl: `${o.origin}/api/payments/paypal/return?attempt=${attemptId}`, cancelUrl });
-    await db.collection(ATTEMPTS).insertOne({ attemptId, method: "paypal", paymentIds: ids, totalCents: total, providerRef: pp.id, returnPath: o.returnPath, status: "started", createdAt: new Date() });
+    const pp = await createOrder({ attemptId, totalCents: total, description: desc, returnUrl: `${o.origin}/api/payments/paypal/return?attempt=${attemptId}`, cancelUrl, payeeEmail: settings.paypal?.email });
+    await db.collection(ATTEMPTS).insertOne({ attemptId, method: "paypal", paymentIds: ids, totalCents: total, providerRef: pp.id, returnPath: o.returnPath, ...(settings.paypal?.email ? { payeeEmail: settings.paypal.email } : {}), status: "started", createdAt: new Date() });
     return { kind: "redirect", url: pp.approveUrl };
   }
   // PayID, bank transfer, cash: the payer is told how, and the treasurer marks it paid when the money arrives.
@@ -110,7 +111,12 @@ export async function refundPayment(db: Db, paymentId: string, o: { requestedCen
   let viaProvider = false;
   const key = `refund-${paymentId}-${already + amt.value}`;
   try {
-    if (typeof p.stripePaymentIntentId === "string") { await getStripe().refunds.create({ payment_intent: p.stripePaymentIntentId, amount: amt.value, metadata: { paymentId } }, { idempotencyKey: key }); viaProvider = true; }
+    if (typeof p.stripePaymentIntentId === "string") {
+      // A card payment made to the organisation's own Stripe account is taken back from that account too.
+      const toOrg = await db.collection(ATTEMPTS).findOne({ paymentIds: paymentId, stripeAccountId: { $exists: true } }, { projection: { _id: 1 } });
+      await getStripe().refunds.create({ payment_intent: p.stripePaymentIntentId, amount: amt.value, metadata: { paymentId }, ...(toOrg ? { reverse_transfer: true } : {}) }, { idempotencyKey: key });
+      viaProvider = true;
+    }
     else if (typeof p.paypalCaptureId === "string") { await refundCapture(p.paypalCaptureId, amt.value, key); viaProvider = true; }
   } catch (e) { return { ok: false, error: e instanceof Error ? e.message : "The provider refused the refund.", status: 502 }; }
   const refunded = already + amt.value, full = refunded >= total, now = new Date();

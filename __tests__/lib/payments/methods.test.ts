@@ -48,3 +48,19 @@ describe("refundAmount", () => {
     expect(refundAmount({ totalCents: 5000, alreadyRefundedCents: 0, requestedCents: 0 }).ok).toBe(false);
   });
 });
+
+describe("per-organisation methods", () => {
+  it("lets an organisation switch off card or PayPal and add another method", () => {
+    expect(availableMethods("stripe", { stripe: true, paypal: true }, { stripe: { disabled: true } })).toEqual(["paypal"]);
+    expect(availableMethods("stripe", { stripe: true, paypal: true }, { paypal: { disabled: true } })).toEqual(["stripe"]);
+    expect(availableMethods("none", { stripe: false, paypal: false }, { other: { label: "Cheque", instructions: "Post to the treasurer" } })).toEqual(["other"]);
+  });
+  it("validates Stripe account, PayPal email and the other method", () => {
+    const ok = validSettings({ stripe: { accountId: "acct_1AbCdEfGhIjKlMn" }, paypal: { email: "pay@club.org" }, other: { label: "Cheque", instructions: "Post it" } });
+    expect(ok.ok && ok.value.stripe?.accountId).toBe("acct_1AbCdEfGhIjKlMn");
+    expect(validSettings({ stripe: { accountId: "bad" } }).ok).toBe(false);
+    expect(validSettings({ paypal: { email: "nope" } }).ok).toBe(false);
+    expect(validSettings({ other: { label: "", instructions: "x" } }).ok).toBe(false);
+    expect(manualInstructions("other", { other: { label: "Cheque", instructions: "Post it" } }, "R1", 500).join(" ")).toContain("Post it");
+  });
+});

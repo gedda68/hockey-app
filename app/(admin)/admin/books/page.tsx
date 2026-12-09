@@ -11,7 +11,7 @@ import { CATEGORIES, type BasQuarter, type Direction, type GstCode, type PlLine,
 
 type Tab = "report" | "entries" | "budget" | "payments" | "methods";
 interface Pay { paymentId: string; description: string; amountCents: number; status: string; method?: string; reference?: string; refundedCents: number }
-interface Settings { payid?: { id: string; name: string }; transfer?: { accountName: string; bsb: string; accountNumber: string }; cash?: { note: string } }
+interface Settings { stripe?: { accountId?: string; disabled?: boolean }; paypal?: { email?: string; disabled?: boolean }; other?: { label: string; instructions: string }; payid?: { id: string; name: string }; transfer?: { accountName: string; bsb: string; accountNumber: string }; cash?: { note: string } }
 interface TxRow { id: string; date: string; direction: Direction; categoryId: string; description: string; payee?: string; grossCents: number; gstCents: number; source: string }
 
 const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
@@ -49,7 +49,7 @@ function Books() {
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState<Pay[]>([]);
   const [recent, setRecent] = useState<Pay[]>([]);
-  const [ps, setPs] = useState({ payidId: "", payidName: "", accName: "", bsb: "", accNo: "", cash: false, cashNote: "" });
+  const [ps, setPs] = useState({ payidId: "", payidName: "", accName: "", bsb: "", accNo: "", cash: false, cashNote: "", stripeAcct: "", stripeOff: false, ppEmail: "", ppOff: false, otherLabel: "", otherInstr: "" });
   const [open, setOpen] = useState<string[]>([]);
 
   useEffect(() => {
@@ -70,7 +70,7 @@ function Books() {
       const [pm, st] = await Promise.all([call(`${base}/payments`), call(`${base}/payment-settings`)]);
       setWaiting(pm.waiting); setRecent(pm.recent); setOpen(st.open);
       const x = st.settings as Settings;
-      setPs({ payidId: x.payid?.id ?? "", payidName: x.payid?.name ?? "", accName: x.transfer?.accountName ?? "", bsb: x.transfer?.bsb ?? "", accNo: x.transfer?.accountNumber ?? "", cash: !!x.cash, cashNote: x.cash?.note ?? "" });
+      setPs({ payidId: x.payid?.id ?? "", payidName: x.payid?.name ?? "", accName: x.transfer?.accountName ?? "", bsb: x.transfer?.bsb ?? "", accNo: x.transfer?.accountNumber ?? "", cash: !!x.cash, cashNote: x.cash?.note ?? "", stripeAcct: x.stripe?.accountId ?? "", stripeOff: !!x.stripe?.disabled, ppEmail: x.paypal?.email ?? "", ppOff: !!x.paypal?.disabled, otherLabel: x.other?.label ?? "", otherInstr: x.other?.instructions ?? "" });
       setBudget(Object.fromEntries((b.lines as { categoryId: string; amountCents: number }[]).map((l) => [l.categoryId, (l.amountCents / 100).toFixed(2)])));
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't load"); }
   }, [base, year]);
@@ -100,7 +100,7 @@ function Books() {
   async function saveMethods(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
     try {
-      await call(`${base}/payment-settings`, "PUT", { payid: { id: ps.payidId, name: ps.payidName }, transfer: { accountName: ps.accName, bsb: ps.bsb, accountNumber: ps.accNo }, cash: { enabled: ps.cash, note: ps.cashNote } });
+      await call(`${base}/payment-settings`, "PUT", { payid: { id: ps.payidId, name: ps.payidName }, transfer: { accountName: ps.accName, bsb: ps.bsb, accountNumber: ps.accNo }, cash: { enabled: ps.cash, note: ps.cashNote }, stripe: { accountId: ps.stripeAcct, disabled: ps.stripeOff }, paypal: { email: ps.ppEmail, disabled: ps.ppOff }, other: { label: ps.otherLabel, instructions: ps.otherInstr } });
       toast.success("Saved"); await load();
     } catch (err) { toast.error(err instanceof Error ? err.message : "Couldn't save"); } finally { setBusy(false); }
   }
@@ -163,6 +163,9 @@ function Books() {
           <div className="sm:col-span-2"><label className={labelCls} htmlFor="bk-cat">Category</label><select id="bk-cat" className={inputCls} value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>{cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
           <div className="sm:col-span-3"><label className={labelCls} htmlFor="bk-desc">Description</label><input id="bk-desc" required maxLength={200} className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
           <div className="sm:col-span-2"><label className={labelCls} htmlFor="bk-payee">Who from or to (optional)</label><input id="bk-payee" maxLength={100} className={inputCls} value={form.payee} onChange={(e) => setForm({ ...form, payee: e.target.value })} /></div>
+          <fieldset className="grid gap-3 sm:grid-cols-2"><legend className="mb-1 text-sm font-black uppercase text-slate-700">Another way to pay</legend>
+            <div><label className={labelCls} htmlFor="pm-ol">Name</label><input id="pm-ol" className={inputCls} placeholder="e.g. Cheque, EFTPOS at the canteen" value={ps.otherLabel} onChange={(e) => setPs({ ...ps, otherLabel: e.target.value })} /></div>
+            <div><label className={labelCls} htmlFor="pm-oi">How to pay</label><input id="pm-oi" className={inputCls} value={ps.otherInstr} onChange={(e) => setPs({ ...ps, otherInstr: e.target.value })} /></div></fieldset>
           <button type="submit" disabled={busy} className="self-end rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Add</button>
         </form>
         <div className={`${card} overflow-x-auto`}><table className="w-full text-sm"><thead><tr className="text-left text-xs font-black uppercase text-slate-500"><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Description</th><th scope="col" className="text-right">Amount</th><th scope="col" className="text-right">GST</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
@@ -182,7 +185,13 @@ function Books() {
 
       {tab === "methods" && (
         <form onSubmit={saveMethods} className={`${card} space-y-4`}>
-          <p className="text-sm font-semibold text-slate-600">Card and PayPal are switched on for the whole platform. Add your own PayID, bank account or cash option here so people can pay you directly. Open to payers now: <b>{open.length ? open.join(", ") : "nothing yet"}</b>.</p>
+          <p className="text-sm font-semibold text-slate-600">Set how <b>you</b> get paid. Card and PayPal money can go straight to your own Stripe and PayPal accounts, and you can add PayID, bank transfer, cash or any other way. Open to payers now: <b>{open.length ? open.join(", ") : "nothing yet"}</b>.</p>
+          <fieldset className="grid gap-3 sm:grid-cols-2"><legend className="mb-1 text-sm font-black uppercase text-slate-700">Card (Stripe)</legend>
+            <div><label className={labelCls} htmlFor="pm-st">Your Stripe account id (acct_…)</label><input id="pm-st" className={inputCls} placeholder="Leave empty to use the platform account" value={ps.stripeAcct} onChange={(e) => setPs({ ...ps, stripeAcct: e.target.value })} /></div>
+            <label className="flex items-center gap-2 self-end text-sm font-bold"><input type="checkbox" checked={ps.stripeOff} onChange={(e) => setPs({ ...ps, stripeOff: e.target.checked })} /> Don&apos;t offer card payments</label></fieldset>
+          <fieldset className="grid gap-3 sm:grid-cols-2"><legend className="mb-1 text-sm font-black uppercase text-slate-700">PayPal</legend>
+            <div><label className={labelCls} htmlFor="pm-pp">Your PayPal business email</label><input id="pm-pp" type="email" className={inputCls} placeholder="Leave empty to use the platform account" value={ps.ppEmail} onChange={(e) => setPs({ ...ps, ppEmail: e.target.value })} /></div>
+            <label className="flex items-center gap-2 self-end text-sm font-bold"><input type="checkbox" checked={ps.ppOff} onChange={(e) => setPs({ ...ps, ppOff: e.target.checked })} /> Don&apos;t offer PayPal</label></fieldset>
           <fieldset className="grid gap-3 sm:grid-cols-2"><legend className="mb-1 text-sm font-black uppercase text-slate-700">PayID</legend>
             <div><label className={labelCls} htmlFor="pm-pid">PayID (email, mobile or ABN)</label><input id="pm-pid" className={inputCls} value={ps.payidId} onChange={(e) => setPs({ ...ps, payidId: e.target.value })} /></div>
             <div><label className={labelCls} htmlFor="pm-pname">Name shown when paying</label><input id="pm-pname" className={inputCls} value={ps.payidName} onChange={(e) => setPs({ ...ps, payidName: e.target.value })} /></div></fieldset>
