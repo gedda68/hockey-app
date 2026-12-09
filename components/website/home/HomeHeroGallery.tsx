@@ -33,11 +33,14 @@ export default function HomeHeroGallery({
 
   const scrollThumbIntoView = useCallback(
     (index: number) => {
+      // Move only the thumbnail strip sideways. (scrollIntoView would also scroll the whole page back up to the
+      // gallery every time the slideshow advances, which yanked visitors away from the bottom of the page.)
       const el = thumbRefs.current[index];
-      el?.scrollIntoView({
+      const strip = el?.parentElement;
+      if (!el || !strip || strip.scrollWidth <= strip.clientWidth) return;
+      strip.scrollTo({
+        left: el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2,
         behavior: reduceMotion ? "auto" : "smooth",
-        inline: "center",
-        block: "nearest",
       });
     },
     [reduceMotion],
