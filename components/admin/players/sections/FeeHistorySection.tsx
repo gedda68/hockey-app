@@ -102,7 +102,7 @@ export default function FeeHistorySection({
       {/* Summary */}
       {fees.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
-          <div className="bg-[var(--brand-ink,#06054e)]/5 rounded-2xl p-3 text-center">
+          <div className="bg-[var(--brand-frame,#06054e)]/5 rounded-2xl p-3 text-center">
             <p className="text-xl font-black text-[var(--brand-ink,#06054e)]">
               ${totalAmount.toFixed(2)}
             </p>
@@ -147,7 +147,7 @@ export default function FeeHistorySection({
         <div className="overflow-x-auto rounded-2xl border border-slate-100 shadow-sm">
           <table className="w-full text-xs">
             <thead>
-              <tr className="bg-[var(--brand-ink,#06054e)] text-white">
+              <tr className="bg-[var(--brand-frame,#06054e)] text-white">
                 <th className="text-left px-4 py-3 font-black uppercase text-[10px] rounded-tl-2xl">Date</th>
                 <th className="text-left px-4 py-3 font-black uppercase text-[10px]">Description</th>
                 <th className="text-left px-4 py-3 font-black uppercase text-[10px]">Type</th>

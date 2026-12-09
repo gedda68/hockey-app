@@ -24,7 +24,7 @@ const BUILTIN_TITLES: Record<string, string> = { home: "Home page welcome", news
 type Rec = Record<string, { label?: string; hidden?: boolean } | undefined>;
 const card = "rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100";
 const input = "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm";
-const primary = "rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2.5 text-sm font-black uppercase tracking-wide text-white hover:bg-[#1a1870] disabled:opacity-50";
+const primary = "rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2.5 text-sm font-black uppercase tracking-wide text-white hover:bg-[#1a1870] disabled:opacity-50";
 
 type Editing = { pageId: string | null; kind: "builtin" | "custom"; key?: string; title: string; menuLabel: string; heading: string; mainLabel: string; html: string; sections: Sec[]; published: boolean; order: number };
 
@@ -113,7 +113,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
 
       <div role="tablist" className="flex gap-2">
         {([["header", "Header & menu"], ["pages", "Pages"], ["sponsors", "Sponsors"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setEditing(null); }} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === k ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setEditing(null); }} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === k ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>
         ))}
       </div>
 
@@ -240,9 +240,9 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
           <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100">
             <p className="mb-2 text-xs font-bold text-slate-600">Buttons under the heading change the content in the middle of the page. “{editing.kind === "custom" ? (editing.title || "Page") : BUILTIN_TITLES[editing.key ?? ""] ?? "Page"}” is the main content; add buttons such as History or Honour board.</p>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${sec === -1 ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white ring-1 ring-slate-300"}`} onClick={() => setSec(-1)}>{editing.mainLabel.trim() || (editing.kind === "custom" ? editing.title || "Main" : MAIN_DEFAULTS[editing.key ?? ""] ?? "Main")}</button>
+              <button type="button" className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${sec === -1 ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white ring-1 ring-slate-300"}`} onClick={() => setSec(-1)}>{editing.mainLabel.trim() || (editing.kind === "custom" ? editing.title || "Main" : MAIN_DEFAULTS[editing.key ?? ""] ?? "Main")}</button>
               {editing.sections.map((s, i) => (
-                <button key={s.id || i} type="button" className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${sec === i ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white ring-1 ring-slate-300"}`} onClick={() => setSec(i)}>{s.label || "(unnamed)"}</button>
+                <button key={s.id || i} type="button" className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${sec === i ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white ring-1 ring-slate-300"}`} onClick={() => setSec(i)}>{s.label || "(unnamed)"}</button>
               ))}
               {editing.sections.length < 8 && (
                 <button type="button" className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-400 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-white" onClick={() => { setEditing({ ...editing, sections: [...editing.sections, { id: "", label: "New button", heading: "", html: "" }] }); setSec(editing.sections.length); }}><Plus size={12} /> Add button</button>

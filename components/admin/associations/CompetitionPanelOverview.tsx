@@ -131,7 +131,7 @@ export default function CompetitionPanelOverview({ associationId }: { associatio
               aria-selected={filter === k}
               onClick={() => setFilter(k)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                filter === k ? "bg-[var(--brand-ink,#06054e)] text-white shadow" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-slate-300"
+                filter === k ? "bg-[var(--brand-frame,#06054e)] text-white shadow" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-slate-300"
               }`}
             >
               {label}
@@ -190,7 +190,7 @@ export default function CompetitionPanelOverview({ associationId }: { associatio
                   <span className="font-black tabular-nums text-[var(--brand-ink,#06054e)]">{pct}%</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                  <div className="h-full rounded-full bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-sky-500" style={{ width: `${pct}%` }} />
+                  <div className="h-full rounded-full bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-sky-500" style={{ width: `${pct}%` }} />
                 </div>
               </div>
 

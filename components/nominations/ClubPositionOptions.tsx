@@ -81,7 +81,7 @@ export default function ClubPositionOptions() {
                 <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-xl text-xs font-black"><CheckCircle size={13} /> Nominated</span>
               ) : p.allowed ? (
                 <button type="button" onClick={() => { setOpen(open === p.windowId ? null : p.windowId); setStatement(""); }}
-                  className="px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-xs hover:bg-[#0a0870] shadow">
+                  className="px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black uppercase text-xs hover:bg-[#0a0870] shadow">
                   Nominate →
                 </button>
               ) : null}

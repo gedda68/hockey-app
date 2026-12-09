@@ -12,7 +12,7 @@ interface Proposal { fixtureId: string; game: number; gameName: string; side: "h
 interface Data { teamCount: number; regularSeasonDone: boolean; games: Game[]; proposals: Proposal[]; blocked: { fixtureId: string; message: string }[]; waitingFor: string }
 
 const inp = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
-const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40";
+const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-40";
 const when = (s?: string | null) => (s ? new Date(s).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" }) : "Not scheduled");
 
 export default function FinalsPage({ params }: { params: Promise<{ associationId: string }> }) {

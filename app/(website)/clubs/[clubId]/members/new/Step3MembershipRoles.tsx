@@ -97,7 +97,7 @@ export function Step3MembershipRoles({
                       onClick={() => toggleRole(role.roleId)}
                       className={`p-4 rounded-xl border-2 transition-all text-left ${
                         formData.roles.includes(role.roleId)
-                          ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)] text-white"
+                          ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)] text-white"
                           : "border-slate-200 bg-slate-50 hover:border-slate-300"
                       }`}
                     >

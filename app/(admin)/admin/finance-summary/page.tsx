@@ -36,7 +36,7 @@ function PlanForm({ defaults, today, label, onSubmit }: { defaults?: { count: nu
       <div><label className={labelCls}>Instalments</label><input type="number" min={2} max={24} className={inputCls} value={count} onChange={(e) => setCount(e.target.value)} /></div>
       <div><label className={labelCls}>How often</label><select className={inputCls} value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>{FREQUENCIES.map((f) => <option key={f} value={f}>{FREQUENCY_LABELS[f]}</option>)}</select></div>
       <div><label className={labelCls}>First due</label><input type="date" min={today} className={inputCls} value={firstDue} onChange={(e) => setFirstDue(e.target.value)} /></div>
-      <button type="button" disabled={busy || !firstDue} onClick={async () => { setBusy(true); try { await onSubmit({ count: Number(count), frequency, firstDue }); } finally { setBusy(false); } }} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">{label}</button>
+      <button type="button" disabled={busy || !firstDue} onClick={async () => { setBusy(true); try { await onSubmit({ count: Number(count), frequency, firstDue }); } finally { setBusy(false); } }} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">{label}</button>
     </div>
   );
 }
@@ -162,7 +162,7 @@ export default function FinanceSummaryPage() {
               </div>
               <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={settings.family.enabled} onChange={(e) => setSettings({ ...settings, family: { ...settings.family, enabled: e.target.checked } })} /> Give family discounts (percentage off the club fee for juniors who share a parent or guardian; the member paying the most pays in full)</label>
               <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => run(() => call("/api/admin/fee-settings", "PUT", settings), "Saved")} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-black text-white">Save</button>
+                <button type="button" onClick={() => run(() => call("/api/admin/fee-settings", "PUT", settings), "Saved")} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2 text-sm font-black text-white">Save</button>
                 <button type="button" disabled={!settings.family.enabled} onClick={async () => { try { setDisc(await call("/api/admin/family-discounts", "POST", { apply: false })); } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } }} className="rounded-xl border-2 border-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-black text-[var(--brand-ink,#06054e)] disabled:opacity-40">Preview discounts on unpaid fees</button>
               </div>
               {disc && (

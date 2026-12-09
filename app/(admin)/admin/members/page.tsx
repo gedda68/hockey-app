@@ -187,7 +187,7 @@ export default function MembersPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
+              <div className="w-14 h-14 rounded-2xl bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center">
                 <Users size={28} />
               </div>
               <div>
@@ -218,7 +218,7 @@ export default function MembersPage() {
                   </Link>
                   <Link
                     href="/admin/members/create"
-                    className="flex items-center gap-2 px-5 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold text-sm hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+                    className="flex items-center gap-2 px-5 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold text-sm hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
                   >
                     <Plus size={16} />
                     Add Member

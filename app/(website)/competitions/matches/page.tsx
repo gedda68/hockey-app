@@ -121,7 +121,7 @@ export default async function MatchesPage({
   const showStandings = Boolean(single);
 
   return (
-    <div className="@container min-h-screen w-full bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 pb-12 @2xl:px-8 @5xl:px-12">
+    <div className="@container min-h-screen w-full bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 pb-12 @2xl:px-8 @5xl:px-12">
       <PageBanner className="mb-6" title="Match Centre" back={{ href: "/competitions", label: "Back to Competitions" }} />
       <MyFixturesStrip title="My fixtures" />
 

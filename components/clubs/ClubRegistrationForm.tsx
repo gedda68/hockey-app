@@ -137,7 +137,7 @@ export default function ClubRegistrationForm({
       {/* Header */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-start gap-4 mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center">
             <Building2 size={32} />
           </div>
           <div>
@@ -315,7 +315,7 @@ export default function ClubRegistrationForm({
                 onClick={() => setMembershipType(type)}
                 className={`px-6 py-4 rounded-xl font-bold transition-all ${
                   membershipType === type
-                    ? "bg-[var(--brand-ink,#06054e)] text-white"
+                    ? "bg-[var(--brand-frame,#06054e)] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
@@ -352,7 +352,7 @@ export default function ClubRegistrationForm({
             <button
               type="submit"
               disabled={isSubmitting || selectedRoles.length === 0}
-              className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>

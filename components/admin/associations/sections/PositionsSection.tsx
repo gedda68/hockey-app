@@ -52,7 +52,7 @@ export default function PositionsSection({
         <button
           type="button"
           onClick={addPosition}
-          className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
         >
           <Plus size={18} />
           Add Position

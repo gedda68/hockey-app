@@ -606,7 +606,7 @@ export default function RosterCard({
             <button
               style={readOnly ? { display: "none" } : undefined}
               onClick={onAddTeam}
-              className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg inline-flex items-center gap-2"
+              className="px-8 py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg inline-flex items-center gap-2"
             >
               <svg
                 className="w-5 h-5"

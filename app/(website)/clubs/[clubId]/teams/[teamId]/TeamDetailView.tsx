@@ -298,7 +298,7 @@ export default function TeamDetailView({
 
             <div className="w-full bg-slate-100 rounded-full h-3">
               <div
-                className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-yellow-400 h-3 rounded-full transition-all"
+                className="bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-yellow-400 h-3 rounded-full transition-all"
                 style={{
                   width: `${Math.min(
                     (team.statistics.totalRegistered / 18) * 100,
@@ -490,7 +490,7 @@ export default function TeamDetailView({
             </p>
             <button
               onClick={() => setShowRosterManager(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               <UserPlus size={20} />
               Add First Player
@@ -519,7 +519,7 @@ export default function TeamDetailView({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start gap-2">
                       {player.jerseyNumber && (
-                        <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center text-sm font-black">
+                        <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center text-sm font-black">
                           {player.jerseyNumber}
                         </span>
                       )}

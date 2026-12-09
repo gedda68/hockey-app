@@ -88,7 +88,7 @@ export default function UnavailabilityModal({ player, onConfirm, onCancel }: Una
                   onClick={() => setType(value)}
                   className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-sm font-bold transition-all text-left ${
                     type === value
-                      ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/5 text-[var(--brand-ink,#06054e)]"
+                      ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)]/5 text-[var(--brand-ink,#06054e)]"
                       : "border-slate-200 text-slate-600 hover:border-slate-300"
                   }`}
                 >
@@ -124,7 +124,7 @@ export default function UnavailabilityModal({ player, onConfirm, onCancel }: Una
                 onChange={(e) => setWeeks(Number(e.target.value))}
                 className="flex-1 accent-[var(--brand-ink,#06054e)]"
               />
-              <span className="w-20 text-center px-3 py-1.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-sm font-black">
+              <span className="w-20 text-center px-3 py-1.5 bg-[var(--brand-frame,#06054e)] text-white rounded-xl text-sm font-black">
                 {weeks} wk{weeks !== 1 ? "s" : ""}
               </span>
             </div>
@@ -152,7 +152,7 @@ export default function UnavailabilityModal({ player, onConfirm, onCancel }: Una
         <div className="px-6 py-4 border-t border-slate-200 flex gap-3">
           <button
             onClick={handleConfirm}
-            className="flex-1 py-2.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-sm font-black uppercase hover:bg-[#0a0870] transition-colors"
+            className="flex-1 py-2.5 bg-[var(--brand-frame,#06054e)] text-white rounded-xl text-sm font-black uppercase hover:bg-[#0a0870] transition-colors"
           >
             Confirm
           </button>

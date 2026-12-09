@@ -10,6 +10,7 @@ import {
   requirePermission,
   requireResourceAccess,
 } from "@/lib/auth/middleware";
+import { rosterScope } from "@/lib/rep/rosterScope";
 
 export async function GET(
   request: NextRequest,
@@ -19,17 +20,17 @@ export async function GET(
     const { ageGroup: encodedAgeGroup } = await params;
     const ageGroup = decodeURIComponent(encodedAgeGroup);
 
+    const { user, response: authRes } = await requirePermission(request, "team.roster");
+    if (authRes) return authRes;
+
     const client = await clientPromise;
     const db = client.db(dbName());
     const rostersCollection = db.collection("rosters");
 
-    const roster = await rostersCollection.findOne({ ageGroup });
+    const roster = await rostersCollection.findOne({ ageGroup, ...rosterScope(user) });
     if (!roster) {
       return NextResponse.json({ error: "Roster not found" }, { status: 404 });
     }
-
-    const { response: authRes } = await requirePermission(request, "team.roster");
-    if (authRes) return authRes;
     const clubId = (roster as { clubId?: string }).clubId;
     if (clubId) {
       const { response: scopeRes } = await requireResourceAccess(request, "club", clubId);
@@ -60,18 +61,19 @@ export async function PUT(
     const { ageGroup: encodedAgeGroup } = await params;
     const ageGroup = decodeURIComponent(encodedAgeGroup);
 
+    const { user, response: permRes } = await requirePermission(request, "team.edit");
+    if (permRes) return permRes;
+
     const client = await clientPromise;
     const db = client.db(dbName());
-    const existing = await db.collection("rosters").findOne({ ageGroup });
+    const scope = rosterScope(user);
+    const existing = await db.collection("rosters").findOne({ ageGroup, ...scope });
     if (!existing) {
       return NextResponse.json(
         { error: `Roster "${ageGroup}" not found` },
         { status: 404 },
       );
     }
-
-    const { response: permRes } = await requirePermission(request, "team.edit");
-    if (permRes) return permRes;
     const clubIdEarly = (existing as { clubId?: string }).clubId;
     if (clubIdEarly) {
       const { response: scopeRes } = await requireResourceAccess(request, "club", clubIdEarly);
@@ -105,13 +107,13 @@ export async function PUT(
 
     const updateResult = await db
       .collection("rosters")
-      .updateOne({ ageGroup }, { $set: updateData });
+      .updateOne({ _id: existing._id }, { $set: updateData });
 
     if (updateResult.matchedCount === 0) {
       return NextResponse.json({ error: "Roster not found for update" }, { status: 404 });
     }
 
-    const updated = await db.collection("rosters").findOne({ ageGroup });
+    const updated = await db.collection("rosters").findOne({ _id: existing._id });
 
     try {
       revalidatePath("/rosters");
@@ -157,11 +159,14 @@ export async function DELETE(
     }
 
     const decodedAgeGroup = decodeURIComponent(ageGroup);
+    const { user, response: delPermRes } = await requirePermission(request, "team.edit");
+    if (delPermRes) return delPermRes;
     const db = await getDatabase();
 
     const rosterDoc = await db.collection("rosters").findOne({
       ageGroup: decodedAgeGroup,
       season,
+      ...rosterScope(user),
     });
     if (!rosterDoc) {
       return NextResponse.json(
@@ -169,9 +174,6 @@ export async function DELETE(
         { status: 404 },
       );
     }
-
-    const { response: delPermRes } = await requirePermission(request, "team.edit");
-    if (delPermRes) return delPermRes;
     const delClubId = (rosterDoc as { clubId?: string }).clubId;
     if (delClubId) {
       const { response: scopeRes } = await requireResourceAccess(request, "club", delClubId);
@@ -179,8 +181,7 @@ export async function DELETE(
     }
 
     const result = await archiveDelete(db.collection("rosters"), {
-      ageGroup: decodedAgeGroup,
-      season,
+      _id: rosterDoc._id,
     });
 
     if (result.deletedCount === 0) {

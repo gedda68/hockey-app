@@ -227,7 +227,7 @@ export default function CompleteRegistrationForm({
             </button>
             <button
               onClick={() => router.push(`/clubs/${clubId}/teams`)}
-              className="flex-1 px-6 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+              className="flex-1 px-6 py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               Browse Teams
             </button>
@@ -284,7 +284,7 @@ export default function CompleteRegistrationForm({
                       currentStep > step.num
                         ? "bg-green-500 text-white"
                         : currentStep === step.num
-                        ? "bg-[var(--brand-ink,#06054e)] text-white"
+                        ? "bg-[var(--brand-frame,#06054e)] text-white"
                         : "bg-slate-200 text-slate-400"
                     }`}
                   >

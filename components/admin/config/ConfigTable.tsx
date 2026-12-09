@@ -275,7 +275,7 @@ export default function ConfigTable({
           <button
             onClick={handleAdd}
             disabled={isAdding}
-            className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg disabled:opacity-50"
+            className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg disabled:opacity-50"
           >
             <Plus size={20} />
             Add {singularName}
@@ -309,7 +309,7 @@ export default function ConfigTable({
               <button
                 onClick={handleSaveNew}
                 disabled={isSaving}
-                className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50"
               >
                 <Save size={18} />
                 {isSaving ? "Saving..." : "Save"}
@@ -328,7 +328,7 @@ export default function ConfigTable({
 
         {/* Items Table */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 overflow-hidden">
-          <div className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-[#090836] p-6">
+          <div className="bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-[#090836] p-6">
             <h2 className="text-2xl font-black uppercase text-white flex items-center gap-2">
               <Icon size={24} />
               All {title} ({items.length})

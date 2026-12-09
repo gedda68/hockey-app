@@ -561,7 +561,7 @@ export default function SelectionPolicyForm({
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-[var(--brand-ink,#06054e)] px-8 py-3 font-black uppercase text-sm text-white shadow-lg disabled:opacity-50"
+            className="rounded-xl bg-[var(--brand-frame,#06054e)] px-8 py-3 font-black uppercase text-sm text-white shadow-lg disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save policy"}
           </button>

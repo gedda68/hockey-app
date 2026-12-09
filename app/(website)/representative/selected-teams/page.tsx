@@ -19,7 +19,7 @@ export default async function SelectedTeamsPage({ searchParams }: { searchParams
       {seasons.length > 1 && (
         <nav aria-label="Season" className="flex flex-wrap gap-2">
           {seasons.map((s) => (
-            <Link key={s} href={`?season=${encodeURIComponent(s)}`} className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${s === season ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{s}</Link>
+            <Link key={s} href={`?season=${encodeURIComponent(s)}`} className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${s === season ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{s}</Link>
           ))}
         </nav>
       )}

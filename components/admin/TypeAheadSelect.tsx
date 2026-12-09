@@ -181,7 +181,7 @@ export default function TypeAheadSelect({
                   onMouseEnter={() => setHighlightedIndex(index)}
                   className={`w-full p-3 text-left transition-all ${
                     index === highlightedIndex
-                      ? "bg-[var(--brand-ink,#06054e)] text-white"
+                      ? "bg-[var(--brand-frame,#06054e)] text-white"
                       : "hover:bg-slate-50"
                   } ${option[valueField] === value ? "font-bold" : ""}`}
                 >

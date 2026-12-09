@@ -599,7 +599,7 @@ export default function RosterManager({
                               </h4>
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {player.jerseyNumber && (
-                                  <span className="px-1.5 py-0.5 bg-[var(--brand-ink,#06054e)] text-white rounded text-[10px] font-bold">
+                                  <span className="px-1.5 py-0.5 bg-[var(--brand-frame,#06054e)] text-white rounded text-[10px] font-bold">
                                     #{player.jerseyNumber}
                                   </span>
                                 )}
@@ -734,7 +734,7 @@ export default function RosterManager({
               <button
                 onClick={handleSaveLeadership}
                 disabled={isSaving}
-                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50"
               >
                 {isSaving ? (
                   <>

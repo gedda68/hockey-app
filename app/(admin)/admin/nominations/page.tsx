@@ -293,7 +293,7 @@ function PeriodBanner({ period, season, ageGroup, onPeriodSaved }: PeriodBannerP
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2 bg-[var(--brand-ink,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2 bg-[var(--brand-frame,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] transition-all disabled:opacity-50"
           >
             {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
             Save Period
@@ -374,7 +374,7 @@ function SquadPanel({
     <div className="space-y-1.5">
       {mainSquad.map((nom, i) => (
         <div key={nom._id ?? nom.nominationId} className="flex items-center gap-3">
-          <span className="w-6 h-6 bg-[var(--brand-ink,#06054e)] text-white rounded-full text-[10px] font-black flex items-center justify-center flex-shrink-0">
+          <span className="w-6 h-6 bg-[var(--brand-frame,#06054e)] text-white rounded-full text-[10px] font-black flex items-center justify-center flex-shrink-0">
             {i + 1}
           </span>
           <div className="flex-1 min-w-0">
@@ -825,7 +825,7 @@ export default function NominationsPage() {
             <select
               value={ageGroup}
               onChange={(e) => setAgeGroup(e.target.value)}
-              className="px-3 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-sm font-bold border-0 focus:ring-2 focus:ring-yellow-400 min-w-[140px]"
+              className="px-3 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl text-sm font-bold border-0 focus:ring-2 focus:ring-yellow-400 min-w-[140px]"
             >
               {availableAgeGroups.length === 0 && (
                 <option value="">No age groups</option>
@@ -845,7 +845,7 @@ export default function NominationsPage() {
             onClick={() => setActiveTab("eligible")}
             className={`px-5 py-2 rounded-xl text-xs font-black uppercase transition-all ${
               activeTab === "eligible"
-                ? "bg-[var(--brand-ink,#06054e)] text-white"
+                ? "bg-[var(--brand-frame,#06054e)] text-white"
                 : "text-slate-400 hover:text-[var(--brand-ink,#06054e)]"
             }`}
           >
@@ -863,7 +863,7 @@ export default function NominationsPage() {
             onClick={() => setActiveTab("nominations")}
             className={`px-5 py-2 rounded-xl text-xs font-black uppercase transition-all ${
               activeTab === "nominations"
-                ? "bg-[var(--brand-ink,#06054e)] text-white"
+                ? "bg-[var(--brand-frame,#06054e)] text-white"
                 : "text-slate-400 hover:text-[var(--brand-ink,#06054e)]"
             }`}
           >
@@ -875,7 +875,7 @@ export default function NominationsPage() {
                   className={`px-1.5 py-0.5 rounded-full text-[10px] ${
                     activeTab === "nominations"
                       ? "bg-white/20"
-                      : "bg-[var(--brand-ink,#06054e)] text-white"
+                      : "bg-[var(--brand-frame,#06054e)] text-white"
                   }`}
                 >
                   {nominations.length}
@@ -898,7 +898,7 @@ export default function NominationsPage() {
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
                     activeTab === "selection"
-                      ? "bg-[var(--brand-ink,#06054e)]/20 text-[var(--brand-ink,#06054e)]"
+                      ? "bg-[var(--brand-frame,#06054e)]/20 text-[var(--brand-ink,#06054e)]"
                       : "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)]"
                   }`}
                 >
@@ -1098,7 +1098,7 @@ export default function NominationsPage() {
                                       <button
                                         disabled={isNominating}
                                         onClick={() => handleNominate(member)}
-                                        className="px-4 py-1.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white text-xs font-black uppercase rounded-xl transition-all disabled:opacity-50 flex items-center gap-1.5 ml-auto"
+                                        className="px-4 py-1.5 bg-[var(--brand-frame,#06054e)] hover:bg-[#0a0870] text-white text-xs font-black uppercase rounded-xl transition-all disabled:opacity-50 flex items-center gap-1.5 ml-auto"
                                       >
                                         {isNominating ? (
                                           <Loader2 size={12} className="animate-spin" />
@@ -1132,7 +1132,7 @@ export default function NominationsPage() {
                     onClick={() => setStatusFilter(s)}
                     className={`px-4 py-1.5 rounded-xl text-xs font-black uppercase transition-all ${
                       statusFilter === s
-                        ? "bg-[var(--brand-ink,#06054e)] text-white"
+                        ? "bg-[var(--brand-frame,#06054e)] text-white"
                         : "bg-white border border-slate-200 text-slate-400 hover:text-[var(--brand-ink,#06054e)]"
                     }`}
                   >
@@ -1324,7 +1324,7 @@ export default function NominationsPage() {
                                 nom.status === "accepted" && isShadow ? "bg-amber-200 text-amber-800"
                                 : nom.status === "accepted" ? "bg-green-200 text-green-800"
                                 : nom.status === "rejected" ? "bg-slate-200 text-slate-500"
-                                : "bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)]"
+                                : "bg-[var(--brand-frame,#06054e)]/10 text-[var(--brand-ink,#06054e)]"
                               }`}>
                                 {(nom.memberName ?? nom.nomineeName ?? "?").charAt(0).toUpperCase()}
                               </div>
@@ -1472,7 +1472,7 @@ export default function NominationsPage() {
                 <div className="lg:col-span-1">
                   <div className="sticky top-6 bg-white rounded-3xl border-2 border-slate-100 shadow-sm overflow-hidden">
                     {/* Panel header */}
-                    <div className="bg-[var(--brand-ink,#06054e)] px-6 py-5">
+                    <div className="bg-[var(--brand-frame,#06054e)] px-6 py-5">
                       <div className="flex items-center gap-3 mb-3">
                         <ShieldCheck size={20} className="text-yellow-400" />
                         <h3 className="font-black uppercase text-white text-sm tracking-widest">

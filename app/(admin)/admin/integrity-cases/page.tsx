@@ -7,7 +7,7 @@ import { CATEGORIES, FLAG_LABELS, type Case, type CaseRole } from "@/lib/integri
 type V = Partial<Case> & { roles: CaseRole[]; anonymous?: boolean; outcome?: { outcome: string } };
 type Person = { memberId: string; name: string };
 const inp = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800";
-const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40";
+const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-40";
 const label = (id?: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
 export default function IntegrityCasesPage() {

@@ -104,7 +104,7 @@ export default function ExemptionsPage() {
             onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, MAX_FILES))} />
           {rule.secondAcceptance && <p className="mt-1 font-normal text-amber-700">Holiday requests need a second reviewer to accept as well.</p>}
         </div>
-        <button disabled={busy} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-50`}>{busy ? "Sending…" : "Send request"}</button>
+        <button disabled={busy} className={`${btn} bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-50`}>{busy ? "Sending…" : "Send request"}</button>
       </form>
 
       <div className="space-y-3">

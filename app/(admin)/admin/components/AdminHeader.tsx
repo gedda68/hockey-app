@@ -4,7 +4,7 @@
 import BackLink from "@/components/ui/BackLink";
 export default function AdminHeader() {
   return (
-    <div className="bg-[var(--brand-ink,#06054e)] text-white">
+    <div className="bg-[var(--brand-frame,#06054e)] text-white">
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="flex items-center justify-between">
           <div>

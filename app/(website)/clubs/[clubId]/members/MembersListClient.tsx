@@ -462,7 +462,7 @@ export default function MembersList({ clubId }: MembersListProps) {
                 onClick={() => setStatusFilter(s)}
                 aria-pressed={statusFilter === s}
                 className={`rounded-lg px-3 py-1.5 capitalize transition ${
-                  statusFilter === s ? "bg-[var(--brand-ink,#06054e)] text-white" : "text-slate-600 hover:bg-slate-200"
+                  statusFilter === s ? "bg-[var(--brand-frame,#06054e)] text-white" : "text-slate-600 hover:bg-slate-200"
                 }`}
               >
                 {s}
@@ -488,7 +488,7 @@ export default function MembersList({ clubId }: MembersListProps) {
                   onClick={() => addSort(field)}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-bold transition-all text-xs ${
                     isActive
-                      ? "bg-[var(--brand-ink,#06054e)] text-white"
+                      ? "bg-[var(--brand-frame,#06054e)] text-white"
                       : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
@@ -511,7 +511,7 @@ export default function MembersList({ clubId }: MembersListProps) {
           {/* Add Member Button */}
           <Link
             href={`/clubs/${clubId}/members/new`}
-            className="flex items-center justify-center gap-2 px-5 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black text-sm hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all whitespace-nowrap lg:ml-auto"
+            className="flex items-center justify-center gap-2 px-5 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black text-sm hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all whitespace-nowrap lg:ml-auto"
           >
             <Plus size={18} />
             Add Member
@@ -601,7 +601,7 @@ export default function MembersList({ clubId }: MembersListProps) {
           ) : (
             <Link
               href={`/clubs/${clubId}/members/new`}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               <Plus size={20} />
               Add First Member
@@ -688,7 +688,7 @@ export default function MembersList({ clubId }: MembersListProps) {
                                 <li key={t.teamId}>
                                   <Link
                                     href={`/clubs/${clubId}/teams/${encodeURIComponent(t.teamId)}`}
-                                    className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-ink,#06054e)] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#1a1870]"
+                                    className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-frame,#06054e)] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#1a1870]"
                                     title={`${t.name}${t.season ? ` (${t.season})` : ""} · ${t.role}`}
                                   >
                                     {t.name}
@@ -777,7 +777,7 @@ export default function MembersList({ clubId }: MembersListProps) {
                         disabled={page === "..."}
                         className={`min-w-[40px] h-10 rounded-xl font-black transition-all ${
                           page === currentPage
-                            ? "bg-[var(--brand-ink,#06054e)] text-white"
+                            ? "bg-[var(--brand-frame,#06054e)] text-white"
                             : page === "..."
                               ? "bg-transparent text-slate-400 cursor-default"
                               : "bg-slate-100 text-slate-700 hover:bg-slate-200"

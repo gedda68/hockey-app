@@ -12,7 +12,7 @@ function ClubIcon({ src, alt }: { src?: string; alt: string }) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt={alt} className="h-8 w-8 shrink-0 rounded-full bg-slate-100 object-contain" />;
   }
-  return <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-ink,#06054e)] text-[10px] font-black text-yellow-200">{alt.trim().slice(0, 2).toUpperCase() || "?"}</span>;
+  return <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-frame,#06054e)] text-[10px] font-black text-yellow-200">{alt.trim().slice(0, 2).toUpperCase() || "?"}</span>;
 }
 
 export default function StatsTable({ title, columns, rows, empty = "No results recorded yet." }: { title: string; columns: StatsColumn[]; rows: StatsRowData[]; empty?: string }) {

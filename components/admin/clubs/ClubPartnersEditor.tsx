@@ -143,7 +143,7 @@ export default function ClubPartnersEditor({
             <label
               className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition-colors ${
                 isEdit && clubId
-                  ? "bg-[var(--brand-ink,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
+                  ? "bg-[var(--brand-frame,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                   : "cursor-not-allowed bg-slate-200 text-slate-400"
               }`}
             >

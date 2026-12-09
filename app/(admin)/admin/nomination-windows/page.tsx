@@ -253,7 +253,7 @@ function WindowCard({ win, onTransition, onStartBallot, onDelete, transitioning 
             <button
               onClick={() => onTransition(win.windowId, "open")}
               disabled={isActive}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-xs font-black uppercase hover:bg-[#0a0870] disabled:opacity-50 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--brand-frame,#06054e)] text-white rounded-xl text-xs font-black uppercase hover:bg-[#0a0870] disabled:opacity-50 transition-colors"
             >
               {isActive ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}
               Publish
@@ -734,7 +734,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center gap-2 px-6 py-2 bg-[var(--brand-ink,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 px-6 py-2 bg-[var(--brand-frame,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] disabled:opacity-50 transition-colors"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
               Create Window
@@ -887,7 +887,7 @@ function NominationWindowsInner() {
             </select>
             <button
               onClick={() => setShowCreate(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] transition-colors"
             >
               <Plus size={14} />
               New Window
@@ -910,7 +910,7 @@ function NominationWindowsInner() {
               {label}
               {counts[key] != null && counts[key]! > 0 && (
                 <span className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] ${
-                  tab === key ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-slate-100 text-slate-500"
+                  tab === key ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-slate-100 text-slate-500"
                 }`}>
                   {counts[key]}
                 </span>
@@ -959,7 +959,7 @@ function NominationWindowsInner() {
             </p>
             <button
               onClick={() => setShowCreate(true)}
-              className="inline-flex items-center gap-2 px-5 py-2 bg-[var(--brand-ink,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2 bg-[var(--brand-frame,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] transition-colors"
             >
               <Plus size={14} />
               New Window

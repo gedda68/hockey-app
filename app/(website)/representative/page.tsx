@@ -265,15 +265,15 @@ export default function RepresentativePage() {
 
   if (loading && allRosters.length === 0)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--brand-ink,#06054e)]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--brand-frame,#06054e)]">
         <Loader2 className="w-12 h-12 text-yellow-400 animate-spin" />
       </div>
     );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800">
       {/* Header */}
-      <div className="bg-[var(--brand-ink,#06054e)] text-white pt-8 pb-20 text-center">
+      <div className="bg-[var(--brand-frame,#06054e)] text-white pt-8 pb-20 text-center">
         <div className="max-w-7xl mx-auto px-4">
           <BackLink tone="onDark" href="/">Back to Home</BackLink>
 
@@ -607,7 +607,7 @@ export default function RepresentativePage() {
                           href={t.tournamentlink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-6 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-full text-xs font-black uppercase"
+                          className="px-6 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-full text-xs font-black uppercase"
                         >
                           Link
                         </a>

@@ -310,7 +310,7 @@ export default function AddPlayerForm() {
         </div>
       </section>
 
-      <button className="w-full bg-[var(--brand-ink,#06054e)] text-white p-5 rounded-2xl font-black uppercase flex items-center justify-center gap-2 hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-xl">
+      <button className="w-full bg-[var(--brand-frame,#06054e)] text-white p-5 rounded-2xl font-black uppercase flex items-center justify-center gap-2 hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-xl">
         <Save size={24} /> Register Person & Save Addresses
       </button>
     </form>

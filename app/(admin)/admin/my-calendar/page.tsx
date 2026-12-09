@@ -38,7 +38,7 @@ export default function MyCalendarPage() {
         <section key={p.memberId} className="space-y-3 rounded-2xl border-2 border-slate-100 bg-white p-4">
           <h2 className="text-lg font-black text-slate-800">{p.isMe ? "My calendar" : `${p.name}'s calendar`}</h2>
           {!p.feed ? (
-            <button type="button" disabled={!!busy} onClick={() => act(p, "create")} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-black text-white disabled:opacity-40">{busy === p.memberId + "create" ? "Creating…" : "Create calendar link"}</button>
+            <button type="button" disabled={!!busy} onClick={() => act(p, "create")} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2 text-sm font-black text-white disabled:opacity-40">{busy === p.memberId + "create" ? "Creating…" : "Create calendar link"}</button>
           ) : (
             <>
               <div className="flex flex-wrap gap-2">

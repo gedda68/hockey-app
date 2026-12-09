@@ -105,7 +105,7 @@ export default function RoleHoldersPage() {
 
       <div className="flex gap-2">
         {([["holders", "Current holders"], ["invites", `Pending invitations${invites.length ? ` (${invites.length})` : ""}`]] as const).map(([k, t]) => (
-          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-full text-xs font-black border-2 ${tab === k ? "bg-[var(--brand-ink,#06054e)] border-[var(--brand-ink,#06054e)] text-white" : "bg-white border-slate-200 text-slate-500"}`}>{t}</button>
+          <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-full text-xs font-black border-2 ${tab === k ? "bg-[var(--brand-frame,#06054e)] border-[var(--brand-ink,#06054e)] text-white" : "bg-white border-slate-200 text-slate-500"}`}>{t}</button>
         ))}
       </div>
 

@@ -65,7 +65,7 @@ export default function EditStaffModal({
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-8 space-y-6">
           {/* Role Badge */}
-          <div className="p-4 bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-blue-700 rounded-xl">
+          <div className="p-4 bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-blue-700 rounded-xl">
             <div className="flex items-center gap-3 text-white">
               <Award size={24} />
               <div>

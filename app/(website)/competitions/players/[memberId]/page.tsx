@@ -14,7 +14,7 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
   const accent = p.club ?? { primary: "#06054e", secondary: "#1a1870" };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
       <div className="mx-auto max-w-5xl">
         <BackLink tone="onDark" href="/competitions/standings">Back to standings</BackLink>
 

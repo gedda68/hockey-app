@@ -58,7 +58,7 @@ export default function AssociationFeeManager({
         <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)]">Fees</h2>
         <button
           onClick={addFee}
-          className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold"
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold"
         >
           <Plus size={18} />
           Add Fee

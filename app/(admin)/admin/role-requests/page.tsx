@@ -304,7 +304,7 @@ function PaymentModal({ req, onClose, onDone }: { req: RoleRequest; onClose: () 
         </div>
         <div className="flex gap-3 pt-1">
           <button onClick={onClose} disabled={loading} className="flex-1 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-black text-slate-600 hover:border-slate-400 transition-colors disabled:opacity-50">Cancel</button>
-          <button onClick={submit} disabled={loading} className="flex-1 py-2.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-sm font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center justify-center gap-2 disabled:opacity-50">
+          <button onClick={submit} disabled={loading} className="flex-1 py-2.5 bg-[var(--brand-frame,#06054e)] text-white rounded-xl text-sm font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center justify-center gap-2 disabled:opacity-50">
             {loading ? <RefreshCw size={15} className="animate-spin" /> : <CreditCard size={15} />}
             Record Payment
           </button>
@@ -564,7 +564,7 @@ export default function RoleRequestsPage() {
                 onClick={() => { setActiveTab(t.key); }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase transition-all ${
                   activeTab === t.key
-                    ? "bg-[var(--brand-ink,#06054e)] text-white shadow"
+                    ? "bg-[var(--brand-frame,#06054e)] text-white shadow"
                     : "bg-white text-slate-600 border border-slate-200 hover:border-slate-400"
                 }`}
               >

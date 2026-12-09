@@ -359,7 +359,7 @@ export default function CreateMemberPage() {
                       currentStep > step.id
                         ? "bg-green-500 text-white"
                         : currentStep === step.id
-                          ? "bg-[var(--brand-ink,#06054e)] text-white ring-4 ring-yellow-400"
+                          ? "bg-[var(--brand-frame,#06054e)] text-white ring-4 ring-yellow-400"
                           : "bg-slate-200 text-slate-400"
                     }`}
                   >
@@ -509,7 +509,7 @@ export default function CreateMemberPage() {
           {currentStep < TOTAL_STEPS ? (
             <button
               onClick={handleNext}
-              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg"
             >
               Next
               <ArrowRight size={20} />

@@ -7,6 +7,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/middleware";
 import { MongoServerError } from "mongodb";
 import clientPromise from "@/lib/mongodb";
+import { ambientAssociationId } from "@/lib/public/ambientScope";
+import { rosterOwner } from "@/lib/rep/rosterScope";
 import { sanitizeLegacyRosterTeamsStaff } from "@/lib/coaching/publicStaffContact";
 
 // Helper to extract numbers for sorting (e.g., "Under 12" -> 12)
@@ -19,11 +21,14 @@ export async function GET(request: Request) {
 
     const client = await clientPromise;
     const db = client.db(dbName());
+    // On an association's site only that association's rosters are shown.
+    const owner = await ambientAssociationId();
+    const scope = owner ? { associationId: owner } : {};
 
     // 1. Fetch ALL documents (metadata only) to determine available seasons
     const allMetadata = await db
       .collection("rosters")
-      .find({}, { projection: { ageGroup: 1, season: 1, _id: 0 } })
+      .find(scope, { projection: { ageGroup: 1, season: 1, _id: 0 } })
       .toArray();
 
     // 2. Get unique seasons and sort Descending (2026, 2025...)
@@ -38,7 +43,7 @@ export async function GET(request: Request) {
     // 4. Fetch the FULL roster data for the specific target year
     const fullRosters = await db
       .collection("rosters")
-      .find({ season: targetYear })
+      .find({ season: targetYear, ...scope })
       .toArray();
 
     // 5. Sort the rosters by age group number
@@ -85,7 +90,7 @@ async function POST_handler(request: NextRequest) {
   if (areaDenied) return areaDenied;
 
   // Writes need an association-level admin; GET stays public for the website.
-  const { response: authRes } = await requireRole(request, [
+  const { user, response: authRes } = await requireRole(request, [
     "super-admin",
     "association-admin",
   ]);
@@ -96,7 +101,8 @@ async function POST_handler(request: NextRequest) {
     const db = client.db(dbName());
     const body = await request.json();
 
-    const { ageGroup, season, ...otherData } = body;
+    const { ageGroup, season, associationId: requestedOwner, ...otherData } = body;
+    const owner = rosterOwner(user, requestedOwner);
 
     // Validation
     if (!ageGroup || !season) {
@@ -111,9 +117,11 @@ async function POST_handler(request: NextRequest) {
       {
         ageGroup: ageGroup.trim(),
         season: season.toString(),
+        associationId: owner,
       },
       {
         $set: {
+          associationId: owner,
           ageGroup: ageGroup.trim(),
           season: season.toString(),
           ...otherData,

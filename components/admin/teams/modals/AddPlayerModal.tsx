@@ -396,7 +396,7 @@ export default function AddPlayerModal({
               <button
                 type="submit"
                 disabled={!selected.length || submitting}
-                className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting
                   ? "Adding…"

@@ -229,7 +229,7 @@ export default function SurveyBuilder({ surveyId }: { surveyId?: string }) {
           <div className="flex flex-wrap gap-2">
             {AUDIENCE_GROUPS.map((g: AudienceGroup) => {
               const on = s.audience.groups.includes(g);
-              return <button key={g} type="button" disabled={locked} onClick={() => patchAudience({ groups: on ? s.audience.groups.filter((x) => x !== g) : [...s.audience.groups, g] })} className={`rounded-full border-2 px-3 py-1 text-xs font-black ${on ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)] text-white" : "border-slate-200 text-slate-600"}`}>{GROUP_LABELS[g]}</button>;
+              return <button key={g} type="button" disabled={locked} onClick={() => patchAudience({ groups: on ? s.audience.groups.filter((x) => x !== g) : [...s.audience.groups, g] })} className={`rounded-full border-2 px-3 py-1 text-xs font-black ${on ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)] text-white" : "border-slate-200 text-slate-600"}`}>{GROUP_LABELS[g]}</button>;
             })}
           </div>
         </div>
@@ -263,7 +263,7 @@ export default function SurveyBuilder({ surveyId }: { surveyId?: string }) {
         {s.questions.map((q, i) => (
           <div key={q.id} className="space-y-3 rounded-xl border-2 border-slate-100 p-4">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--brand-ink,#06054e)] text-xs font-black text-white">{i + 1}</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--brand-frame,#06054e)] text-xs font-black text-white">{i + 1}</span>
               <select className={`${inputCls} max-w-[16rem]`} disabled={locked} value={q.type} onChange={(e) => { const type = e.target.value as SurveyQuestion["type"]; setQ(i, { type, options: ["single", "multi", "ranking"].includes(type) ? (q.options?.length ? q.options : [{ id: "o1", label: "" }, { id: "o2", label: "" }]) : undefined, allowOther: type === "single" || type === "multi" ? q.allowOther : undefined }); }}>
                 {QUESTION_TYPES.map((t) => <option key={t} value={t}>{QUESTION_TYPE_LABELS[t]}</option>)}
               </select>
@@ -320,7 +320,7 @@ export default function SurveyBuilder({ surveyId }: { surveyId?: string }) {
 
       <div className="flex flex-wrap gap-3">
         <button type="button" disabled={busy} onClick={() => save(false)} className="rounded-xl border-2 border-[var(--brand-ink,#06054e)] px-6 py-3 text-sm font-black text-[var(--brand-ink,#06054e)] disabled:opacity-60">{locked ? "Save changes" : "Save draft"}</button>
-        {!locked && <button type="button" disabled={busy} onClick={() => save(true)} className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-ink,#06054e)] px-6 py-3 text-sm font-black text-white disabled:opacity-60">{busy && <Loader2 className="animate-spin" size={16} />} Save and publish</button>}
+        {!locked && <button type="button" disabled={busy} onClick={() => save(true)} className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-frame,#06054e)] px-6 py-3 text-sm font-black text-white disabled:opacity-60">{busy && <Loader2 className="animate-spin" size={16} />} Save and publish</button>}
       </div>
     </div>
   );

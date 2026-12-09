@@ -71,7 +71,7 @@ export default function NewsModal({
                 onClick={(e) => e.stopPropagation()} // ← Prevent closing when clicking inside modal
               >
                 {/* Header */}
-                <div className="bg-[var(--brand-ink,#06054e)] p-6 rounded-t-2xl relative">
+                <div className="bg-[var(--brand-frame,#06054e)] p-6 rounded-t-2xl relative">
                   {/* Close button */}
                   <button
                     onClick={onClose}
@@ -140,7 +140,7 @@ export default function NewsModal({
                 <div className="p-4 border-t border-slate-200">
                   <button
                     onClick={onClose}
-                    className="w-full px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-lg font-bold hover:bg-[var(--brand-ink,#06054e)]/90 transition-colors"
+                    className="w-full px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-lg font-bold hover:bg-[var(--brand-frame,#06054e)]/90 transition-colors"
                   >
                     Close
                   </button>

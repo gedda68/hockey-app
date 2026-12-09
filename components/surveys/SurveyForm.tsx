@@ -39,7 +39,7 @@ function Scale({ q, value, onChange }: { q: SurveyQuestion; value: number | unde
             </button>
           ) : (
             <button key={n} type="button" role="radio" aria-checked={value === n} onClick={() => onChange(n)}
-              className={`h-10 w-10 rounded-lg border-2 text-sm font-black transition ${value === n ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)] text-white" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"}`}>{n}</button>
+              className={`h-10 w-10 rounded-lg border-2 text-sm font-black transition ${value === n ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)] text-white" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"}`}>{n}</button>
           ),
         )}
       </div>
@@ -64,7 +64,7 @@ function Ranking({ q, value, onChange }: { q: SurveyQuestion; value: string[] | 
     <ol className="space-y-1.5">
       {order.map((id, i) => (
         <li key={id} className="flex items-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-3 py-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-ink,#06054e)] text-xs font-black text-white">{i + 1}</span>
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-frame,#06054e)] text-xs font-black text-white">{i + 1}</span>
           <span className="flex-1 text-sm font-semibold text-slate-800">{label(id)}</span>
           <button type="button" aria-label={`Move ${label(id)} up`} disabled={i === 0} onClick={() => move(i, -1)} className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ArrowUp size={16} /></button>
           <button type="button" aria-label={`Move ${label(id)} down`} disabled={i === order.length - 1} onClick={() => move(i, 1)} className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ArrowDown size={16} /></button>
@@ -178,7 +178,7 @@ export default function SurveyForm({
             {q.type === "yes_no" && (
               <div className="flex gap-2">
                 {(["yes", "no"] as const).map((v) => (
-                  <button key={v} type="button" onClick={() => set(q.id, { value: v })} className={`rounded-xl border-2 px-6 py-2 text-sm font-black capitalize ${a?.value === v ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)] text-white" : "border-slate-200 text-slate-700 hover:border-slate-400"}`}>{v}</button>
+                  <button key={v} type="button" onClick={() => set(q.id, { value: v })} className={`rounded-xl border-2 px-6 py-2 text-sm font-black capitalize ${a?.value === v ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)] text-white" : "border-slate-200 text-slate-700 hover:border-slate-400"}`}>{v}</button>
                 ))}
               </div>
             )}
@@ -196,7 +196,7 @@ export default function SurveyForm({
 
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-700">{error}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={submit} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-ink,#06054e)] px-6 py-3 text-sm font-black text-white disabled:opacity-60">
+        <button type="button" onClick={submit} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-frame,#06054e)] px-6 py-3 text-sm font-black text-white disabled:opacity-60">
           {busy && <Loader2 className="animate-spin" size={16} />} Send my answers
         </button>
         {onDecline && <button type="button" onClick={() => void onDecline()} className="text-sm font-bold text-slate-500 hover:text-slate-800">{declineLabel}</button>}

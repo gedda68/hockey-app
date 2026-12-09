@@ -90,7 +90,7 @@ export default function TeamAvailabilityPage() {
             <div className="sm:col-span-3"><label className={labelCls}>Message to the squad (optional)</label><input className={inputCls} maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Please answer by Thursday night" /></div>
           </div>
           <p className="text-xs font-semibold text-slate-500">Players get a notification in the app and an email with a one-tap link. Parents are asked for juniors. Anyone who hasn't answered gets a reminder a day later, and again about a day and a half before the match. Nobody is messaged overnight.</p>
-          <button type="button" disabled={busy || !f.teamId || !f.title || !f.matchDate} onClick={send} className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-ink,#06054e)] px-6 py-3 text-sm font-black text-white disabled:opacity-50">{busy && <Loader2 className="animate-spin" size={16} />} Send to the squad</button>
+          <button type="button" disabled={busy || !f.teamId || !f.title || !f.matchDate} onClick={send} className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-frame,#06054e)] px-6 py-3 text-sm font-black text-white disabled:opacity-50">{busy && <Loader2 className="animate-spin" size={16} />} Send to the squad</button>
         </section>
       )}
 

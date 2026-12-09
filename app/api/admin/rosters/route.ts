@@ -3,11 +3,12 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
+import { rosterOwner, rosterScope } from "@/lib/rep/rosterScope";
 
 // GET - Fetch rosters filtered by season
 export async function GET(request: NextRequest) {
   try {
-    const { response: authRes } = await requirePermission(request, "team.roster");
+    const { user, response: authRes } = await requirePermission(request, "team.roster");
     if (authRes) return authRes;
 
     const { searchParams } = new URL(request.url);
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
 
     // CRITICAL: Construct the query based on the 'year' parameter
     // If no year is passed, it defaults to returning nothing or you can handle as needed
-    const query = year ? { season: year } : {};
+    const query = { ...(year ? { season: year } : {}), ...rosterScope(user) };
 
     const rosters = await rostersCollection
       .find(query)
@@ -51,7 +52,7 @@ async function POST_handler(request: NextRequest) {
   if (areaDenied) return areaDenied;
 
   try {
-    const { response: authRes } = await requirePermission(request, "team.edit");
+    const { user, response: authRes } = await requirePermission(request, "team.edit");
     if (authRes) return authRes;
 
     const body = await request.json();
@@ -71,9 +72,11 @@ async function POST_handler(request: NextRequest) {
     }
 
     // 2. Duplicate Check: Search for the pair (AgeGroup + Season)
+    const owner = rosterOwner(user, body.associationId);
     const existing = await rostersCollection.findOne({
       ageGroup: ageGroup.trim(),
       season: season.toString(),
+      associationId: owner,
     });
 
     if (existing) {
@@ -88,6 +91,7 @@ async function POST_handler(request: NextRequest) {
 
     // 3. Document Construction
     const newRoster = {
+      associationId: owner,
       ageGroup: ageGroup.trim(),
       season: season.toString(),
       lastUpdated: body.lastUpdated || new Date().toLocaleDateString("en-AU"),

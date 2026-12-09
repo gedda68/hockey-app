@@ -153,7 +153,7 @@ export default function MatchShootoutPanel({
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={rules?.complete} onClick={() => add(nextTeam)} className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-200"><Plus size={14} /> Add {nameOf(nextTeam)} attempt</button>
         {!rules && <button type="button" onClick={() => add(other(nextTeam))} className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-200"><Plus size={14} /> Add {nameOf(other(nextTeam))} attempt</button>}
-        <button type="button" disabled={busy} onClick={save} className="ml-auto rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Save shootout</button>
+        <button type="button" disabled={busy} onClick={save} className="ml-auto rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Save shootout</button>
       </div>
       {msg && <p role="status" className={`text-sm font-semibold ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.text}</p>}
     </div>

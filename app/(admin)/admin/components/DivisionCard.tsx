@@ -58,7 +58,7 @@ export default function DivisionCard({
       {/* ========================================== */}
       {/* DIVISION HEADER (Collapsed View)          */}
       {/* ========================================== */}
-      <div className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-[#0a0870] p-6">
+      <div className="bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-[#0a0870] p-6">
         <div className="flex items-center justify-between">
           <div className="flex-1">
             <h2 className="text-2xl font-black uppercase text-white">

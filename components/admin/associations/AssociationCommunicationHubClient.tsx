@@ -248,7 +248,7 @@ export default function AssociationCommunicationHubClient({
         type="button"
         onClick={() => void save()}
         disabled={saving}
-        className="rounded-full bg-[var(--brand-ink,#06054e)] px-6 py-2 text-sm font-black uppercase tracking-widest text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] disabled:opacity-50"
+        className="rounded-full bg-[var(--brand-frame,#06054e)] px-6 py-2 text-sm font-black uppercase tracking-widest text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] disabled:opacity-50"
       >
         {saving ? "Saving…" : "Save settings"}
       </button>

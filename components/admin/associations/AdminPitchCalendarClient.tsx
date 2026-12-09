@@ -307,7 +307,7 @@ export default function AdminPitchCalendarClient({
           type="button"
           disabled={busy}
           onClick={() => void submitCreate()}
-          className="rounded-xl bg-[var(--brand-ink,#06054e)] text-white px-5 py-3 font-black disabled:opacity-40"
+          className="rounded-xl bg-[var(--brand-frame,#06054e)] text-white px-5 py-3 font-black disabled:opacity-40"
         >
           {busy ? <Loader2 className="inline h-4 w-4 animate-spin" /> : null} Save block
         </button>

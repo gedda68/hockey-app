@@ -84,7 +84,7 @@ export default function MatchModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm">
       <div className="bg-white w-full max-w-2xl rounded-[40px] shadow-2xl border-4 border-[var(--brand-ink,#06054e)] max-h-[90vh] overflow-hidden flex flex-col">
         {/* HEADER */}
-        <div className="bg-[var(--brand-ink,#06054e)] p-6 text-white shrink-0">
+        <div className="bg-[var(--brand-frame,#06054e)] p-6 text-white shrink-0">
           <div className="flex justify-between items-start mb-2">
             <h2 className="text-xl font-black uppercase italic tracking-tighter">
               {isUpcoming ? "Fixture Details" : "Match Overview"}

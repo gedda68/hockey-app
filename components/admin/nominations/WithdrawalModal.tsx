@@ -52,7 +52,7 @@ export default function WithdrawalModal({ playerName, onConfirm, onCancel }: Wit
                   onClick={() => setReason(value)}
                   className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-sm font-bold transition-all text-left ${
                     reason === value
-                      ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/5 text-[var(--brand-ink,#06054e)]"
+                      ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)]/5 text-[var(--brand-ink,#06054e)]"
                       : "border-slate-200 text-slate-600 hover:border-slate-300"
                   }`}
                 >

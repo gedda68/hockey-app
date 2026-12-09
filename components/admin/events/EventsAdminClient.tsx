@@ -242,7 +242,7 @@ export default function EventsAdminClient({
               onClick={() => setViewMode(mode)}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-black uppercase tracking-wide transition-colors duration-150 ${
                 isActive
-                  ? "bg-[var(--brand-ink,#06054e)] text-white shadow"
+                  ? "bg-[var(--brand-frame,#06054e)] text-white shadow"
                   : "text-slate-500 hover:text-slate-700 hover:bg-white/60"
               }`}
               aria-pressed={isActive}

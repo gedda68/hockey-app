@@ -508,7 +508,7 @@ export default function ClubTeamsPage() {
             {!readOnly && (
               <button
                 onClick={() => setShowAddRoster(true)}
-                className="px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg"
+                className="px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg"
               >
                 + Add Team Roster
               </button>
@@ -564,7 +564,7 @@ export default function ClubTeamsPage() {
             {!readOnly && (
               <button
                 onClick={() => setShowAddRoster(true)}
-                className="mt-4 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm"
+                className="mt-4 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black uppercase text-sm"
               >
                 Create First Roster
               </button>
@@ -588,7 +588,7 @@ export default function ClubTeamsPage() {
                     onClick={() => setSelectedDivision(key)}
                     className={`px-6 py-3 rounded-xl font-black uppercase text-sm whitespace-nowrap transition-all ${
                       selectedDivision === key
-                        ? "bg-[var(--brand-ink,#06054e)] text-white shadow-lg"
+                        ? "bg-[var(--brand-frame,#06054e)] text-white shadow-lg"
                         : "bg-white text-slate-600 hover:bg-slate-100 border-2 border-slate-200"
                     }`}
                   >

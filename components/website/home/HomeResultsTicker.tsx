@@ -11,7 +11,7 @@ function TeamIcon({ team }: { team: TickerTeam }) {
     return <img src={team.icon} alt={team.name} title={team.name} className="h-6 w-6 shrink-0 rounded-full bg-slate-100 object-contain" />;
   }
   return (
-    <span title={team.name} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--brand-ink,#06054e)] text-[9px] font-black text-yellow-200">
+    <span title={team.name} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--brand-frame,#06054e)] text-[9px] font-black text-yellow-200">
       {team.name.trim().slice(0, 2).toUpperCase() || "?"}
     </span>
   );

@@ -46,7 +46,7 @@ export default async function ClubTeamsPage({ params, searchParams }: PageProps)
                 href={`/clubs/${clubId}/teams?season=${encodeURIComponent(s)}`}
                 aria-current={s === season ? "page" : undefined}
                 className={`rounded-full px-4 py-2 text-sm font-bold ${
-                  s === season ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+                  s === season ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
                 }`}
               >
                 {s}

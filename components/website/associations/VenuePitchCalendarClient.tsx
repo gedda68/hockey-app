@@ -206,7 +206,7 @@ export default function VenuePitchCalendarClient({
             <button
               type="button"
               className={`px-3 py-2 text-xs font-black ${
-                viewMode === "week" ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-700"
+                viewMode === "week" ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white text-slate-700"
               }`}
               onClick={() => setViewMode("week")}
             >
@@ -215,7 +215,7 @@ export default function VenuePitchCalendarClient({
             <button
               type="button"
               className={`px-3 py-2 text-xs font-black ${
-                viewMode === "month" ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-700"
+                viewMode === "month" ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white text-slate-700"
               }`}
               onClick={() => {
                 setViewMode("month");
@@ -317,7 +317,7 @@ export default function VenuePitchCalendarClient({
         <button
           type="button"
           onClick={() => void load()}
-          className="rounded-xl bg-[var(--brand-ink,#06054e)] text-white px-4 py-2 text-sm font-black"
+          className="rounded-xl bg-[var(--brand-frame,#06054e)] text-white px-4 py-2 text-sm font-black"
         >
           Refresh
         </button>

@@ -10,7 +10,7 @@ import Text from "../ui/Text";
 import type { Division } from "../../types";
 
 const standingsContainerVariants = cva(
-  "sticky top-8 bg-[var(--brand-ink,#06054e)] rounded-3xl p-6 shadow-2xl text-white",
+  "sticky top-8 bg-[var(--brand-frame,#06054e)] rounded-3xl p-6 shadow-2xl text-white",
 );
 
 const tableHeaderVariants = cva(

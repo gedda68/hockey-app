@@ -45,7 +45,7 @@ export default function EventDashboard() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 md:px-8 lg:px-12 w-full ">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 md:px-8 lg:px-12 w-full ">
       {/* 1. WEATHER ALERT BAR */}
       <div className="w-full mt-4 mb-6">
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between shadow-sm">
@@ -98,7 +98,7 @@ export default function EventDashboard() {
       {/* 3. GRID CONTAINER (4 Wide on Desktop) */}
       <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* TILE 1: EVENT CALENDAR */}
-        <div className="relative overflow-hidden bg-[var(--brand-ink,#06054e)] rounded-3xl p-8 shadow-2xl border border-white/10 flex flex-col justify-between min-h-[420px]">
+        <div className="relative overflow-hidden bg-[var(--brand-frame,#06054e)] rounded-3xl p-8 shadow-2xl border border-white/10 flex flex-col justify-between min-h-[420px]">
           <div>
             <div className="flex items-center justify-between mb-8">
               <div className="bg-white/10 p-4 rounded-2xl text-2xl">📅</div>
@@ -157,7 +157,7 @@ export default function EventDashboard() {
         <Link
           href="https://www.livehockey.com.au"
           target="_blank"
-          className="group relative overflow-hidden bg-[var(--brand-ink,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
+          className="group relative overflow-hidden bg-[var(--brand-frame,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-8">
@@ -192,7 +192,7 @@ export default function EventDashboard() {
 
         <Link
           href="/competitions/matches"
-          className="group relative overflow-hidden bg-[var(--brand-ink,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
+          className="group relative overflow-hidden bg-[var(--brand-frame,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-8">
@@ -221,7 +221,7 @@ export default function EventDashboard() {
 
         <Link
           href="/competitions/standings"
-          className="group relative overflow-hidden bg-[var(--brand-ink,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
+          className="group relative overflow-hidden bg-[var(--brand-frame,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-8">
@@ -252,7 +252,7 @@ export default function EventDashboard() {
 
         <Link
           href="/competitions/juniors"
-          className="group relative overflow-hidden bg-[var(--brand-ink,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
+          className="group relative overflow-hidden bg-[var(--brand-frame,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-8">
@@ -281,7 +281,7 @@ export default function EventDashboard() {
 
         <Link
           href="/competitions/statistics"
-          className="group relative overflow-hidden bg-[var(--brand-ink,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
+          className="group relative overflow-hidden bg-[var(--brand-frame,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-8">
@@ -310,7 +310,7 @@ export default function EventDashboard() {
 
         <Link
           href="/competitions/masters"
-          className="group relative overflow-hidden bg-[var(--brand-ink,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
+          className="group relative overflow-hidden bg-[var(--brand-frame,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-8">
@@ -338,7 +338,7 @@ export default function EventDashboard() {
 
         <Link
           href="/competitions/officials"
-          className="group relative overflow-hidden bg-[var(--brand-ink,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
+          className="group relative overflow-hidden bg-[var(--brand-frame,#06054e)] rounded-3xl p-8 shadow-2xl transition-all duration-500 hover:-translate-y-2 border border-white/10 flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-8">

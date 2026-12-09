@@ -48,7 +48,7 @@ export default function LoadMore({ shown, total, onLoadMore, noun = "items", cla
           <button
             type="button"
             onClick={onLoadMore}
-            className="rounded-full bg-[var(--brand-ink,#06054e)] px-6 py-2 text-sm font-black text-white transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+            className="rounded-full bg-[var(--brand-frame,#06054e)] px-6 py-2 text-sm font-black text-white transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
           >
             Show more {noun}
           </button>

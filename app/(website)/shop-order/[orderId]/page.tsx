@@ -122,7 +122,7 @@ function Pay({ orderId }: { orderId: string }) {
                   {on && m.available && (mi.next || m.details.length > 0) && <div className="mt-1.5 rounded-xl bg-sky-50 p-3 text-xs font-semibold text-sky-900">{mi.next ? <p>{mi.next}</p> : <><p className="mb-1 font-black">What you will need</p><ul className="list-disc pl-5">{m.details.map((d) => <li key={d}>{d}</li>)}</ul></>}</div>}
                 </div>); })}
             </fieldset>
-            <button type="button" disabled={busy || !method} onClick={pay} className="mt-3 w-full rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-3 text-sm font-black text-white disabled:opacity-50 sm:w-auto">{busy ? "One moment…" : (METHOD_INFO[method]?.button ?? ((t: string) => `Pay ${t}`))(money(info.totalCents))}</button>
+            <button type="button" disabled={busy || !method} onClick={pay} className="mt-3 w-full rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-3 text-sm font-black text-white disabled:opacity-50 sm:w-auto">{busy ? "One moment…" : (METHOD_INFO[method]?.button ?? ((t: string) => `Pay ${t}`))(money(info.totalCents))}</button>
           </section>)}
         {info.status === "awaiting_payment" && info.methods.length === 0 && !manual && <p className="text-sm font-semibold text-slate-600">{info.manual ? "We are waiting for your payment to arrive." : "Pay when you collect your order or at the door."}</p>}
         <BackLink href={`/shop/${info.scopeType}/${info.scopeId}`}>Back to the shop</BackLink>

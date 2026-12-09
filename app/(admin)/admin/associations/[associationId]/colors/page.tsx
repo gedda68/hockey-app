@@ -381,7 +381,7 @@ export default function AssociationColorsPage({
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all inline-flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-8 py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all inline-flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Save size={20} />
           {isSaving ? "Saving..." : "Save Colors"}

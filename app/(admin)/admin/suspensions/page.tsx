@@ -79,7 +79,7 @@ export default function SuspensionsPage() {
           <label className="block text-xs font-bold text-slate-600">Reason for the decision
             <textarea name="reason" required minLength={10} rows={2} className={input} />
           </label>
-          <button className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`}>Record suspension</button>
+          <button className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`}>Record suspension</button>
         </form>
       )}
 

@@ -125,7 +125,7 @@ export default async function PositionsPage() {
           </p>
           <Link
             href="/admin/associations/new"
-            className="inline-block px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+            className="inline-block px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
           >
             Create Association
           </Link>

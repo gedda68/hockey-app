@@ -228,7 +228,7 @@ export default async function AdminProfilePage() {
 
       {/* Active session (persona) */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-indigo-800">
+        <div className="px-6 py-4 flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-indigo-800">
           <Shield className="w-5 h-5 text-white" />
           <h2 className="font-black text-white uppercase text-sm tracking-wide">
             Active session
@@ -491,7 +491,7 @@ export default async function AdminProfilePage() {
       <div className="flex flex-wrap gap-4">
         <Link
           href="/change-password"
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-ink,#06054e)] text-white px-5 py-2.5 text-sm font-black hover:opacity-95"
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-frame,#06054e)] text-white px-5 py-2.5 text-sm font-black hover:opacity-95"
         >
           <Mail className="w-4 h-4" />
           Change password

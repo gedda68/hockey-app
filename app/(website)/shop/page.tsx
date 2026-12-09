@@ -12,7 +12,7 @@ export default function ShopPage() {
       {/* Page Header */}
       <div className="max-w-7xl mx-auto px-4 py-12">
         <div className="mb-12 text-center">
-          <div className="inline-flex items-center justify-center w-24 h-24 bg-[var(--brand-ink,#06054e)] rounded-full mb-6">
+          <div className="inline-flex items-center justify-center w-24 h-24 bg-[var(--brand-frame,#06054e)] rounded-full mb-6">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="48"
@@ -104,7 +104,7 @@ export default function ShopPage() {
             <div className="flex flex-wrap gap-4 justify-center">
               <Link
                 href="/clubs"
-                className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-full font-black uppercase text-sm hover:bg-[#0a0870] transition-all"
+                className="px-8 py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-full font-black uppercase text-sm hover:bg-[#0a0870] transition-all"
               >
                 Contact Your Club
               </Link>
@@ -170,7 +170,7 @@ export default function ShopPage() {
               </Link>
               <Link
                 href="/clubs"
-                className="px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white hover:bg-[#0a0870] rounded-full text-sm font-bold transition-all"
+                className="px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white hover:bg-[#0a0870] rounded-full text-sm font-bold transition-all"
               >
                 View All Clubs →
               </Link>

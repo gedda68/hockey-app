@@ -116,7 +116,7 @@ export default function DisciplinarySection({
               setFormError("");
               setForm(EMPTY_FORM);
             }}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white text-xs font-black uppercase rounded-xl transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] hover:bg-[#0a0870] text-white text-xs font-black uppercase rounded-xl transition-all"
           >
             <Plus size={14} />
             Add Record
@@ -291,7 +291,7 @@ export default function DisciplinarySection({
             </button>
             <button
               onClick={handleAddRecord}
-              className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-xs rounded-xl transition-all"
+              className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[var(--brand-frame,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-xs rounded-xl transition-all"
             >
               <CheckCircle size={13} />
               Save Record

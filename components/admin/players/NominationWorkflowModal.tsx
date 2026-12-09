@@ -357,7 +357,7 @@ export default function NominationWorkflowModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-8 py-5 bg-[var(--brand-ink,#06054e)] rounded-t-3xl">
+        <div className="flex items-center justify-between px-8 py-5 bg-[var(--brand-frame,#06054e)] rounded-t-3xl">
           <div className="flex items-center gap-3">
             <Trophy size={20} className="text-yellow-400" />
             <h2 className="text-lg font-black uppercase text-white">
@@ -377,7 +377,7 @@ export default function NominationWorkflowModal({
         </div>
 
         {/* Step pills */}
-        <div className="flex items-center gap-0 px-8 py-4 bg-[var(--brand-ink,#06054e)]/5 border-b border-slate-100">
+        <div className="flex items-center gap-0 px-8 py-4 bg-[var(--brand-frame,#06054e)]/5 border-b border-slate-100">
           {steps.map((s, i) => (
             <div key={s.id} className="flex items-center">
               <div
@@ -385,7 +385,7 @@ export default function NominationWorkflowModal({
                   i < currentStepIndex
                     ? "bg-green-100 text-green-700"
                     : i === currentStepIndex
-                      ? "bg-[var(--brand-ink,#06054e)] text-white"
+                      ? "bg-[var(--brand-frame,#06054e)] text-white"
                       : "bg-slate-100 text-slate-400"
                 }`}
               >
@@ -405,7 +405,7 @@ export default function NominationWorkflowModal({
             <div className="space-y-5">
               {/* Player name (always read-only) */}
               <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-2xl">
-                <div className="w-10 h-10 bg-[var(--brand-ink,#06054e)]/10 rounded-full flex items-center justify-center flex-shrink-0">
+                <div className="w-10 h-10 bg-[var(--brand-frame,#06054e)]/10 rounded-full flex items-center justify-center flex-shrink-0">
                   <User size={18} className="text-[var(--brand-ink,#06054e)]" />
                 </div>
                 <div>
@@ -525,7 +525,7 @@ export default function NominationWorkflowModal({
 
                 {/* Add contact inline form */}
                 {addingContact ? (
-                  <div className="border-2 border-[var(--brand-ink,#06054e)]/20 rounded-xl p-4 space-y-2.5 bg-[var(--brand-ink,#06054e)]/5">
+                  <div className="border-2 border-[var(--brand-ink,#06054e)]/20 rounded-xl p-4 space-y-2.5 bg-[var(--brand-frame,#06054e)]/5">
                     <p className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] mb-1">New Emergency Contact</p>
                     <div className="grid grid-cols-2 gap-2">
                       <input
@@ -561,7 +561,7 @@ export default function NominationWorkflowModal({
                       <button
                         onClick={addEmergencyContact}
                         disabled={!newContact.name.trim() || !newContact.phone.trim()}
-                        className="flex-1 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-xs font-black uppercase disabled:opacity-40 hover:bg-[#0a0870] transition-colors"
+                        className="flex-1 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl text-xs font-black uppercase disabled:opacity-40 hover:bg-[#0a0870] transition-colors"
                       >
                         Save Contact
                       </button>
@@ -682,7 +682,7 @@ export default function NominationWorkflowModal({
                 <button
                   onClick={handleVerifyNext}
                   disabled={patching}
-                  className="flex-[2] flex items-center justify-center gap-2 py-3 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all disabled:opacity-40"
+                  className="flex-[2] flex items-center justify-center gap-2 py-3 bg-[var(--brand-frame,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all disabled:opacity-40"
                 >
                   {patching ? (
                     <Loader2 size={16} className="animate-spin" />
@@ -710,7 +710,7 @@ export default function NominationWorkflowModal({
                       {opportunity.tournamentTitle}
                     </p>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
-                      <span className="px-2 py-0.5 bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)] rounded-full text-[10px] font-black uppercase">
+                      <span className="px-2 py-0.5 bg-[var(--brand-frame,#06054e)]/10 text-[var(--brand-ink,#06054e)] rounded-full text-[10px] font-black uppercase">
                         {opportunity.ageGroup}
                       </span>
                       <span className="px-2 py-0.5 bg-slate-200 text-slate-600 rounded-full text-[10px] font-black uppercase flex items-center gap-1">
@@ -821,7 +821,7 @@ export default function NominationWorkflowModal({
                     else submitNomination(null, "paid");
                   }}
                   disabled={submitting}
-                  className="flex-[2] flex items-center justify-center gap-2 py-3 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-xs rounded-2xl transition-all disabled:opacity-40"
+                  className="flex-[2] flex items-center justify-center gap-2 py-3 bg-[var(--brand-frame,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-xs rounded-2xl transition-all disabled:opacity-40"
                 >
                   {submitting ? <Loader2 size={14} className="animate-spin" /> : <ChevronRight size={14} />}
                   {submitting ? "Submitting…" : fee > 0 ? "Continue to Payment" : "Confirm Nomination"}
@@ -977,7 +977,7 @@ export default function NominationWorkflowModal({
 
               <button
                 onClick={onSuccess}
-                className="w-full py-3 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all"
+                className="w-full py-3 bg-[var(--brand-frame,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all"
               >
                 Close
               </button>

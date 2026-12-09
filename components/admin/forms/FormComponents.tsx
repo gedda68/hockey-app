@@ -247,7 +247,7 @@ export function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase flex items-center gap-2 hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+      className="px-8 py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-2xl font-black uppercase flex items-center gap-2 hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {icon}
       {children}

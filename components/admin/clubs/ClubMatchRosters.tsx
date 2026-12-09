@@ -225,7 +225,7 @@ function Editor({ match: m, players, now, onSaved }: { match: Match; players: Pl
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 p-3">
-        <button onClick={save} disabled={busy || closed} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-bold text-white disabled:opacity-40">{busy ? "Saving…" : "Save roster"}</button>
+        <button onClick={save} disabled={busy || closed} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2 text-sm font-bold text-white disabled:opacity-40">{busy ? "Saving…" : "Save roster"}</button>
         {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>{msg.text}</span>}
       </div>
     </div>
