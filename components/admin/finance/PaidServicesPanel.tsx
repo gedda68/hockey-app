@@ -13,6 +13,9 @@ const labelCls = "mb-1 block text-xs font-black uppercase text-slate-500";
 export default function PaidServicesPanel({ base }: { base: string }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<{ memberId: string; name: string; note: string }[]>([]);
+  const [chosen, setChosen] = useState<string>("");
   const [f, setF] = useState({ payeePersonId: "", kind: "coaching", description: "", amount: "", serviceDate: new Date().toISOString().slice(0, 10) });
 
   const load = useCallback(async () => {
@@ -20,6 +23,15 @@ export default function PaidServicesPanel({ base }: { base: string }) {
     if (r.ok) setLines((await r.json()).lines ?? []);
   }, [base]);
   useEffect(() => { const t = setTimeout(() => void load(), 0); return () => clearTimeout(t); }, [load]);
+
+  useEffect(() => {
+    if (q.trim().length < 2 || q === chosen) { const c = setTimeout(() => setFound([]), 0); return () => clearTimeout(c); }
+    const t = setTimeout(async () => {
+      const res = await fetch(`${base}/paid-services/people?q=${encodeURIComponent(q.trim())}`, { credentials: "include" });
+      if (res.ok) setFound((await res.json()).people ?? []);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [q, chosen, base]);
 
   async function send(method: "POST" | "PATCH", body: unknown, ok: string) {
     setBusy(true);
@@ -31,19 +43,22 @@ export default function PaidServicesPanel({ base }: { base: string }) {
   }
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    if (await send("POST", { payeePersonId: f.payeePersonId, kind: f.kind, description: f.description, amountCents: Math.round(Number(f.amount) * 100), serviceDate: f.serviceDate }, "Recorded")) setF({ ...f, payeePersonId: "", description: "", amount: "" });
+    if (await send("POST", { payeePersonId: f.payeePersonId, kind: f.kind, description: f.description, amountCents: Math.round(Number(f.amount) * 100), serviceDate: f.serviceDate }, "Recorded")) { setF({ ...f, payeePersonId: "", description: "", amount: "" }); setQ(""); setChosen(""); }
   }
   const card = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
   return (
     <div className="space-y-4">
       <form onSubmit={add} className={`${card} grid gap-3 sm:grid-cols-3`}>
         <p className="sm:col-span-3 text-sm font-semibold text-slate-600">Record work you owe someone for, other than umpiring. It appears on their My pay page, and when you mark it paid it goes into your expenses.</p>
-        <div><label className={labelCls} htmlFor="ps-p">Member id</label><input id="ps-p" required className={inputCls} value={f.payeePersonId} onChange={(e) => setF({ ...f, payeePersonId: e.target.value })} /></div>
+        <div className="relative"><label className={labelCls} htmlFor="ps-p">Who (search by name)</label>
+          <input id="ps-p" autoComplete="off" className={inputCls} placeholder="Start typing a name" value={q} onChange={(e) => { setQ(e.target.value); setF({ ...f, payeePersonId: "" }); setChosen(""); }} />
+          {f.payeePersonId && <p className="mt-1 text-xs font-bold text-emerald-700">Selected: {f.payeePersonId}</p>}
+          {found.length > 0 && <ul role="listbox" className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">{found.map((p) => <li key={p.memberId} role="option" aria-selected={false}><button type="button" className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-semibold hover:bg-slate-50" onClick={() => { setF({ ...f, payeePersonId: p.memberId }); setQ(p.name); setChosen(p.name); setFound([]); }}><span>{p.name}</span><span className="text-xs text-slate-400">{p.note} · {p.memberId}</span></button></li>)}</ul>}</div>
         <div><label className={labelCls} htmlFor="ps-k">Type</label><select id="ps-k" className={inputCls} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{SERVICE_KINDS.map((k) => <option key={k}>{k}</option>)}</select></div>
         <div><label className={labelCls} htmlFor="ps-d">Date of the work</label><input id="ps-d" type="date" required className={inputCls} value={f.serviceDate} onChange={(e) => setF({ ...f, serviceDate: e.target.value })} /></div>
         <div className="sm:col-span-2"><label className={labelCls} htmlFor="ps-x">What for</label><input id="ps-x" required className={inputCls} placeholder="e.g. Under 12s coaching, term 4" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
         <div><label className={labelCls} htmlFor="ps-a">Amount ($)</label><input id="ps-a" required inputMode="decimal" className={inputCls} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></div>
-        <div className="sm:col-span-3"><button type="submit" disabled={busy} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Record</button></div>
+        <div className="sm:col-span-3"><button type="submit" disabled={busy || !f.payeePersonId} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Record</button></div>
       </form>
       <div className={`${card} overflow-x-auto`}>
         <table className="w-full text-sm"><thead><tr className="text-left text-xs font-black uppercase text-slate-500"><th scope="col">Who</th><th scope="col">Work</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col" className="text-right">Amount</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
