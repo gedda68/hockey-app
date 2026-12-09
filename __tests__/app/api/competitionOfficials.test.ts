@@ -25,7 +25,7 @@ vi.mock("@/lib/mongodb", () => ({
       collection: (name: string) => ({
         findOne: async () => ({ owningAssociationId: "bha" }),
         find: () => {
-          const rows = name === "league_fixtures" ? d.fixtures : name === "association_official_register" ? d.register : name === "umpire_interest" ? [] : d.teams;
+          const rows = name === "league_fixtures" ? d.fixtures : name === "association_official_register" ? d.register : name === "umpire_interest" || name === "technical_official_register" ? [] : d.teams;
           const c = { project: () => c, limit: () => c, toArray: async () => rows };
           return c;
         },

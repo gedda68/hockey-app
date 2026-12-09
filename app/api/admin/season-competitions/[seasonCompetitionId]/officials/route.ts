@@ -6,6 +6,7 @@ import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
+import { loadTechRoles } from "@/lib/officiating/technicalRegister";
 import { hasReserve, reserveRequirementFor } from "@/lib/officiating/reserveRule";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
 
@@ -30,6 +31,10 @@ export async function GET(request: NextRequest, { params }: Params) {
     const scope = await requireResourceAccess(request, "association", associationId);
     if (scope.response) return scope.response;
 
+    const [techEntries, techRoles] = await Promise.all([
+      db.collection("technical_official_register").find({ associationId, isActive: { $ne: false } }).project({ _id: 0, memberId: 1, displayName: 1, roleKeys: 1 }).limit(1000).toArray(),
+      loadTechRoles(db, associationId),
+    ]);
     const [fixtures, register] = await Promise.all([
       db.collection("league_fixtures").find({ seasonCompetitionId })
         .project({ _id: 0, fixtureId: 1, round: 1, homeTeamId: 1, awayTeamId: 1, scheduledStart: 1, status: 1, matchLevel: 1, stage: 1, roundType: 1, roundName: 1, umpires: 1 }).toArray(),
@@ -50,6 +55,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       interestByFixture.set(k, [...(interestByFixture.get(k) ?? []), { umpireId: String(i.umpireId), name: "" }]);
     }
 
+
     const now = Date.now();
     const officials: OfficialOption[] = [];
     const nameByUmpireId = new Map<string, string>();
@@ -65,6 +71,8 @@ export async function GET(request: NextRequest, { params }: Params) {
       });
     }
     officials.sort((a, b) => a.displayName.localeCompare(b.displayName));
+    for (const t of techEntries) if (t.memberId && !nameByUmpireId.has(String(t.memberId))) nameByUmpireId.set(String(t.memberId), String(t.displayName ?? t.memberId));
+    const technical = techEntries.map((t) => ({ umpireId: String(t.memberId), displayName: String(t.displayName ?? t.memberId), roleKeys: (t.roleKeys as string[] | undefined) ?? [] }));
 
     const needsReserve = await reserveRequirementFor(db, fixtures.map((f) => ({ ...f, owningAssociationId: associationId, seasonCompetitionId })));
     const matches = fixtures
@@ -85,7 +93,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       }))
       .sort((a, b) => a.round - b.round || (a.scheduledStart ?? "").localeCompare(b.scheduledStart ?? ""));
 
-    return NextResponse.json({ matches, officials });
+    return NextResponse.json({ matches, officials, technical, technicalRoles: techRoles });
   } catch (e) {
     console.error("officials GET failed:", e);
     return NextResponse.json({ error: "Failed to load officials" }, { status: 500 });

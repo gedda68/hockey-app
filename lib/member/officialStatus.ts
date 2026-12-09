@@ -2,15 +2,18 @@
 import type { Db } from "mongodb";
 
 export interface OfficiatingStatus {
-  /** On an association's official register (umpire, technical official...). */
+  /** On an association's umpire register or technical officials register. */
   isOfficial: boolean;
   /** Is, or has been, paid for anything: an official, or owed for a service. */
   paid: boolean;
 }
 
 export async function officiatingStatus(db: Db, memberId: string): Promise<OfficiatingStatus> {
-  const reg = await db.collection("association_official_register").findOne({ memberId, isActive: { $ne: false } }, { projection: { umpireNumber: 1 } });
-  if (reg) return { isOfficial: true, paid: true };
+  const [reg, techReg] = await Promise.all([
+    db.collection("association_official_register").findOne({ memberId, isActive: { $ne: false } }, { projection: { umpireNumber: 1 } }),
+    db.collection("technical_official_register").findOne({ memberId, isActive: { $ne: false } }, { projection: { _id: 1 } }),
+  ]);
+  if (reg || techReg) return { isOfficial: true, paid: true };
   const ids = [memberId];
   const [line, service] = await Promise.all([
     db.collection("umpire_match_payment_lines").findOne({ payeePersonId: { $in: ids } }, { projection: { _id: 1 } }),
