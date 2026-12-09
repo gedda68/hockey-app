@@ -10,7 +10,20 @@ import PageSections from "@/components/clubs/PageSections";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+/** The association's own published page for a one-segment address, if it has written one. */
+async function ownPage(slug: string[]) {
+  if (slug.length !== 1) return null;
+  const tenant = await loadPublicTenantFromIncomingHost();
+  if (tenant?.kind !== "association") return null;
+  const [assoc, page] = await Promise.all([getPublicAssociationById(tenant.id), loadCustomPage(tenant.id, slug[0])]);
+  return assoc && page ? { assoc, page } : null;
+}
+
+// A real page the association wrote is indexed like any other; the "still to be done" placeholder never is.
+export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }): Promise<Metadata> {
+  const own = await ownPage((await params).slug);
+  return own ? { title: own.page.title } : { robots: { index: false, follow: false } };
+}
 
 /** Old or shorthand paths that should go to a real page. */
 const REDIRECTS: Record<string, string> = {
@@ -27,19 +40,15 @@ export default async function ComingSoonPage({ params }: { params: Promise<{ slu
 
   // On an association portal, a page the association has written itself (Admin → Website pages) fills the gap,
   // so things like Terms, Code of conduct or Membership go live as soon as the association adds them.
-  if (slug.length === 1) {
-    const tenant = await loadPublicTenantFromIncomingHost();
-    if (tenant?.kind === "association") {
-      const [assoc, page] = await Promise.all([getPublicAssociationById(tenant.id), loadCustomPage(tenant.id, slug[0])]);
-      if (assoc && page) {
-        const colors = { primary: assoc.branding?.primaryColor?.trim() || "#06054e", secondary: assoc.branding?.secondaryColor?.trim() || "#090836" };
-        return (
-          <div className="mx-auto max-w-4xl px-4 py-8 md:px-8">
-            <PageSections title={page.title} heading={page.heading} colors={colors} mainLabel={page.mainLabel || page.title} main={page.html} sections={page.sections} />
-          </div>
-        );
-      }
-    }
+  const own = await ownPage(slug);
+  if (own) {
+    const { assoc, page } = own;
+    const colors = { primary: assoc.branding?.primaryColor?.trim() || "#06054e", secondary: assoc.branding?.secondaryColor?.trim() || "#090836" };
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-8 md:px-8">
+        <PageSections title={page.title} heading={page.heading} colors={colors} mainLabel={page.mainLabel || page.title} main={page.html} sections={page.sections} />
+      </div>
+    );
   }
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
