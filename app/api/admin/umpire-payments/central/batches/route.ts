@@ -9,6 +9,7 @@ import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { requireCentralPayer, namesForPeople } from "@/lib/officiating/centralAccess";
 import { centsToDecimal, grandTotals, isPayableCentrally, statementsByPayee, type CentralLine } from "@/lib/officiating/centralPayments";
+import { payoutsForPeople } from "@/lib/officiating/centralAccess";
 import { toCsvRow } from "@/lib/utils/csvEscape";
 
 const LINES = "umpire_match_payment_lines";
@@ -28,10 +29,11 @@ export async function GET(request: NextRequest) {
     const batch = await db.collection(BATCHES).findOne({ batchId });
     if (!batch) return NextResponse.json({ error: "Batch not found" }, { status: 404 });
     const names = await namesForPeople(db, (batch.statements as { payeePersonId: string }[]).map((s) => s.payeePersonId));
-    let csv = "﻿" + toCsvRow(["payeePersonId", "name", "currency", "amount", "reference"]);
+    const payouts = await payoutsForPeople(db, (batch.statements as { payeePersonId: string }[]).map((s) => s.payeePersonId));
+    let csv = "﻿" + toCsvRow(["payeePersonId", "name", "currency", "amount", "reference", "payoutMethod", "accountName", "bsb", "accountNumber", "paypalEmail", "payid"]);
     for (const s of batch.statements as { payeePersonId: string; totals: Record<string, number> }[]) {
       for (const [cur, cents] of Object.entries(s.totals)) {
-        csv += toCsvRow([s.payeePersonId, names.get(s.payeePersonId) ?? "", cur, centsToDecimal(cents), `Umpire fees ${batchId}`]);
+        csv += toCsvRow([s.payeePersonId, names.get(s.payeePersonId) ?? "", cur, centsToDecimal(cents), `Umpire fees ${batchId}`, ...((d) => [d?.method ?? "NOT SET UP", d?.accountName ?? "", d?.bsb ?? "", d?.accountNumber ?? "", d?.paypalEmail ?? "", d?.payid ?? ""])(payouts.get(s.payeePersonId))]);
       }
     }
     return new NextResponse(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="umpire-payout-${batchId}.csv"` } });

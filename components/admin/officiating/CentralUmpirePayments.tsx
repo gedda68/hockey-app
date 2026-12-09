@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { centsToDecimal } from "@/lib/officiating/centralPayments";
 
-type Statement = { payeePersonId: string; name: string | null; lines: number; guestLines: number; totals: Record<string, number>; byAssociation: Record<string, Record<string, number>> };
+type Statement = { payeePersonId: string; name: string | null; payout?: string; payoutReady?: boolean; lines: number; guestLines: number; totals: Record<string, number>; byAssociation: Record<string, Record<string, number>> };
 type Batch = { batchId: string; status: "open" | "paid" | "cancelled"; createdAt: string; payees: number; totals: Record<string, number>; lineIds: string[] };
 
 const money = (t: Record<string, number>) => Object.entries(t).map(([c, v]) => `${c} ${centsToDecimal(v)}`).join(" · ") || "—";
@@ -57,7 +57,7 @@ export default function CentralUmpirePayments() {
             <thead><tr className="border-b text-xs font-black uppercase text-slate-500"><th className="py-2">Umpire</th><th>Matches</th><th>Owed by</th><th className="text-right">Total</th></tr></thead>
             <tbody>{statements.map((s) => (
               <tr key={s.payeePersonId} className="border-b border-slate-100">
-                <td className="py-2 font-bold">{s.name ?? s.payeePersonId}<span className="ml-2 text-xs font-bold text-slate-400">{s.payeePersonId}</span></td>
+                <td className="py-2 font-bold">{s.name ?? s.payeePersonId}<span className="ml-2 text-xs font-bold text-slate-400">{s.payeePersonId}</span>{s.payout && <div className={`text-xs font-bold ${s.payoutReady ? "text-slate-500" : "text-amber-700"}`}>{s.payoutReady ? s.payout : "No payout details yet. They can add them under My pay."}</div>}</td>
                 <td>{s.lines}{s.guestLines ? <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-700">{s.guestLines} guest</span> : null}</td>
                 <td className="text-xs font-bold text-slate-500">{Object.entries(s.byAssociation).map(([a, t]) => `${a}: ${money(t)}`).join(" · ")}</td>
                 <td className="text-right font-black">{money(s.totals)}</td>
