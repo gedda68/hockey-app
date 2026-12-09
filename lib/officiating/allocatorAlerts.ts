@@ -3,7 +3,8 @@
 // it, and still have a spot to fill. Feeds the notification engine.
 import type { Db } from "mongodb";
 import { hasLapsed } from "@/lib/officiating/acceptDeadline";
-import { INTEREST_COL, DEFAULT_UMPIRES_PER_MATCH, openSlots } from "@/lib/officiating/openMatches";
+import { INTEREST_COL, openSlots } from "@/lib/officiating/openMatches";
+import { FIELD_UMPIRES, hasReserve, reserveRequirementFor } from "@/lib/officiating/reserveRule";
 import { normalizeMemberRoles } from "@/lib/auth/memberRoles";
 import { getEffectivePermissions, type RoleAssignment } from "@/lib/types/roles";
 import type { AllocatorAlertLike } from "@/lib/notifications/candidates";
@@ -42,7 +43,7 @@ export async function allocatorAlertRows(db: Db, memberId: string, now: Date): P
     ...(scope.all ? {} : { owningAssociationId: { $in: scope.associationIds } }),
     scheduledStart: { $gte: now.toISOString(), $lte: new Date(now.getTime() + 21 * 86400000).toISOString() },
     status: { $nin: ["cancelled", "completed"] },
-  }, { projection: { fixtureId: 1, seasonCompetitionId: 1, owningAssociationId: 1, round: 1, scheduledStart: 1, umpires: 1 } }).sort({ scheduledStart: 1 }).limit(400).toArray()) as Doc[];
+  }, { projection: { fixtureId: 1, seasonCompetitionId: 1, owningAssociationId: 1, round: 1, matchLevel: 1, stage: 1, roundType: 1, roundName: 1, scheduledStart: 1, umpires: 1 } }).sort({ scheduledStart: 1 }).limit(400).toArray()) as Doc[];
   if (!fixtures.length) return [];
 
   const interest = (await db.collection(INTEREST_COL).find({ fixtureId: { $in: fixtures.map((f) => String(f.fixtureId)) }, withdrawnAt: null }).limit(2000).toArray()) as Doc[];
@@ -52,21 +53,16 @@ export async function allocatorAlertRows(db: Db, memberId: string, now: Date): P
   for (const r of reg) for (const k of [r.memberId, r.umpireNumber]) if (typeof k === "string" && k) nameOf.set(k, String(r.displayName ?? k));
   const nm = (id: unknown) => nameOf.get(String(id)) ?? "An official";
 
-  const perMatch = new Map<string, number>();
+  const needsReserve = await reserveRequirementFor(db, fixtures);
   const rows: AllocatorAlertLike[] = [];
   for (const f of fixtures) {
     const aid = String(f.owningAssociationId ?? "");
-    if (!perMatch.has(aid)) {
-      const r = (await db.collection("association_official_rules").findOne({ associationId: aid })) as Doc | null;
-      const n = Number(r?.umpiresPerMatch);
-      perMatch.set(aid, Number.isInteger(n) && n >= 1 && n <= 6 ? n : DEFAULT_UMPIRES_PER_MATCH);
-    }
     const start = (f.scheduledStart as string) ?? null;
     const slots = ((f.umpires as Doc[] | undefined) ?? []).filter((u) => u.isStandby !== true);
     const keen = interest.filter((i) => i.fixtureId === f.fixtureId && !slots.some((u) => u.umpireId === i.umpireId && u.allocationStatus !== "declined")).map((i) => nm(i.umpireId));
     rows.push({
       fixtureId: String(f.fixtureId), seasonCompetitionId: String(f.seasonCompetitionId ?? ""), associationId: aid, round: typeof f.round === "number" ? f.round : undefined,
-      scheduledStart: start, open: openSlots(f.umpires, perMatch.get(aid), start, now),
+      scheduledStart: start, open: openSlots(f.umpires, FIELD_UMPIRES, start, now) + (needsReserve(f) && !hasReserve(f.umpires) ? 1 : 0),
       declined: slots.filter((u) => u.allocationStatus === "declined").map((u) => nm(u.umpireId)),
       lapsed: slots.filter((u) => hasLapsed(u as { allocationStatus?: string; dateAllocated?: string | null }, start, now)).map((u) => nm(u.umpireId)),
       keen,

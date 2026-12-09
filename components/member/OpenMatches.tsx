@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Hand, MapPin } from "lucide-react";
 
-interface Open { fixtureId: string; scheduledStart: string | null; venueName: string | null; round?: number; open: number; canDo: boolean; reasons: string[]; interested: boolean }
+interface Open { fixtureId: string; scheduledStart: string | null; venueName: string | null; round?: number; open: number; reserveNeeded?: boolean; canDo: boolean; reasons: string[]; interested: boolean }
 
 const when = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Time to be confirmed";
@@ -45,7 +45,7 @@ export default function OpenMatches() {
       {rows.map((m) => (
         <div key={m.fixtureId} className="flex flex-col gap-3 rounded-2xl border-2 border-slate-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
-            <p className="text-base font-black text-slate-800">{m.round ? `Round ${m.round}` : "Match"} · {m.open} {m.open === 1 ? "spot" : "spots"} open</p>
+            <p className="text-base font-black text-slate-800">{m.round ? `Round ${m.round}` : "Match"} · {m.open} {m.open === 1 ? "spot" : "spots"} open{m.reserveNeeded ? ", including the reserve umpire" : ""}</p>
             <p className="text-xs font-semibold text-slate-500">{when(m.scheduledStart)}</p>
             {m.venueName && <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-slate-400"><MapPin size={12} />{m.venueName}</p>}
             {!m.canDo && <p className="mt-1 text-xs font-semibold text-amber-700">Not available to you: {m.reasons[0]}</p>}

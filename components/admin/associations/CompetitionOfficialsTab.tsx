@@ -7,9 +7,9 @@ import { hasLapsed } from "@/lib/officiating/acceptDeadline";
 import OfficialRulesPanel from "@/components/admin/associations/OfficialRulesPanel";
 
 interface Slot { umpireType: string; umpireId: string; name: string; allocationStatus?: string; attendance?: string; isStandby?: boolean; [k: string]: unknown }
-interface Match { fixtureId: string; round: number; scheduledStart: string | null; status: string; home: string; away: string; umpires: Slot[]; interested?: { umpireId: string; name: string }[] }
+interface Match { fixtureId: string; round: number; scheduledStart: string | null; status: string; home: string; away: string; umpires: Slot[]; interested?: { umpireId: string; name: string }[]; reserveNeeded?: boolean }
 interface Suggestion { umpireId: string; displayName: string; levelLabel: string | null; tier: "recommended" | "possible" | "avoid" | "blocked"; gamesThisSeason: number; notes: string[] }
-const needsOfficials = (m: { scheduledStart: string | null; umpires: { allocationStatus?: string; isStandby?: boolean; dateAllocated?: string }[] }) => m.umpires.filter((u) => u.allocationStatus !== "declined" && !u.isStandby).length === 0 || m.umpires.some((u) => u.allocationStatus === "declined" || hasLapsed(u, m.scheduledStart));
+const needsOfficials = (m: { reserveNeeded?: boolean; scheduledStart: string | null; umpires: { allocationStatus?: string; isStandby?: boolean; dateAllocated?: string }[] }) => m.umpires.filter((u) => u.allocationStatus !== "declined" && !u.isStandby).length === 0 || m.reserveNeeded === true || m.umpires.some((u) => u.allocationStatus === "declined" || hasLapsed(u, m.scheduledStart));
 interface Official { umpireId: string; displayName: string; levelLabel: string | null; available: boolean }
 
 const TYPES = ["umpire", "technical", "reserve"];
@@ -133,6 +133,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
               ))}
               {m.umpires.some((u) => u.allocationStatus === "declined") && <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700"><AlertTriangle size={12} /> Declined, needs a replacement</span>}
               {m.umpires.some((u) => hasLapsed(u, m.scheduledStart)) && <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700"><AlertTriangle size={12} /> No reply by the deadline, needs a replacement</span>}
+              {m.reserveNeeded && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><AlertTriangle size={12} /> Reserve umpire required</span>}
               {m.umpires.length === 0 && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><AlertTriangle size={12} /> No officials</span>}
               <button onClick={() => void openAdd(m.fixtureId)}
                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-[var(--brand-ink,#06054e)] ring-1 ring-[var(--brand-ink,#06054e)]/30 hover:bg-[var(--brand-frame,#06054e)]/5"><Plus size={12} /> Add</button>

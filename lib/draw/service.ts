@@ -195,6 +195,8 @@ export async function buildPlan(db: Db, input: DrawInput): Promise<PlanResult> {
     const compIds = [...new Set([...matches.map((m) => m.competitionId), ...Object.values(officialBusy).flat().map((w) => w.competitionId)].filter((x): x is string => !!x))];
     const compDocs = compIds.length ? await db.collection("season_competitions").find({ seasonCompetitionId: { $in: compIds } }).toArray() : [];
     const tournamentCompetitions = new Set(compDocs.filter((c) => isTournamentCompetition(c as never)).map((c) => String(c.seasonCompetitionId)));
+    // A tournament can require a reserve umpire as a third slot.
+    if (rulesDoc?.reserveRequiredTournament === true) for (const m of matches) if (m.competitionId && tournamentCompetitions.has(m.competitionId)) m.slots = Math.max(m.slots ?? 2, 3);
     // How long each tournament runs: its fixtures already saved plus the matches in this plan.
     const spanStarts: Record<string, string[]> = {};
     for (const f of matches) if (f.competitionId && tournamentCompetitions.has(f.competitionId)) (spanStarts[f.competitionId] ??= []).push(new Date(f.start).toISOString());
@@ -225,7 +227,7 @@ export async function savePlan(db: Db, scope: { associationId: string }, plan: D
     round: f.round, homeTeamId: f.homeTeamId, awayTeamId: f.awayTeamId, status: "scheduled", venueId: f.venueId, venueName: f.venueName, pitchId: f.pitchId, addressLine: f.addressLine,
     scheduledStart: f.start, scheduledEnd: f.end, timezone: "Australia/Brisbane", published: false, publishedAt: null,
     result: null, resultStatus: null, resultSubmittedAt: null, resultSubmittedBy: null, resultApprovedAt: null, resultApprovedBy: null, legacyMatchId: null,
-    umpires: o.withUmpires && f.umpires.length ? f.umpires.map((u) => ({ umpireType: u.umpireType, umpireId: u.umpireId, allocationStatus: "assigned", dateAllocated: now, dateNotified: null, dateAccepted: null, dateDeclined: null, dateUpdated: now, isStandby: false })) : null,
+    umpires: o.withUmpires && f.umpires.length ? f.umpires.map((u) => ({ umpireType: u.umpireType, umpireId: u.umpireId, allocationStatus: "assigned", dateAllocated: now, dateNotified: null, dateAccepted: null, dateDeclined: null, dateUpdated: now, isStandby: u.umpireType === "Reserve Umpire" })) : null,
     matchEvents: null, matchLevel: "league", createdAt: now, createdBy: o.userId,
   }));
   if (docs.length) await db.collection(FIXTURES).insertMany(docs);
