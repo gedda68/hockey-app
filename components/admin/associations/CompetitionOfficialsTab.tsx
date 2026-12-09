@@ -6,7 +6,7 @@ import { AlertTriangle, Plus, X } from "lucide-react";
 import OfficialRulesPanel from "@/components/admin/associations/OfficialRulesPanel";
 
 interface Slot { umpireType: string; umpireId: string; name: string; allocationStatus?: string; attendance?: string; isStandby?: boolean; [k: string]: unknown }
-interface Match { fixtureId: string; round: number; scheduledStart: string | null; status: string; home: string; away: string; umpires: Slot[] }
+interface Match { fixtureId: string; round: number; scheduledStart: string | null; status: string; home: string; away: string; umpires: Slot[]; interested?: { umpireId: string; name: string }[] }
 interface Suggestion { umpireId: string; displayName: string; levelLabel: string | null; tier: "recommended" | "possible" | "avoid" | "blocked"; gamesThisSeason: number; notes: string[] }
 interface Official { umpireId: string; displayName: string; levelLabel: string | null; available: boolean }
 
@@ -125,6 +125,9 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
                   <button disabled={busy} aria-label={`Remove ${u.name}`} className="rounded-full p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                     onClick={() => void save(m, m.umpires.filter((_, j) => j !== i))}><X size={12} /></button>
                 </span>
+              ))}
+              {(m.interested ?? []).filter((i) => !m.umpires.some((u) => u.umpireId === i.umpireId)).map((i) => (
+                <span key={`int-${i.umpireId}`} title="Put their hand up for this match" className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">✋ {i.name} is keen</span>
               ))}
               {m.umpires.length === 0 && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><AlertTriangle size={12} /> No officials</span>}
               <button onClick={() => void openAdd(m.fixtureId)}

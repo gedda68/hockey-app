@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Loader2, MapPin } from "lucide-react";
 
 import PageHeader from "@/components/admin/PageHeader";
+import OpenMatches from "@/components/member/OpenMatches";
 interface Duty {
   fixtureId: string; seasonCompetitionId: string; slotIndex: number; umpireType: string;
   allocationStatus?: string; isStandby?: boolean; scheduledStart?: string | null; venueName?: string | null; round?: number;
@@ -96,6 +97,7 @@ export default function MyDutiesPage() {
           )}
         </>
       )}
+      <OpenMatches />
     </div>
   );
 }

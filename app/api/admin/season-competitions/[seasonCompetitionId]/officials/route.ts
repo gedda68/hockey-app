@@ -42,6 +42,13 @@ export async function GET(request: NextRequest, { params }: Params) {
       : [];
     const teamName = new Map(teams.map((t) => [t.teamId as string, String(t.name ?? t.teamId)]));
 
+    const interestRows = await db.collection("umpire_interest").find({ seasonCompetitionId, withdrawnAt: null }).project({ _id: 0, fixtureId: 1, umpireId: 1 }).limit(2000).toArray();
+    const interestByFixture = new Map<string, { umpireId: string; name: string }[]>();
+    for (const i of interestRows) {
+      const k = String(i.fixtureId);
+      interestByFixture.set(k, [...(interestByFixture.get(k) ?? []), { umpireId: String(i.umpireId), name: "" }]);
+    }
+
     const now = Date.now();
     const officials: OfficialOption[] = [];
     const nameByUmpireId = new Map<string, string>();
@@ -66,6 +73,7 @@ export async function GET(request: NextRequest, { params }: Params) {
         status: (f.status as string) ?? "scheduled",
         home: teamName.get(f.homeTeamId as string) ?? (f.homeTeamId as string),
         away: teamName.get(f.awayTeamId as string) ?? (f.awayTeamId as string),
+        interested: (interestByFixture.get(f.fixtureId as string) ?? []).map((i) => ({ umpireId: i.umpireId, name: nameByUmpireId.get(i.umpireId) ?? i.umpireId })),
         umpires: ((f.umpires as Record<string, unknown>[] | null) ?? []).map((u) => ({
           ...u,
           umpireId: String(u.umpireId),
