@@ -124,6 +124,31 @@ async function findActiveRegister(
   return findRegisterRow(db, associationId, umpireId);
 }
 
+type Doc = Record<string, unknown>;
+
+/** Find the member a register row stands for when it has no memberId of its own. */
+async function memberBehindRegister(db: Db, register: Doc, umpireId: string): Promise<{ memberId: string; doc: unknown } | null> {
+  try {
+    const byId = await db.collection("members").findOne({ memberId: umpireId });
+    if (byId) return { memberId: umpireId, doc: byId };
+    const emails = [register.email, (register.contact as Doc | undefined)?.email, (register.contact as Doc | undefined)?.primaryEmail]
+      .filter((e): e is string => typeof e === "string" && e.includes("@")).map((e) => e.trim().toLowerCase());
+    for (const email of emails) {
+      const m = (await db.collection("members").findOne({ $or: [{ "contact.email": email }, { "contact.primaryEmail": email }] })) as Doc | null;
+      if (m && typeof m.memberId === "string") return { memberId: m.memberId, doc: m };
+    }
+  } catch { /* leave the check skipped */ }
+  return null;
+}
+
+/** Family links are not always recorded both ways: does anyone on the rosters list this official as immediate family? */
+async function rosterListsAsFamily(db: Db, rosterIds: string[], officialMemberId: string): Promise<boolean> {
+  try {
+    const rows = (await db.collection("members").find({ memberId: { $in: rosterIds }, "familyRelationships.relatedMemberId": officialMemberId }).project({ familyRelationships: 1 }).limit(50).toArray()) as Doc[];
+    return rows.some((m) => immediateFamilyRelatedMemberIds({ familyRelationships: (m.familyRelationships as unknown[] | undefined)?.filter((r) => (r as Doc)?.relatedMemberId === officialMemberId) }).has(officialMemberId));
+  } catch { return false; }
+}
+
 export type ProposedUmpireSlot = {
   umpireType: string;
   umpireId: string;
@@ -260,7 +285,9 @@ export async function evaluateFixtureUmpireAssignments(
       continue;
     }
 
-    const regMemberId =
+    // The person behind the register row: its linked member, else the slot's id when that is itself a member,
+    // else the member with the same email. Without one, the family check can't run.
+    let regMemberId =
       typeof register.memberId === "string" && register.memberId.trim()
         ? register.memberId.trim()
         : null;
@@ -268,6 +295,9 @@ export async function evaluateFixtureUmpireAssignments(
     let memberDoc: unknown = null;
     if (regMemberId) {
       memberDoc = await db.collection("members").findOne({ memberId: regMemberId });
+    } else {
+      const found = await memberBehindRegister(db, register as Record<string, unknown>, umpireId);
+      if (found) { regMemberId = found.memberId; memberDoc = found.doc; }
     }
 
     if (!regMemberId) {
@@ -292,6 +322,14 @@ export async function evaluateFixtureUmpireAssignments(
         severity: "block",
         message:
           "Umpire’s primary club matches the home or away team club; assign a different official or record an override with reason.",
+      });
+    }
+
+    if (regMemberId && rosterUnion.size > 0 && !blockingIssues.some((i) => i.code === "family_on_roster") && await rosterListsAsFamily(db, [...rosterUnion], regMemberId)) {
+      blockingIssues.push({
+        code: "family_on_roster",
+        severity: "block",
+        message: "A player on a team roster for this fixture lists this official as immediate family.",
       });
     }
 
