@@ -10,11 +10,12 @@ import type { PortalClub, RelatedAssociations, RelatedAssociation } from "@/lib/
 import { clubPortalHomeUrl } from "@/lib/tenant/subdomainUrls";
 
 /** A round badge with a logo; falls back to initials when there is no logo or it can't be loaded. */
-function Badge({ logo, name, initials }: { logo?: string; name: string; initials: string }) {
-  const [broken, setBroken] = useState(false);
-  return logo && !broken
+function Badge({ logo, logos, name, initials }: { logo?: string; logos?: string[]; name: string; initials: string }) {
+  const list = logos?.length ? logos : logo ? [logo] : [];
+  const [i, setI] = useState(0);
+  return i < list.length
     // eslint-disable-next-line @next/next/no-img-element -- logo URL
-    ? <img src={logo} alt={name} onError={() => setBroken(true)} className="h-full w-full object-contain" />
+    ? <img src={list[i]} alt={name} onError={() => setI(i + 1)} className="h-full w-full object-contain" />
     : <span className="text-xs font-black text-[var(--brand-ink)]">{initials}</span>;
 }
 
@@ -45,7 +46,7 @@ export function PortalClubs({ clubs, members = [], directoryHref }: { clubs: Por
             : members.map((m) => (
                 <li key={m.id}>
                   <a href={m.href} title={m.name} className={badge}>
-                    <Badge logo={m.logo} name={m.name} initials={(m.code || m.name).slice(0, 3).toUpperCase()} />
+                    <Badge logo={m.logo} logos={m.logos} name={m.name} initials={(m.code || m.name).slice(0, 3).toUpperCase()} />
                   </a>
                 </li>
               ))}
@@ -61,7 +62,12 @@ function AssocLink({ a }: { a: RelatedAssociation }) {
       <a href={a.href} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">
         {a.logo
           // eslint-disable-next-line @next/next/no-img-element -- association logo URL
-          ? <img src={a.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="h-5 w-5 rounded-full bg-white object-contain" />
+          ? <img src={a.logo} alt="" onError={(e) => {
+            const el = e.currentTarget;
+            const list = a.logos ?? [];
+            const next = Number(el.dataset.i ?? "0") + 1;
+            if (next < list.length) { el.dataset.i = String(next); el.src = list[next]; } else el.style.display = "none";
+          }} className="h-5 w-5 rounded-full bg-white object-contain" />
           : null}
         {a.name}
         <span aria-hidden className="text-white/60">↗</span>
