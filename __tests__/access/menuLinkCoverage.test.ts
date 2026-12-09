@@ -6,9 +6,7 @@ import { PUBLIC_NAV } from "@/lib/public/publicNav";
 
 // Every link in the public and admin menus must open a real page. A link whose page isn't built yet has to be listed
 // here (it then opens the "Still to be done" page) so unbuilt pages are visible and can't be forgotten.
-const PLANNED = new Set<string>([
-  "/admin/registrations",
-]);
+const PLANNED = new Set<string>([]);
 
 const APP = join(process.cwd(), "app");
 const routes: string[][] = [];
