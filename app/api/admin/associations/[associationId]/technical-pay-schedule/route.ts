@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   if (s.response) return s.response;
   const db = (await clientPromise).db(dbName());
   const [doc, roles, ladder] = await Promise.all([db.collection(TECH_PAY_COL).findOne({ associationId }, { projection: { _id: 0 } }), loadTechRoles(db, associationId), loadLadder(db, associationId, "technical")]);
-  return NextResponse.json({ associationId, rates: (doc?.rates as unknown[]) ?? [], defaultCurrency: doc?.defaultCurrency ?? "AUD", roles, levels: ladder });
+  return NextResponse.json({ associationId, rates: (doc?.rates as unknown[]) ?? [], competitionRates: (doc?.competitionRates as unknown[]) ?? [], defaultCurrency: doc?.defaultCurrency ?? "AUD", roles, levels: ladder });
 }
 
 async function PUT_handler(request: NextRequest, { params }: Params) {
@@ -34,12 +34,14 @@ async function PUT_handler(request: NextRequest, { params }: Params) {
   const s = await requireResourceAccess(request, "association", associationId);
   if (s.response) return s.response;
   const db = (await clientPromise).db(dbName());
-  const body = (await request.json().catch(() => ({}))) as { rates?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { rates?: unknown; competitionRates?: unknown };
   const roles = await loadTechRoles(db, associationId);
   const v = validTechRates(body.rates, roles.map((r) => r.key));
   if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });
-  await db.collection(TECH_PAY_COL).updateOne({ associationId }, { $set: { associationId, rates: v.value, defaultCurrency: "AUD", updatedAt: new Date().toISOString(), updatedBy: String((a.user as { userId?: string }).userId ?? "") } }, { upsert: true });
-  return NextResponse.json({ rates: v.value });
+  const cr = validTechRates(body.competitionRates ?? [], roles.map((r) => r.key));
+  if (!cr.ok) return NextResponse.json({ error: cr.error }, { status: 400 });
+  await db.collection(TECH_PAY_COL).updateOne({ associationId }, { $set: { associationId, rates: v.value, competitionRates: cr.value, defaultCurrency: "AUD", updatedAt: new Date().toISOString(), updatedBy: String((a.user as { userId?: string }).userId ?? "") } }, { upsert: true });
+  return NextResponse.json({ rates: v.value, competitionRates: cr.value });
 }
 
 export const PUT = auditedRoute(PUT_handler);
