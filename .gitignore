@@ -29,6 +29,7 @@
 !/scripts/seed-gold-coast-demo.ts
 !/scripts/scope-rosters.ts
 !/scripts/check-scoping.ts
+!/scripts/assign-club-association.ts
 
 # scraped data with personal information (players incl. juniors) — keep local
 /data/altius/
