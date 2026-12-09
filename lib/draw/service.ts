@@ -7,6 +7,7 @@ import { randomBytes, randomUUID } from "crypto";
 import type { Busy, DrawPitch } from "@/lib/draw/generate";
 import { generateMultiDraw, type MultiDrawResult } from "@/lib/draw/multi";
 import { findClashes, type Clash, type SchedFixture } from "@/lib/draw/clashes";
+import { isTournamentCompetition } from "@/lib/officiating/officialRules";
 import { suggestUmpires, tierFromLabel, type Gap, type GuestPolicy, type Official, type Suggestion, type UmpMatch } from "@/lib/draw/umpires";
 import { DEFAULT_OFFSET, addDays, isClock, isDay, slotGrid } from "@/lib/draw/time";
 import { activeRosterMemberIds, immediateFamilyRelatedMemberIds, memberPrimaryClubIdFromDoc } from "@/lib/officiating/umpireCoiAndAvailability";
@@ -125,12 +126,12 @@ export async function buildPlan(db: Db, input: DrawInput): Promise<PlanResult> {
   const picked = new Set(input.divisions.map((d) => d.seasonCompetitionId));
   const others = input.replace ? existing.filter((f) => !picked.has(String(f.seasonCompetitionId))) : existing;
   const win = (f: Record<string, unknown>): Busy | null => { const s = Date.parse(String(f.scheduledStart ?? "")); if (Number.isNaN(s)) return null; const e = Date.parse(String(f.scheduledEnd ?? "")); return { start: s, end: Number.isNaN(e) || e <= s ? s + slotMs : e }; };
-  const pitchBusy: Record<string, Busy[]> = {}, teamBusy: Record<string, Busy[]> = {}, officialBusy: Record<string, { start: number; end: number; venueId?: string | null }[]> = {};
+  const pitchBusy: Record<string, Busy[]> = {}, teamBusy: Record<string, Busy[]> = {}, officialBusy: Record<string, { start: number; end: number; venueId?: string | null; competitionId?: string | null }[]> = {};
   for (const f of others) {
     const w = win(f); if (!w) continue;
     if (f.pitchId) (pitchBusy[String(f.pitchId)] ??= []).push(w);
     for (const t of [f.homeTeamId, f.awayTeamId]) if (allTeamIds.includes(String(t))) (teamBusy[String(t)] ??= []).push(w);
-    for (const u of (f.umpires ?? []) as { umpireId?: string; isStandby?: boolean }[]) if (u.umpireId && !u.isStandby) (officialBusy[u.umpireId] ??= []).push({ ...w, venueId: (f.venueId as string) ?? null });
+    for (const u of (f.umpires ?? []) as { umpireId?: string; isStandby?: boolean }[]) if (u.umpireId && !u.isStandby) (officialBusy[u.umpireId] ??= []).push({ ...w, venueId: (f.venueId as string) ?? null, competitionId: (f.seasonCompetitionId as string) ?? null });
   }
 
   const draw = generateMultiDraw({
@@ -179,7 +180,7 @@ export async function buildPlan(db: Db, input: DrawInput): Promise<PlanResult> {
       const gBusy = gIds.length ? await db.collection(FIXTURES).find({ owningAssociationId: { $ne: associationId }, "umpires.umpireId": { $in: gIds }, scheduledStart: { $gte: from, $lte: `${to}T23:59` }, status: { $nin: ["cancelled"] } }).toArray() : [];
       for (const f of gBusy) {
         const w = win(f); if (!w) continue;
-        for (const u of (f.umpires ?? []) as { umpireId?: string; isStandby?: boolean }[]) if (u.umpireId && !u.isStandby && gIds.includes(u.umpireId)) (officialBusy[u.umpireId] ??= []).push({ ...w, venueId: (f.venueId as string) ?? null });
+        for (const u of (f.umpires ?? []) as { umpireId?: string; isStandby?: boolean }[]) if (u.umpireId && !u.isStandby && gIds.includes(u.umpireId)) (officialBusy[u.umpireId] ??= []).push({ ...w, venueId: (f.venueId as string) ?? null, competitionId: (f.seasonCompetitionId as string) ?? null });
       }
       for (const r of gRows) {
         const id = String(r.memberId || r.umpireNumber || r._id), mid = String(r.memberId ?? "");
@@ -188,9 +189,13 @@ export async function buildPlan(db: Db, input: DrawInput): Promise<PlanResult> {
         officials.push({ id, name: String(r.displayName ?? id), clubId: (r.primaryClubId as string) || null, tier: tierFromLabel(r.levelLabel as string, (r.qualificationCodes as string[]) ?? []), unavailable: false, unavailableDays: days.filter((d) => blocked.some((a) => String(a.from) <= d && String(a.to) >= d)), conflictTeamIds: [], guest: true, homeAssociationId: String(r.associationId ?? "") });
       }
     }
-    const matches: UmpMatch[] = fixtures.filter((f) => f.start && f.end).map((f) => ({ id: f.key, start: Date.parse(f.start!), end: Date.parse(f.end!), venueId: f.venueId, homeTeamId: f.homeTeamId, awayTeamId: f.awayTeamId, slots: input.umpireSlots ?? 2 }));
+    const matches: UmpMatch[] = fixtures.filter((f) => f.start && f.end).map((f) => ({ id: f.key, start: Date.parse(f.start!), end: Date.parse(f.end!), venueId: f.venueId, homeTeamId: f.homeTeamId, awayTeamId: f.awayTeamId, competitionId: f.seasonCompetitionId, slots: input.umpireSlots ?? 2 }));
     const rulesDoc = await db.collection("association_official_rules").findOne({ associationId });
-    const r = suggestUmpires(matches, officials, { clubOf, offset: DEFAULT_OFFSET, busy: officialBusy, guestPolicy: policy, minGapMinutes: Number(rulesDoc?.minGapMinutes ?? 120) });
+    // Which of these (and of the officials' other matches) are tournaments.
+    const compIds = [...new Set([...matches.map((m) => m.competitionId), ...Object.values(officialBusy).flat().map((w) => w.competitionId)].filter((x): x is string => !!x))];
+    const compDocs = compIds.length ? await db.collection("season_competitions").find({ seasonCompetitionId: { $in: compIds } }).toArray() : [];
+    const tournamentCompetitions = new Set(compDocs.filter((c) => isTournamentCompetition(c as never)).map((c) => String(c.seasonCompetitionId)));
+    const r = suggestUmpires(matches, officials, { clubOf, offset: DEFAULT_OFFSET, busy: officialBusy, guestPolicy: policy, minGapMinutes: Number(rulesDoc?.minGapMinutes ?? 120), tournamentCompetitions, tournamentExclusive: rulesDoc?.tournamentExclusive !== false });
     for (const s of r.suggestions) fixtures.find((f) => f.key === s.matchId)?.umpires.push(s);
     for (const f of fixtures) f.umpires.sort((a, b) => a.slotIndex - b.slotIndex);
     umpireGaps = r.gaps.map((g) => ({ ...g, key: g.matchId }));
