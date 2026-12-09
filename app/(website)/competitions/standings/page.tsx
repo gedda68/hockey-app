@@ -36,7 +36,7 @@ export default async function StandingsPage({
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 md:px-8 lg:px-12 w-full ">
-      <PageBanner className="mb-8" title="League Standings" back={{ href: "/competitions", label: "Back to Dashboard" }} />
+      <PageBanner className="mb-8" title="League Standings" back={{ href: "/competitions", label: "Back to Competitions" }} />
 
       <div className="flex flex-col mb-10 border-b-4 border-[#06054e] pb-6">
 

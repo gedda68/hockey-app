@@ -122,7 +122,7 @@ export default async function MatchesPage({
 
   return (
     <div className="@container min-h-screen w-full bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-12 @2xl:px-8 @5xl:px-12">
-      <PageBanner className="mb-6" title="Match Centre" back={{ href: "/competitions", label: "Back to Dashboard" }} />
+      <PageBanner className="mb-6" title="Match Centre" back={{ href: "/competitions", label: "Back to Competitions" }} />
       <MyFixturesStrip title="My fixtures" />
 
       <div className="mt-6 space-y-4">

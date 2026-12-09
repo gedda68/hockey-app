@@ -7,7 +7,7 @@ export default function MatchesLoading() {
     <div className="min-h-screen bg-slate-50 p-4 md:p-12 w-full font-sans text-slate-900">
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
-        <BackLink href="/competitions">Back to Dashboard</BackLink>
+        <BackLink href="/competitions">Back to Competitions</BackLink>
         <div className="w-8 h-8 bg-slate-200 rounded-full animate-pulse"></div>
       </div>
 
