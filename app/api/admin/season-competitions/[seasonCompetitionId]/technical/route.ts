@@ -9,6 +9,7 @@ import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import clientPromise from "@/lib/mongodb";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
+import { refreshAllocatedOfficials } from "@/lib/officiating/refreshAllocated";
 import { loadTechRoles } from "@/lib/officiating/technicalRegister";
 import { APPOINTMENTS_COL, TECH_INTEREST_COL, competitionPositions, matchPositions, participatingAssociations, technicalPool, validRequirements, type TechRequirement } from "@/lib/officiating/technicalPositions";
 
@@ -82,6 +83,7 @@ async function POST_handler(request: NextRequest, ctx: Ctx) {
   if (existing) return NextResponse.json({ error: "They already hold that role here." }, { status: 409 });
   const now = new Date().toISOString();
   await g.db.collection(APPOINTMENTS_COL).insertOne({ appointmentId: `cta-${randomUUID()}`, seasonCompetitionId: g.seasonCompetitionId, owningAssociationId: g.associationId, roleKey, memberId, displayName: person.displayName, memberAssociationId: person.associationId, status: "assigned", dateAllocated: now, createdBy: g.userId });
+  await refreshAllocatedOfficials(g.db, [memberId]); // the appointment reaches them now, not at the next hourly refresh
   return NextResponse.json({ ok: true }, { status: 201 });
 }
 

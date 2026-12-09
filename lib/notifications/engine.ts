@@ -3,6 +3,7 @@
 // Runs when they open the app (at most every REFRESH_MINUTES), so there is no fan-out job to keep running.
 // Each thing notifies once: the dedupe key keeps dismissed or read notifications from coming back.
 
+import { loadTechRoles } from "@/lib/officiating/technicalRegister";
 import { sharedToPerson } from "@/lib/sharing/reach";
 import { meetingCandidates, type MeetingLike } from "@/lib/meetings/candidates";
 import { vacancyCandidates, type VacancyLike } from "@/lib/meetings/vacancyAlert";
@@ -26,7 +27,7 @@ import { overdueFor } from "@/lib/fees/service";
 import { awardProgramCandidates, voteCandidates, type OpenVoteLike, type ProgramLike } from "@/lib/awards/candidates";
 import { money } from "@/lib/fees/plans";
 import {
-  allocatorAlertCandidates, announcementCandidates, approvalCandidates, dutyCandidates, eventCandidates, matchCandidates, nominationCandidates,
+  allocatorAlertCandidates, announcementCandidates, technicalAppointmentCandidates, approvalCandidates, dutyCandidates, eventCandidates, matchCandidates, nominationCandidates,
   type AnnouncementLike, type Candidate, type EventLike, type FixtureLike, type WaitingOnMe, type WindowLike,
 } from "@/lib/notifications/candidates";
 
@@ -244,6 +245,14 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
   const regs = await db.collection("association_official_register").find({ memberId, isActive: { $ne: false } }, { projection: { umpireNumber: 1 } }).toArray();
   const dutyIds = [...umpireIdKeysFromRegister(memberId, regs as { umpireNumber?: unknown }[])];
   const dutyFixtures = (await db.collection("league_fixtures").find({ umpires: { $elemMatch: { umpireId: { $in: dutyIds } } }, scheduledStart: { $gte: now.toISOString(), $lte: new Date(now.getTime() + 21 * DAY).toISOString() }, status: { $nin: ["cancelled", "completed"] } }, { projection: { fixtureId: 1, scheduledStart: 1, venueName: 1, round: 1, status: 1, umpires: 1, owningAssociationId: 1 } }).limit(100).toArray()) as unknown as (FixtureLike & { umpires?: { umpireId?: string; umpireType?: string; allocationStatus?: string; isStandby?: boolean; dateAllocated?: string }[] })[];
+  // Competition-wide technical appointments I haven't replied to yet.
+  const techAppts = (await db.collection("competition_technical_appointments").find({ memberId, status: "assigned" }, { projection: { appointmentId: 1, seasonCompetitionId: 1, roleKey: 1, owningAssociationId: 1, dateAllocated: 1, status: 1 } }).limit(50).toArray()) as unknown as { appointmentId: string; seasonCompetitionId: string; roleKey: string; owningAssociationId: string; dateAllocated?: string; status: string }[];
+  if (techAppts.length) {
+    const comps = (await db.collection("season_competitions").find({ seasonCompetitionId: { $in: techAppts.map((a) => a.seasonCompetitionId) } }, { projection: { seasonCompetitionId: 1, displayName: 1, name: 1 } }).toArray()) as unknown as { seasonCompetitionId: string; displayName?: string; name?: string }[];
+    const roleLabels = new Map<string, Map<string, string>>();
+    for (const a of techAppts) if (!roleLabels.has(a.owningAssociationId)) roleLabels.set(a.owningAssociationId, new Map((await loadTechRoles(db, a.owningAssociationId)).map((r) => [r.key, r.label])));
+    out.push(...technicalAppointmentCandidates(techAppts.map((a) => ({ appointmentId: a.appointmentId, status: a.status, dateAllocated: a.dateAllocated, competitionName: comps.find((c) => c.seasonCompetitionId === a.seasonCompetitionId)?.displayName ?? comps.find((c) => c.seasonCompetitionId === a.seasonCompetitionId)?.name ?? "a competition", roleLabel: roleLabels.get(a.owningAssociationId)?.get(a.roleKey) ?? a.roleKey })), now));
+  }
   out.push(...dutyCandidates(dutyFixtures.flatMap((f) => (f.umpires ?? []).filter((u) => dutyIds.includes(String(u.umpireId))).map((u) => ({ fixtureId: f.fixtureId, scheduledStart: f.scheduledStart ?? null, venueName: f.venueName ?? null, round: f.round, role: String(u.umpireType ?? "umpire"), allocationStatus: u.allocationStatus, dateAllocated: u.dateAllocated, isStandby: u.isStandby === true, fixtureStatus: f.status }))), now));
 
   // If I allocate officials: matches that lost one, or have volunteers, and still need someone.
