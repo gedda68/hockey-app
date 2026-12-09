@@ -59,6 +59,7 @@ import { sendEmail } from "@/lib/email/client";
 import { buildUmpireAssignmentEmail } from "@/lib/email/templates/umpireAssignment";
 
 const REGISTER_COL = "association_official_register";
+import { findRegisterRow } from "@/lib/officiating/findRegisterRow";
 const ASSIGNMENTS_COL = "umpire_assignments";
 const FIXTURES_COL = "league_fixtures";
 
@@ -71,11 +72,7 @@ async function resolveOfficialContact(
   associationId: string,
   umpireId: string,
 ): Promise<{ email: string | null; displayName: string }> {
-  const reg = await db.collection(REGISTER_COL).findOne({
-    associationId,
-    isActive: { $ne: false },
-    $or: [{ memberId: umpireId }, { umpireNumber: umpireId }],
-  });
+  const reg = await findRegisterRow(db, associationId, umpireId);
 
   const displayName =
     (typeof reg?.displayName === "string" && reg.displayName.trim()) ||

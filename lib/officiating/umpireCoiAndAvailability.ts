@@ -4,7 +4,7 @@ import type { Db } from "mongodb";
 import { dayInZone } from "@/lib/member/availability";
 import { unavailableOnDay } from "@/lib/member/availabilityLookup";
 
-const REGISTER_COL = "association_official_register";
+import { findRegisterRow } from "@/lib/officiating/findRegisterRow";
 
 export type CoiIssueCode =
   | "own_club"
@@ -117,12 +117,7 @@ async function findActiveRegister(
   associationId: string,
   umpireId: string,
 ): Promise<Record<string, unknown> | null> {
-  const row = await db.collection(REGISTER_COL).findOne({
-    associationId,
-    isActive: { $ne: false },
-    $or: [{ memberId: umpireId }, { umpireNumber: umpireId }],
-  });
-  return row as Record<string, unknown> | null;
+  return findRegisterRow(db, associationId, umpireId);
 }
 
 export type ProposedUmpireSlot = {

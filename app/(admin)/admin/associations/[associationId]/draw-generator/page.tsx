@@ -33,6 +33,7 @@ export default function DrawGeneratorPage({ params }: { params: Promise<{ associ
   const [blackout, setBlackout] = useState("");
   const [align, setAlign] = useState(true);
   const [withUmps, setWithUmps] = useState(true);
+  const [guestPolicy, setGuestPolicy] = useState<"never" | "fill-gaps" | "any">("fill-gaps");
   const [replace, setReplace] = useState(false);
   const [plan, setPlan] = useState<DrawPlan | null>(null);
   const [msg, setMsg] = useState("");
@@ -50,9 +51,9 @@ export default function DrawGeneratorPage({ params }: { params: Promise<{ associ
     return {
       divisions: divs.filter((d) => d.seasonCompetitionId).map((d) => ({ seasonCompetitionId: d.seasonCompetitionId, teamIds: d.teamIds, dayOffset: (d.weekday - base + 7) % 7, startTime: d.startTime, endTime: lastEnd, legs: d.legs })),
       alignClubs: align, startDate, roundGapDays: gap, slotMinutes, bufferMinutes: buffer, slotTimes: [], blackoutDates: blackout.split(/[,\s]+/).filter(Boolean),
-      suggestUmpires: withUmps, replace, homeVenueByClub: homeGround, sharedVenueIds: shared,
+      suggestUmpires: withUmps, guestUmpires: guestPolicy, replace, homeVenueByClub: homeGround, sharedVenueIds: shared,
     };
-  }, [divs, align, startDate, lastEnd, gap, slotMinutes, buffer, blackout, withUmps, replace, homeGround, shared]);
+  }, [divs, align, startDate, lastEnd, gap, slotMinutes, buffer, blackout, withUmps, guestPolicy, replace, homeGround, shared]);
   const clubs = useMemo(() => {
     const ids = new Set(divs.flatMap((d) => d.teamIds));
     const m = new Map<string, string>();
@@ -102,6 +103,15 @@ export default function DrawGeneratorPage({ params }: { params: Promise<{ associ
         <div className="flex flex-wrap gap-5 text-sm font-bold text-slate-700">
           <label className="flex items-center gap-2"><input type="checkbox" checked={align} onChange={(e) => setAlign(e.target.checked)} /> Keep each club meeting together across divisions</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={withUmps} onChange={(e) => setWithUmps(e.target.checked)} /> Suggest umpires</label>
+          {withUmps && (
+            <label className="flex items-center gap-2">Guest umpires
+              <select value={guestPolicy} onChange={(e) => setGuestPolicy(e.target.value as typeof guestPolicy)} className="rounded-lg border border-slate-300 px-2 py-1 text-sm font-bold">
+                <option value="fill-gaps">Only when nobody at home is free</option>
+                <option value="any">Alongside our own umpires</option>
+                <option value="never">Never</option>
+              </select>
+            </label>
+          )}
           <label className="flex items-center gap-2"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Replace these divisions&apos; existing fixtures</label>
         </div>
 
@@ -181,7 +191,7 @@ export default function DrawGeneratorPage({ params }: { params: Promise<{ associ
                         <td className="px-2 font-bold">{f.divisionName}</td>
                         <td className="px-2 font-bold">{f.homeName} v {f.awayName}{f.warnings.map((w) => <div key={w} className="text-xs font-semibold text-amber-700">{w}</div>)}</td>
                         <td className="px-2">{f.venueName ?? "-"}</td>
-                        <td className="px-2">{f.umpires.length ? f.umpires.map((u) => u.umpireName).join(", ") : withUmps ? <span className="text-amber-700 font-semibold">{plan.umpireGaps.find((g) => g.key === f.key)?.reason ?? ""}</span> : ""}</td>
+                        <td className="px-2">{f.umpires.length ? f.umpires.map((u) => u.guest ? `${u.umpireName} (guest)` : u.umpireName).join(", ") : withUmps ? <span className="text-amber-700 font-semibold">{plan.umpireGaps.find((g) => g.key === f.key)?.reason ?? ""}</span> : ""}</td>
                       </tr>))}</tbody>
                   </table></div>
                 </div>

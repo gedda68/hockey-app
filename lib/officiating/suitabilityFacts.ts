@@ -2,13 +2,14 @@
 import type { Db } from "mongodb";
 import { suspensionsInForce } from "@/lib/suspensions/store";
 import { loadLadder } from "@/lib/credentials/access";
+import { findRegisterRow } from "@/lib/officiating/findRegisterRow";
 import { highestRank, type CredentialLike } from "@/lib/credentials/rules";
 import { evaluateSuitability, resolveRequirement, type RequirementRule, type SlotContext } from "@/lib/officiating/suitability";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export async function suitabilityForSlot(db: Db, associationId: string, umpireId: string, ctx: SlotContext, now = new Date(), matchDay: Date = now) {
-  const reg = (await db.collection("association_official_register").findOne({ associationId, isActive: { $ne: false }, $or: [{ memberId: umpireId }, { umpireNumber: umpireId }] })) as Doc | null;
+  const reg = (await findRegisterRow(db, associationId, umpireId)) as Doc | null;
   const memberId = String(reg?.memberId ?? umpireId);
   const [ladder, reqDoc, creds, member] = await Promise.all([
     loadLadder(db, associationId, "umpire"),

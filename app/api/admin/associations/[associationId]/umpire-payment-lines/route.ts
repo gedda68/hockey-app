@@ -224,6 +224,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           continue;
         }
 
+        if (to === "paid" && doc.payoutMethod === "central") {
+          errors.push(`${item.paymentLineId}: this association pays through the central system; it is marked paid by the central payout run`);
+          continue;
+        }
+
         const $set: Record<string, unknown> = { status: to };
         if (to === "approved") {
           $set.approvedAt = nowIso;
