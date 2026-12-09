@@ -190,7 +190,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           const before = doc.amountCents;
           await db.collection(LINES_COL).updateOne(
             { paymentLineId: item.paymentLineId, associationId },
-            { $set: { amountCents: item.amountCents } },
+            { $set: { amountCents: item.amountCents, amountManual: true } },
           );
           updatedAmount.push(item.paymentLineId);
           await logPlatformAudit({
