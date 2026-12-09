@@ -19,6 +19,17 @@ export const AssociationUmpirePaymentScheduleSchema = z.object({
   defaultCurrency: z.string().length(3).default("AUD"),
   /** Matrix rows: each (qualificationTier, matchLevel) pair should be unique per schedule. */
   rates: z.array(UmpirePaymentRateCellSchema).default([]),
+  /** Extra paid to an umpire from another association who umpires one of ours, as a percentage of the match fee. */
+  guestLoadingPercent: z.number().min(0).max(200).default(0),
+  /** A flat extra (cents) for each guest umpire, e.g. travel, added after the percentage. */
+  guestFlatFeeCents: z.number().int().min(0).default(0),
+  /** Extra for finals as a percentage, used when the rate matrix has no finals fee for that qualification. */
+  finalsLoadingPercent: z.number().min(0).max(200).default(0),
+  /**
+   * "association": this association pays its umpires itself.
+   * "central": payments are settled through the central payment system, keyed on the umpire's person id.
+   */
+  payoutMethod: z.enum(["association", "central"]).default("association"),
   /** Optional display names, keyed by tier / level code. */
   qualificationLabels: z.record(z.string(), z.string()).optional(),
   matchLevelLabels: z.record(z.string(), z.string()).optional(),
@@ -33,6 +44,10 @@ export type AssociationUmpirePaymentSchedule = z.infer<
 export const PutUmpirePaymentScheduleBodySchema = z.object({
   defaultCurrency: z.string().length(3).default("AUD"),
   rates: z.array(UmpirePaymentRateCellSchema),
+  guestLoadingPercent: z.number().min(0).max(200).default(0),
+  guestFlatFeeCents: z.number().int().min(0).default(0),
+  finalsLoadingPercent: z.number().min(0).max(200).default(0),
+  payoutMethod: z.enum(["association", "central"]).default("association"),
   qualificationLabels: z.record(z.string(), z.string()).optional(),
   matchLevelLabels: z.record(z.string(), z.string()).optional(),
 });
@@ -65,6 +80,12 @@ export const UmpirePaymentLineDocSchema = z.object({
   matchLevel: z.string().min(1),
   amountCents: z.union([z.number().int().min(0), z.null()]),
   currency: z.string().length(3),
+  /** True when the umpire belongs to another association (a guest here). */
+  guest: z.boolean().optional(),
+  /** The match fee before any guest or finals loading. */
+  baseAmountCents: z.number().int().min(0).nullable().optional(),
+  /** The umpire's central person id, so every association's payments for one person line up. */
+  payeePersonId: z.string().optional(),
   status: UmpirePaymentLineStatusSchema,
   createdAt: z.string(),
   createdBy: z.string(),

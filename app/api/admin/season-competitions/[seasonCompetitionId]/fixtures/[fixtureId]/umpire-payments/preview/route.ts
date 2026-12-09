@@ -8,6 +8,7 @@ import clientPromise from "@/lib/mongodb";
 import { requireAuth, requireResourceAccess } from "@/lib/auth/middleware";
 import { canPreviewUmpirePayments } from "@/lib/auth/umpirePaymentAccess";
 import { previewUmpirePaymentsForFixture } from "@/lib/officiating/umpireMatchPayment";
+import { guestUmpireIds, loadUmpireHomes } from "@/lib/officiating/resolveUmpireDisplay";
 import type { FixtureUmpireSlot } from "@/types";
 
 type Params = {
@@ -90,7 +91,14 @@ export async function GET(request: NextRequest, { params }: Params) {
           }))
         : [];
 
+    const homes = await loadUmpireHomes(db, umpires.map((u) => u.umpireId));
     const lines = previewUmpirePaymentsForFixture({
+      guestUmpireIds: guestUmpireIds(homes, owningAssociationId),
+      loadings: {
+        guestLoadingPercent: Number(scheduleDoc?.guestLoadingPercent ?? 0),
+        guestFlatFeeCents: Number(scheduleDoc?.guestFlatFeeCents ?? 0),
+        finalsLoadingPercent: Number(scheduleDoc?.finalsLoadingPercent ?? 0),
+      },
       rates,
       defaultCurrency,
       matchLevel,
