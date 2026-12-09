@@ -61,7 +61,7 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-16 md:px-8 lg:px-12">
-      <PageBanner className="mb-8" title="Competition Statistics" back={{ href: "/competitions", label: "Back to Dashboard" }} />
+      <PageBanner className="mb-8" title="Competition Statistics" back={{ href: "/competitions", label: "Back to Competitions" }} />
 
       <div className="mb-8 border-b-4 border-[#06054e] pb-6">
         <StatsFilters years={years.length ? years : [year]} year={year} divisions={divisions} divisionId={divisionId} clubs={clubs} clubId={clubId} players={players} memberId={memberId} category={category} />
