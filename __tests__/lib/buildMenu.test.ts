@@ -20,6 +20,23 @@ describe("buildMenuForUser (shared by the sidebar and dashboard tiles)", () => {
     expect(hrefs(user())).toContain("/admin/my-children");
   });
 
+  it("shows My Duties and My Pay only to officials and people who are paid", () => {
+    const plain = hrefs(user({ officiating: { isOfficial: false, paid: false } }));
+    expect(plain).not.toContain("/admin/my-duties");
+    expect(plain).not.toContain("/admin/my-pay");
+    const coachPaid = hrefs(user({ officiating: { isOfficial: false, paid: true } }));
+    expect(coachPaid).toContain("/admin/my-pay");
+    expect(coachPaid).not.toContain("/admin/my-duties");
+    const official = hrefs(user({ officiating: { isOfficial: true, paid: true } }));
+    expect(official).toContain("/admin/my-duties");
+    expect(official).toContain("/admin/my-pay");
+  });
+
+  it("leaves My Duties and My Pay visible when it isn't known yet", () => {
+    expect(hrefs(user())).toContain("/admin/my-duties");
+    expect(hrefs(user())).toContain("/admin/my-pay");
+  });
+
   it("does not offer a plain member the administrator pages", () => {
     const h = hrefs(user({ family: { hasChildren: false } }));
     expect(h).not.toContain("/admin/club-health");

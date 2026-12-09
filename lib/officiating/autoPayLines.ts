@@ -3,6 +3,7 @@
 import type { Db } from "mongodb";
 import { randomUUID } from "crypto";
 import { previewUmpirePaymentsForFixture } from "@/lib/officiating/umpireMatchPayment";
+import { chooseTier, credentialTiers } from "@/lib/officiating/payTier";
 import { guestUmpireIds, loadUmpireHomes } from "@/lib/officiating/resolveUmpireDisplay";
 
 type Doc = Record<string, unknown>;
@@ -20,7 +21,15 @@ export async function createPayLinesForFixture(db: Db, fixture: Doc, by: string,
   if (!assoc || !slots.length) return { created: 0, skipped: 0, unpriced: 0 };
   const sch = (await db.collection("association_umpire_payment_schedules").findOne({ associationId: assoc })) as Doc | null;
   const matchLevel = typeof fixture.matchLevel === "string" && fixture.matchLevel.trim() ? fixture.matchLevel.trim() : "league";
-  const umpires = slots.map((u) => ({ umpireId: String(u.umpireId), umpireType: String(u.umpireType ?? "official"), qualificationTier: (u.qualificationTier as string | null) ?? null }));
+  const rates = (sch?.rates as { qualificationTier: string }[] | undefined) ?? [];
+  const earned = await credentialTiers(db, assoc, slots.map((u) => String(u.umpireId)), [...new Set(rates.map((r) => r.qualificationTier))]);
+  const sources = new Map<string, string>();
+  const umpires = slots.map((u) => {
+    const id = String(u.umpireId);
+    const t = chooseTier({ slotTier: (u.qualificationTier as string | null) ?? null, credentialTier: earned.get(id) ?? null, defaultTier });
+    sources.set(id, t.source);
+    return { umpireId: id, umpireType: String(u.umpireType ?? "official"), qualificationTier: t.tier };
+  });
   const homes = await loadUmpireHomes(db, umpires.map((u) => u.umpireId));
   const preview = previewUmpirePaymentsForFixture({
     guestUmpireIds: guestUmpireIds(homes, assoc),
@@ -33,7 +42,7 @@ export async function createPayLinesForFixture(db: Db, fixture: Doc, by: string,
     if (l.missingRate || l.amountCents == null) { unpriced++; continue; }
     const umpireType = (l.umpireType ?? "official").trim() || "official";
     if (await db.collection(LINES).findOne({ fixtureId, umpireId: l.umpireId, umpireType }, { projection: { _id: 1 } })) { skipped++; continue; }
-    await db.collection(LINES).insertOne({ paymentLineId: randomUUID(), associationId: assoc, seasonCompetitionId, fixtureId, umpireId: l.umpireId, umpireType, qualificationTier: l.qualificationTier, matchLevel: l.matchLevel, amountCents: l.amountCents, baseAmountCents: l.baseAmountCents ?? l.amountCents, guest: l.guest ?? false, payeePersonId: homes.get(l.umpireId)?.[0]?.personId ?? l.umpireId, payoutMethod: sch?.payoutMethod === "central" ? "central" : "association", currency: l.currency, status: "pending", auto: true, createdAt: now, createdBy: by });
+    await db.collection(LINES).insertOne({ paymentLineId: randomUUID(), associationId: assoc, seasonCompetitionId, fixtureId, umpireId: l.umpireId, umpireType, qualificationTier: l.qualificationTier, tierSource: sources.get(l.umpireId) ?? "default", matchLevel: l.matchLevel, amountCents: l.amountCents, baseAmountCents: l.baseAmountCents ?? l.amountCents, guest: l.guest ?? false, payeePersonId: homes.get(l.umpireId)?.[0]?.personId ?? l.umpireId, payoutMethod: sch?.payoutMethod === "central" ? "central" : "association", currency: l.currency, status: "pending", auto: true, createdAt: now, createdBy: by });
     created++;
   }
   return { created, skipped, unpriced };
