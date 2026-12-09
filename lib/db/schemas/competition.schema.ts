@@ -117,6 +117,10 @@ export const SeasonCompetitionSchema = z.object({
 
   // Results/ladders configuration (E3/E4)
   resultApprovalRequired: z.boolean().default(false),
+  /** Technical roles this competition needs (whole competition or every match). */
+  technicalRequirements: z.array(z.object({ roleKey: z.string().min(1), scope: z.enum(["competition", "match"]), count: z.number().int().min(1).max(20) })).max(40).optional(),
+  /** What each participating association must supply. */
+  supplyRequirements: z.object({ umpires: z.number().int().min(0).max(50), technical: z.number().int().min(0).max(50), umpireMinLevel: z.string().nullable().optional(), technicalMinLevel: z.string().nullable().optional() }).optional(),
   ladderRules: z
     .object({
       pointsWin: z.number().int().default(3),
@@ -213,6 +217,8 @@ export const CreateSeasonCompetitionRequestSchema = z.object({
   divisions: SeasonCompetitionSchema.shape.divisions.optional(),
   ladderRules: SeasonCompetitionSchema.shape.ladderRules.optional(),
   resultApprovalRequired: z.boolean().optional(),
+  technicalRequirements: SeasonCompetitionSchema.shape.technicalRequirements,
+  supplyRequirements: SeasonCompetitionSchema.shape.supplyRequirements,
   logoUrl: z.string().max(2048).optional(),
   displayName: z.string().max(160).optional(),
   homeAndAway: z.boolean().optional(),

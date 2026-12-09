@@ -5,6 +5,7 @@
  * Club admins cannot use league builder APIs; this page lives under /admin/associations/[id].
  */
 
+import OfficialsNeededFields, { NO_OFFICIALS, type OfficialsNeeded } from "@/components/admin/associations/OfficialsNeededFields";
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -258,6 +259,19 @@ export default function LeagueCompetitionWizard({
 
   const [ladderRules, setLadderRules] = useState(defaultLadderRules);
   const [resultApprovalRequired, setResultApprovalRequired] = useState(false);
+  const [officials, setOfficials] = useState<OfficialsNeeded>(NO_OFFICIALS);
+
+  // An existing season: show what it already needs, so saving the rules step does not wipe it.
+  useEffect(() => {
+    if (!seasonCompetitionId) return;
+    const base = `/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}`;
+    Promise.all([fetch(`${base}/technical`, { credentials: "include" }), fetch(`${base}/supply`, { credentials: "include" })])
+      .then(async ([t, p]) => {
+        const tj = t.ok ? await t.json() : null, pj = p.ok ? await p.json() : null;
+        if (tj && pj) setOfficials({ requirements: tj.requirements ?? [], umpires: pj.requirements?.umpires ?? 0, technical: pj.requirements?.technical ?? 0 });
+      })
+      .catch(() => undefined);
+  }, [seasonCompetitionId]);
 
   const [teams, setTeams] = useState<TeamRow[]>([]);
   const [clubs, setClubs] = useState<ClubRow[]>([]);
@@ -634,6 +648,8 @@ export default function LeagueCompetitionWizard({
         divisions: divPayload,
         ladderRules: lr,
         resultApprovalRequired,
+        technicalRequirements: officials.requirements,
+        supplyRequirements: { umpires: officials.umpires, technical: officials.technical },
         logoUrl: logoUrl.trim() || undefined,
         displayName: displayName.trim() || undefined,
       }),
@@ -709,6 +725,11 @@ export default function LeagueCompetitionWizard({
         logoUrl: logoUrl.trim() || null,
         displayName: displayName.trim() || null,
       });
+      const base = `/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}`;
+      for (const [url, body] of [[`${base}/technical`, { requirements: officials.requirements }], [`${base}/supply`, { umpires: officials.umpires, technical: officials.technical }]] as const) {
+        const r = await fetch(url, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Could not save the officials needed");
+      }
       toast.success("Season settings saved");
       goNext();
     } catch (e) {
@@ -1186,6 +1207,7 @@ export default function LeagueCompetitionWizard({
               />
               Count abandoned matches in played (goals only)
             </label>
+            <OfficialsNeededFields associationId={associationId} value={officials} onChange={setOfficials} />
           </div>
         )}
 

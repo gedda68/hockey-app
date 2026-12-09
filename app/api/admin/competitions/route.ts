@@ -1,6 +1,9 @@
 // app/api/admin/competitions/route.ts
 // Competition + SeasonCompetition admin API (association-owned).
 
+import { loadTechRoles } from "@/lib/officiating/technicalRegister";
+import { validRequirements } from "@/lib/officiating/technicalPositions";
+import { validSupply } from "@/lib/officiating/supplyObligations";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -309,6 +312,14 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: `Two divisions are called "${dupDivision}"` }, { status: 400 });
       }
 
+      // Officials needed: checked against the association's own technical role list.
+      const tr = validRequirements(req.technicalRequirements ?? [], await loadTechRoles(db, req.owningAssociationId));
+      if (!tr.ok) return NextResponse.json({ error: tr.error }, { status: 400 });
+      const techReqs = tr.value;
+      const sv = req.supplyRequirements ? validSupply(req.supplyRequirements) : null;
+      if (sv && !sv.ok) return NextResponse.json({ error: sv.error }, { status: 400 });
+      const supply = sv && sv.ok ? sv.value : null;
+
       const now = new Date();
       const seasonCompetition: SeasonCompetition = SeasonCompetitionSchema.parse({
         seasonCompetitionId: newId("scomp"),
@@ -328,6 +339,8 @@ export async function POST(request: NextRequest) {
           ? { resultApprovalRequired: req.resultApprovalRequired }
           : {}),
         ...(req.ladderRules !== undefined ? { ladderRules: req.ladderRules } : {}),
+        ...(techReqs.length ? { technicalRequirements: techReqs } : {}),
+        ...(supply && (supply.umpires || supply.technical) ? { supplyRequirements: supply } : {}),
         ...(req.logoUrl?.trim() ? { logoUrl: req.logoUrl.trim() } : {}),
         ...(req.displayName?.trim() ? { displayName: req.displayName.trim() } : {}),
         status: "draft",

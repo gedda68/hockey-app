@@ -242,6 +242,20 @@ export function dutyCandidates(duties: DutyLike[], now: Date, remindWithinHours 
   return out;
 }
 
+/** A competition-wide technical appointment waiting for a reply (the appointment clears once accepted or declined). */
+export interface TechApptLike { appointmentId: string; competitionName: string; roleLabel: string; status: string; dateAllocated?: string | null }
+
+export function technicalAppointmentCandidates(appts: TechApptLike[], now: Date): Candidate[] {
+  const out: Candidate[] = [];
+  for (const a of appts) {
+    if (a.status !== "assigned") continue;
+    const at = a.dateAllocated ? Date.parse(a.dateAllocated) : now.getTime();
+    const from = Number.isNaN(at) ? now.getTime() : at;
+    out.push({ level: "association", category: "officiating", link: "/admin/my-duties", eventAt: new Date(from).toISOString(), expiresAt: new Date(from + 30 * 24 * HOUR).toISOString(), dedupeKey: `tech-appt:${a.appointmentId}`, type: "technical_appointment", title: `You have been appointed as ${a.roleLabel}`, message: `${a.competitionName}. Accept or decline on your duties page.` });
+  }
+  return out;
+}
+
 // ── Officials needed (for the people who allocate them) ──────────────────────
 
 export interface AllocatorAlertLike {
