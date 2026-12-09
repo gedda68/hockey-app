@@ -86,7 +86,7 @@ export default function UmpireAllocationCard({
       <div className="flex items-start justify-between mb-4 pb-4 border-b-2 border-slate-200">
         <div className="flex-1">
           {/* Division Badge */}
-          <span className="inline-block px-3 py-1 bg-[var(--brand-ink,#06054e)] text-white rounded-full text-[9px] font-black uppercase tracking-wide mb-2">
+          <span className="inline-block px-3 py-1 bg-[var(--brand-frame,#06054e)] text-white rounded-full text-[9px] font-black uppercase tracking-wide mb-2">
             {match.division}
           </span>
 
@@ -184,7 +184,7 @@ export default function UmpireAllocationCard({
                   {/* Umpire Info */}
                   <div className="flex items-center gap-3">
                     {/* Umpire Number Badge */}
-                    <div className="w-8 h-8 rounded-full bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-full bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center">
                       <span className="text-xs font-black">
                         {umpire.umpireNumber}
                       </span>

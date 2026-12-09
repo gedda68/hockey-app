@@ -27,7 +27,7 @@ const scoreVariants = cva(
 
 /** Same size + colour for every card action (navy = former ladder header colour). */
 const actionButtonClass =
-  "inline-flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--brand-ink,#06054e)] px-4 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#1a1870] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 @2xl:w-full @2xl:flex-none";
+  "inline-flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--brand-frame,#06054e)] px-4 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#1a1870] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 @2xl:w-full @2xl:flex-none";
 
 interface MatchCardProps {
   match: Match;

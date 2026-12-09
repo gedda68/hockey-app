@@ -195,7 +195,7 @@ export default function ClubsList() {
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-6">
-              <div className="w-20 h-20 rounded-3xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
+              <div className="w-20 h-20 rounded-3xl bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center">
                 <Building2 size={40} />
               </div>
               <div>
@@ -314,7 +314,7 @@ export default function ClubsList() {
             {canCreateClub && !search && !filterAssociation && (
               <button
                 onClick={() => router.push("/admin/clubs/new")}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
               >
                 <Plus size={20} />
                 Create Club

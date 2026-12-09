@@ -118,7 +118,7 @@ export default function RegistrationWorkflow({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-blue-900 rounded-[2rem] shadow-xl p-8 text-white">
+      <div className="bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-blue-900 rounded-[2rem] shadow-xl p-8 text-white">
         <div className="flex items-start gap-4">
           <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
             {workflow.canJoinTeams ? (
@@ -270,7 +270,7 @@ export default function RegistrationWorkflow({
                         {workflow.nextAction.actionUrl ? (
                           <Link
                             href={workflow.nextAction.actionUrl}
-                            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+                            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
                           >
                             {workflow.nextAction.description}
                             <ChevronRight size={20} />

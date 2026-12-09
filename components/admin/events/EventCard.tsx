@@ -127,7 +127,7 @@ export default function EventCard({ event, onEdit, onDelete, onView, onPostpone,
 
       {/* ── DATE BOX ───────────────────────────────────────────────────── */}
       <div
-        className="w-[4.5rem] shrink-0 flex flex-col items-center justify-center bg-[var(--brand-ink,#06054e)] py-3 px-2 select-none"
+        className="w-[4.5rem] shrink-0 flex flex-col items-center justify-center bg-[var(--brand-frame,#06054e)] py-3 px-2 select-none"
         aria-label={`${day} ${month} ${year}`}
       >
         <span className="text-2xl font-black leading-none text-white">{day}</span>

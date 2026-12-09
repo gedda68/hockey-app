@@ -82,7 +82,7 @@ export default function ActionBar({
             )}
 
             {/* Count Badge */}
-            <div className="px-4 py-2 bg-[var(--brand-ink,#06054e)]/5 rounded-xl">
+            <div className="px-4 py-2 bg-[var(--brand-frame,#06054e)]/5 rounded-xl">
               <span className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] tracking-wider">
                 {rostersCount} {rostersCount === 1 ? "Roster" : "Rosters"}
               </span>

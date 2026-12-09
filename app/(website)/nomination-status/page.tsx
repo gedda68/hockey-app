@@ -158,7 +158,7 @@ function NominationCard({ nom }: { nom: NominationRecord }) {
       <div className="p-5">
         <div className="flex items-start gap-4">
           {/* Season + age group badge */}
-          <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-[var(--brand-ink,#06054e)] flex flex-col items-center justify-center text-white">
+          <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-[var(--brand-frame,#06054e)] flex flex-col items-center justify-center text-white">
             <span className="text-xs font-black leading-none">{nom.season}</span>
             <span className="text-[8px] font-bold text-white/50 mt-0.5 uppercase">Season</span>
           </div>
@@ -172,7 +172,7 @@ function NominationCard({ nom }: { nom: NominationRecord }) {
 
             {/* Badges row */}
             <div className="flex flex-wrap gap-2 mt-2">
-              <span className="px-2.5 py-0.5 bg-[var(--brand-ink,#06054e)] text-white rounded-lg text-[11px] font-black uppercase">
+              <span className="px-2.5 py-0.5 bg-[var(--brand-frame,#06054e)] text-white rounded-lg text-[11px] font-black uppercase">
                 {nom.ageGroup}
               </span>
               {isOfficial ? (
@@ -325,7 +325,7 @@ function StatusTimeline({ status }: { status: string }) {
               ? "bg-red-500 text-white"
               : "bg-slate-300 text-slate-500";
           } else {
-            circleClass = "bg-[var(--brand-ink,#06054e)] text-white";
+            circleClass = "bg-[var(--brand-frame,#06054e)] text-white";
           }
         }
 
@@ -340,7 +340,7 @@ function StatusTimeline({ status }: { status: string }) {
               </span>
             </div>
             {idx < steps.length - 1 && (
-              <div className={`flex-1 h-0.5 mb-4 transition-all ${idx < activeStep ? "bg-[var(--brand-ink,#06054e)]" : "bg-slate-200"}`} />
+              <div className={`flex-1 h-0.5 mb-4 transition-all ${idx < activeStep ? "bg-[var(--brand-frame,#06054e)]" : "bg-slate-200"}`} />
             )}
           </div>
         );
@@ -439,10 +439,10 @@ export default function NominationStatusPage() {
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800">
 
       {/* ── Header ── */}
-      <div className="bg-[var(--brand-ink,#06054e)] text-white pt-10 pb-24 text-center">
+      <div className="bg-[var(--brand-frame,#06054e)] text-white pt-10 pb-24 text-center">
         <div className="max-w-3xl mx-auto px-4">
           <BackLink tone="onDark" href="/representative">Back to Representative</BackLink>
 
@@ -531,7 +531,7 @@ export default function NominationStatusPage() {
               <button
                 type="submit"
                 disabled={lookupState === "loading"}
-                className="w-full py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
+                className="w-full py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
               >
                 {lookupState === "loading" ? (
                   <><Loader2 size={18} className="animate-spin" /> Searching...</>
@@ -568,7 +568,7 @@ export default function NominationStatusPage() {
           <>
             {/* Player card */}
             <div className="bg-white rounded-3xl shadow-2xl overflow-hidden mb-6">
-              <div className="bg-[var(--brand-ink,#06054e)] px-8 py-6 flex items-center gap-4">
+              <div className="bg-[var(--brand-frame,#06054e)] px-8 py-6 flex items-center gap-4">
                 <div className="w-14 h-14 bg-yellow-400 rounded-2xl flex items-center justify-center flex-shrink-0">
                   <User size={28} className="text-[var(--brand-ink,#06054e)]" />
                 </div>
@@ -637,7 +637,7 @@ export default function NominationStatusPage() {
                 </p>
                 <Link
                   href="/nominate"
-                  className="inline-flex items-center gap-2 mt-6 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase text-xs hover:bg-[#0a0870] transition-colors"
+                  className="inline-flex items-center gap-2 mt-6 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-2xl font-black uppercase text-xs hover:bg-[#0a0870] transition-colors"
                 >
                   <Trophy size={14} />
                   Go to Nominations Portal

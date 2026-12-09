@@ -185,7 +185,7 @@ export default function VolunteerDutyRosterClient({ clubRef }: { clubRef: string
         <button
           type="button"
           onClick={() => setAddOpen((v) => !v)}
-          className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-white shadow hover:bg-[#0a0968]"
+          className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-black text-white shadow hover:bg-[#0a0968]"
         >
           {addOpen ? "Close add form" : "Add lead"}
         </button>
@@ -342,7 +342,7 @@ export default function VolunteerDutyRosterClient({ clubRef }: { clubRef: string
                       <button
                         type="button"
                         onClick={() => void saveLead(L.leadId)}
-                        className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-white shadow hover:bg-[#0a0968]"
+                        className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-black text-white shadow hover:bg-[#0a0968]"
                       >
                         Save changes
                       </button>

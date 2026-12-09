@@ -586,7 +586,7 @@ export default function ClubForm({
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-6">
-              <div className="w-20 h-20 rounded-3xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
+              <div className="w-20 h-20 rounded-3xl bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center">
                 <Building2 size={40} />
               </div>
               <div>
@@ -643,7 +643,7 @@ export default function ClubForm({
                   disabled={!isReachable}
                   className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all ${
                     isActive
-                      ? "bg-[var(--brand-ink,#06054e)] text-white"
+                      ? "bg-[var(--brand-frame,#06054e)] text-white"
                       : hasError
                         ? "bg-red-50 text-red-700 border-2 border-red-200"
                         : isDone
@@ -697,7 +697,7 @@ export default function ClubForm({
             </div>
             <div className="w-full bg-slate-100 rounded-full h-2">
               <div
-                className="bg-[var(--brand-ink,#06054e)] h-2 rounded-full transition-all"
+                className="bg-[var(--brand-frame,#06054e)] h-2 rounded-full transition-all"
                 style={{
                   width: `${(completedSections.size / SECTIONS.length) * 100}%`,
                 }}
@@ -737,7 +737,7 @@ export default function ClubForm({
             <button
               type="button"
               onClick={handleNext}
-              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
             >
               Next
               <ChevronRight size={18} />

@@ -41,7 +41,7 @@ export default async function LeagueHubPage({ params }: Props) {
   const q = `seasonCompetitionId=${encodeURIComponent(seasonCompetitionId)}`;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 pb-20 pt-8 md:px-8 lg:px-12">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 pb-20 pt-8 md:px-8 lg:px-12">
       <div className="mx-auto max-w-6xl">
         <PageBanner
           kicker={`Season ${league.season}`}
@@ -79,7 +79,7 @@ function HubCard({ href, title, subtitle, icon: Icon }: { href: string; title: s
   return (
     <Link
       href={href}
-      className="flex items-center gap-4 rounded-2xl border border-white/10 bg-[var(--brand-ink,#06054e)]/90 px-5 py-4 shadow-lg transition-transform active:scale-[0.99] sm:hover:border-yellow-400/30"
+      className="flex items-center gap-4 rounded-2xl border border-white/10 bg-[var(--brand-frame,#06054e)]/90 px-5 py-4 shadow-lg transition-transform active:scale-[0.99] sm:hover:border-yellow-400/30"
     >
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-yellow-200/10 text-yellow-200">
         <Icon className="h-6 w-6" aria-hidden />

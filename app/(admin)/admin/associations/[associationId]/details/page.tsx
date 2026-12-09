@@ -181,7 +181,7 @@ export default async function AssociationDetailPage({
                 </Link>
                 <Link
                   href={`/admin/associations/${associationId}/competition-panel`}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:opacity-90 transition-all text-sm"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:opacity-90 transition-all text-sm"
                 >
                   <Wrench size={18} />
                   Competition panel
@@ -258,7 +258,7 @@ export default async function AssociationDetailPage({
                 </Link>
                 <Link
                   href={`/admin/associations/${associationId}/edit`}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
                 >
                   <Edit size={20} />
                   Edit Association
@@ -784,7 +784,7 @@ export default async function AssociationDetailPage({
                       href={`/admin/associations/${child.associationId}`}
                       className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors border-2 border-slate-200"
                     >
-                      <div className="w-12 h-12 rounded-lg bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center font-black">
+                      <div className="w-12 h-12 rounded-lg bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center font-black">
                         {child.code}
                       </div>
                       <div className="flex-1">

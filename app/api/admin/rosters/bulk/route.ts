@@ -3,6 +3,7 @@ import { archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
+import { rosterOwner, rosterScope } from "@/lib/rep/rosterScope";
 
 // POST - Bulk upload/update rosters
 export async function POST(request: NextRequest) {
@@ -10,7 +11,7 @@ export async function POST(request: NextRequest) {
   if (areaDenied) return areaDenied;
 
   try {
-    const { response: authRes } = await requirePermission(request, "team.edit");
+    const { user, response: authRes } = await requirePermission(request, "team.edit");
     if (authRes) return authRes;
 
     const rosters = await request.json();
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
     // Add timestamps to each roster
     const timestamp = new Date();
     const rostersWithTimestamps = rosters.map((roster) => ({
+      associationId: rosterOwner(user, roster.associationId),
       ageGroup: roster.ageGroup,
       lastUpdated: roster.lastUpdated || timestamp.toLocaleDateString("en-AU"),
       teams: roster.teams || [],
@@ -63,7 +65,7 @@ export async function POST(request: NextRequest) {
     // Use bulkWrite for better performance
     const bulkOps = rostersWithTimestamps.map((roster) => ({
       updateOne: {
-        filter: { ageGroup: roster.ageGroup },
+        filter: { ageGroup: roster.ageGroup, associationId: roster.associationId },
         update: {
           $set: roster,
           $setOnInsert: { createdAt: roster.createdAt },
@@ -98,11 +100,14 @@ export async function POST(request: NextRequest) {
 }
 
 // DELETE - Bulk delete rosters
-export async function DELETE(request: Request) {
+export async function DELETE(request: NextRequest) {
   const areaDenied = await areaGuard("teams", "DELETE");
   if (areaDenied) return areaDenied;
 
   try {
+    const { user, response: authRes } = await requirePermission(request, "team.edit");
+    if (authRes) return authRes;
+
     const { ageGroups } = await request.json();
 
     if (!Array.isArray(ageGroups) || ageGroups.length === 0) {
@@ -117,6 +122,7 @@ export async function DELETE(request: Request) {
 
     const result = await archiveDeleteMany(rostersCollection, {
       ageGroup: { $in: ageGroups },
+      ...rosterScope(user),
     });
 
     return NextResponse.json({
@@ -137,12 +143,18 @@ export async function DELETE(request: Request) {
 }
 
 // PUT - Bulk update specific fields across multiple rosters
-export async function PUT(request: Request) {
+export async function PUT(request: NextRequest) {
   const areaDenied = await areaGuard("teams", "PUT");
   if (areaDenied) return areaDenied;
 
   try {
-    const { ageGroups, updates } = await request.json();
+    const { user, response: authRes } = await requirePermission(request, "team.edit");
+    if (authRes) return authRes;
+
+    const { ageGroups, updates: rawUpdates } = await request.json();
+    // A roster never changes hands through a bulk edit.
+    const { associationId: _owner, ...updates } = (rawUpdates ?? {}) as Record<string, unknown>;
+    void _owner;
 
     if (!Array.isArray(ageGroups) || !updates) {
       return NextResponse.json(
@@ -155,7 +167,7 @@ export async function PUT(request: Request) {
     const rostersCollection = db.collection("rosters");
 
     const result = await rostersCollection.updateMany(
-      { ageGroup: { $in: ageGroups } },
+      { ageGroup: { $in: ageGroups }, ...rosterScope(user) },
       {
         $set: {
           ...updates,

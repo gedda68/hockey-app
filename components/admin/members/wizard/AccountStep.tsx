@@ -109,7 +109,7 @@ export default function AccountStep({
       {/* Toggle: Create login account */}
       <div className="flex items-start justify-between gap-4 p-5 bg-slate-50 rounded-2xl border border-slate-200">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[var(--brand-ink,#06054e)] flex items-center justify-center flex-shrink-0 mt-0.5">
+          <div className="w-10 h-10 rounded-xl bg-[var(--brand-frame,#06054e)] flex items-center justify-center flex-shrink-0 mt-0.5">
             <KeyRound size={20} className="text-yellow-400" />
           </div>
           <div>
@@ -125,7 +125,7 @@ export default function AccountStep({
           type="button"
           onClick={() => update({ createAccount: !data.createAccount })}
           className={`relative inline-flex h-7 w-14 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-            data.createAccount ? "bg-[var(--brand-ink,#06054e)]" : "bg-slate-300"
+            data.createAccount ? "bg-[var(--brand-frame,#06054e)]" : "bg-slate-300"
           }`}
           role="switch"
           aria-checked={data.createAccount}
@@ -192,7 +192,7 @@ export default function AccountStep({
                       onClick={() => update({ role: roleKey })}
                       className={`flex items-start gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                         isSelected
-                          ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/5"
+                          ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)]/5"
                           : "border-slate-200 bg-white hover:border-slate-300"
                       }`}
                     >
@@ -236,7 +236,7 @@ export default function AccountStep({
                       onClick={() => update({ role: roleKey })}
                       className={`flex items-start gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                         isSelected
-                          ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/5"
+                          ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)]/5"
                           : "border-slate-200 bg-white hover:border-slate-300"
                       }`}
                     >

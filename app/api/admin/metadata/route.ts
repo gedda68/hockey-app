@@ -3,9 +3,10 @@ import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "../../../../lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
+import { rosterScope } from "@/lib/rep/rosterScope";
 
 export async function GET(request: NextRequest) {
-  const { response } = await requirePermission(request, "member.view");
+  const { user, response } = await requirePermission(request, "member.view");
   if (response) return response;
 
   try {
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
     // Fetch every single roster but only the ageGroup and season fields
     const allRosters = await db
       .collection("rosters")
-      .find({}, { projection: { ageGroup: 1, season: 1, _id: 0 } })
+      .find({ ...rosterScope(user) }, { projection: { ageGroup: 1, season: 1, _id: 0 } })
       .toArray();
 
     // Get unique Age Groups regardless of year

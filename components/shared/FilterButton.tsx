@@ -35,7 +35,7 @@ const filterButtonVariants = cva(
       {
         variant: "secondary",
         isActive: true,
-        className: "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md",
+        className: "bg-[var(--brand-frame,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md",
       },
       {
         variant: "secondary",
@@ -46,7 +46,7 @@ const filterButtonVariants = cva(
       {
         variant: "status",
         isActive: true,
-        className: "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md",
+        className: "bg-[var(--brand-frame,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md",
       },
       {
         variant: "status",

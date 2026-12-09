@@ -216,7 +216,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
 
         <Link
           href={`/clubs/${clubId}/teams/new`}
-          className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+          className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
         >
           <Plus size={20} />
           Create Team
@@ -263,7 +263,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
               onClick={() => setSelectedCategory("all")}
               className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${
                 selectedCategory === "all"
-                  ? "bg-[var(--brand-ink,#06054e)] text-white"
+                  ? "bg-[var(--brand-frame,#06054e)] text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
@@ -379,7 +379,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
           ) : (
             <Link
               href={`/clubs/${clubId}/teams/new`}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               <Plus size={20} />
               Create First Team
@@ -497,7 +497,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
                 </div>
                 <div className="w-full bg-slate-100 rounded-full h-2">
                   <div
-                    className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-yellow-400 h-2 rounded-full transition-all"
+                    className="bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-yellow-400 h-2 rounded-full transition-all"
                     style={{
                       width: `${Math.min(
                         (team.statistics.totalRegistered / 18) * 100,

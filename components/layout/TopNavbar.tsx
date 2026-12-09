@@ -141,7 +141,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
               ? "relative w-full h-[var(--public-header-height)] flex flex-col overflow-visible transition-all duration-300 ease-out"
               : portalTenant
                 ? "w-full h-[var(--public-header-height)] flex flex-col transition-all duration-300 ease-out"
-                : "w-full h-[var(--public-header-height)] flex flex-col bg-gradient-to-r from-green-500 via-yellow-400 to-[var(--brand-ink,#06054e)] transition-all duration-300 ease-out"
+                : "w-full h-[var(--public-header-height)] flex flex-col bg-gradient-to-r from-green-500 via-yellow-400 to-[var(--brand-frame,#06054e)] transition-all duration-300 ease-out"
           }
           style={{
             // The dropdown group captions pick up the club's accent colour
@@ -385,7 +385,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
         aria-labelledby={mobileNavTitleId}
         inert={!isOpen}
         style={portalTenant ? (portalPalette(portalTenant) as React.CSSProperties) : undefined}
-        className={`fixed inset-y-0 right-0 left-auto w-[280px] ${portalTenant ? "bg-[var(--brand-frame)]" : "bg-[var(--brand-ink,#06054e)]"} z-[10000] shadow-2xl rounded-bl-3xl border-l border-b border-white/10 transform transition-transform duration-300 ease-out ${
+        className={`fixed inset-y-0 right-0 left-auto w-[280px] ${portalTenant ? "bg-[var(--brand-frame)]" : "bg-[var(--brand-frame,#06054e)]"} z-[10000] shadow-2xl rounded-bl-3xl border-l border-b border-white/10 transform transition-transform duration-300 ease-out ${
           isOpen ? "translate-x-0" : "translate-x-full"
         } md:hidden outline-none`}
       >

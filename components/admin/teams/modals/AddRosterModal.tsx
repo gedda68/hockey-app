@@ -371,7 +371,7 @@ export default function AddRosterModal({
                           onClick={() => setCategory(cat)}
                           className={`px-6 py-3 rounded-xl font-black uppercase text-sm transition-all ${
                             category === cat
-                              ? "bg-[var(--brand-ink,#06054e)] text-white shadow-lg"
+                              ? "bg-[var(--brand-frame,#06054e)] text-white shadow-lg"
                               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                           }`}
                         >
@@ -419,7 +419,7 @@ export default function AddRosterModal({
                           onClick={() => setGender(g)}
                           className={`px-4 py-3 rounded-xl font-black uppercase text-sm transition-all ${
                             gender === g
-                              ? "bg-[var(--brand-ink,#06054e)] text-white shadow-lg"
+                              ? "bg-[var(--brand-frame,#06054e)] text-white shadow-lg"
                               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                           }`}
                         >
@@ -464,7 +464,7 @@ export default function AddRosterModal({
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg shadow-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg shadow-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Create Roster
               </button>

@@ -629,7 +629,7 @@ export default function PlayersList() {
                                     e.stopPropagation();
                                     setNominationModal({ player, opportunity: opp });
                                   }}
-                                  className="px-3 py-1 bg-[var(--brand-ink,#06054e)] text-white rounded-lg font-black uppercase text-[10px] hover:bg-[#0a0870] transition-all"
+                                  className="px-3 py-1 bg-[var(--brand-frame,#06054e)] text-white rounded-lg font-black uppercase text-[10px] hover:bg-[#0a0870] transition-all"
                                 >
                                   Nominate
                                 </button>

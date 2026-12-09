@@ -60,7 +60,7 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
   });
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 pb-16 md:px-8 lg:px-12">
+    <div className="min-h-screen w-full bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 pb-16 md:px-8 lg:px-12">
       <PageBanner className="mb-8" title="Competition Statistics" back={{ href: "/competitions", label: "Back to Competitions" }} />
 
       <div className="mb-8 border-b-4 border-[var(--brand-ink,#06054e)] pb-6">

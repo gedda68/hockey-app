@@ -52,7 +52,7 @@ export default async function ClubFixturesPage({ params }: { params: Promise<{ c
         <div className="rounded-3xl bg-white p-10 text-center shadow-xl">
           <p className="text-xl font-black text-[var(--brand-ink,#06054e)]">No upcoming fixtures</p>
           <p className="mt-2 text-slate-600">The draw for the next round hasn&rsquo;t been published yet, or the season has finished.</p>
-          <Link href={`/clubs/${clubId}/teams`} className="mt-4 inline-block rounded-full bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-bold text-white hover:bg-[#1a1870]">
+          <Link href={`/clubs/${clubId}/teams`} className="mt-4 inline-block rounded-full bg-[var(--brand-frame,#06054e)] px-5 py-2 text-sm font-bold text-white hover:bg-[#1a1870]">
             See teams and past matches
           </Link>
         </div>

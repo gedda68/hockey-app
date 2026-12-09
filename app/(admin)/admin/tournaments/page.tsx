@@ -893,7 +893,7 @@ function TournamentModal({
                         ? "border-blue-500 bg-blue-50 text-blue-700"
                         : g === "female"
                           ? "border-pink-500 bg-pink-50 text-pink-700"
-                          : "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)]"
+                          : "border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)]/10 text-[var(--brand-ink,#06054e)]"
                       : "border-slate-200 text-slate-400 hover:border-slate-300"
                   }`}
                 >
@@ -1533,7 +1533,7 @@ function TournamentModal({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-8 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white text-sm font-black uppercase rounded-xl transition-all disabled:opacity-50 flex items-center gap-2"
+            className="px-8 py-2.5 bg-[var(--brand-frame,#06054e)] hover:bg-[#0a0870] text-white text-sm font-black uppercase rounded-xl transition-all disabled:opacity-50 flex items-center gap-2"
           >
             {saving && <Loader2 size={14} className="animate-spin" />}
             {isEdit ? "Save Changes" : "Create Tournament"}
@@ -1582,7 +1582,7 @@ function TournamentCard({
               >
                 {status}
               </span>
-              <span className="px-2.5 py-0.5 bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)] rounded-full text-[10px] font-black uppercase">
+              <span className="px-2.5 py-0.5 bg-[var(--brand-frame,#06054e)]/10 text-[var(--brand-ink,#06054e)] rounded-full text-[10px] font-black uppercase">
                 {tournament.ageGroup}
               </span>
               {tournament.gender && (
@@ -1838,7 +1838,7 @@ export default function TournamentsPage() {
                 setEditingTournament(null);
                 setShowModal(true);
               }}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white text-xs font-black uppercase rounded-xl transition-all shadow-lg shadow-[var(--brand-ink,#06054e)]/20"
+              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--brand-frame,#06054e)] hover:bg-[#0a0870] text-white text-xs font-black uppercase rounded-xl transition-all shadow-lg shadow-[var(--brand-ink,#06054e)]/20"
             >
               <Plus size={15} />
               Add Tournament
@@ -1868,7 +1868,7 @@ export default function TournamentsPage() {
                 setEditingTournament(null);
                 setShowModal(true);
               }}
-              className="px-8 py-3 bg-[var(--brand-ink,#06054e)] text-white font-black uppercase text-xs rounded-2xl hover:bg-[#0a0870] transition-all"
+              className="px-8 py-3 bg-[var(--brand-frame,#06054e)] text-white font-black uppercase text-xs rounded-2xl hover:bg-[#0a0870] transition-all"
             >
               <Plus size={14} className="inline mr-2" />
               Add First Tournament

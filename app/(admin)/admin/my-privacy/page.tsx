@@ -66,7 +66,7 @@ export default function MyPrivacyPage() {
       <section className="rounded-2xl border-2 border-slate-200 bg-white p-5">
         <h2 className="text-sm font-black uppercase tracking-wide text-slate-700">{TYPE_LABEL.access}</h2>
         <p className="mt-1 text-sm text-slate-600">{TYPE_HELP.access} It is free and ready straight away. Opinions that selectors or administrators wrote about you, and safety reports, are checked by a person first; if something is held back, the file says so.</p>
-        <button onClick={() => window.location.assign("/api/member/privacy/export")} className={`${btn} mt-3 bg-[var(--brand-ink,#06054e)] text-white`}>Download my information</button>
+        <button onClick={() => window.location.assign("/api/member/privacy/export")} className={`${btn} mt-3 bg-[var(--brand-frame,#06054e)] text-white`}>Download my information</button>
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">

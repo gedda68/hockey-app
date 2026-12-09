@@ -23,7 +23,7 @@ interface PanelData {
 }
 
 const input = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
-const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40";
+const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-40";
 
 export default function SelectionPanelPage() {
   const [wins, setWins] = useState<Win[]>([]);
@@ -115,7 +115,7 @@ export default function SelectionPanelPage() {
                 {closed && data.seat && n.myConflict.length === 0 && (
                   <div className="mt-2 flex flex-wrap items-center gap-1">
                     {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
-                      <button key={v} onClick={() => score(n.nominationId, v)} className={`h-8 w-8 rounded-lg text-xs font-black ${n.myScore === v ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-slate-100 text-slate-700"}`}>{v}</button>
+                      <button key={v} onClick={() => score(n.nominationId, v)} className={`h-8 w-8 rounded-lg text-xs font-black ${n.myScore === v ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-slate-100 text-slate-700"}`}>{v}</button>
                     ))}
                     <button onClick={() => declare(n.nominationId)} className="ml-2 text-xs font-bold text-slate-500 underline">Declare a conflict</button>
                   </div>

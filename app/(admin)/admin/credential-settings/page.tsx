@@ -55,7 +55,7 @@ function LadderEditor({ title, kind, associationId, onSaved }: { title: string; 
       ))}
       <div className="flex items-center gap-2">
         <button onClick={() => setLevels((ls) => [...ls, { key: "", label: "" }])} className={`${btn} bg-slate-100 text-slate-700`}>Add level</button>
-        <button onClick={save} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`}>Save ladder</button>
+        <button onClick={save} className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`}>Save ladder</button>
         {msg && <span className="text-xs font-bold text-emerald-700">{msg}</span>}
         {err && <span className="text-xs font-bold text-red-700">{err}</span>}
       </div>
@@ -141,7 +141,7 @@ export default function CredentialSettingsPage() {
             ))}
             <div className="flex items-center gap-2">
               <button onClick={() => setRules((rs) => [...rs, { minLevelKey: ladder[0]?.key ?? "" }])} className={`${btn} bg-slate-100 text-slate-700`}>Add rule</button>
-              <button onClick={save} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`}>Save rules</button>
+              <button onClick={save} className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`}>Save rules</button>
               {msg && <span className="text-xs font-bold text-emerald-700">{msg}</span>}
               {err && <span className="text-xs font-bold text-red-700">{err}</span>}
             </div>

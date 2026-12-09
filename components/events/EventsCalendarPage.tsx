@@ -208,7 +208,7 @@ export default function EventsPage() {
     currentUser.role !== "member";
 
   return (
-    <div className="@container min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 @2xl:px-8 @5xl:px-12 pb-20">
+    <div className="@container min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 @2xl:px-8 @5xl:px-12 pb-20">
       <div className="pt-6 mb-6">
         <BackLink tone="onDark" onClick={() => router.back()}>Back</BackLink>
       </div>

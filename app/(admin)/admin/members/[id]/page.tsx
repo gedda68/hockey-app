@@ -181,7 +181,7 @@ export default function MemberViewPage({ params }: { params: Promise<{ id: strin
       </div>
 
       {/* ── Profile hero ──────────────────────────────────────────────────── */}
-      <div className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-indigo-700 rounded-2xl p-6 text-white shadow-lg">
+      <div className="bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-indigo-700 rounded-2xl p-6 text-white shadow-lg">
         <div className="flex items-center gap-5 flex-wrap">
           {/* Avatar */}
           <div className="w-20 h-20 rounded-2xl bg-white/20 flex items-center justify-center flex-shrink-0 overflow-hidden">

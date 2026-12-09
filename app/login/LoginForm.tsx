@@ -241,7 +241,7 @@ function LoginFormInner() {
       className={`min-h-screen flex items-center justify-center p-4 ${
         portalTenant
           ? ""
-          : "bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-[#0a0970] to-[var(--brand-ink,#06054e)]"
+          : "bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-[#0a0970] to-[var(--brand-frame,#06054e)]"
       }`}
       style={
         portalTenant
@@ -451,7 +451,7 @@ function LoginFormInner() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm tracking-wide hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg"
+              className="w-full py-3.5 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black uppercase text-sm tracking-wide hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg"
             >
               {isLoading ? (
                 <><Loader size={18} className="animate-spin" /> Signing in...</>

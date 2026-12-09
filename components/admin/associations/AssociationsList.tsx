@@ -269,7 +269,7 @@ export default function AssociationsList() {
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
+              <div className="w-16 h-16 rounded-2xl bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center">
                 <Building2 size={32} />
               </div>
               <div>
@@ -284,7 +284,7 @@ export default function AssociationsList() {
 
             <Link
               href="/admin/associations/new"
-              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               <Plus size={20} />
               New Association
@@ -391,7 +391,7 @@ export default function AssociationsList() {
               </p>
               <Link
                 href="/admin/associations/new"
-                className="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+                className="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
               >
                 <Plus size={18} />
                 Create First Association

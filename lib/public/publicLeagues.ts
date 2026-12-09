@@ -1,6 +1,6 @@
 // Shared query for public (published) season competitions — used by API + server pages.
 
-import { ambientAssociationId } from "@/lib/public/ambientScope";
+import { ambientAssociationId, visibleOnThisSite } from "@/lib/public/ambientScope";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 
@@ -123,7 +123,7 @@ export async function getPublicLeagueById(
     seasonCompetitionId,
     status: { $in: [...PUBLIC_SC_STATUSES] },
   });
-  if (!sc) return null;
+  if (!sc || !(await visibleOnThisSite(sc.owningAssociationId))) return null;
 
   const competitionId = String(sc.competitionId ?? "");
   let meta = competitionMeta(null);

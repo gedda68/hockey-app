@@ -81,7 +81,7 @@ function sumField(records: PlayerHistory[], field: keyof PlayerHistory): number 
 function TrendBar({
   value,
   max,
-  colour = "bg-[var(--brand-ink,#06054e)]",
+  colour = "bg-[var(--brand-frame,#06054e)]",
 }: {
   value: number;
   max: number;
@@ -160,7 +160,7 @@ function SeasonCard({
       {/* Card header */}
       <div className="flex items-center gap-4 p-4">
         {/* Season badge */}
-        <div className="w-14 h-14 rounded-xl bg-[var(--brand-ink,#06054e)] text-white flex flex-col items-center justify-center flex-shrink-0">
+        <div className="w-14 h-14 rounded-xl bg-[var(--brand-frame,#06054e)] text-white flex flex-col items-center justify-center flex-shrink-0">
           <span className="text-xs font-black leading-none">{record.season}</span>
           <span className="text-[9px] font-bold text-white/60 mt-0.5 uppercase">Season</span>
         </div>
@@ -181,7 +181,7 @@ function SeasonCard({
               <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded-full border ${
                 gk
                   ? "bg-amber-50 text-amber-700 border-amber-200"
-                  : "bg-[var(--brand-ink,#06054e)]/5 text-[var(--brand-ink,#06054e)] border-[var(--brand-ink,#06054e)]/10"
+                  : "bg-[var(--brand-frame,#06054e)]/5 text-[var(--brand-ink,#06054e)] border-[var(--brand-ink,#06054e)]/10"
               }`}>
                 {record.position}
               </span>
@@ -442,7 +442,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
 
       {/* ── Career summary ─────────────────────────────────────────────────── */}
       {playHistory.length > 0 && (
-        <div className="rounded-2xl bg-[var(--brand-ink,#06054e)] p-5 text-white">
+        <div className="rounded-2xl bg-[var(--brand-frame,#06054e)] p-5 text-white">
           <p className="text-[10px] font-black uppercase tracking-widest text-white/50 mb-4">Career Totals</p>
           <div className={`grid gap-4 ${isMainlyGK ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2 sm:grid-cols-4"}`}>
             <div className="text-center">
@@ -541,7 +541,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
 
       {/* ── Add / Edit form ─────────────────────────────────────────────────── */}
       {showForm && (
-        <div className="border-2 border-[var(--brand-ink,#06054e)]/20 rounded-2xl p-5 bg-[var(--brand-ink,#06054e)]/5 space-y-5">
+        <div className="border-2 border-[var(--brand-ink,#06054e)]/20 rounded-2xl p-5 bg-[var(--brand-frame,#06054e)]/5 space-y-5">
           <p className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] tracking-widest">
             {editingId ? "Edit Season Stats" : "New Season Stats"}
           </p>
@@ -711,7 +711,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
             </button>
             <button
               onClick={handleSave}
-              className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all"
+              className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[var(--brand-frame,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all"
             >
               <Check size={15} />
               {editingId ? "Update Stats" : "Save Stats"}

@@ -119,7 +119,7 @@ export default function CredentialsPage() {
           Proof (image or PDF)
           <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple className={input} onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 5))} />
         </div>
-        <button disabled={busy} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-50`}>{busy ? "Sending…" : "Send for verification"}</button>
+        <button disabled={busy} className={`${btn} bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-50`}>{busy ? "Sending…" : "Send for verification"}</button>
       </form>
 
       <div className="space-y-3">

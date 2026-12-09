@@ -375,7 +375,7 @@ export default function HistorySection({
                   <div className="flex-1">
                     {/* Season Header */}
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 rounded-lg bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center font-black">
+                      <div className="w-10 h-10 rounded-lg bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center font-black">
                         {record.season}
                       </div>
                       <div>

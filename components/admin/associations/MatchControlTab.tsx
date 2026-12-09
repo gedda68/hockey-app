@@ -85,7 +85,7 @@ export default function MatchControlTab({ seasonCompetitionId }: { seasonCompeti
         <div className="flex flex-wrap gap-2">
           {([["all", `All (${fixtures.length})`], ["attention", `Needs attention (${fixtures.filter(attention).length})`], ["toplay", "To play"], ["played", "Played"]] as const).map(([k, l]) => (
             <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${filter === k ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{l}</button>
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${filter === k ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{l}</button>
           ))}
         </div>
         <div className="relative lg:w-72">
@@ -209,7 +209,7 @@ function MatchDrawer({ sc, fixture: f, teams, name, onClose, onChanged }: {
             <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${inputCls} mt-1`}>
               {["scheduled", "in_progress", "completed", "postponed", "cancelled"].map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
             </select></label>
-          <button disabled={busy} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`} onClick={() => run("Match details saved", () =>
+          <button disabled={busy} className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`} onClick={() => run("Match details saved", () =>
             send(base, "PATCH", {
               scheduledStart: start ? new Date(start).toISOString() : null,
               venueName: venue.trim() || null, status,
@@ -226,7 +226,7 @@ function MatchDrawer({ sc, fixture: f, teams, name, onClose, onChanged }: {
             ))}
           </div>
           <input value={teamReason} onChange={(e) => setTeamReason(e.target.value)} placeholder="Reason for change (required)" aria-label="Reason for team change" className={inputCls} />
-          <button disabled={busy || (home === f.homeTeamId && away === f.awayTeamId)} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`}
+          <button disabled={busy || (home === f.homeTeamId && away === f.awayTeamId)} className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`}
             onClick={() => run("Teams changed", () => send(`${base}/control`, "POST", { action: "change_teams", homeTeamId: home, awayTeamId: away, reason: teamReason }))}>
             Change teams</button>
           <p className="text-xs text-slate-500">Rosters for a team no longer playing are cleared. Not allowed once the match has started or the result is approved — void it first.</p>
@@ -258,7 +258,7 @@ function MatchDrawer({ sc, fixture: f, teams, name, onClose, onChanged }: {
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes" aria-label="Result notes" rows={2} className={inputCls} />
           {f.resultStatus && <input value={corr} onChange={(e) => setCorr(e.target.value)} placeholder="Reason for correcting an existing result" aria-label="Correction reason" className={inputCls} />}
           <div className="flex flex-wrap gap-2">
-            <button disabled={busy} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`} onClick={() => run("Result saved", () => send(`${base}/result`, "PATCH", resultBody("submitted")))}>Save / submit</button>
+            <button disabled={busy} className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`} onClick={() => run("Result saved", () => send(`${base}/result`, "PATCH", resultBody("submitted")))}>Save / submit</button>
             <button disabled={busy} className={`${btn} bg-emerald-600 text-white`} onClick={() => run("Result approved", () => send(`${base}/result`, "PATCH", resultBody("approved")))}>Approve</button>
             <button disabled={busy || !f.resultStatus} className={`${btn} bg-amber-500 text-white`} onClick={() => run("Result rejected", () => send(`${base}/result`, "PATCH", resultBody("rejected")))}>Reject</button>
           </div>

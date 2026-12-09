@@ -267,7 +267,7 @@ export default function UsersManagementContent() {
           </div>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center gap-2 shadow-lg"
+            className="px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center gap-2 shadow-lg"
           >
             <Plus size={20} />
             Create User
@@ -598,7 +598,7 @@ export default function UsersManagementContent() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-4 py-2 rounded-lg font-bold transition-colors ${
                             currentPage === page
-                              ? "bg-[var(--brand-ink,#06054e)] text-white"
+                              ? "bg-[var(--brand-frame,#06054e)] text-white"
                               : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                           }`}
                         >

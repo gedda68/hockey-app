@@ -134,7 +134,7 @@ export default function AddDivisionModal({
             <button
               type="submit"
               disabled={!ageGroup.trim() || !season.trim()}
-              className="flex-1 px-6 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase text-xs shadow-lg shadow-blue-900/20 hover:bg-black transition-all disabled:opacity-50"
+              className="flex-1 px-6 py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-2xl font-black uppercase text-xs shadow-lg shadow-blue-900/20 hover:bg-black transition-all disabled:opacity-50"
             >
               Create Group
             </button>

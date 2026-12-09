@@ -180,7 +180,7 @@ export function AssociationIncomeLedgerClient({ associationId }: { associationId
                 onChange={(e) => setForm((s) => ({ ...s, referenceId: e.target.value }))}
               />
             </div>
-            <button onClick={createManual} className="btn bg-[var(--brand-ink,#06054e)] text-[#FFD700] hover:bg-[#0b0a66] border-none">
+            <button onClick={createManual} className="btn bg-[var(--brand-frame,#06054e)] text-[#FFD700] hover:bg-[#0b0a66] border-none">
               Create entry
             </button>
           </div>

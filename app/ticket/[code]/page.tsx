@@ -19,7 +19,7 @@ export default function TicketPage({ params }: { params: Promise<{ code: string 
     <main className="mx-auto max-w-sm space-y-4 px-4 py-8">
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
       {t && <>
-        <div className="rounded-3xl bg-[var(--brand-ink,#06054e)] p-5 text-white">
+        <div className="rounded-3xl bg-[var(--brand-frame,#06054e)] p-5 text-white">
           {t.orgName && <p className="text-xs font-black uppercase tracking-wide text-indigo-200">{t.orgName}</p>}
           <h1 className="text-2xl font-black">{t.eventName}</h1>
           {when && <p className="mt-1 text-sm font-semibold">{when}</p>}

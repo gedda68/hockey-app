@@ -139,7 +139,7 @@ function LoginTab({ onSuccess }: { onSuccess: (memberId: string) => void }) {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
+          className="w-full py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
         >
           {loading ? <><Loader2 size={18} className="animate-spin" /> Signing in...</> : <><LogIn size={18} /> Login</>}
         </button>
@@ -307,9 +307,9 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className={embedded ? "" : "min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800"}>
+    <div className={embedded ? "" : "min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800"}>
       {/* Header (the admin page has its own heading, so the embedded version skips this hero) */}
-      {!embedded && <div className="bg-[var(--brand-ink,#06054e)] text-white pt-10 pb-24 text-center">
+      {!embedded && <div className="bg-[var(--brand-frame,#06054e)] text-white pt-10 pb-24 text-center">
         <div className="max-w-3xl mx-auto px-4">
           <div className="flex items-center justify-center gap-6 mb-8">
             <BackLink tone="onDark" href="/representative">Back to Representative</BackLink>
@@ -480,7 +480,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
               <button
                 type="submit"
                 disabled={lookupState === "loading"}
-                className="w-full py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
+                className="w-full py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
               >
                 {lookupState === "loading" ? (
                   <>
@@ -538,7 +538,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
             {/* Player card */}
             <div className="bg-slate-100 border border-slate-200 rounded-3xl shadow-sm overflow-hidden mb-6">
               {/* Coloured banner */}
-              <div className="bg-[var(--brand-ink,#06054e)] px-8 py-6 flex items-center gap-4">
+              <div className="bg-[var(--brand-frame,#06054e)] px-8 py-6 flex items-center gap-4">
                 <div className="w-14 h-14 bg-yellow-400 rounded-2xl flex items-center justify-center flex-shrink-0">
                   <User size={28} className="text-[var(--brand-ink,#06054e)]" />
                 </div>
@@ -651,7 +651,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
                         <div className="flex items-start justify-between gap-4 mb-3">
                           <div>
                             <div className="flex items-center gap-2 flex-wrap mb-1">
-                              <span className="px-2.5 py-0.5 bg-[var(--brand-ink,#06054e)] text-white rounded-lg text-xs font-black uppercase">
+                              <span className="px-2.5 py-0.5 bg-[var(--brand-frame,#06054e)] text-white rounded-lg text-xs font-black uppercase">
                                 {opp.ageGroup}
                               </span>
                               <span
@@ -683,7 +683,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
                           ) : (
                             <button
                               onClick={() => setActiveOpportunity(opp)}
-                              className="px-5 py-2.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-xs hover:bg-[#0a0870] transition-colors flex-shrink-0 shadow-lg hover:shadow-xl"
+                              className="px-5 py-2.5 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black uppercase text-xs hover:bg-[#0a0870] transition-colors flex-shrink-0 shadow-lg hover:shadow-xl"
                             >
                               Nominate →
                             </button>

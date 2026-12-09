@@ -13,7 +13,7 @@ interface Nominee { nominationId: string; memberId: string; name: string }
 interface Data { window: Win; canManage: boolean; events: SelEvent[]; nominees: Nominee[]; summaries: Summary[]; covered: Record<string, string> }
 
 const input = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
-const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40";
+const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-40";
 const when = (s: string) => new Date(s).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function SelectionEventsPage() {

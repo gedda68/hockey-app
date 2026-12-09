@@ -48,7 +48,7 @@ export default function SponsorReportClient({ scopeType, scopeId }: { scopeType?
         <label className="text-xs font-bold text-slate-600">From<input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="mt-1 block rounded-lg border-2 border-slate-200 px-3 py-1.5 text-sm" /></label>
         <label className="text-xs font-bold text-slate-600">To<input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className="mt-1 block rounded-lg border-2 border-slate-200 px-3 py-1.5 text-sm" /></label>
         <div className="flex flex-wrap gap-2">{PRESETS.map((p) => <button key={p.days} type="button" onClick={() => preset(p.days)} className="rounded-lg border-2 border-slate-200 px-3 py-1.5 text-xs font-black text-slate-700">{p.label}</button>)}</div>
-        <a href={`/api/admin/sponsor-report?${qs({ format: "csv" })}`} className="ml-auto rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-white">Download spreadsheet</a>
+        <a href={`/api/admin/sponsor-report?${qs({ format: "csv" })}`} className="ml-auto rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-black text-white">Download spreadsheet</a>
       </div>
       {error ? <p className="rounded-2xl bg-white p-6 text-center text-sm font-semibold text-slate-500">{error}</p> : !data ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div> : (
         <>
@@ -75,7 +75,7 @@ export default function SponsorReportClient({ scopeType, scopeId }: { scopeType?
                   </div>
                   <p className="text-xs font-semibold text-slate-500">Website {s.bySource.site.impressions.toLocaleString("en-AU")} shown, {s.bySource.site.clicks} clicks · Members' portal {s.bySource.portal.impressions.toLocaleString("en-AU")} shown, {s.bySource.portal.clicks} clicks</p>
                   {open === s.partnerRef && (
-                    <div className="flex h-28 items-end gap-px">{s.daily.map((d) => <div key={d.day} title={`${d.day}: ${d.impressions} shown, ${d.clicks} clicks`} className="flex-1 rounded-t bg-[var(--brand-ink,#06054e)]/80" style={{ height: `${Math.max(2, (d.impressions / max(s)) * 100)}%` }} />)}</div>
+                    <div className="flex h-28 items-end gap-px">{s.daily.map((d) => <div key={d.day} title={`${d.day}: ${d.impressions} shown, ${d.clicks} clicks`} className="flex-1 rounded-t bg-[var(--brand-frame,#06054e)]/80" style={{ height: `${Math.max(2, (d.impressions / max(s)) * 100)}%` }} />)}</div>
                   )}
                 </div>
               ))}

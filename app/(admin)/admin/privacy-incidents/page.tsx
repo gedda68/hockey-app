@@ -88,7 +88,7 @@ export default function PrivacyIncidentsPage() {
             <fieldset><legend className="text-xs font-black uppercase text-slate-500">What kind of incident</legend>{KINDS.map((k) => <label key={k} className="mr-4 block text-sm font-semibold"><input type="checkbox" name="kinds" value={k} /> {KIND_LABEL[k]}</label>)}</fieldset>
             <fieldset><legend className="text-xs font-black uppercase text-slate-500">What kinds of information</legend>{DATA_TYPES.map((k) => <label key={k} className="mr-4 inline-block text-sm font-semibold"><input type="checkbox" name="dataTypes" value={k} /> {k}</label>)}</fieldset>
             <fieldset><legend className="text-xs font-black uppercase text-slate-500">Where do the affected people live</legend>{JURISDICTIONS.map((k) => <label key={k} className="mr-4 inline-block text-sm font-semibold"><input type="checkbox" name="jurisdictions" value={k} defaultChecked={k === "AU"} /> {JURISDICTION_LABEL[k]}</label>)}</fieldset>
-            <button className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`}>Save report</button>
+            <button className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`}>Save report</button>
           </form>
         )}
 
@@ -139,8 +139,8 @@ export default function PrivacyIncidentsPage() {
                       )}
                       {r.status === "assessed_notify" && (
                         <>
-                          {!r.regulator && <button className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`} onClick={() => { const a = prompt("Which authority was told? (OAIC, ICO…)"); if (a) act(r.incidentId, "record_regulator", { authority: a }); }}>Record regulator told</button>}
-                          {!r.individuals && <button className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`} onClick={() => { const m = prompt("How were people told? (email, letter…)"); const c = m ? prompt("How many people?") : null; if (m && c) act(r.incidentId, "record_individuals", { method: m, count: Number(c) }); }}>Record people told</button>}
+                          {!r.regulator && <button className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`} onClick={() => { const a = prompt("Which authority was told? (OAIC, ICO…)"); if (a) act(r.incidentId, "record_regulator", { authority: a }); }}>Record regulator told</button>}
+                          {!r.individuals && <button className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`} onClick={() => { const m = prompt("How were people told? (email, letter…)"); const c = m ? prompt("How many people?") : null; if (m && c) act(r.incidentId, "record_individuals", { method: m, count: Number(c) }); }}>Record people told</button>}
                           <button className={`${btn} bg-emerald-100 text-emerald-800`} onClick={() => act(r.incidentId, "close", { lessons: f.text })}>Close with lessons</button>
                         </>
                       )}

@@ -339,7 +339,7 @@ export default function RepTournamentFixturesPage() {
           type="button"
           onClick={() => void generateFixtures()}
           disabled={busy}
-          className="px-4 py-2 rounded-xl text-xs font-black uppercase bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-50"
+          className="px-4 py-2 rounded-xl text-xs font-black uppercase bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-50"
         >
           {busy ? <Loader2 className="animate-spin inline" size={14} /> : null} Generate
         </button>

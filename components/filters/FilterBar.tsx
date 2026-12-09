@@ -61,7 +61,7 @@ export default function FilterBar({
               href={`?type=${selectedType}&year=${selectedYear}&div=${div}&club=${selectedClub}`}
               className={`px-4 py-2 rounded-full text-[10px] font-black border transition-all ${
                 selectedDiv === div
-                  ? "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md"
+                  ? "bg-[var(--brand-frame,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md"
                   : "bg-white text-slate-500 border-slate-200 hover:border-[var(--brand-ink,#06054e)]"
               }`}
             >

@@ -128,7 +128,7 @@ function Shop() {
     <div className={`${card} mx-auto max-w-md space-y-3`}>
       <div><label className={labelCls} htmlFor="sh-type">Type</label><select id="sh-type" className={inputCls} value={typed.type} onChange={(e) => setTyped({ ...typed, type: e.target.value })}><option value="club">Club</option><option value="association">Association</option></select></div>
       <div><label className={labelCls} htmlFor="sh-id">Club or association id</label><input id="sh-id" className={inputCls} value={typed.id} onChange={(e) => setTyped({ ...typed, id: e.target.value })} /></div>
-      <button type="button" disabled={!typed.id.trim()} onClick={() => setScope({ type: typed.type as "club" | "association", id: typed.id.trim() })} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Open shop</button>
+      <button type="button" disabled={!typed.id.trim()} onClick={() => setScope({ type: typed.type as "club" | "association", id: typed.id.trim() })} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Open shop</button>
     </div>
   );
 
@@ -136,11 +136,11 @@ function Shop() {
   return (
     <div className="space-y-4">
       <p className="text-sm font-semibold text-slate-600">Public shop: <a className="font-black text-teal-700 underline" href={`/shop/${scope.type}/${encodeURIComponent(scope.id)}`} target="_blank" rel="noreferrer">/shop/{scope.type}/{scope.id}</a>. Link to it from your website or share it with members.</p>
-      <div role="tablist" className="flex gap-2">{(["products", "orders", "postage", "tickets"] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-sm font-black ${tab === t ? "bg-[var(--brand-ink,#06054e)] text-white" : "border-2 border-slate-200 bg-white text-slate-700"}`}>{t === "products" ? "Products and events" : t === "orders" ? `Orders (${orders.filter((o) => o.status === "awaiting_payment").length} to pay)` : t === "postage" ? "Postage" : "Tickets and door"}</button>)}</div>
+      <div role="tablist" className="flex gap-2">{(["products", "orders", "postage", "tickets"] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-sm font-black ${tab === t ? "bg-[var(--brand-frame,#06054e)] text-white" : "border-2 border-slate-200 bg-white text-slate-700"}`}>{t === "products" ? "Products and events" : t === "orders" ? `Orders (${orders.filter((o) => o.status === "awaiting_payment").length} to pay)` : t === "postage" ? "Postage" : "Tickets and door"}</button>)}</div>
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
 
       {tab === "products" && !form && <>
-        <div className="flex gap-2"><button className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white" onClick={() => { setEditing(null); setForm(blank("merch")); }}>Add merchandise</button><button className="rounded-xl border-2 border-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-[var(--brand-ink,#06054e)]" onClick={() => { setEditing(null); setForm(blank("event")); }}>Add an event</button></div>
+        <div className="flex gap-2"><button className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white" onClick={() => { setEditing(null); setForm(blank("merch")); }}>Add merchandise</button><button className="rounded-xl border-2 border-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-[var(--brand-ink,#06054e)]" onClick={() => { setEditing(null); setForm(blank("event")); }}>Add an event</button></div>
         {products.map((p) => <div key={p.productId} className={card}>
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-base font-black">{p.name} <span className="text-xs font-bold uppercase text-slate-400">{p.kind === "event" ? "event" : "merchandise"}{p.active ? "" : ", off"}</span></h2><div className="flex gap-3 text-xs font-black uppercase"><button className="underline" onClick={() => edit(p)}>Edit</button>{p.active && <button className="text-red-700 underline" onClick={async () => { if (window.confirm("Switch this off? Existing orders are kept.")) { await call(`${base}/products?productId=${encodeURIComponent(p.productId)}`, "DELETE"); await load(); } }}>Switch off</button>}</div></div>
           <p className="mt-1 text-sm font-semibold text-slate-600">{p.variants.map((v) => `${v.label}${v.sold !== null ? ` (${v.sold} sold, ${v.remaining} left)` : ""}`).join(", ")}</p>
@@ -195,7 +195,7 @@ function Shop() {
           <fieldset className="space-y-2"><legend className="text-sm font-black uppercase text-slate-700">Photos (up to 6)</legend>
             <div className="flex flex-wrap gap-3">{form.images.map((im, i) => <div key={im.imageId} className="w-32 space-y-1"><div className="relative"><img src={`/api/public/shop-images/${im.imageId}`} alt={im.alt || "Product photo"} className="h-24 w-32 rounded-xl object-cover" />{i === 0 && form.images.length > 1 && <span aria-label={`${form.images.length} photos`} className="pointer-events-none absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-[11px] font-black text-white">{form.images.length}</span>}</div><input aria-label={`Describe photo ${i + 1}`} className={inputCls} placeholder="Describe it" value={im.alt} maxLength={120} onChange={(e) => up("images", form.images.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))} /><div className="flex gap-2 text-xs font-black uppercase">{i > 0 && <button type="button" className="underline" onClick={() => up("images", form.images.map((x, j, a) => (j === i - 1 ? a[i] : j === i ? a[i - 1] : x)))}>Earlier</button>}<button type="button" className="text-red-700 underline" onClick={() => up("images", form.images.filter((_, j) => j !== i))}>Remove</button></div></div>)}</div>
             {form.images.length < 6 && <div>
-              <label htmlFor="p-photo" className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black uppercase tracking-wide text-white shadow hover:opacity-90 focus-within:ring-4 focus-within:ring-teal-300">
+              <label htmlFor="p-photo" className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black uppercase tracking-wide text-white shadow hover:opacity-90 focus-within:ring-4 focus-within:ring-teal-300">
                 <span aria-hidden="true" className="text-lg leading-none">＋</span> Add a photo
                 <input id="p-photo" type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadPhoto(file); e.target.value = ""; }} />
               </label>
@@ -234,11 +234,11 @@ function Shop() {
             </fieldset>
           )}
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.active} onChange={(e) => up("active", e.target.checked)} /> Listed in the shop (untick to hide it)</label>
-          <div className="flex gap-2"><button type="submit" disabled={busy} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save</button><button type="button" className="rounded-xl border-2 border-slate-300 px-4 py-2.5 text-sm font-black text-slate-700" onClick={() => { setForm(null); setEditing(null); }}>Cancel</button></div>
+          <div className="flex gap-2"><button type="submit" disabled={busy} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save</button><button type="button" className="rounded-xl border-2 border-slate-300 px-4 py-2.5 text-sm font-black text-slate-700" onClick={() => { setForm(null); setEditing(null); }}>Cancel</button></div>
         </form>)}
 
       {tab === "orders" && <>
-        <div className="flex flex-wrap gap-2"><a className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white" href={`${base}/orders?format=csv`}><Download className="h-4 w-4" aria-hidden /> Pick list (CSV)</a></div>
+        <div className="flex flex-wrap gap-2"><a className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white" href={`${base}/orders?format=csv`}><Download className="h-4 w-4" aria-hidden /> Pick list (CSV)</a></div>
         {totals.length > 0 && <div className={card}><h2 className="mb-2 text-sm font-black uppercase text-slate-700">Totals to order or prepare</h2><ul className="text-sm font-semibold">{totals.map((t, i) => <li key={i}>{t.qty} x {t.product} ({t.option})</li>)}</ul></div>}
         {orders.map((o) => <div key={o.orderId} className={card}>
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black">{o.orderId} <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs uppercase">{o.status.replace("_", " ")}</span></h2><span className="text-sm font-black">{money(o.totalCents)}</span></div>
@@ -269,7 +269,7 @@ function Shop() {
             {!ausPost.available && <p className="text-xs font-semibold text-slate-500">Not switched on for this platform yet. Ask your administrator to add an Australia Post API key (AUSPOST_API_KEY). Until then the zone table above is used.</p>}
             <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={ausPost.on} disabled={!ausPost.available} onChange={(e) => setAusPost({ ...ausPost, on: e.target.checked })} /> Use Australia Post prices, with the zone table as a backup</label>
             {ausPost.on && <div className="grid gap-2 sm:grid-cols-4">{([["fromPostcode", "Post from (postcode)"], ["lengthCm", "Parcel length (cm)"], ["widthCm", "Parcel width (cm)"], ["heightCm", "Parcel height (cm)"]] as const).map(([k, l]) => <div key={k}><label className={labelCls} htmlFor={`ap-${k}`}>{l}</label><input id={`ap-${k}`} className={inputCls} value={ausPost[k]} onChange={(e) => setAusPost({ ...ausPost, [k]: e.target.value })} /></div>)}</div>}</fieldset>
-          <button type="submit" disabled={busy} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save postage</button>
+          <button type="submit" disabled={busy} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save postage</button>
         </form>)}
 
       {tab === "tickets" && <>
@@ -277,7 +277,7 @@ function Shop() {
           <h2 className="text-sm font-black uppercase tracking-wide text-slate-700">Door check-in ({door.counts.in} of {door.counts.total} in)</h2>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (scan.trim()) { void checkIn(scan.trim()); setScan(""); } }}>
             <input aria-label="Ticket code or scanned link" className={inputCls} placeholder="Scan or paste the ticket link or code" value={scan} onChange={(e) => setScan(e.target.value)} autoFocus />
-            <button type="submit" className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white">Check in</button>
+            <button type="submit" className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white">Check in</button>
           </form>
           <p className="text-xs font-semibold text-slate-500">Use a phone camera or a USB/Bluetooth barcode scanner: the scanned link lands in the box above. Press Enter to check in.</p>
           {verdict && <p role="status" className={`rounded-xl px-3 py-2 text-sm font-black ${verdict.tone === "ok" ? "bg-emerald-50 text-emerald-900" : verdict.tone === "warn" ? "bg-amber-50 text-amber-900" : "bg-red-50 text-red-800"}`}>{verdict.text}</p>}

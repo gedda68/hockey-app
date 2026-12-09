@@ -31,7 +31,7 @@ export default async function TournamentsDirectoryPage({
     : all;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 pb-16 pt-8 md:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 pb-16 pt-8 md:px-8">
       <div className="mx-auto max-w-3xl">
         <PageBanner title="Tournaments" subtitle={<>Championship and representative events. Open a tournament for the public draw and fixture list.</>} back={{ href: "/competitions", label: "Match Day Central" }} />
 
@@ -64,7 +64,7 @@ export default async function TournamentsDirectoryPage({
               <li key={t.tournamentId}>
                 <Link
                   href={`/tournaments/${t.tournamentId}`}
-                  className="block rounded-2xl border border-white/10 bg-[var(--brand-ink,#06054e)]/80 p-4 transition-colors hover:border-sky-400/40"
+                  className="block rounded-2xl border border-white/10 bg-[var(--brand-frame,#06054e)]/80 p-4 transition-colors hover:border-sky-400/40"
                 >
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                     <div>

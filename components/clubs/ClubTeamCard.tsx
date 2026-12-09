@@ -98,7 +98,7 @@ function PlayerGroup({ title, titleHref, players, muted }: { title: string; titl
               href={`/competitions/players/${encodeURIComponent(p.memberId)}`}
               className={`flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm hover:bg-slate-100 ${muted ? "text-slate-500" : "text-slate-900"}`}
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-ink,#06054e)] text-xs font-black text-white tabular-nums">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-frame,#06054e)] text-xs font-black text-white tabular-nums">
                 {p.shirtNumber ?? "–"}
               </span>
               <span className="min-w-0 flex-1 truncate font-semibold">

@@ -82,7 +82,7 @@ export default function EditPlayerModal({
             <button
               type="submit"
               disabled={!player.name.trim()}
-              className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-full font-black uppercase hover:bg-[#0a0870] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-full font-black uppercase hover:bg-[#0a0870] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Save
             </button>

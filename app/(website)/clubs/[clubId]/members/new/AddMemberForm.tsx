@@ -669,7 +669,7 @@ export default function AddMemberForm({
                 }
                 setCurrentStep(currentStep + 1);
               }}
-              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               Next
               <ArrowLeft size={20} className="rotate-180" />

@@ -49,7 +49,7 @@ export default function SignInPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center p-4">
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-[var(--brand-ink,#06054e)] rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <div className="w-16 h-16 bg-[var(--brand-frame,#06054e)] rounded-2xl flex items-center justify-center mx-auto mb-4">
             <LogIn className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)] mb-2">Sign In</h1>
@@ -95,7 +95,7 @@ export default function SignInPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full px-6 py-4 bg-[var(--brand-ink,#06054e)] text-white font-black rounded-xl hover:bg-[#0a0866] transition-all disabled:opacity-50"
+            className="w-full px-6 py-4 bg-[var(--brand-frame,#06054e)] text-white font-black rounded-xl hover:bg-[#0a0866] transition-all disabled:opacity-50"
           >
             {isLoading ? "Signing In..." : "Sign In"}
           </button>

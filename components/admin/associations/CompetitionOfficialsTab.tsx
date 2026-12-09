@@ -84,7 +84,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
         <div className="flex gap-2">
           {([["all", `All matches (${matches.length})`], ["unassigned", `Needs officials (${withNone})`]] as const).map(([k, l]) => (
             <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${filter === k ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{l}</button>
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${filter === k ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{l}</button>
           ))}
         </div>
         <nav className="flex flex-wrap gap-3 text-xs font-bold text-[var(--brand-ink,#06054e)]">
@@ -113,7 +113,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
               ))}
               {m.umpires.length === 0 && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><AlertTriangle size={12} /> No officials</span>}
               <button onClick={() => void openAdd(m.fixtureId)}
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-[var(--brand-ink,#06054e)] ring-1 ring-[var(--brand-ink,#06054e)]/30 hover:bg-[var(--brand-ink,#06054e)]/5"><Plus size={12} /> Add</button>
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-[var(--brand-ink,#06054e)] ring-1 ring-[var(--brand-ink,#06054e)]/30 hover:bg-[var(--brand-frame,#06054e)]/5"><Plus size={12} /> Add</button>
             </div>
 
             {adding === m.fixtureId && (
@@ -127,7 +127,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
                       {suggested.list.filter((x) => x.tier === "recommended" || x.tier === "possible").slice(0, 5).map((x) => (
                         <li key={x.umpireId}>
                           <button type="button" onClick={() => setPick(x.umpireId)} aria-pressed={pick === x.umpireId}
-                            className={`rounded-xl px-3 py-1.5 text-left text-xs ring-1 ${pick === x.umpireId ? "bg-[var(--brand-ink,#06054e)] text-white ring-[var(--brand-ink,#06054e)]" : "bg-white text-slate-700 ring-slate-300 hover:ring-[var(--brand-ink,#06054e)]"}`}>
+                            className={`rounded-xl px-3 py-1.5 text-left text-xs ring-1 ${pick === x.umpireId ? "bg-[var(--brand-frame,#06054e)] text-white ring-[var(--brand-ink,#06054e)]" : "bg-white text-slate-700 ring-slate-300 hover:ring-[var(--brand-ink,#06054e)]"}`}>
                             <span className="font-bold">{x.displayName}</span>{x.levelLabel ? ` · ${x.levelLabel}` : ""}
                             <span className="block opacity-80">{x.gamesThisSeason} games so far{x.notes.length ? ` · ${x.notes[0]}` : ""}</span>
                           </button>
@@ -145,7 +145,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
                   {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
                 <button disabled={!pick || busy} onClick={() => void save(m, [...m.umpires, { umpireType: type, umpireId: pick, name: "", isStandby: type === "reserve" }])}
-                  className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Assign</button>
+                  className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Assign</button>
               </div>
             )}
             {msg?.id === m.fixtureId && <p role="alert" className="text-xs font-semibold text-red-600">{msg.text}</p>}

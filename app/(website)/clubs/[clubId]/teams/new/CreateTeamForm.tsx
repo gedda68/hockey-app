@@ -184,7 +184,7 @@ export default function CreateTeamForm({
                     onClick={() => handleAgeCategoryChange(cat)}
                     className={`px-6 py-4 rounded-xl font-black transition-all ${
                       ageCategory === cat
-                        ? "bg-[var(--brand-ink,#06054e)] text-white"
+                        ? "bg-[var(--brand-frame,#06054e)] text-white"
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                     }`}
                   >
@@ -367,7 +367,7 @@ export default function CreateTeamForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
               <>

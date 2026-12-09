@@ -7,7 +7,7 @@ export default function NominationSection({
 }: { icon?: ReactNode; title: string; subtitle?: ReactNode; badge?: ReactNode; children: ReactNode }) {
   return (
     <section className="mb-6 overflow-hidden rounded-3xl border border-slate-200 shadow-sm">
-      <div className="flex items-center gap-3 bg-[var(--brand-ink,#06054e)] px-6 py-4 text-white md:px-8">
+      <div className="flex items-center gap-3 bg-[var(--brand-frame,#06054e)] px-6 py-4 text-white md:px-8">
         {icon && <span className="text-yellow-300">{icon}</span>}
         <div className="min-w-0">
           <h2 className="text-xl font-black uppercase leading-tight">{title}</h2>

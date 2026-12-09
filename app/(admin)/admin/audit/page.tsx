@@ -120,7 +120,7 @@ export default function AuditHistoryPage() {
 
       {loading && <p className="text-center text-sm font-bold text-slate-500">Loading…</p>}
       {next && !loading && (
-        <div className="text-center"><button onClick={() => load(next)} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-bold text-white">Load older changes</button></div>
+        <div className="text-center"><button onClick={() => load(next)} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2 text-sm font-bold text-white">Load older changes</button></div>
       )}
     </div>
   );

@@ -131,7 +131,7 @@ export default function TrainingPage() {
                       </div>
                     </div>
                   ))}
-                  {roster.length > 0 && <button onClick={() => saveAttendance(s)} className="mt-2 rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-white">Save attendance</button>}
+                  {roster.length > 0 && <button onClick={() => saveAttendance(s)} className="mt-2 rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-black text-white">Save attendance</button>}
                 </div>
               )}
             </li>

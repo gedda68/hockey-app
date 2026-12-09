@@ -95,7 +95,7 @@ export default function CompetitionTeamsTab({ seasonCompetitionId }: { seasonCom
               <button
                 onClick={() => setTeamId(t.teamId)}
                 aria-current={teamId === t.teamId}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition ${teamId === t.teamId ? "bg-[var(--brand-ink,#06054e)] text-white" : "text-slate-700 hover:bg-slate-100"}`}
+                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition ${teamId === t.teamId ? "bg-[var(--brand-frame,#06054e)] text-white" : "text-slate-700 hover:bg-slate-100"}`}
               >
                 <Shield size={14} className="shrink-0 opacity-60" /> {t.name}
               </button>
@@ -205,7 +205,7 @@ export default function CompetitionTeamsTab({ seasonCompetitionId }: { seasonCom
                       className="min-w-0 flex-1 rounded-xl border border-amber-300 px-3 py-2 text-sm" />
                   )}
                   <button onClick={save} disabled={busy || locked}
-                    className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-bold text-white disabled:opacity-40">
+                    className="rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2 text-sm font-bold text-white disabled:opacity-40">
                     {busy ? "Saving…" : "Save roster"}
                   </button>
                   {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>{msg.text}</span>}

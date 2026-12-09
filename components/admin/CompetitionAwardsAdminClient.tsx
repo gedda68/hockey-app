@@ -363,7 +363,7 @@ export default function CompetitionAwardsAdminClient() {
           type="button"
           disabled={loading || !apiBase}
           onClick={() => void load()}
-          className="self-end rounded-xl border-2 border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)] px-4 py-2 text-xs font-black uppercase tracking-widest text-white hover:bg-[var(--brand-ink,#06054e)]/90 disabled:opacity-40"
+          className="self-end rounded-xl border-2 border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)] px-4 py-2 text-xs font-black uppercase tracking-widest text-white hover:bg-[var(--brand-frame,#06054e)]/90 disabled:opacity-40"
         >
           {loading ? <Loader2 className="inline animate-spin" size={16} /> : "Reload"}
         </button>
@@ -526,7 +526,7 @@ export default function CompetitionAwardsAdminClient() {
             type="button"
             onClick={() => void submitAward()}
             disabled={!apiBase}
-            className="w-full rounded-xl bg-[var(--brand-ink,#06054e)] py-3 text-xs font-black uppercase tracking-widest text-yellow-200 hover:bg-[#04033a] disabled:opacity-40"
+            className="w-full rounded-xl bg-[var(--brand-frame,#06054e)] py-3 text-xs font-black uppercase tracking-widest text-yellow-200 hover:bg-[#04033a] disabled:opacity-40"
           >
             Save award
           </button>

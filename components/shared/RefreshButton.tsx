@@ -49,7 +49,7 @@ export default function RefreshButton() {
       <button
         onClick={handleRefresh}
         disabled={isRefreshing}
-        className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-blue-600 transition-all disabled:opacity-50 shadow-lg shadow-blue-900/10"
+        className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-blue-600 transition-all disabled:opacity-50 shadow-lg shadow-blue-900/10"
       >
         <span
           className={`inline-block transition-transform duration-700 ${

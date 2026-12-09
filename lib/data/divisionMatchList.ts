@@ -4,6 +4,7 @@
 
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
+import { visibleOnThisSite } from "@/lib/public/ambientScope";
 
 const PUBLIC_SC_STATUSES = ["published", "in_progress", "completed"];
 
@@ -29,8 +30,8 @@ export async function getDivisionMatchList(seasonCompetitionId: string): Promise
 
   const sc = await db
     .collection("season_competitions")
-    .findOne({ seasonCompetitionId: id, status: { $in: PUBLIC_SC_STATUSES } }, { projection: { _id: 1 } });
-  if (!sc) return [];
+    .findOne({ seasonCompetitionId: id, status: { $in: PUBLIC_SC_STATUSES } }, { projection: { _id: 1, owningAssociationId: 1 } });
+  if (!sc || !(await visibleOnThisSite(sc.owningAssociationId))) return [];
 
   const fixtures = await db
     .collection("league_fixtures")

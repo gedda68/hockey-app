@@ -89,7 +89,7 @@ export default function MyUmpiringPage() {
         </p>
         <Link
           href="/login?callbackUrl=/my-umpiring"
-          className="mt-6 inline-block rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-black text-white"
+          className="mt-6 inline-block rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2 text-sm font-black text-white"
         >
           Log in
         </Link>

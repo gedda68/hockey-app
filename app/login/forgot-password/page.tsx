@@ -63,7 +63,7 @@ function ForgotPasswordForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-[#0a0970] to-[var(--brand-ink,#06054e)] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-[#0a0970] to-[var(--brand-frame,#06054e)] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Back to login */}
         <div className="mb-6">
@@ -73,7 +73,7 @@ function ForgotPasswordForm() {
         {/* Card */}
         <div className="bg-white rounded-[2rem] shadow-2xl overflow-hidden">
           {/* Card header */}
-          <div className="bg-[var(--brand-ink,#06054e)] px-8 pt-8 pb-6">
+          <div className="bg-[var(--brand-frame,#06054e)] px-8 pt-8 pb-6">
             <div className="w-14 h-14 rounded-2xl bg-yellow-400 flex items-center justify-center mb-4">
               <KeyRound size={28} className="text-[var(--brand-ink,#06054e)]" />
             </div>
@@ -170,7 +170,7 @@ function ForgotPasswordForm() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-3.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm tracking-wide hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg"
+                  className="w-full py-3.5 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black uppercase text-sm tracking-wide hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg"
                 >
                   {isLoading ? (
                     <>
@@ -217,7 +217,7 @@ export default function ForgotPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[var(--brand-ink,#06054e)] flex items-center justify-center">
+        <div className="min-h-screen bg-[var(--brand-frame,#06054e)] flex items-center justify-center">
           <Loader2 size={32} className="text-yellow-400 animate-spin" />
         </div>
       }

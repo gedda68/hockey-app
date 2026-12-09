@@ -621,7 +621,7 @@ function EditCard({
         {!isEditing ? (
           <button
             onClick={() => setIsEditing(true)}
-            className="px-5 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-lg font-bold hover:bg-blue-700 text-sm transition-colors"
+            className="px-5 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-lg font-bold hover:bg-blue-700 text-sm transition-colors"
           >
             Edit
           </button>

@@ -21,7 +21,7 @@ export default async function MyFixturesPage({
   const session = await getSession();
   if (!session) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
+      <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
         <div className="mx-auto max-w-4xl text-white">
           <PageBanner title="My fixtures" subtitle={<>Sign in to see upcoming fixtures and recent results for your assigned teams.</>} back={{ href: "/competitions/matches", label: "Back to matches" }} />
         </div>
@@ -42,7 +42,7 @@ export default async function MyFixturesPage({
   ]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
       <div className="mx-auto max-w-4xl text-white">
         <div className="flex items-end justify-end gap-4">
           {scopeClubId ? (

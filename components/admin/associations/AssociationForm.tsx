@@ -1049,7 +1049,7 @@ export default function AssociationForm({
             <label
               className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-black text-xs uppercase transition-colors ${
                 associationId
-                  ? "bg-[var(--brand-ink,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
+                  ? "bg-[var(--brand-frame,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                   : "bg-slate-200 text-slate-400 cursor-not-allowed"
               }`}
             >
@@ -1329,7 +1329,7 @@ export default function AssociationForm({
                 <label
                   className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition-colors ${
                     associationId
-                      ? "bg-[var(--brand-ink,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
+                      ? "bg-[var(--brand-frame,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                       : "cursor-not-allowed bg-slate-200 text-slate-400"
                   }`}
                 >
@@ -1501,7 +1501,7 @@ export default function AssociationForm({
           <button
             type="button"
             onClick={addFee}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
           >
             <Plus size={18} />
             Add Fee
@@ -1639,7 +1639,7 @@ export default function AssociationForm({
           <button
             type="button"
             onClick={addPosition}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
           >
             <Plus size={18} />
             Add Position
@@ -1844,7 +1844,7 @@ export default function AssociationForm({
       <div className="max-w-5xl mx-auto space-y-6 pb-32">
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8">
           <div className="flex items-center gap-6">
-            <div className="w-20 h-20 rounded-3xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
+            <div className="w-20 h-20 rounded-3xl bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center">
               <Building2 size={40} />
             </div>
             <div>
@@ -1883,7 +1883,7 @@ export default function AssociationForm({
                   disabled={!isReachable}
                   className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all ${
                     isActive
-                      ? "bg-[var(--brand-ink,#06054e)] text-white shadow-lg"
+                      ? "bg-[var(--brand-frame,#06054e)] text-white shadow-lg"
                       : hasError
                         ? "bg-red-50 text-red-700 border-2 border-red-200"
                         : isDone
@@ -1941,7 +1941,7 @@ export default function AssociationForm({
             </div>
             <div className="w-full bg-slate-100 rounded-full h-2">
               <div
-                className="bg-[var(--brand-ink,#06054e)] h-2 rounded-full transition-all duration-500"
+                className="bg-[var(--brand-frame,#06054e)] h-2 rounded-full transition-all duration-500"
                 style={{
                   width: `${(completedSections.size / SECTIONS.length) * 100}%`,
                 }}
@@ -1979,7 +1979,7 @@ export default function AssociationForm({
             <button
               type="button"
               onClick={handleNext}
-              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               Next
               <ChevronRight size={18} />

@@ -546,7 +546,7 @@ export default function NewsFormModal({
             exit={{ opacity: 0, scale: 0.95 }}
           >
             <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
-              <div className="bg-gradient-to-r from-green-500 via-yellow-400 to-[var(--brand-ink,#06054e)] p-6 flex items-center justify-between flex-shrink-0">
+              <div className="bg-gradient-to-r from-green-500 via-yellow-400 to-[var(--brand-frame,#06054e)] p-6 flex items-center justify-between flex-shrink-0">
                 <h2 className="text-2xl font-black text-white uppercase">
                   {editingNews ? "Edit News Item" : "Create News Item"}
                 </h2>
@@ -741,7 +741,7 @@ export default function NewsFormModal({
                           />
                         </label>
                         <div className="flex items-center gap-2 sm:col-span-2">
-                          <button type="button" onClick={insertLink} className="rounded bg-[var(--brand-ink,#06054e)] px-4 py-1.5 text-sm font-bold text-white">{editingAnchor.current ? "Update link" : "Add link"}</button>
+                          <button type="button" onClick={insertLink} className="rounded bg-[var(--brand-frame,#06054e)] px-4 py-1.5 text-sm font-bold text-white">{editingAnchor.current ? "Update link" : "Add link"}</button>
                           <button type="button" onClick={() => setLinkOpen(false)} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm">Cancel</button>
                           <p className="text-xs text-slate-500">Put the cursor where the link should go (or select text to replace). To change or remove one, click inside it first.</p>
                         </div>
@@ -813,7 +813,7 @@ export default function NewsFormModal({
                       <button
                         type="button"
                         onClick={addVideoLinkRow}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--brand-ink,#06054e)] text-white text-xs font-black uppercase tracking-wide hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--brand-frame,#06054e)] text-white text-xs font-black uppercase tracking-wide hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                       >
                         <LinkIcon size={16} />
                         YouTube/Vimeo
@@ -1000,7 +1000,7 @@ export default function NewsFormModal({
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="flex-1 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     <Save size={20} />
                     {saving ? "Saving..." : editingNews ? "Update" : "Create"}

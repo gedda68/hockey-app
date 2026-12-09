@@ -46,7 +46,7 @@ export default function EditEventPage() {
       <div className="flex flex-col items-center justify-center min-h-screen gap-4">
         <p className="text-red-500 font-bold">{error ?? "Event not found"}</p>
         <button onClick={() => router.back()}
-          className="px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold">
+          className="px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold">
           Go Back
         </button>
       </div>

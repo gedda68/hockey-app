@@ -92,7 +92,7 @@ class ErrorBoundary extends Component<Props, State> {
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={this.handleReset}
-                className="px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-full font-black uppercase text-sm hover:bg-[var(--brand-ink,#06054e)]/90 transition-colors flex items-center justify-center gap-2"
+                className="px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-full font-black uppercase text-sm hover:bg-[var(--brand-frame,#06054e)]/90 transition-colors flex items-center justify-center gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
                 Try Again
@@ -145,7 +145,7 @@ export function ErrorFallback({
       {reset && (
         <button
           onClick={reset}
-          className="px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-full text-xs font-black uppercase hover:bg-[var(--brand-ink,#06054e)]/90 transition-colors"
+          className="px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-full text-xs font-black uppercase hover:bg-[var(--brand-frame,#06054e)]/90 transition-colors"
         >
           Try Again
         </button>

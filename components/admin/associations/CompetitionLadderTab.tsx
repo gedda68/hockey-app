@@ -52,7 +52,7 @@ export default function CompetitionLadderTab({ seasonCompetitionId }: { seasonCo
         <p className="text-sm text-slate-500">
           Calculated live from results{needsApproval ? " (approved results only)" : ""}.
         </p>
-        <button onClick={() => setTick((n) => n + 1)} className="rounded-lg bg-[var(--brand-ink,#06054e)] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90">
+        <button onClick={() => setTick((n) => n + 1)} className="rounded-lg bg-[var(--brand-frame,#06054e)] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90">
           Recalculate
         </button>
       </div>
@@ -90,7 +90,7 @@ export default function CompetitionLadderTab({ seasonCompetitionId }: { seasonCo
           <input value={adjReason} onChange={(e) => setAdjReason(e.target.value)} placeholder="Reason (required)" aria-label="Reason" className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
           <button disabled={!adjTeam || !adjPts || adjReason.trim().length < 3}
             onClick={() => void callAdj("POST", { teamId: adjTeam, points: Number(adjPts), reason: adjReason })}
-            className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Add</button>
+            className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Add</button>
         </div>
         {adjMsg && <p role="alert" className="text-sm font-semibold text-red-600">{adjMsg}</p>}
         <ul className="divide-y divide-slate-100 text-sm">

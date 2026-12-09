@@ -186,7 +186,7 @@ export default function SalutationsPage() {
           </div>
           <button
             onClick={() => handleOpenModal()}
-            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
           >
             <Plus size={20} />
             Add Salutation
@@ -425,7 +425,7 @@ export default function SalutationsPage() {
                 </button>
                 <button
                   onClick={handleSave}
-                  className="flex-1 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] rounded-xl font-bold transition-all"
+                  className="flex-1 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] rounded-xl font-bold transition-all"
                 >
                   {editingSalutation ? "Update" : "Create"}
                 </button>

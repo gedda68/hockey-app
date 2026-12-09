@@ -343,7 +343,7 @@ export default async function HomePage({
                 className={`rounded-3xl border-2 p-6 md:p-8 shadow-xl ${
                   assocHome
                     ? "border-white/30 text-white"
-                    : "border-transparent bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-[#12106e] text-white"
+                    : "border-transparent bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-[#12106e] text-white"
                 }`}
                 style={
                   assocHome && associationPortal
@@ -670,7 +670,7 @@ export default async function HomePage({
       </div>
 
       <section
-        className={`text-white py-14 mt-4 ${assocHome ? "" : "bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-[#0a0870]"}`}
+        className={`text-white py-14 mt-4 ${assocHome ? "" : "bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-[#0a0870]"}`}
         style={
           assocHome && associationPortal
             ? {

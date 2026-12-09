@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CATEGORIES } from "@/lib/integrity/rules";
 
 const inp = "w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
-const btn = "rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black uppercase text-white disabled:opacity-40";
+const btn = "rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-black uppercase text-white disabled:opacity-40";
 
 export default function ReportConcern() {
   const [f, setF] = useState({ category: "conduct", summary: "", description: "", incidentDate: "", clubId: "", respondentName: "", anonymous: false });

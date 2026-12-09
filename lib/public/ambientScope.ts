@@ -19,3 +19,10 @@ export async function ambientAssociationId(): Promise<string | null> {
     return null;
   }
 }
+
+/** True when a record owned by `ownerAssociationId` may be shown on this site (always true on the main site). */
+export async function visibleOnThisSite(ownerAssociationId: unknown): Promise<boolean> {
+  const here = await ambientAssociationId();
+  if (!here) return true;
+  return String(ownerAssociationId ?? "").trim() === here;
+}

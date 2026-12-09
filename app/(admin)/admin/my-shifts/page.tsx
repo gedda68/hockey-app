@@ -75,7 +75,7 @@ export default function MyShiftsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="mr-2 text-sm font-black uppercase tracking-wide text-slate-500">Help needed</h2>
               {(["all", "canteen", "scoring", "ground_setup", "other"] as const).map((k) => (
-                <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-full border-2 px-3 py-1 text-xs font-black ${filter === k ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)] text-white" : "border-slate-200 text-slate-600"}`}>{k === "all" ? "All" : KIND_LABELS[k]}</button>
+                <button key={k} type="button" onClick={() => setFilter(k)} className={`rounded-full border-2 px-3 py-1 text-xs font-black ${filter === k ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-frame,#06054e)] text-white" : "border-slate-200 text-slate-600"}`}>{k === "all" ? "All" : KIND_LABELS[k]}</button>
               ))}
             </div>
             {!data.club ? <p className="rounded-2xl bg-slate-50 p-6 text-center text-sm font-semibold text-slate-500">Your account isn't linked to a club yet, so there are no shifts to show.</p> : open.length === 0 ? <p className="rounded-2xl bg-slate-50 p-6 text-center text-sm font-semibold text-slate-500">Nothing needs filling right now.</p> : Object.entries(groups).map(([date, list]) => (

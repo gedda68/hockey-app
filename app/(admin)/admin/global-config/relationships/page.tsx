@@ -174,7 +174,7 @@ export default function ConfigRelationshipsPage() {
           </div>
           <button
             onClick={handleAdd}
-            className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg"
+            className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg"
           >
             <Plus size={20} />
             Add Relationship
@@ -230,7 +230,7 @@ export default function ConfigRelationshipsPage() {
             <div className="flex gap-3">
               <button
                 onClick={handleSaveNew}
-                className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
               >
                 <Save size={18} />
                 Save
@@ -248,7 +248,7 @@ export default function ConfigRelationshipsPage() {
 
         {/* Relationships Table */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 overflow-hidden">
-          <div className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-[#090836] p-6">
+          <div className="bg-gradient-to-r from-[var(--brand-frame,#06054e)] to-[#090836] p-6">
             <h2 className="text-2xl font-black uppercase text-white flex items-center gap-2">
               <Users size={24} />
               All Relationships ({relationships.length})

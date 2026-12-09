@@ -23,7 +23,7 @@ export default function FavouritesPanel() {
   return (
     <section
       aria-label="My favourites"
-      className="w-full mb-8 rounded-3xl border border-white/10 bg-[var(--brand-ink,#06054e)]/60 p-5 shadow-xl"
+      className="w-full mb-8 rounded-3xl border border-white/10 bg-[var(--brand-frame,#06054e)]/60 p-5 shadow-xl"
     >
       <h2 className="mb-3 text-[10px] font-black uppercase tracking-[0.3em] text-white/60">
         My favourites

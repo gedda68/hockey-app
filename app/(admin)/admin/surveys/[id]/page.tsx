@@ -46,7 +46,7 @@ function Question({ q, n }: { q: QuestionResult; n: number }) {
         <ol className="space-y-1.5">
           {q.ranking.map((r, i) => (
             <li key={r.id} className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-ink,#06054e)] text-xs font-black text-white">{i + 1}</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-frame,#06054e)] text-xs font-black text-white">{i + 1}</span>
               <span className="flex-1">{r.label}</span>
               <span className="text-xs font-bold text-slate-500">avg position {r.averagePosition || "–"} · {r.firstChoices} first</span>
             </li>

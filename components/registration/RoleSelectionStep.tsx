@@ -112,7 +112,7 @@ export default function RoleSelectionStep({
       {/* Header */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-start gap-4 mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center">
             <Shield size={32} />
           </div>
           <div>
@@ -154,7 +154,7 @@ export default function RoleSelectionStep({
               onClick={() => setAgeCategory(cat.value)}
               className={`p-6 rounded-2xl border-2 transition-all ${
                 ageCategory === cat.value
-                  ? "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)]"
+                  ? "bg-[var(--brand-frame,#06054e)] text-white border-[var(--brand-ink,#06054e)]"
                   : "bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300"
               }`}
             >
@@ -346,7 +346,7 @@ export default function RoleSelectionStep({
           <button
             onClick={handleContinue}
             disabled={selectedRoles.length === 0 || !ageCategory}
-            className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Continue
             <ChevronRight size={20} />

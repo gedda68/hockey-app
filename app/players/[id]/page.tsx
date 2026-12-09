@@ -39,7 +39,7 @@ export default function PlayerProfile() {
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
       {/* Bio Hero Section */}
-      <div className="bg-[var(--brand-ink,#06054e)] text-white pt-16 pb-32 px-4">
+      <div className="bg-[var(--brand-frame,#06054e)] text-white pt-16 pb-32 px-4">
         <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center gap-8">
           <div className="w-32 h-32 bg-white/10 rounded-full border-4 border-yellow-400 flex items-center justify-center text-5xl font-black">
             {bio.name.charAt(0)}

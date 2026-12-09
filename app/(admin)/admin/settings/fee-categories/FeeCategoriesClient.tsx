@@ -175,7 +175,7 @@ export default function FeeCategoriesClient() {
             />
             <button
               onClick={addCategory}
-              className="px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center gap-2"
+              className="px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center gap-2"
             >
               <Plus size={20} />
               Add
@@ -249,7 +249,7 @@ export default function FeeCategoriesClient() {
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase flex items-center gap-2 hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-8 py-4 bg-[var(--brand-frame,#06054e)] text-white rounded-2xl font-black uppercase flex items-center gap-2 hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Save size={20} />
           {isSaving ? "Saving..." : "Save Changes"}

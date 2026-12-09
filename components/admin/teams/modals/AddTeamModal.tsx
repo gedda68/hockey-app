@@ -198,7 +198,7 @@ export default function AddTeamModal({
               </button>
               <button
                 type="submit"
-                className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg"
+                className="flex-1 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg"
               >
                 {isFirstTeam
                   ? `Create ${teamName.trim() || roster.division} Team`

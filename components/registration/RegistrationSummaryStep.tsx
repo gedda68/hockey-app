@@ -53,7 +53,7 @@ export default function RegistrationSummaryStep({
       {/* Header */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-start gap-4 mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-frame,#06054e)] text-white flex items-center justify-center">
             <FileText size={32} />
           </div>
           <div>

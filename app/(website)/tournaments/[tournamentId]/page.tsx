@@ -194,7 +194,7 @@ export default function PublicTournamentPage() {
                   onClick={() => setView("bracket")}
                   className={`px-4 py-2 rounded-xl text-xs font-black uppercase flex items-center gap-2 transition-colors ${
                     view === "bracket"
-                      ? "bg-[var(--brand-ink,#06054e)] text-white"
+                      ? "bg-[var(--brand-frame,#06054e)] text-white"
                       : "text-slate-600 hover:bg-slate-50"
                   }`}
                 >
@@ -206,7 +206,7 @@ export default function PublicTournamentPage() {
                   onClick={() => setView("schedule")}
                   className={`px-4 py-2 rounded-xl text-xs font-black uppercase flex items-center gap-2 transition-colors ${
                     view === "schedule"
-                      ? "bg-[var(--brand-ink,#06054e)] text-white"
+                      ? "bg-[var(--brand-frame,#06054e)] text-white"
                       : "text-slate-600 hover:bg-slate-50"
                   }`}
                 >
@@ -316,7 +316,7 @@ export default function PublicTournamentPage() {
 
               <aside className="lg:col-span-1">
                 <div className="sticky top-6 rounded-3xl border-2 border-slate-200 bg-white shadow-sm overflow-hidden">
-                  <div className="bg-[var(--brand-ink,#06054e)] text-white px-5 py-3 text-xs font-black uppercase tracking-wider">
+                  <div className="bg-[var(--brand-frame,#06054e)] text-white px-5 py-3 text-xs font-black uppercase tracking-wider">
                     Match detail
                   </div>
                   {selected ? (

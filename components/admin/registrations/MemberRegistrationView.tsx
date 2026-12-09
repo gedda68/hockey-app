@@ -65,7 +65,7 @@ export default function MemberRegistrationView({ memberId }: { memberId?: string
             To see a member&apos;s registration, open them from the lists below.
           </p>
           <div className="mt-4 flex flex-wrap gap-3 text-sm font-bold">
-            <Link href="/admin/club-registrations" className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-white">Club registrations</Link>
+            <Link href="/admin/club-registrations" className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-white">Club registrations</Link>
             <Link href="/admin/members" className="rounded-xl border-2 border-slate-200 px-4 py-2 text-slate-700">All members</Link>
           </div>
         </div>

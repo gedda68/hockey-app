@@ -183,7 +183,7 @@ function AccessDenied({
             </button>
             <button
               onClick={() => (window.location.href = "/admin/dashboard")}
-              className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] rounded-xl font-bold transition-colors"
+              className="flex-1 px-6 py-3 bg-[var(--brand-frame,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] rounded-xl font-bold transition-colors"
             >
               Go to Dashboard
             </button>

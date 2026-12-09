@@ -61,7 +61,7 @@ export default function MyPlanCard() {
                 <label className="text-xs font-black uppercase text-slate-500">How often<select value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)} className="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-sm font-semibold normal-case text-slate-800">{FREQUENCIES.map((f) => <option key={f} value={f}>{FREQUENCY_LABELS[f]}</option>)}</select></label>
               </div>
               <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="Anything the club should know (optional)" className="w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800" />
-              <button type="button" disabled={busy} onClick={send} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-black text-white disabled:opacity-50">Send request</button>
+              <button type="button" disabled={busy} onClick={send} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2 text-sm font-black text-white disabled:opacity-50">Send request</button>
             </div>
           )}
         </div>
