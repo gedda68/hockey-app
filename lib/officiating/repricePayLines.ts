@@ -5,6 +5,7 @@
 import type { Db } from "mongodb";
 import { previewUmpirePaymentsForFixture } from "@/lib/officiating/umpireMatchPayment";
 import { resolveTiers } from "@/lib/officiating/payTier";
+import { TECH_PAY_COL, techRateFor, type TechRate } from "@/lib/officiating/technicalPay";
 import { guestUmpireIds, loadUmpireHomes } from "@/lib/officiating/resolveUmpireDisplay";
 
 type Doc = Record<string, unknown>;
@@ -34,8 +35,24 @@ export async function repricePendingLines(db: Db, associationId: string, opts: {
   const guests = guestUmpireIds(homes, associationId);
 
   const tierCache = new Map<string, { tier: string; source: string }>();
+  const techRates = ((await db.collection(TECH_PAY_COL).findOne({ associationId })) as { rates?: TechRate[] } | null)?.rates ?? [];
   for (const l of eligible) {
     const id = String(l.umpireId);
+    if (l.duty === "technical") {
+      // Technical lines follow the technical schedule and the technical credential, with the same rule: never above what is held.
+      const t = (await resolveTiers(db, associationId, [{ umpireId: id }], [...new Set(techRates.map((r) => r.qualificationTier))], DEFAULT_TIER, now, "technical")).get(id) ?? { tier: DEFAULT_TIER, source: "default" };
+      const rate = techRateFor(techRates, String(l.roleKey ?? ""), t.tier);
+      if (!rate || (t.tier === l.qualificationTier && rate.amountCents === l.amountCents)) { result.unchanged++; continue; }
+      const ch: RepriceChange = { paymentLineId: String(l.paymentLineId), fixtureId: String(l.fixtureId), umpireId: id, fromTier: String(l.qualificationTier ?? ""), toTier: t.tier, fromCents: Number(l.amountCents), toCents: rate.amountCents };
+      result.changes.push(ch);
+      if (opts.apply) {
+        await db.collection(LINES).updateOne({ paymentLineId: l.paymentLineId, status: "pending" }, {
+          $set: { qualificationTier: t.tier, tierSource: t.source, amountCents: rate.amountCents, baseAmountCents: rate.amountCents, repricedAt: now.toISOString(), repricedBy: opts.by },
+          $push: { repriceHistory: { at: now.toISOString(), by: opts.by, fromTier: ch.fromTier, toTier: ch.toTier, fromCents: ch.fromCents, toCents: ch.toCents } } as never,
+        });
+      }
+      continue;
+    }
     // A tier the coordinator set on the allocation is still honoured, but only up to what they hold now.
     const slotTier = l.tierSource === "slot" || l.tierSource === "capped" ? String(l.qualificationTier ?? "") || null : null;
     const ck = `${id}|${slotTier ?? ""}`;

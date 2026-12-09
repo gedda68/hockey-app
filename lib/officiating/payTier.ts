@@ -8,10 +8,10 @@ import { isCurrent, type CredentialLike, type Ladder } from "@/lib/credentials/r
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
 /** The highest level held now, as a level on the ladder. */
-export function heldLevel(creds: CredentialLike[], ladder: Ladder, now: Date) {
+export function heldLevel(creds: CredentialLike[], ladder: Ladder, now: Date, kind: "umpire" | "technical" = "umpire") {
   let best: { key: string; label: string; rank: number } | null = null;
   for (const c of creds) {
-    if (c.kind !== "umpire" || !isCurrent(c, now)) continue;
+    if (c.kind !== kind || !isCurrent(c, now)) continue;
     const l = ladder.find((x) => x.key === c.levelKey);
     const rank = l?.rank ?? c.levelRank ?? 0;
     if (rank > (best?.rank ?? 0)) best = { key: c.levelKey ?? "", label: l?.label ?? c.levelKey ?? "", rank };
@@ -63,16 +63,16 @@ export function tierRank(ladder: Ladder, tier: string | null | undefined): numbe
 export interface Standing { tier: string | null; rank: number; ladder: Ladder }
 
 /** For each official, the rate-card tier their verified, in-date credentials earn and the ladder rank they hold. */
-export async function credentialStanding(db: Db, associationId: string, umpireIds: string[], cardTiers: string[], now = new Date()): Promise<Map<string, Standing>> {
+export async function credentialStanding(db: Db, associationId: string, umpireIds: string[], cardTiers: string[], now = new Date(), kind: "umpire" | "technical" = "umpire"): Promise<Map<string, Standing>> {
   const out = new Map<string, Standing>();
   if (!umpireIds.length) return out;
-  const ladder = await loadLadder(db, associationId, "umpire");
+  const ladder = await loadLadder(db, associationId, kind);
   const memberOf = new Map<string, string>();
   for (const id of umpireIds) memberOf.set(id, String(((await findRegisterRow(db, associationId, id)) as { memberId?: string } | null)?.memberId ?? id));
-  const creds = (await db.collection("member_credentials").find({ memberId: { $in: [...new Set(memberOf.values())] }, kind: "umpire", status: "verified" }).toArray()) as unknown as (CredentialLike & { memberId: string })[];
+  const creds = (await db.collection("member_credentials").find({ memberId: { $in: [...new Set(memberOf.values())] }, kind, status: "verified" }).toArray()) as unknown as (CredentialLike & { memberId: string })[];
   for (const id of umpireIds) {
     const mine = creds.filter((c) => c.memberId === memberOf.get(id));
-    const held = heldLevel(mine, ladder, now);
+    const held = heldLevel(mine, ladder, now, kind);
     out.set(id, { tier: tierOnCard(held, ladder, cardTiers), rank: held?.rank ?? 0, ladder });
   }
   return out;
@@ -84,8 +84,8 @@ export async function credentialTiers(db: Db, associationId: string, umpireIds: 
 }
 
 /** The tier each official is paid at for this association: the allocation's tier capped by what they hold, else what they hold, else the default. */
-export async function resolveTiers(db: Db, associationId: string, people: { umpireId: string; slotTier?: string | null }[], cardTiers: string[], defaultTier: string, now = new Date()): Promise<Map<string, { tier: string; source: TierSource }>> {
-  const standing = await credentialStanding(db, associationId, [...new Set(people.map((p) => p.umpireId))], cardTiers, now);
+export async function resolveTiers(db: Db, associationId: string, people: { umpireId: string; slotTier?: string | null }[], cardTiers: string[], defaultTier: string, now = new Date(), kind: "umpire" | "technical" = "umpire"): Promise<Map<string, { tier: string; source: TierSource }>> {
+  const standing = await credentialStanding(db, associationId, [...new Set(people.map((p) => p.umpireId))], cardTiers, now, kind);
   const out = new Map<string, { tier: string; source: TierSource }>();
   for (const p of people) {
     const st = standing.get(p.umpireId);

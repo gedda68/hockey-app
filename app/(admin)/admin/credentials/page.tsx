@@ -34,7 +34,7 @@ export default function CredentialsPage() {
 
   useEffect(() => {
     if (!user?.associationId) return;
-    for (const k of ["coach", "umpire"]) {
+    for (const k of ["coach", "umpire", "technical"]) {
       fetch(`/api/admin/credential-ladders/${user.associationId}?kind=${k}`).then((r) => r.json()).then((d) => d.levels && setLadders((l) => ({ ...l, [k]: d.levels }))).catch(() => undefined);
     }
   }, [user?.associationId]);
