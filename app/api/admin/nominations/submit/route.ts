@@ -22,7 +22,7 @@ import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
-import { requirePermission } from "@/lib/auth/middleware";
+import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
 import type { NominationWindow, EligibilitySnapshot } from "@/types/nominations";
 import { isWindowOpen } from "@/types/nominations";
 import { evaluateEligibility } from "@/lib/nominations/evaluateEligibility";
@@ -75,6 +75,13 @@ async function POST_handler(request: NextRequest) {
     // ── Resolve window ─────────────────────────────────────────────────────────
     const win = await db.collection("nomination_windows").findOne({ windowId }) as NominationWindow | null;
     if (!win) return NextResponse.json({ error: "Nomination window not found" }, { status: 404 });
+
+    // Nominating someone else is staff work for the club or association that owns the window.
+    const selfNominating = session.userId === nomineeId || session.memberId === nomineeId;
+    if (!selfNominating && session.role !== "super-admin") {
+      const scope = await requireResourceAccess(request, win.scopeType, win.scopeId);
+      if (scope.response) return scope.response;
+    }
 
     if (!isWindowOpen(win)) {
       return NextResponse.json(

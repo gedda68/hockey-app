@@ -7,6 +7,7 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
+import { areaGuard } from "@/lib/access/enforce";
 import { INVITES, REQUESTS, canManageTeam, manageableTeams } from "@/lib/rsvp/access";
 import { cleanRsvp } from "@/lib/rsvp/logic";
 import { createRequest, sendFirstAsk } from "@/lib/rsvp/process";
@@ -35,6 +36,8 @@ export async function GET(): Promise<NextResponse> {
 }
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
