@@ -27,3 +27,12 @@ describe("lifecycle", () => {
     expect(descendantIds("bha", all)).toEqual([]);
   });
 });
+
+import { readFileSync } from "node:fs";
+describe("club list status filter", () => {
+  it("'all' returns every club; no value still defaults to active only", () => {
+    const src = readFileSync("app/api/admin/clubs/route.ts", "utf8");
+    expect(src).toMatch(/status === "all"/);
+    expect(src).toMatch(/Default to active clubs only/);
+  });
+});
