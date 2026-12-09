@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findScopeProblems, leaks, subtree } from "@/lib/access/scopingCheck";
+import { findScopeProblems, leaks, subtree, guestTeamSummary } from "@/lib/access/scopingCheck";
 
 const associations = [
   { associationId: "ha" }, { associationId: "hq", parentAssociationId: "ha" },
@@ -21,6 +21,12 @@ describe("findScopeProblems", () => {
   it("flags a Gold Coast team playing in a Brisbane fixture", () => {
     const p = findScopeProblems({ ...base, fixtures: [{ ...base.fixtures[0], awayTeamId: "t-gc" }] });
     expect(p.map((x) => x.code)).toEqual(["fixture-foreign-team"]);
+  });
+  it("reports a visiting team as a notice, summarised once per team", () => {
+    const f = base.fixtures[0];
+    const p = findScopeProblems({ ...base, fixtures: [{ ...f, awayTeamId: "t-gc" }, { ...f, fixtureId: "f9", awayTeamId: "t-gc" }] });
+    expect(p.every((x) => x.severity === "notice")).toBe(true);
+    expect(guestTeamSummary(p)).toEqual([{ team: "t-gc", from: "gha", into: "bha", fixtures: 2 }]);
   });
   it("flags clubs and competitions with no or unknown owner, and unscoped rosters", () => {
     const p = findScopeProblems({
