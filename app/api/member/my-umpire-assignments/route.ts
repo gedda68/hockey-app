@@ -70,6 +70,7 @@ export async function GET() {
       round: 1,
       scheduledStart: 1,
       venueName: 1,
+      status: 1,
       umpires: 1,
     })
     .sort({ scheduledStart: 1 })
