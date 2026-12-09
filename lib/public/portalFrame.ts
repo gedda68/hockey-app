@@ -16,7 +16,7 @@ import type { UpcomingLite } from "@/components/website/home/HomeDivisionExplore
 
 export type PortalNews = { id: string; title: string; date?: string };
 export type PortalClub = { slug: string; name: string; shortName?: string; logo?: string };
-export type RelatedAssociation = { id: string; name: string; logo?: string; href: string; code?: string };
+export type RelatedAssociation = { id: string; name: string; logo?: string; href: string; code?: string; /** Every file name to try, in order, until one loads. */ logos?: string[] };
 export type RelatedAssociations = { above: RelatedAssociation[]; alongside: RelatedAssociation[] };
 
 export type PortalFrameData = {
@@ -37,16 +37,24 @@ async function part<T>(fallback: T, fn: () => Promise<T>): Promise<T> {
 }
 
 /** A logo for an association: what it has saved, else the file named after it in public/icons/associations (id.png). */
-export function associationLogo(d: Record<string, unknown>): string {
+export const LOGO_EXTENSIONS = ["png", "jpg", "jpeg", "svg", "webp", "gif"] as const;
+
+/** Every logo to try for an association: the one it saved, then public/icons/associations/<id>.<ext> for each format. */
+export function associationLogoCandidates(d: Record<string, unknown>): string[] {
   const b = (d.branding ?? {}) as Record<string, unknown>;
   const saved = [b.logo, b.logoUrl, d.logo].find((v) => typeof v === "string" && v.trim()) as string | undefined;
-  return saved?.trim() || `/icons/associations/${encodeURIComponent(String(d.associationId))}.png`;
+  const id = encodeURIComponent(String(d.associationId));
+  return [...(saved?.trim() ? [saved.trim()] : []), ...LOGO_EXTENSIONS.map((e) => `/icons/associations/${id}.${e}`)];
+}
+
+export function associationLogo(d: Record<string, unknown>): string {
+  return associationLogoCandidates(d)[0];
 }
 
 export function relatedFromDoc(d: Record<string, unknown>): RelatedAssociation {
   return {
     id: String(d.associationId), name: String(d.name || d.fullName || d.associationId), code: d.code ? String(d.code) : undefined,
-    logo: associationLogo(d),
+    logo: associationLogo(d), logos: associationLogoCandidates(d),
     href: associationPortalPageUrl({ code: d.code as string | undefined, portalSlug: d.portalSlug as string | undefined }, "/"),
   };
 }

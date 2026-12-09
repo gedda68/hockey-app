@@ -21,3 +21,12 @@ describe("associationLogo", () => {
     expect(associationLogo({ associationId: "gha", branding: { logo: "  " } })).toBe("/icons/associations/gha.png");
   });
 });
+
+import { associationLogoCandidates } from "@/lib/public/portalFrame";
+describe("associationLogoCandidates", () => {
+  it("tries saved logo then every supported format", () => {
+    const c = associationLogoCandidates({ associationId: "gha", branding: { logoUrl: "/x.png" } });
+    expect(c[0]).toBe("/x.png");
+    expect(c).toEqual(expect.arrayContaining(["/icons/associations/gha.jpg", "/icons/associations/gha.jpeg", "/icons/associations/gha.svg", "/icons/associations/gha.png"]));
+  });
+});
