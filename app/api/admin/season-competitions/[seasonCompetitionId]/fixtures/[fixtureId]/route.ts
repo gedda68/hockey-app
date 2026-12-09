@@ -1,6 +1,7 @@
 // PATCH /api/admin/season-competitions/[seasonCompetitionId]/fixtures/[fixtureId]
 // Update venue, schedule, publish state (E2).
 
+import { refreshAllocatedOfficials } from "@/lib/officiating/refreshAllocated";
 import { dbName } from "@/lib/dbName";
 import { scopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -400,6 +401,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         }
       }
     }
+
+    // New allocations reach the officials' notifications straight away.
+    if (body.umpires != null) await refreshAllocatedOfficials(db, ((updated?.umpires as { umpireId?: string; isStandby?: boolean }[] | undefined) ?? []).filter((u) => !u.isStandby).map((u) => String(u.umpireId ?? "")));
 
     return NextResponse.json({
       ...updated,
