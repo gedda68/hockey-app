@@ -7,7 +7,7 @@ import { randomBytes, randomUUID } from "crypto";
 import type { Busy, DrawPitch } from "@/lib/draw/generate";
 import { generateMultiDraw, type MultiDrawResult } from "@/lib/draw/multi";
 import { findClashes, type Clash, type SchedFixture } from "@/lib/draw/clashes";
-import { isTournamentCompetition } from "@/lib/officiating/officialRules";
+import { isTournamentCompetition, spanOfStarts } from "@/lib/officiating/officialRules";
 import { suggestUmpires, tierFromLabel, type Gap, type GuestPolicy, type Official, type Suggestion, type UmpMatch } from "@/lib/draw/umpires";
 import { DEFAULT_OFFSET, addDays, isClock, isDay, slotGrid } from "@/lib/draw/time";
 import { activeRosterMemberIds, immediateFamilyRelatedMemberIds, memberPrimaryClubIdFromDoc } from "@/lib/officiating/umpireCoiAndAvailability";
@@ -195,7 +195,14 @@ export async function buildPlan(db: Db, input: DrawInput): Promise<PlanResult> {
     const compIds = [...new Set([...matches.map((m) => m.competitionId), ...Object.values(officialBusy).flat().map((w) => w.competitionId)].filter((x): x is string => !!x))];
     const compDocs = compIds.length ? await db.collection("season_competitions").find({ seasonCompetitionId: { $in: compIds } }).toArray() : [];
     const tournamentCompetitions = new Set(compDocs.filter((c) => isTournamentCompetition(c as never)).map((c) => String(c.seasonCompetitionId)));
-    const r = suggestUmpires(matches, officials, { clubOf, offset: DEFAULT_OFFSET, busy: officialBusy, guestPolicy: policy, minGapMinutes: Number(rulesDoc?.minGapMinutes ?? 120), tournamentCompetitions, tournamentExclusive: rulesDoc?.tournamentExclusive !== false });
+    // How long each tournament runs: its fixtures already saved plus the matches in this plan.
+    const spanStarts: Record<string, string[]> = {};
+    for (const f of matches) if (f.competitionId && tournamentCompetitions.has(f.competitionId)) (spanStarts[f.competitionId] ??= []).push(new Date(f.start).toISOString());
+    const tIds = [...tournamentCompetitions];
+    if (tIds.length) for (const f of await db.collection(FIXTURES).find({ seasonCompetitionId: { $in: tIds }, status: { $nin: ["cancelled"] } }, { projection: { seasonCompetitionId: 1, scheduledStart: 1 } }).limit(3000).toArray()) (spanStarts[String(f.seasonCompetitionId)] ??= []).push(String(f.scheduledStart));
+    const tournamentSpans: Record<string, { fromDay: string; toDay: string }> = {};
+    for (const [cid, starts] of Object.entries(spanStarts)) { const sp = spanOfStarts(starts); if (sp) tournamentSpans[cid] = sp; }
+    const r = suggestUmpires(matches, officials, { clubOf, offset: DEFAULT_OFFSET, busy: officialBusy, guestPolicy: policy, minGapMinutes: Number(rulesDoc?.minGapMinutes ?? 120), tournamentSpans, tournamentCompetitions, tournamentExclusive: rulesDoc?.tournamentExclusive !== false });
     for (const s of r.suggestions) fixtures.find((f) => f.key === s.matchId)?.umpires.push(s);
     for (const f of fixtures) f.umpires.sort((a, b) => a.slotIndex - b.slotIndex);
     umpireGaps = r.gaps.map((g) => ({ ...g, key: g.matchId }));

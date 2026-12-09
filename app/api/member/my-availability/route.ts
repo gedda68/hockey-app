@@ -10,6 +10,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
+import { tournamentSpansFor } from "@/lib/officiating/tournamentAttendance";
+import { umpireIdKeysFromRegister } from "@/lib/member/umpireSelfService";
 import { cleanAvailability, todayInZone } from "@/lib/member/availability";
 
 const COL = "member_availability";
@@ -29,7 +31,11 @@ export async function GET(): Promise<NextResponse> {
     const w = await who();
     if (!w.ok) return w.response;
     const entries = await w.db.collection(COL).find({ memberId: w.me, to: { $gte: today() } }, { projection: { _id: 0 } }).sort({ from: 1 }).limit(200).toArray();
-    return NextResponse.json({ entries });
+    // Away at a tournament is automatic: shown here so they can see why they are not offered other matches.
+    const regs = (await w.db.collection("association_official_register").find({ memberId: w.me, isActive: { $ne: false } }, { projection: { umpireNumber: 1 } }).toArray()) as unknown as { umpireNumber?: unknown }[];
+    const spans = await tournamentSpansFor(w.db, [...umpireIdKeysFromRegister(w.me, regs)]).catch(() => []);
+    const auto = spans.map((s) => ({ availabilityId: `auto-${s.seasonCompetitionId}`, memberId: w.me, kind: "unavailable", from: s.fromDay, to: s.toDay, note: `At the ${s.name} tournament`, auto: true }));
+    return NextResponse.json({ entries: [...entries, ...auto].sort((a, b) => String(a.from).localeCompare(String(b.from))) });
   } catch (e) {
     console.error("my-availability GET error:", e);
     return NextResponse.json({ error: "Failed to load" }, { status: 500 });

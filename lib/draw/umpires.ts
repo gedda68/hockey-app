@@ -58,6 +58,8 @@ export interface UmpOptions {
   busy?: Record<string, UmpWindow[]>;
   /** Competitions that are tournaments. */
   tournamentCompetitions?: ReadonlySet<string>;
+  /** First and last day (YYYY-MM-DD) of each tournament competition. An official on a tournament is away for all of it. */
+  tournamentSpans?: Record<string, { fromDay: string; toDay: string }>;
   /** An official working a tournament that day works only that tournament (default on). */
   tournamentExclusive?: boolean;
   /** Count of matches already given this season, so the load stays even. */
@@ -96,6 +98,10 @@ export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: Um
     if (u.unavailableDays?.includes(day)) return { ok: false, why: "marked unavailable" };
     if (slot === 0 && (m.requiredTier ?? 0) > u.tier) return { ok: false, why: "qualification too low" };
     const mine = given.get(u.id) ?? [];
+    if (exclusive) {
+      const away = [...new Set(mine.map((w) => w.competitionId).filter((c): c is string => isT(c) && c !== m.competitionId))].find((c) => { const sp = o.tournamentSpans?.[c]; return sp && day >= sp.fromDay && day <= sp.toDay; });
+      if (away) return { ok: false, why: "away at a tournament" };
+    }
     const sameDay = mine.filter((w) => dayOf(w.start, off) === day);
     if (sameDay.length >= (u.maxPerDay ?? o.maxPerDay ?? 3)) return { ok: false, why: "daily limit" };
     for (const w of sameDay) {

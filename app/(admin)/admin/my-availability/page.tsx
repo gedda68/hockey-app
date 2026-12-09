@@ -8,7 +8,7 @@ import { Loader2, Trash2 } from "lucide-react";
 
 import PageHeader from "@/components/admin/PageHeader";
 import MyRequests from "@/components/rsvp/MyRequests";
-interface Entry { availabilityId: string; kind: "unavailable" | "available"; from: string; to: string; note?: string }
+interface Entry { availabilityId: string; kind: "unavailable" | "available"; from: string; to: string; note?: string; auto?: boolean }
 
 const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
 const labelCls = "mb-1 block text-xs font-black uppercase tracking-wide text-slate-400";
@@ -101,9 +101,9 @@ export default function MyAvailabilityPage() {
                 <p className="text-sm font-bold text-slate-700">{e.from === e.to ? fmt(e.from) : `${fmt(e.from)} to ${fmt(e.to)}`}</p>
                 {e.note && <p className="truncate text-xs font-semibold text-slate-400">{e.note}</p>}
               </div>
-              <button onClick={() => remove(e.availabilityId)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" title="Remove">
+              {e.auto ? <span className="text-[10px] font-black uppercase text-slate-400">Automatic</span> : <button onClick={() => remove(e.availabilityId)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" title="Remove">
                 <Trash2 size={16} />
-              </button>
+              </button>}
             </div>
           ))}
         </div>

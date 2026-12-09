@@ -5,7 +5,7 @@ import { dayInZone } from "@/lib/member/availability";
 import { unavailableOnDay } from "@/lib/member/availabilityLookup";
 
 import { findRegisterRow } from "@/lib/officiating/findRegisterRow";
-import { DEFAULT_RULES, isTournamentCompetition, timeRuleIssues, type OfficialRules, type OtherMatch } from "@/lib/officiating/officialRules";
+import { DEFAULT_RULES, isTournamentCompetition, spanOfStarts, timeRuleIssues, tournamentSpanIssues, type OfficialRules, type OtherMatch, type TournamentSpan } from "@/lib/officiating/officialRules";
 
 export type CoiIssueCode =
   | "own_club"
@@ -224,6 +224,7 @@ export async function evaluateFixtureUmpireAssignments(
   const rulesDoc = await db.collection("association_official_rules").findOne({ associationId });
   const rules: OfficialRules = { ...DEFAULT_RULES, ...(rulesDoc ? { minGapMinutes: Number(rulesDoc.minGapMinutes ?? DEFAULT_RULES.minGapMinutes), tournamentExclusive: rulesDoc.tournamentExclusive !== false, enforcement: rulesDoc.enforcement === "warn" ? "warn" as const : "block" as const } : {}) };
   const othersByOfficial = new Map<string, OtherMatch[]>();
+  const spansByOfficial = new Map<string, TournamentSpan[]>();
   let thisIsTournament = false;
   if (input.scheduledStart && Number.isFinite(Date.parse(input.scheduledStart))) {
     const t0 = Date.parse(input.scheduledStart);
@@ -238,6 +239,33 @@ export async function evaluateFixtureUmpireAssignments(
         const id = String(u.umpireId ?? "");
         if (!id || !ids.includes(id) || u.isStandby || u.allocationStatus === "declined") continue;
         othersByOfficial.set(id, [...(othersByOfficial.get(id) ?? []), { fixtureId: String(f.fixtureId), seasonCompetitionId: String(f.seasonCompetitionId), start: String(f.scheduledStart), tournament: tourney.get(String(f.seasonCompetitionId)) === true }]);
+      }
+    }
+    // Tournaments they are on, wherever the match falls: they are away for the tournament's whole run.
+    const wide = ids.length ? await db.collection("league_fixtures").find({ "umpires.umpireId": { $in: ids }, scheduledStart: { $gte: new Date(t0 - 21 * 86400_000).toISOString(), $lte: new Date(t0 + 21 * 86400_000).toISOString() }, status: { $nin: ["cancelled"] } }, { projection: { seasonCompetitionId: 1, umpires: 1, scheduledStart: 1 } }).limit(1000).toArray() : [];
+    const wideComps = [...new Set(wide.map((f) => String(f.seasonCompetitionId)).filter((c) => !tourney.has(c)))];
+    if (wideComps.length) {
+      const more = await db.collection("season_competitions").find({ seasonCompetitionId: { $in: wideComps } }, { projection: { seasonCompetitionId: 1, isTournament: 1, name: 1, displayName: 1 } }).toArray();
+      for (const c of more) { tourney.set(String(c.seasonCompetitionId), isTournamentCompetition(c as { isTournament?: unknown; name?: unknown; displayName?: unknown })); comps.push(c); }
+    }
+    const nameOfComp = new Map(comps.map((c) => [String(c.seasonCompetitionId), String(c.displayName ?? c.name ?? c.seasonCompetitionId)]));
+    const attended = new Map<string, Set<string>>();
+    for (const f of wide) {
+      const cid = String(f.seasonCompetitionId);
+      if (tourney.get(cid) !== true) continue;
+      for (const u of (f.umpires as { umpireId?: string; isStandby?: boolean; allocationStatus?: string }[] | undefined) ?? []) {
+        const id = String(u.umpireId ?? "");
+        if (!id || !ids.includes(id) || u.isStandby || u.allocationStatus === "declined") continue;
+        attended.set(cid, new Set([...(attended.get(cid) ?? []), id]));
+      }
+    }
+    const tComps = [...attended.keys()];
+    if (tComps.length) {
+      const all = await db.collection("league_fixtures").find({ seasonCompetitionId: { $in: tComps }, status: { $nin: ["cancelled"] } }, { projection: { seasonCompetitionId: 1, scheduledStart: 1 } }).limit(3000).toArray();
+      for (const cid of tComps) {
+        const span = spanOfStarts(all.filter((f) => String(f.seasonCompetitionId) === cid).map((f) => f.scheduledStart as string));
+        if (!span) continue;
+        for (const id of attended.get(cid) ?? []) spansByOfficial.set(id, [...(spansByOfficial.get(id) ?? []), { seasonCompetitionId: cid, name: nameOfComp.get(cid) ?? cid, ...span }]);
       }
     }
   }
@@ -262,6 +290,11 @@ export async function evaluateFixtureUmpireAssignments(
 
     if (input.scheduledStart) {
       for (const i of timeRuleIssues({ start: input.scheduledStart, seasonCompetitionId: input.seasonCompetitionId ?? "", tournament: thisIsTournament, others: othersByOfficial.get(umpireId) ?? [], rules })) {
+        (rules.enforcement === "block" ? blockingIssues : warnings).push({ code: i.code, severity: rules.enforcement, message: i.message });
+      }
+      // Away for the tournament's whole run, not only the days they have a match (one message if the same-day rule already said so).
+      const said = [...blockingIssues, ...warnings].some((x) => x.code === "tournament_exclusive");
+      if (!said) for (const i of tournamentSpanIssues({ start: input.scheduledStart, seasonCompetitionId: input.seasonCompetitionId ?? "", spans: spansByOfficial.get(umpireId) ?? [], rules })) {
         (rules.enforcement === "block" ? blockingIssues : warnings).push({ code: i.code, severity: rules.enforcement, message: i.message });
       }
     }

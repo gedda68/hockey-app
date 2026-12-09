@@ -52,3 +52,25 @@ export function timeRuleIssues(o: { start: string; seasonCompetitionId: string; 
   }
   return out;
 }
+
+/** The days a tournament runs: from its first match day to its last. */
+export interface TournamentSpan { seasonCompetitionId: string; name: string; fromDay: string; toDay: string }
+
+/** First and last match day (YYYY-MM-DD in the app's zone) from a list of start times, or null when none are usable. */
+export function spanOfStarts(starts: (string | null | undefined)[]): { fromDay: string; toDay: string } | null {
+  const days = starts.map((s) => dayInZone(s)).filter((d): d is string => !!d).sort();
+  return days.length ? { fromDay: days[0], toDay: days[days.length - 1] } : null;
+}
+
+/**
+ * An official who is on a tournament is away for all of it, not only the days they have a match: they cannot take a
+ * match in any other competition between the tournament's first and last day. Their own tournament is exempt.
+ */
+export function tournamentSpanIssues(o: { start: string; seasonCompetitionId: string; spans: TournamentSpan[]; rules: OfficialRules }): RuleIssue[] {
+  if (!o.rules.tournamentExclusive) return [];
+  const day = dayInZone(o.start);
+  if (!day) return [];
+  return o.spans
+    .filter((s) => s.seasonCompetitionId !== o.seasonCompetitionId && day >= s.fromDay && day <= s.toDay)
+    .map((s) => ({ code: "tournament_exclusive" as const, message: `On the ${s.name} tournament (${s.fromDay} to ${s.toDay}); an official at a tournament is unavailable for anything else until it finishes.` }));
+}
