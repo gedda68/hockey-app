@@ -161,6 +161,7 @@ export const AssociationSchema = z.object({
       bannerUrl: z.string().url().optional(),
       adminHeaderBannerUrl: z.string().max(2048).optional(),
       publicHeaderBannerUrl: z.string().max(2048).optional(),
+      headerTitle: z.string().max(80).optional(),
     })
     .optional(),
 

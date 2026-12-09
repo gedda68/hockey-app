@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import FavouritesPanel from "@/components/favourites/FavouritesPanel";
 
 import PageBanner from "@/components/clubs/PageBanner";
+import { usePublicTenant } from "@/lib/contexts/PublicTenantContext";
+import { DEFAULT_SITE_NAME } from "@/lib/brand/siteNames";
 /**
  * Local event type to remove `any` usage.
  * Move to shared types if you reuse it elsewhere.
@@ -18,6 +20,7 @@ type EventEntry = {
 };
 
 export default function EventDashboard() {
+  const { tenant } = usePublicTenant();
   const router = useRouter();
   const [upcoming, setUpcoming] = useState<EventEntry[]>([]);
 
@@ -69,7 +72,7 @@ export default function EventDashboard() {
 
       {/* 2. TOP NAVIGATION & HEADER */}
       <div className="w-full mb-10">
-        <PageBanner title="Match Day Central" subtitle="Brisbane Hockey Association • Season 2026" back={{ onClick: () => router.back(), label: "Back" }} />
+        <PageBanner title="Match Day Central" subtitle={`${tenant?.displayName ?? DEFAULT_SITE_NAME} • Season ${new Date().getFullYear()}`} back={{ onClick: () => router.back(), label: "Back" }} />
         <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mt-6">
           <Link
             href="/competitions/leagues"

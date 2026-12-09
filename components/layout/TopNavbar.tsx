@@ -15,6 +15,7 @@ import {
   Play,
   LogIn,
 } from "lucide-react";
+import { DEFAULT_SITE_NAME } from "@/lib/brand/siteNames";
 import { LogoBadge } from "@/components/brand/LogoBadge";
 import { associationLogoUrls, clubLogoUrls } from "@/lib/brand/logoCandidates";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
@@ -75,7 +76,7 @@ function SponsorRail({ partners, align }: { partners: PublicSitePartner[]; align
 
 /** The current association/club logo, shown at the left of the header; falls back to files in public/icons, then initials. */
 function TenantMark({ tenant, className }: { tenant: PublicTenantPayload | null | undefined; className: string }) {
-  if (!tenant) return <LogoBadge urls={["/icons/BHA-bg.png"]} name="Brisbane Hockey Association" initials="BHA" className={className} />;
+  if (!tenant) return <LogoBadge urls={["/icons/BHA-bg.png"]} name={DEFAULT_SITE_NAME} initials="BHA" className={className} />;
   const urls = tenant.kind === "association"
     ? associationLogoUrls(tenant.id, tenant.logo)
     : clubLogoUrls([tenant.shortName, tenant.portalSlug, tenant.pathSlug, tenant.id], tenant.logo);
@@ -100,7 +101,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
   const isAssoc = portalTenant?.kind === "association";
   const sponsors = (portalTenant?.partners ?? []).slice(0, 6);
   // The BHA's public name is "Hockey Brisbane"; other associations show their own name.
-  const headerTitle = portalTenant?.displayName === "Brisbane Hockey Association" ? "Hockey Brisbane" : (portalTenant?.displayName ?? "");
+  const headerTitle = portalTenant?.headerTitle || portalTenant?.displayName || "";
   const sponsorsLeft = sponsors.filter((_, i) => i % 2 === 0);
   const sponsorsRight = sponsors.filter((_, i) => i % 2 === 1);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -225,7 +226,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
                 <TenantMark tenant={portalTenant} className="h-12 w-12 sm:h-14 sm:w-14 md:h-[3.75rem] md:w-[3.75rem]" />
               </Link>
               <span className="hidden sm:inline font-extrabold text-white text-[10px] sm:text-xs md:text-sm uppercase tracking-wide leading-tight min-w-0 flex-1 md:max-w-[14rem] lg:max-w-[20rem] truncate">
-                {portalTenant?.displayName ?? "Brisbane Hockey Association"}
+                {portalTenant?.displayName ?? DEFAULT_SITE_NAME}
               </span>
             </div>
 
