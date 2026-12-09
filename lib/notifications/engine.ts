@@ -16,6 +16,7 @@ import { getMatrixRole } from "@/lib/access/matrix";
 import { allows, mergePrefs, type NotificationPrefs } from "@/lib/notifications/prefs";
 import { dispatchExtraChannels } from "@/lib/notifications/channels";
 import { logDelivery } from "@/lib/notifications/deliveryLog";
+import { umpireIdKeysFromRegister } from "@/lib/member/umpireSelfService";
 import { surveyCandidates, type SurveyInviteLike } from "@/lib/surveys/candidates";
 import { rsvpCandidates, type RsvpPendingLike } from "@/lib/rsvp/candidates";
 import { matchStartMs } from "@/lib/rsvp/logic";
@@ -24,14 +25,14 @@ import { overdueFor } from "@/lib/fees/service";
 import { awardProgramCandidates, voteCandidates, type OpenVoteLike, type ProgramLike } from "@/lib/awards/candidates";
 import { money } from "@/lib/fees/plans";
 import {
-  announcementCandidates, approvalCandidates, eventCandidates, matchCandidates, nominationCandidates,
+  announcementCandidates, approvalCandidates, dutyCandidates, eventCandidates, matchCandidates, nominationCandidates,
   type AnnouncementLike, type Candidate, type EventLike, type FixtureLike, type WaitingOnMe, type WindowLike,
 } from "@/lib/notifications/candidates";
 
 export const COLLECTION = "member_notifications";
 export const REFRESH_MINUTES = 10;
 /** Categories whose notifications go away by themselves once the thing is done (nominated, accepted…). */
-const SELF_RESOLVING = ["approvals", "nominations", "announcements", "surveys", "availability", "volunteering", "fees", "awards"];
+const SELF_RESOLVING = ["approvals", "nominations", "announcements", "surveys", "availability", "volunteering", "fees", "awards", "officiating"];
 
 const DAY = 86400000;
 
@@ -237,6 +238,12 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
       out.push(...meetingCandidates(meetings, new Map(replies.map((r) => [String(r.meetingId), String(r.response)])), noms.map((n) => ({ nominationId: String(n.nominationId), meetingId: String(n.meetingId), position: positionOf.get(String(n.positionId)) ?? "a position", nomineeId: String(n.nomineeId), seconderId: String(n.seconderId), consent: String(n.consent), seconded: !!n.seconded })), memberId, now));
     }
   }
+
+  // Matches I'm allocated to umpire or officiate: a notice to reply, and a reminder before each one.
+  const regs = await db.collection("association_official_register").find({ memberId, isActive: { $ne: false } }, { projection: { umpireNumber: 1 } }).toArray();
+  const dutyIds = [...umpireIdKeysFromRegister(memberId, regs as { umpireNumber?: unknown }[])];
+  const dutyFixtures = (await db.collection("league_fixtures").find({ umpires: { $elemMatch: { umpireId: { $in: dutyIds } } }, scheduledStart: { $gte: now.toISOString(), $lte: new Date(now.getTime() + 21 * DAY).toISOString() }, status: { $nin: ["cancelled", "completed"] } }, { projection: { fixtureId: 1, scheduledStart: 1, venueName: 1, round: 1, status: 1, umpires: 1, owningAssociationId: 1 } }).limit(100).toArray()) as unknown as (FixtureLike & { umpires?: { umpireId?: string; umpireType?: string; allocationStatus?: string; isStandby?: boolean }[] })[];
+  out.push(...dutyCandidates(dutyFixtures.flatMap((f) => (f.umpires ?? []).filter((u) => dutyIds.includes(String(u.umpireId))).map((u) => ({ fixtureId: f.fixtureId, scheduledStart: f.scheduledStart ?? null, venueName: f.venueName ?? null, round: f.round, role: String(u.umpireType ?? "umpire"), allocationStatus: u.allocationStatus, isStandby: u.isStandby === true, fixtureStatus: f.status }))), now));
 
   const contact = (member.contact ?? {}) as Record<string, unknown>;
   // Credentials about to lapse (coach accreditation, umpire level, safety): reminders at 90, 30 and 7 days, then expired.

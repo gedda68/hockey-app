@@ -79,6 +79,8 @@ vi.mock("@/lib/auth/middleware", () => ({
   requireResourceAccess: vi.fn().mockResolvedValue({ response: null }),
 }));
 
+vi.mock("@/lib/officiating/refreshAllocated", () => ({ refreshAllocatedOfficials: vi.fn().mockResolvedValue(0) }));
+
 vi.mock("@/lib/email/client", () => ({
   sendEmail: vi.fn().mockResolvedValue({ success: true }),
   APP_URL: "http://localhost:3000",

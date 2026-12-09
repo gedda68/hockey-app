@@ -56,6 +56,7 @@ import { suitabilityForSlot } from "@/lib/officiating/suitabilityFacts";
 import { overrideReasonOk } from "@/lib/officiating/suitability";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { sendEmail } from "@/lib/email/client";
+import { refreshAllocatedOfficials } from "@/lib/officiating/refreshAllocated";
 import { buildUmpireAssignmentEmail } from "@/lib/email/templates/umpireAssignment";
 
 const REGISTER_COL = "association_official_register";
@@ -258,6 +259,8 @@ async function POST_handler(request: NextRequest) {
       },
     },
   );
+
+  await refreshAllocatedOfficials(db, [body.umpireId]);
 
   // ── Resolve official display info ─────────────────────────────────────────
   const { email: officialEmail, displayName } = await resolveOfficialContact(

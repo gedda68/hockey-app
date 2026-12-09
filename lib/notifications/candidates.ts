@@ -203,3 +203,38 @@ export function approvalCandidates(w: WaitingOnMe, now: Date): Candidate[] {
     ...w.guardianRequests.map((r) => ({ ...base, dedupeKey: `guardian-req:${r.requestId}`, type: "guardian_approval", title: `${r.memberName || "Your child"} asked for ${r.requestedRole}`, message: "Your approval as parent/guardian is needed.", link: "/admin/guardian-approvals" })),
   ];
 }
+
+// ── Officiating duties ────────────────────────────────────────────────────────
+
+export interface DutyLike {
+  fixtureId: string; scheduledStart: string | null; venueName?: string | null; round?: number;
+  /** "umpire", "technical official", "scorer"... */
+  role: string; allocationStatus?: string; isStandby?: boolean; fixtureStatus?: string;
+}
+
+const roleText = (r: string) => { const t = r.replace(/[_-]+/g, " ").trim().toLowerCase() || "official"; return t === "umpire" ? "umpire" : t; };
+
+/**
+ * A notice when someone is allocated and hasn't replied (so it can be accepted or declined), and a reminder in the
+ * three days before a match they've accepted. Declined, standby, cancelled and finished matches say nothing.
+ */
+export function dutyCandidates(duties: DutyLike[], now: Date, remindWithinHours = 72): Candidate[] {
+  const out: Candidate[] = [];
+  for (const d of duties) {
+    if (!d.scheduledStart || d.isStandby || d.allocationStatus === "declined") continue;
+    if (d.fixtureStatus && (d.fixtureStatus === "cancelled" || d.fixtureStatus === "completed")) continue;
+    const t = Date.parse(d.scheduledStart);
+    if (Number.isNaN(t) || t < now.getTime()) continue;
+    const where = `${d.venueName ? ` at ${d.venueName}` : ""}${d.round ? ` · Round ${d.round}` : ""}`;
+    const role = roleText(d.role);
+    const base = { level: "association" as const, category: "officiating" as const, link: "/admin/my-duties", eventAt: d.scheduledStart, expiresAt: iso(t + 6 * HOUR) };
+    if (d.allocationStatus === "accepted") {
+      if (t - now.getTime() > remindWithinHours * HOUR) continue;
+      out.push({ ...base, dedupeKey: `duty-reminder:${d.fixtureId}:${role}`, type: "duty_reminder", title: `Upcoming match: ${role}`, message: `${whenText(d.scheduledStart)}${where}` });
+    } else {
+      const soon = t - now.getTime() <= remindWithinHours * HOUR;
+      out.push({ ...base, dedupeKey: `duty-offer:${d.fixtureId}:${role}`, type: "duty_offer", title: `You have been allocated as ${role}${soon ? ": reply needed" : ""}`, message: `${whenText(d.scheduledStart)}${where}. Accept or decline.` });
+    }
+  }
+  return out;
+}
