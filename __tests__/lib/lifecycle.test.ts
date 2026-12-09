@@ -36,3 +36,15 @@ describe("club list status filter", () => {
     expect(src).toMatch(/Default to active clubs only/);
   });
 });
+
+import { isDeactivated } from "@/lib/tenant/portalHost";
+describe("isDeactivated", () => {
+  it("recognises deactivated and archived records, and leaves active or legacy ones alone", () => {
+    expect(isDeactivated({ active: false })).toBe(true);
+    expect(isDeactivated({ status: "inactive" })).toBe(true);
+    expect(isDeactivated({ status: "archived" })).toBe(true);
+    expect(isDeactivated({ active: true, status: "active" })).toBe(false);
+    expect(isDeactivated({})).toBe(false);
+    expect(isDeactivated(null)).toBe(false);
+  });
+});

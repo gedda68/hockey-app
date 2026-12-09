@@ -148,6 +148,13 @@ function safeRegexExact(value: string): RegExp {
   return new RegExp(`^${escapeRegex(value)}$`, "i");
 }
 
+/** True for a club or association an administrator has deactivated (active: false, or status inactive/archived). */
+export function isDeactivated(rec: object | null | undefined): boolean {
+  const doc = rec as { active?: unknown; status?: unknown } | null | undefined;
+  if (!doc) return false;
+  return doc.active === false || doc.status === "inactive" || doc.status === "archived";
+}
+
 export async function resolveTenantByPortalSlug(
   db: Db,
   slug: string,
@@ -204,6 +211,8 @@ export async function resolveTenantByPortalSlug(
   if (assoc) {
     const id = String(assoc.associationId ?? "");
     if (!id) return null;
+    // A deactivated association keeps its history in the admin but no longer has a public site.
+    if (isDeactivated(assoc)) return null;
     const ar = assoc as Record<string, unknown>;
     const b = (ar.branding ?? {}) as Record<string, unknown>;
     const logoRaw =
@@ -272,6 +281,8 @@ export async function resolveTenantByPortalSlug(
       }
     }
   }
+
+  if (club && isDeactivated(club)) return null;
 
   if (club) {
     const id = String(
