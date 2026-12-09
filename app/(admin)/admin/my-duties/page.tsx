@@ -10,6 +10,7 @@ import PageHeader from "@/components/admin/PageHeader";
 import { dutyOutcome, OUTCOME_LABEL } from "@/lib/member/umpireSelfService";
 import { acceptDeadline } from "@/lib/officiating/acceptDeadline";
 import OpenMatches from "@/components/member/OpenMatches";
+import OpenTechnical from "@/components/member/OpenTechnical";
 import GuestOptOut from "@/components/member/GuestOptOut";
 interface Duty {
   fixtureId: string; seasonCompetitionId: string; slotIndex: number; umpireType: string;
@@ -102,6 +103,7 @@ export default function MyDutiesPage() {
         </>
       )}
       <OpenMatches />
+      <OpenTechnical />
       <GuestOptOut />
     </div>
   );

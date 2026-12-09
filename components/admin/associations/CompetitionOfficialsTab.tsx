@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Plus, X } from "lucide-react";
 import { hasLapsed } from "@/lib/officiating/acceptDeadline";
 import OfficialRulesPanel from "@/components/admin/associations/OfficialRulesPanel";
+import TechnicalPositionsPanel from "@/components/admin/associations/TechnicalPositionsPanel";
 
 interface Slot { umpireType: string; umpireId: string; name: string; allocationStatus?: string; attendance?: string; isStandby?: boolean; [k: string]: unknown }
 interface Match { fixtureId: string; round: number; scheduledStart: string | null; status: string; home: string; away: string; umpires: Slot[]; interested?: { umpireId: string; name: string }[]; reserveNeeded?: boolean }
@@ -17,6 +18,7 @@ const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString([], { da
 const statusTone: Record<string, string> = {
   accepted: "bg-emerald-50 text-emerald-700", declined: "bg-red-50 text-red-700", assigned: "bg-slate-100 text-slate-600",
 };
+
 
 export default function CompetitionOfficialsTab({ associationId, seasonCompetitionId }: { associationId: string; seasonCompetitionId: string }) {
   const base = `/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}`;
@@ -96,6 +98,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
   return (
     <div className="space-y-4">
       <OfficialRulesPanel associationId={associationId} seasonCompetitionId={seasonCompetitionId} />
+      <TechnicalPositionsPanel seasonCompetitionId={seasonCompetitionId} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           {([["all", `All matches (${matches.length})`], ["unassigned", `Needs officials (${withNone})`]] as const).map(([k, l]) => (
@@ -177,7 +180,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
                 <select value={type} onChange={(e) => { setType(e.target.value); setPick(""); }} aria-label="Role" className="rounded-xl border border-slate-300 px-3 py-2 text-sm">
                   {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
-                <button disabled={!pick || busy} onClick={() => void save(m, [...m.umpires, { umpireType: type === "technical" ? (techRoles.find((r) => r.key === techRole)?.label ?? "technical") : type, umpireId: pick, name: "", isStandby: type === "reserve" }])}
+                <button disabled={!pick || busy} onClick={() => void save(m, [...m.umpires, { umpireType: type === "technical" ? (techRoles.find((r) => r.key === techRole)?.label ?? "technical") : type, umpireId: pick, name: "", isStandby: type === "reserve", ...(type === "technical" && techRole ? { roleKey: techRole } : {}) }])}
                   className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Assign</button>
               </div>
             )}

@@ -105,6 +105,8 @@ export const FixtureUmpireSlotSchema = z
     dateNotified: z.string().nullable().optional(),
     dateUpdated: z.string().optional(),
     /** Whether they turned up, confirmed by the association. A no-show is not paid. */
+    /** For technical official slots: the role from the association's technical roles list. */
+    roleKey: z.string().min(1).max(80).optional(),
     attendance: z.enum(["attended", "no_show"]).optional(),
     attendanceAt: z.string().optional(),
     attendanceBy: z.string().optional(),
