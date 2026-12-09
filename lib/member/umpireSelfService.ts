@@ -12,6 +12,8 @@ export type UmpireAssignmentRow = {
   scheduledStart?: string | null;
   venueName?: string | null;
   round?: number;
+  fixtureStatus?: string;
+  attendance?: string;
 };
 
 /**
@@ -47,6 +49,7 @@ export function flattenAssignmentsFromFixtures(
         umpireType?: string;
         allocationStatus?: string;
         isStandby?: boolean;
+        attendance?: string;
       };
       if (!s?.umpireId || !idSet.has(String(s.umpireId))) return;
       assignments.push({
@@ -61,6 +64,8 @@ export function flattenAssignmentsFromFixtures(
         scheduledStart: (doc.scheduledStart as string | null | undefined) ?? null,
         venueName: (doc.venueName as string | null | undefined) ?? null,
         round: typeof doc.round === "number" ? doc.round : undefined,
+        fixtureStatus: typeof doc.status === "string" ? doc.status : undefined,
+        attendance: s.attendance,
       });
     });
   }
@@ -81,3 +86,20 @@ export function mergeUmpireSlotAllocationStatus(
     dateDeclined: allocationStatus === "declined" ? nowIso : null,
   };
 }
+
+export type DutyOutcome = "upcoming" | "completed" | "cancelled" | "no_show" | "declined" | "past_unconfirmed";
+
+/** What happened to this duty: the match was cancelled, they declined, they didn't attend, it was done, or it is still ahead. */
+export function dutyOutcome(d: { allocationStatus?: string; fixtureStatus?: string; attendance?: string; scheduledStart?: string | null }, now: Date = new Date()): DutyOutcome {
+  if (d.fixtureStatus === "cancelled") return "cancelled";
+  if (d.allocationStatus === "declined") return "declined";
+  if (d.attendance === "no_show") return "no_show";
+  if (d.attendance === "attended" || d.fixtureStatus === "completed") return "completed";
+  const t = d.scheduledStart ? Date.parse(d.scheduledStart) : NaN;
+  if (Number.isFinite(t) && t < now.getTime() - 6 * 3600_000) return "past_unconfirmed";
+  return "upcoming";
+}
+
+export const OUTCOME_LABEL: Record<DutyOutcome, string> = {
+  upcoming: "Upcoming", completed: "Completed", cancelled: "Match cancelled", no_show: "Did not attend", declined: "Declined", past_unconfirmed: "Played, awaiting confirmation",
+};

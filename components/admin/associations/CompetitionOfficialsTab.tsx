@@ -8,6 +8,7 @@ import OfficialRulesPanel from "@/components/admin/associations/OfficialRulesPan
 interface Slot { umpireType: string; umpireId: string; name: string; allocationStatus?: string; attendance?: string; isStandby?: boolean; [k: string]: unknown }
 interface Match { fixtureId: string; round: number; scheduledStart: string | null; status: string; home: string; away: string; umpires: Slot[]; interested?: { umpireId: string; name: string }[] }
 interface Suggestion { umpireId: string; displayName: string; levelLabel: string | null; tier: "recommended" | "possible" | "avoid" | "blocked"; gamesThisSeason: number; notes: string[] }
+const needsOfficials = (m: { umpires: { allocationStatus?: string; isStandby?: boolean }[] }) => m.umpires.filter((u) => u.allocationStatus !== "declined" && !u.isStandby).length === 0 || m.umpires.some((u) => u.allocationStatus === "declined");
 interface Official { umpireId: string; displayName: string; levelLabel: string | null; available: boolean }
 
 const TYPES = ["umpire", "technical", "reserve"];
@@ -40,7 +41,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
   useEffect(() => { void load(); }, [load]);
 
   const rows = useMemo(
-    () => (matches ?? []).filter((m) => filter === "all" || (m.umpires.length === 0 && m.status !== "completed" && m.status !== "cancelled")),
+    () => (matches ?? []).filter((m) => filter === "all" || (needsOfficials(m) && m.status !== "completed" && m.status !== "cancelled")),
     [matches, filter],
   );
 
@@ -86,7 +87,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
   if (!matches) return <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />;
 
   const a = `/admin/associations/${encodeURIComponent(associationId)}`;
-  const withNone = matches.filter((m) => m.umpires.length === 0 && m.status !== "completed" && m.status !== "cancelled").length;
+  const withNone = matches.filter((m) => needsOfficials(m) && m.status !== "completed" && m.status !== "cancelled").length;
 
   return (
     <div className="space-y-4">
@@ -129,6 +130,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
               {(m.interested ?? []).filter((i) => !m.umpires.some((u) => u.umpireId === i.umpireId)).map((i) => (
                 <span key={`int-${i.umpireId}`} title="Put their hand up for this match" className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">✋ {i.name} is keen</span>
               ))}
+              {m.umpires.some((u) => u.allocationStatus === "declined") && <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700"><AlertTriangle size={12} /> Declined, needs a replacement</span>}
               {m.umpires.length === 0 && <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><AlertTriangle size={12} /> No officials</span>}
               <button onClick={() => void openAdd(m.fixtureId)}
                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-[var(--brand-ink,#06054e)] ring-1 ring-[var(--brand-ink,#06054e)]/30 hover:bg-[var(--brand-frame,#06054e)]/5"><Plus size={12} /> Add</button>

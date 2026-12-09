@@ -7,10 +7,11 @@ import { toast } from "sonner";
 import { Loader2, MapPin } from "lucide-react";
 
 import PageHeader from "@/components/admin/PageHeader";
+import { dutyOutcome, OUTCOME_LABEL } from "@/lib/member/umpireSelfService";
 import OpenMatches from "@/components/member/OpenMatches";
 interface Duty {
   fixtureId: string; seasonCompetitionId: string; slotIndex: number; umpireType: string;
-  allocationStatus?: string; isStandby?: boolean; scheduledStart?: string | null; venueName?: string | null; round?: number;
+  allocationStatus?: string; isStandby?: boolean; fixtureStatus?: string; attendance?: string; scheduledStart?: string | null; venueName?: string | null; round?: number;
 }
 
 const when = (iso?: string | null) =>
@@ -45,8 +46,7 @@ export default function MyDutiesPage() {
     }
   };
 
-  const now = Date.now();
-  const upcoming = (duties ?? []).filter((d) => !d.scheduledStart || new Date(d.scheduledStart).getTime() >= now - 6 * 3600_000);
+  const upcoming = (duties ?? []).filter((d) => dutyOutcome(d) === "upcoming");
   const earlier = (duties ?? []).filter((d) => !upcoming.includes(d));
 
   const card = (d: Duty, actions: boolean) => {
@@ -71,7 +71,7 @@ export default function MyDutiesPage() {
             <button disabled={busy === key} onClick={() => respond(d, "declined")} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-xs font-black text-slate-600 hover:bg-slate-50 disabled:opacity-60">Decline</button>
           </div>
         ) : (
-          <span className="self-start rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-black capitalize text-slate-500 sm:self-center">{status}</span>
+          <span className={`self-start rounded-lg px-2.5 py-1 text-xs font-black sm:self-center ${({ completed: "bg-teal-100 text-teal-700", cancelled: "bg-slate-200 text-slate-600", no_show: "bg-red-100 text-red-700", declined: "bg-slate-100 text-slate-500", past_unconfirmed: "bg-amber-100 text-amber-700", upcoming: "bg-slate-100 text-slate-500" } as Record<string, string>)[dutyOutcome(d)]}`}>{OUTCOME_LABEL[dutyOutcome(d)]}</span>
         )}
       </div>
     );
