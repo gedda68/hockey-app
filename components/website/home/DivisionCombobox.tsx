@@ -41,7 +41,7 @@ export default function DivisionCombobox({
           onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); }}
           onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)} onKeyDown={onKey}
           placeholder={selected?.label ?? placeholder}
-          className="w-full rounded-xl border-0 bg-white py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-300"
+          className="w-full rounded-xl border-0 bg-white py-2.5 pl-9 pr-3 text-sm font-semibold text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[var(--brand-accent)]"
         />
       </label>
       {open && (
@@ -52,7 +52,7 @@ export default function DivisionCombobox({
             <li
               key={o.id} id={`${uid}-opt-${i}`} role="option" aria-selected={o.id === selectedId}
               onMouseDown={(e) => { e.preventDefault(); pick(o); }} onMouseEnter={() => setActive(i)}
-              className={`cursor-pointer px-3 py-2 text-sm font-bold ${i === active ? "bg-yellow-100 text-[#06054e]" : ""} ${o.id === selectedId ? "text-[#06054e]" : ""}`}
+              className={`cursor-pointer px-3 py-2 text-sm font-bold ${i === active ? "bg-[var(--brand-accent)]/20 text-[var(--brand-ink)]" : ""} ${o.id === selectedId ? "text-[var(--brand-ink)]" : ""}`}
             >
               {o.label}
             </li>

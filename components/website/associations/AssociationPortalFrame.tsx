@@ -7,6 +7,7 @@ import PortalMenu from "@/components/website/associations/PortalMenu";
 import PortalRightRail from "@/components/website/associations/PortalRightRail";
 import { PortalClubs, PortalPartnerBar, PortalRelated } from "@/components/website/associations/PortalFooter";
 import { loadPortalFrameData } from "@/lib/public/portalFrame";
+import { frameFrom } from "@/lib/brand/portalPalette";
 import { portalMenu } from "@/lib/public/portalMenu";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 
@@ -15,7 +16,7 @@ const hex = (v?: string) => (v && /^#[0-9a-f]{6}$/i.test(v) ? v : "#06054e");
 export default async function AssociationPortalFrame({ tenant, children }: { tenant: PublicTenantPayload; children: React.ReactNode }) {
   const data = await loadPortalFrameData(tenant);
   const directory = `/associations/${encodeURIComponent(tenant.id)}`;
-  const primary = hex(tenant.primaryColor);
+  const primary = frameFrom(hex(tenant.primaryColor));
   return (
     <PortalFrameGate
       background={`linear-gradient(135deg, ${primary} 0%, ${primary}bf 55%, #0b1220 100%)`}

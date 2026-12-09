@@ -53,8 +53,8 @@ function LadderCard({ ladders }: { ladders: { id: string; label: string }[] }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Ladder">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-black uppercase tracking-tight text-[#06054e]">Ladder</h2>
-        <Link href={id ? `/competitions/standings?seasonCompetitionId=${encodeURIComponent(id)}` : "/competitions/standings"} className="text-[10px] font-black uppercase text-slate-500 hover:text-[#06054e]">Full ladder →</Link>
+        <h2 className="text-sm font-black uppercase tracking-tight text-[var(--brand-ink)]">Ladder</h2>
+        <Link href={id ? `/competitions/standings?seasonCompetitionId=${encodeURIComponent(id)}` : "/competitions/standings"} className="text-[10px] font-black uppercase text-slate-500 hover:text-[var(--brand-ink)]">Full ladder →</Link>
       </div>
       {ladders.length === 0 ? (
         <p className="text-sm text-slate-500">Ladders appear once a competition is published.</p>
@@ -74,7 +74,7 @@ function LadderCard({ ladders }: { ladders: { id: string; label: string }[] }) {
                       <td className="py-1.5 pr-1 font-bold text-slate-500">{r.pos}</td>
                       <td className="py-1.5"><span className="flex items-center gap-2"><Logo src={r.icon} name={r.name} /><span className="truncate font-bold text-slate-800">{r.name}</span></span></td>
                       <td className="py-1.5 text-right text-slate-600">{r.p}</td>
-                      <td className="py-1.5 text-right font-black text-[#06054e]">{r.pts}</td>
+                      <td className="py-1.5 text-right font-black text-[var(--brand-ink)]">{r.pts}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -91,15 +91,15 @@ export default function PortalRightRail({ news, events, nominations, ladders }: 
   const tabs: { key: Tab; label: string; count: number }[] = [
     { key: "news", label: "News", count: news.length }, { key: "events", label: "Events", count: events.length }, { key: "nominations", label: "Nominations", count: nominations.length },
   ];
-  const item = "block rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 hover:border-[#06054e]/20 hover:bg-white";
+  const item = "block rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 hover:border-[var(--brand-ink)]/20 hover:bg-white";
   return (
     <div className="space-y-4">
       <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="News, events and nominations">
         <div role="tablist" className="mb-3 flex gap-1 rounded-xl bg-slate-100 p-1">
           {tabs.map((t) => (
             <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-              className={`flex-1 rounded-lg px-1.5 py-1.5 text-[10px] font-black uppercase tracking-wide ${tab === t.key ? "bg-[#06054e] text-white" : "text-slate-600 hover:bg-white"}`}>
-              {t.label}{t.count > 0 && <span className={`ml-1 rounded-full px-1.5 ${t.key === "nominations" && tab !== t.key ? "bg-yellow-400 text-[#06054e]" : "bg-white/25"}`}>{t.count}</span>}
+              className={`flex-1 rounded-lg px-1.5 py-1.5 text-[10px] font-black uppercase tracking-wide ${tab === t.key ? "bg-[var(--brand-primary)] text-[var(--brand-on-primary)]" : "text-slate-600 hover:bg-white"}`}>
+              {t.label}{t.count > 0 && <span className={`ml-1 rounded-full px-1.5 ${t.key === "nominations" && tab !== t.key ? "bg-[var(--brand-accent)] text-[var(--brand-on-accent)]" : "bg-white/25"}`}>{t.count}</span>}
             </button>
           ))}
         </div>
