@@ -57,7 +57,7 @@ export default function PublicMatchCentreClient({
   const match = centre.match;
 
   return (
-    <div className="@container min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 py-10 @2xl:px-8">
+    <div className="@container min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 py-10 @2xl:px-8">
       <div className={`mx-auto ${sidebar ? "max-w-7xl" : "max-w-4xl"}`}>
         <BackLink tone="onDark" href={backHref}>{backLabel}</BackLink>
 

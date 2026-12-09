@@ -169,7 +169,7 @@ export default function EmergencyContactStep({
     <div className="space-y-6">
       {isLoading ? (
         <div className="text-center py-8">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#06054e]"></div>
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--brand-ink,#06054e)]"></div>
           <p className="mt-2 text-slate-600 font-bold">
             Loading form options...
           </p>

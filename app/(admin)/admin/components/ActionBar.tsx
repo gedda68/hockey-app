@@ -50,7 +50,7 @@ export default function ActionBar({
         <div className="flex gap-4 items-center flex-wrap">
           {/* SEASON SEARCH / TYPE-AHEAD */}
           <div className="relative group">
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#06054e] transition-colors">
+            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[var(--brand-ink,#06054e)] transition-colors">
               <Calendar size={16} />
             </div>
             <input
@@ -59,7 +59,7 @@ export default function ActionBar({
               value={currentSeason}
               onChange={(e) => onSeasonChange(e.target.value)}
               placeholder="Search Season..."
-              className="pl-11 pr-4 py-3 bg-slate-100 border-2 border-transparent focus:border-[#06054e] focus:bg-white rounded-full font-black uppercase text-xs outline-none transition-all w-48"
+              className="pl-11 pr-4 py-3 bg-slate-100 border-2 border-transparent focus:border-[var(--brand-ink,#06054e)] focus:bg-white rounded-full font-black uppercase text-xs outline-none transition-all w-48"
               autoComplete="off"
             />
             <datalist id="action-bar-seasons">

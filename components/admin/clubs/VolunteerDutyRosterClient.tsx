@@ -168,7 +168,7 @@ export default function VolunteerDutyRosterClient({ clubRef }: { clubRef: string
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-24">
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-3xl font-black text-[#06054e]">Volunteer duty roster</h1>
+        <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">Volunteer duty roster</h1>
         <p className="mt-2 text-sm font-semibold text-slate-600">
           {clubLabel || "Club"} — game-day helpers (canteen, goal judge, …). Separate from the
           association umpire register.
@@ -185,7 +185,7 @@ export default function VolunteerDutyRosterClient({ clubRef }: { clubRef: string
         <button
           type="button"
           onClick={() => setAddOpen((v) => !v)}
-          className="rounded-xl bg-[#06054e] px-4 py-2 text-sm font-black text-white shadow hover:bg-[#0a0968]"
+          className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-white shadow hover:bg-[#0a0968]"
         >
           {addOpen ? "Close add form" : "Add lead"}
         </button>
@@ -193,7 +193,7 @@ export default function VolunteerDutyRosterClient({ clubRef }: { clubRef: string
 
       {addOpen ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
-          <h2 className="text-lg font-black text-[#06054e]">New lead (admin)</h2>
+          <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">New lead (admin)</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-bold text-slate-600">
               Name
@@ -230,7 +230,7 @@ export default function VolunteerDutyRosterClient({ clubRef }: { clubRef: string
                 onClick={() => toggleAddKind(id)}
                 className={`rounded-full border px-3 py-1 text-xs font-bold ${
                   addKinds.has(id)
-                    ? "border-amber-500 bg-amber-200/60 text-[#06054e]"
+                    ? "border-amber-500 bg-amber-200/60 text-[var(--brand-ink,#06054e)]"
                     : "border-slate-200 bg-white text-slate-600"
                 }`}
               >
@@ -270,7 +270,7 @@ export default function VolunteerDutyRosterClient({ clubRef }: { clubRef: string
                 <li key={L.leadId} className="p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="font-black text-[#06054e]">{L.displayName}</p>
+                      <p className="font-black text-[var(--brand-ink,#06054e)]">{L.displayName}</p>
                       <p className="text-sm text-slate-600">{L.email}</p>
                       {L.phone ? (
                         <p className="text-xs text-slate-500">{L.phone}</p>
@@ -342,7 +342,7 @@ export default function VolunteerDutyRosterClient({ clubRef }: { clubRef: string
                       <button
                         type="button"
                         onClick={() => void saveLead(L.leadId)}
-                        className="rounded-xl bg-[#06054e] px-4 py-2 text-sm font-black text-white shadow hover:bg-[#0a0968]"
+                        className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-white shadow hover:bg-[#0a0968]"
                       >
                         Save changes
                       </button>

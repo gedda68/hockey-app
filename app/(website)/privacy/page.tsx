@@ -7,7 +7,7 @@ export const metadata = { title: "Privacy", description: "How personal informati
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="space-y-2">
-    <h2 className="text-xl font-black text-[#06054e]">{title}</h2>
+    <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)]">{title}</h2>
     <div className="space-y-2 text-slate-700">{children}</div>
   </section>
 );

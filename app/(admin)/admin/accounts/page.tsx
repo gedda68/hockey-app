@@ -44,7 +44,7 @@ const EVENT_LABEL: Record<string, string> = {
 const btn = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold shadow-sm transition disabled:opacity-50";
 const btnLight = `${btn} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
 const btnDanger = `${btn} border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100`;
-const btnPrimary = `${btn} border-transparent bg-[#06054e] text-white hover:opacity-90`;
+const btnPrimary = `${btn} border-transparent bg-[var(--brand-ink,#06054e)] text-white hover:opacity-90`;
 const input = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-sky-400";
 
 const when = (v: string | null | undefined) => (v ? new Date(v).toLocaleString("en-AU", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never");
@@ -114,7 +114,7 @@ export default function AccountsPage() {
 
       <div className="flex flex-wrap gap-2">
         {([["logins", "Logins"], ["todo", `Clean-up${todoCount ? ` (${todoCount})` : ""}`], ["activity", "Activity"], ...(me?.canEditSettings ? [["settings", "Settings"]] : [])] as [string, string][]).map(([k, label]) => (
-          <button key={k} onClick={() => setTab(k as typeof tab)} className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${tab === k ? "bg-[#06054e] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{label}</button>
+          <button key={k} onClick={() => setTab(k as typeof tab)} className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${tab === k ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{label}</button>
         ))}
       </div>
 

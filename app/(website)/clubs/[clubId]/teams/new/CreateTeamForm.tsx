@@ -166,7 +166,7 @@ export default function CreateTeamForm({
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Info */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6">
-          <h2 className="text-2xl font-black text-[#06054e] mb-6">
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6">
             Basic Information
           </h2>
 
@@ -184,7 +184,7 @@ export default function CreateTeamForm({
                     onClick={() => handleAgeCategoryChange(cat)}
                     className={`px-6 py-4 rounded-xl font-black transition-all ${
                       ageCategory === cat
-                        ? "bg-[#06054e] text-white"
+                        ? "bg-[var(--brand-ink,#06054e)] text-white"
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                     }`}
                   >
@@ -207,7 +207,7 @@ export default function CreateTeamForm({
                     onClick={() => handleDivisionChange(index)}
                     className={`px-4 py-3 rounded-xl font-black transition-all ${
                       divisionIndex === index
-                        ? "bg-yellow-400 text-[#06054e]"
+                        ? "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)]"
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                     }`}
                   >
@@ -279,7 +279,7 @@ export default function CreateTeamForm({
 
         {/* Competition Details */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6">
-          <h2 className="text-2xl font-black text-[#06054e] mb-6">
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6">
             Competition Details
           </h2>
 
@@ -367,7 +367,7 @@ export default function CreateTeamForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
               <>

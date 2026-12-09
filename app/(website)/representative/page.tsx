@@ -195,7 +195,7 @@ const ScheduleTable = ({ data }: { data?: ScheduleInfo }) => (
           >
             <td
               className={`px-4 py-3 font-bold ${
-                item.isSpecial ? "text-red-600 italic" : "text-[#06054e]"
+                item.isSpecial ? "text-red-600 italic" : "text-[var(--brand-ink,#06054e)]"
               }`}
             >
               {item.name}
@@ -265,15 +265,15 @@ export default function RepresentativePage() {
 
   if (loading && allRosters.length === 0)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#06054e]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--brand-ink,#06054e)]">
         <Loader2 className="w-12 h-12 text-yellow-400 animate-spin" />
       </div>
     );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800">
       {/* Header */}
-      <div className="bg-[#06054e] text-white pt-8 pb-20 text-center">
+      <div className="bg-[var(--brand-ink,#06054e)] text-white pt-8 pb-20 text-center">
         <div className="max-w-7xl mx-auto px-4">
           <BackLink tone="onDark" href="/">Back to Home</BackLink>
 
@@ -304,7 +304,7 @@ export default function RepresentativePage() {
           <div className="mt-8">
             <Link
               href="/nominate"
-              className="inline-flex items-center gap-3 px-8 py-4 bg-yellow-400 text-[#06054e] rounded-2xl font-black uppercase text-sm tracking-widest shadow-lg hover:bg-yellow-300 hover:scale-105 transition-all"
+              className="inline-flex items-center gap-3 px-8 py-4 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] rounded-2xl font-black uppercase text-sm tracking-widest shadow-lg hover:brightness-110 hover:scale-105 transition-all"
             >
               <ClipboardList size={20} />
               Nominate for Rep
@@ -323,8 +323,8 @@ export default function RepresentativePage() {
                 onClick={() => setActiveAge(r.ageGroup)}
                 className={`px-8 py-4 rounded-2xl font-black uppercase text-xs transition-all shadow-lg ${
                   activeAge === r.ageGroup
-                    ? "bg-yellow-400 text-[#06054e] scale-105"
-                    : "bg-white text-slate-400 hover:text-[#06054e]"
+                    ? "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] scale-105"
+                    : "bg-white text-slate-400 hover:text-[var(--brand-ink,#06054e)]"
                 }`}
               >
                 {r.ageGroup}
@@ -387,7 +387,7 @@ export default function RepresentativePage() {
                       className={btn.color}
                     />
                   </div>
-                  <span className="text-xs font-black uppercase tracking-widest text-slate-400 group-hover:text-[#06054e]">
+                  <span className="text-xs font-black uppercase tracking-widest text-slate-400 group-hover:text-[var(--brand-ink,#06054e)]">
                     {btn.label}
                   </span>
                 </button>
@@ -398,7 +398,7 @@ export default function RepresentativePage() {
         {/* Loading overlay for tab switching */}
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 className="w-10 h-10 text-[#06054e] animate-spin mb-4" />
+            <Loader2 className="w-10 h-10 text-[var(--brand-ink,#06054e)] animate-spin mb-4" />
             <p className="text-xs font-black uppercase text-slate-400 tracking-widest">
               Loading Roster...
             </p>
@@ -453,7 +453,7 @@ export default function RepresentativePage() {
                                     <span className="text-[9px] font-black uppercase text-slate-400 mb-1">
                                       {role.replace(/([A-Z])/g, " $1")}
                                     </span>
-                                    <span className="text-sm font-bold text-[#06054e]">
+                                    <span className="text-sm font-bold text-[var(--brand-ink,#06054e)]">
                                       {person.name}
                                     </span>
                                   </div>
@@ -488,7 +488,7 @@ export default function RepresentativePage() {
                   >
                     <h3
                       className={`text-3xl font-black uppercase mb-8 flex items-center gap-4 ${
-                        isWithdrawn ? "text-red-700" : "text-[#06054e]"
+                        isWithdrawn ? "text-red-700" : "text-[var(--brand-ink,#06054e)]"
                       }`}
                     >
                       <span
@@ -596,7 +596,7 @@ export default function RepresentativePage() {
                     key={`${t.name ?? "t"}-${idx}`}
                     className="hover:bg-slate-50"
                   >
-                    <td className="px-4 py-3 font-bold text-[#06054e]">
+                    <td className="px-4 py-3 font-bold text-[var(--brand-ink,#06054e)]">
                       {t.name}
                     </td>
                     <td className="px-4 py-3 text-sm">{t.date}</td>
@@ -607,7 +607,7 @@ export default function RepresentativePage() {
                           href={t.tournamentlink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-6 py-2 bg-[#06054e] text-white rounded-full text-xs font-black uppercase"
+                          className="px-6 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-full text-xs font-black uppercase"
                         >
                           Link
                         </a>

@@ -363,8 +363,8 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
       {/* Summary row */}
       {injuries.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
-          <div className="bg-[#06054e]/5 rounded-2xl p-4 text-center">
-            <p className="text-3xl font-black text-[#06054e]">{injuries.length}</p>
+          <div className="bg-[var(--brand-ink,#06054e)]/5 rounded-2xl p-4 text-center">
+            <p className="text-3xl font-black text-[var(--brand-ink,#06054e)]">{injuries.length}</p>
             <p className="text-[10px] font-black uppercase text-slate-500 mt-1">Total Injuries</p>
           </div>
           <div className={`rounded-2xl p-4 text-center ${concussions > 0 ? "bg-red-50" : "bg-slate-50"}`}>
@@ -397,7 +397,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
       {!showInjuryForm && (
         <button
           onClick={() => { setShowInjuryForm(true); setInjuryFormError(""); }}
-          className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-slate-300 text-slate-500 hover:text-[#06054e] hover:border-[#06054e]/40 rounded-2xl text-sm font-black uppercase transition-colors"
+          className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-slate-300 text-slate-500 hover:text-[var(--brand-ink,#06054e)] hover:border-[var(--brand-ink,#06054e)]/40 rounded-2xl text-sm font-black uppercase transition-colors"
         >
           <Plus size={16} />
           Record Injury
@@ -406,8 +406,8 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
 
       {/* Add injury form */}
       {showInjuryForm && (
-        <div className="border-2 border-[#06054e]/20 rounded-2xl p-5 bg-[#06054e]/5 space-y-4">
-          <p className="text-xs font-black uppercase text-[#06054e] tracking-widest">New Injury Record</p>
+        <div className="border-2 border-[var(--brand-ink,#06054e)]/20 rounded-2xl p-5 bg-[var(--brand-ink,#06054e)]/5 space-y-4">
+          <p className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] tracking-widest">New Injury Record</p>
 
           {injuryFormError && (
             <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 rounded-xl px-3 py-2 text-xs font-semibold">
@@ -425,7 +425,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                 type="date"
                 value={injuryForm.date}
                 onChange={(e) => setInjuryForm((f) => ({ ...f, date: e.target.value }))}
-                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               />
             </div>
 
@@ -436,7 +436,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
               <select
                 value={injuryForm.type}
                 onChange={(e) => setInjuryForm((f) => ({ ...f, type: e.target.value }))}
-                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               >
                 <option value="">Select type…</option>
                 {INJURY_TYPES.map((t) => (
@@ -454,7 +454,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                 value={injuryForm.description}
                 onChange={(e) => setInjuryForm((f) => ({ ...f, description: e.target.value }))}
                 placeholder="e.g. Right knee ligament tear during semi-final"
-                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               />
             </div>
 
@@ -465,7 +465,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                 value={injuryForm.treatment}
                 onChange={(e) => setInjuryForm((f) => ({ ...f, treatment: e.target.value }))}
                 placeholder="e.g. Physiotherapy, RICE, surgical repair"
-                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               />
             </div>
 
@@ -476,7 +476,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                 value={injuryForm.recoveryPeriod}
                 onChange={(e) => setInjuryForm((f) => ({ ...f, recoveryPeriod: e.target.value }))}
                 placeholder="e.g. 6–8 weeks, Season-ending, Returned to play 14 Apr 2025"
-                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               />
             </div>
           </div>
@@ -490,7 +490,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
             </button>
             <button
               onClick={handleAddInjury}
-              className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[#06054e] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all"
+              className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all"
             >
               <Zap size={15} />
               Save Injury
@@ -532,9 +532,9 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                 <div className="flex items-start gap-3 p-4">
                   {/* Icon */}
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                    injury.type === "concussion" ? "bg-red-100" : "bg-[#06054e]/10"
+                    injury.type === "concussion" ? "bg-red-100" : "bg-[var(--brand-ink,#06054e)]/10"
                   }`}>
-                    <Zap size={16} className={injury.type === "concussion" ? "text-red-600" : "text-[#06054e]"} />
+                    <Zap size={16} className={injury.type === "concussion" ? "text-red-600" : "text-[var(--brand-ink,#06054e)]"} />
                   </div>
 
                   {/* Main info */}
@@ -548,7 +548,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                       </span>
                     </div>
 
-                    <p className="font-black text-[#06054e] text-sm leading-tight">{injury.description}</p>
+                    <p className="font-black text-[var(--brand-ink,#06054e)] text-sm leading-tight">{injury.description}</p>
 
                     {injury.recoveryPeriod && (
                       <p className="flex items-center gap-1.5 text-xs text-slate-500 font-bold mt-1">
@@ -569,14 +569,14 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button
                       onClick={() => openDocForm(injury.id)}
-                      className="p-1.5 text-slate-400 hover:text-[#06054e] transition-colors rounded-lg"
+                      className="p-1.5 text-slate-400 hover:text-[var(--brand-ink,#06054e)] transition-colors rounded-lg"
                       title="Attach document"
                     >
                       <FileBadge size={14} />
                     </button>
                     <button
                       onClick={() => toggleExpand(injury.id)}
-                      className="p-1.5 text-slate-400 hover:text-[#06054e] transition-colors rounded-lg"
+                      className="p-1.5 text-slate-400 hover:text-[var(--brand-ink,#06054e)] transition-colors rounded-lg"
                       title={isExpanded ? "Collapse" : "Expand"}
                     >
                       {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -617,7 +617,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                         {!showDocForm[injury.id] && (
                           <button
                             onClick={() => openDocForm(injury.id)}
-                            className="flex items-center gap-1 text-[10px] font-black uppercase text-[#06054e] hover:text-[#0a0870] transition-colors"
+                            className="flex items-center gap-1 text-[10px] font-black uppercase text-[var(--brand-ink,#06054e)] hover:text-[#0a0870] transition-colors"
                           >
                             <Plus size={11} />
                             Add Document
@@ -701,21 +701,21 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                                   {/* Doc actions */}
                                   <div className="flex items-center gap-1 flex-shrink-0">
                                     {isUploading ? (
-                                      <Loader2 size={14} className="animate-spin text-[#06054e]" />
+                                      <Loader2 size={14} className="animate-spin text-[var(--brand-ink,#06054e)]" />
                                     ) : hasFile ? (
                                       <>
                                         <a
                                           href={doc.url}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="p-1.5 text-slate-400 hover:text-[#06054e] rounded-lg transition-colors"
+                                          className="p-1.5 text-slate-400 hover:text-[var(--brand-ink,#06054e)] rounded-lg transition-colors"
                                           title="View file"
                                         >
                                           <Eye size={13} />
                                         </a>
                                         <button
                                           onClick={() => triggerFileInput(injury.id, doc.id)}
-                                          className="p-1.5 text-slate-400 hover:text-[#06054e] rounded-lg transition-colors"
+                                          className="p-1.5 text-slate-400 hover:text-[var(--brand-ink,#06054e)] rounded-lg transition-colors"
                                           title="Replace file"
                                         >
                                           <RefreshCw size={13} />
@@ -724,7 +724,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                                     ) : (
                                       <button
                                         onClick={() => triggerFileInput(injury.id, doc.id)}
-                                        className="p-1.5 text-[#06054e]/70 hover:text-[#06054e] rounded-lg transition-colors"
+                                        className="p-1.5 text-[var(--brand-ink,#06054e)]/70 hover:text-[var(--brand-ink,#06054e)] rounded-lg transition-colors"
                                         title="Upload file"
                                       >
                                         <Upload size={13} />
@@ -744,7 +744,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                                 {!hasFile && !isUploading && (
                                   <button
                                     onClick={() => triggerFileInput(injury.id, doc.id)}
-                                    className="mt-2 w-full flex items-center justify-center gap-2 py-2 border border-dashed border-slate-300 rounded-lg text-xs text-slate-400 font-bold hover:border-[#06054e]/40 hover:text-[#06054e]/60 transition-colors"
+                                    className="mt-2 w-full flex items-center justify-center gap-2 py-2 border border-dashed border-slate-300 rounded-lg text-xs text-slate-400 font-bold hover:border-[var(--brand-ink,#06054e)]/40 hover:text-[var(--brand-ink,#06054e)]/60 transition-colors"
                                   >
                                     <Upload size={12} />
                                     Click to attach file (PDF, image, Word)
@@ -769,8 +769,8 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
 
                       {/* ── Add document form ─────────────────────────────── */}
                       {showDocForm[injury.id] && (
-                        <div className="border-2 border-[#06054e]/15 rounded-xl p-4 bg-white space-y-3 mt-1">
-                          <p className="text-[10px] font-black uppercase text-[#06054e] tracking-widest">
+                        <div className="border-2 border-[var(--brand-ink,#06054e)]/15 rounded-xl p-4 bg-white space-y-3 mt-1">
+                          <p className="text-[10px] font-black uppercase text-[var(--brand-ink,#06054e)] tracking-widest">
                             New Document
                           </p>
 
@@ -792,7 +792,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                                 onChange={(e) =>
                                   handleDocTypeChange(injury.id, e.target.value as InjuryDocument["type"])
                                 }
-                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm font-bold text-slate-700 focus:border-[#06054e] focus:outline-none bg-white"
+                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm font-bold text-slate-700 focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
                               >
                                 {DOC_TYPES.map((t) => (
                                   <option key={t.value} value={t.value}>{t.label}</option>
@@ -812,7 +812,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                                   setDocForm((p) => ({ ...p, [injury.id]: { ...p[injury.id], label: e.target.value } }))
                                 }
                                 placeholder="e.g. Return to Play — Dr Smith, 14 Apr 2025"
-                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
                               />
                             </div>
 
@@ -828,7 +828,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                                   setDocForm((p) => ({ ...p, [injury.id]: { ...p[injury.id], issuedBy: e.target.value } }))
                                 }
                                 placeholder="Doctor / clinic / specialist"
-                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
                               />
                             </div>
 
@@ -843,7 +843,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                                 onChange={(e) =>
                                   setDocForm((p) => ({ ...p, [injury.id]: { ...p[injury.id], issuedDate: e.target.value } }))
                                 }
-                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
                               />
                             </div>
 
@@ -861,7 +861,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                                 onChange={(e) =>
                                   setDocForm((p) => ({ ...p, [injury.id]: { ...p[injury.id], expiryDate: e.target.value } }))
                                 }
-                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
                               />
                             </div>
 
@@ -877,7 +877,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                                   setDocForm((p) => ({ ...p, [injury.id]: { ...p[injury.id], notes: e.target.value } }))
                                 }
                                 placeholder="Any additional context"
-                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                                className="w-full px-3 py-2 border-2 border-slate-200 rounded-lg text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
                               />
                             </div>
                           </div>
@@ -895,7 +895,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
                             </button>
                             <button
                               onClick={() => handleAddDocument(injury.id)}
-                              className="flex-[2] flex items-center justify-center gap-1.5 py-2 bg-[#06054e] hover:bg-[#0a0870] text-white font-black uppercase text-xs rounded-xl transition-all"
+                              className="flex-[2] flex items-center justify-center gap-1.5 py-2 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-xs rounded-xl transition-all"
                             >
                               <Plus size={13} />
                               Save Document

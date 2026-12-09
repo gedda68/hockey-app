@@ -42,7 +42,7 @@ export default async function ClubGenderTeams({ clubKey, side }: { clubKey: stri
       {groups.length === 0 && <p className="rounded-3xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-100">No {side === "men" ? "men’s" : "women’s"} teams are listed for this season yet.</p>}
       {groups.map(([cat, list]) => (
         <section key={cat} className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-          <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[#06054e]">{TEAM_CATEGORY_LABEL[cat]}</h2>
+          <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">{TEAM_CATEGORY_LABEL[cat]}</h2>
           <ul className="grid gap-3 md:grid-cols-2">
             {list.map((t) => {
               const g = next.get(t.id);
@@ -51,11 +51,11 @@ export default async function ClubGenderTeams({ clubKey, side }: { clubKey: stri
                   <p className="font-black text-slate-800">{t.name}</p>
                   {t.grade && <p className="text-xs text-slate-500">{t.grade}</p>}
                   {g && (
-                    <Link href={matchHref(g.id)} className="mt-2 block truncate text-xs font-bold text-[#06054e] hover:underline">
+                    <Link href={matchHref(g.id)} className="mt-2 block truncate text-xs font-bold text-[var(--brand-ink,#06054e)] hover:underline">
                       Next: {new Date(g.when).toLocaleDateString("en-AU", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" })} · {g.home} v {g.away}
                     </Link>
                   )}
-                  <Link href={`/competitions/matches?teamId=${encodeURIComponent(t.id)}`} className="mt-2 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-[#06054e] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">Fixtures &amp; results <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></Link>
+                  <Link href={`/competitions/matches?teamId=${encodeURIComponent(t.id)}`} className="mt-2 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-[var(--brand-ink,#06054e)] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">Fixtures &amp; results <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></Link>
                 </li>
               );
             })}

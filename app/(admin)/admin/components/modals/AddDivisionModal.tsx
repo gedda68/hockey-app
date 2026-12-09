@@ -65,7 +65,7 @@ export default function AddDivisionModal({
           <div className="p-3 bg-green-50 rounded-2xl text-green-700">
             <PlusCircle size={24} />
           </div>
-          <h2 className="text-2xl font-black uppercase text-[#06054e]">
+          <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
             New Roster
           </h2>
         </div>
@@ -85,7 +85,7 @@ export default function AddDivisionModal({
                 placeholder={
                   loadingGroups ? "Loading..." : "e.g. Under 13 Boys"
                 }
-                className="w-full px-5 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-[#06054e] focus:bg-white focus:outline-none font-bold transition-all"
+                className="w-full px-5 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-[var(--brand-ink,#06054e)] focus:bg-white focus:outline-none font-bold transition-all"
                 required
                 autoComplete="off"
               />
@@ -112,7 +112,7 @@ export default function AddDivisionModal({
                 type="text"
                 value={season}
                 onChange={(e) => setSeason(e.target.value)}
-                className="w-full px-5 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-[#06054e] focus:bg-white focus:outline-none font-bold transition-all"
+                className="w-full px-5 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-[var(--brand-ink,#06054e)] focus:bg-white focus:outline-none font-bold transition-all"
                 required
               />
               <datalist id="years-list">
@@ -134,7 +134,7 @@ export default function AddDivisionModal({
             <button
               type="submit"
               disabled={!ageGroup.trim() || !season.trim()}
-              className="flex-1 px-6 py-4 bg-[#06054e] text-white rounded-2xl font-black uppercase text-xs shadow-lg shadow-blue-900/20 hover:bg-black transition-all disabled:opacity-50"
+              className="flex-1 px-6 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase text-xs shadow-lg shadow-blue-900/20 hover:bg-black transition-all disabled:opacity-50"
             >
               Create Group
             </button>

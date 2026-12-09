@@ -52,7 +52,7 @@ export default function ThemeToggle({ className }: { className?: string }) {
             className={cn(
               "rounded-full p-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80",
               active
-                ? "bg-yellow-400 text-[#06054e]"
+                ? "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)]"
                 : "text-white/70 hover:bg-white/10 hover:text-white",
             )}
           >

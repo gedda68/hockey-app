@@ -15,7 +15,7 @@ interface Cred {
   steps?: { action: string; byName?: string; at: string; reason?: string }[];
 }
 
-const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
+const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide";
 const day = (s?: string) => (s ? new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "no expiry");
 const BADGE: Record<string, string> = { verified: "bg-emerald-100 text-emerald-800", expiring: "bg-amber-100 text-amber-800", expired: "bg-red-100 text-red-700", pending: "bg-slate-100 text-slate-700", rejected: "bg-red-100 text-red-700", withdrawn: "bg-slate-100 text-slate-500" };
@@ -119,7 +119,7 @@ export default function CredentialsPage() {
           Proof (image or PDF)
           <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple className={input} onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 5))} />
         </div>
-        <button disabled={busy} className={`${btn} bg-[#06054e] text-white disabled:opacity-50`}>{busy ? "Sending…" : "Send for verification"}</button>
+        <button disabled={busy} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-50`}>{busy ? "Sending…" : "Send for verification"}</button>
       </form>
 
       <div className="space-y-3">

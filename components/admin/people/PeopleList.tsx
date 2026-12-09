@@ -62,7 +62,7 @@ export default function PeopleList({ kind }: { kind: PeopleKind }) {
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, club or email" aria-label={`Search ${copy.title}`}
-          className="w-full rounded-xl border-2 border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#06054e] focus:outline-none" />
+          className="w-full rounded-xl border-2 border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none" />
       </div>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {!people && !error && <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</p>}
@@ -80,7 +80,7 @@ export default function PeopleList({ kind }: { kind: PeopleKind }) {
             <tbody className="divide-y divide-slate-100">
               {shown.map((p) => (
                 <tr key={p.memberId} className="align-top">
-                  <td className="px-4 py-3 font-bold text-[#06054e]">
+                  <td className="px-4 py-3 font-bold text-[var(--brand-ink,#06054e)]">
                     <Link href={`/admin/members/${encodeURIComponent(p.memberId)}`} className="hover:underline">{p.name}</Link>
                     {p.level && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black uppercase text-slate-600">{p.level}</span>}
                   </td>

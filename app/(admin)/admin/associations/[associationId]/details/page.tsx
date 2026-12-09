@@ -132,7 +132,7 @@ export default async function AssociationDetailPage({
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href={`/admin/associations/${associationId}/umpire-payments`}
-                  className="inline-flex items-center gap-2 px-4 py-2 border-2 border-[#06054e] text-[#06054e] rounded-xl font-black hover:bg-slate-50 transition-all text-sm"
+                  className="inline-flex items-center gap-2 px-4 py-2 border-2 border-[var(--brand-ink,#06054e)] text-[var(--brand-ink,#06054e)] rounded-xl font-black hover:bg-slate-50 transition-all text-sm"
                 >
                   <DollarSign size={18} />
                   Umpire honoraria
@@ -181,7 +181,7 @@ export default async function AssociationDetailPage({
                 </Link>
                 <Link
                   href={`/admin/associations/${associationId}/competition-panel`}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#06054e] text-white rounded-xl font-black hover:opacity-90 transition-all text-sm"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:opacity-90 transition-all text-sm"
                 >
                   <Wrench size={18} />
                   Competition panel
@@ -258,7 +258,7 @@ export default async function AssociationDetailPage({
                 </Link>
                 <Link
                   href={`/admin/associations/${associationId}/edit`}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
                 >
                   <Edit size={20} />
                   Edit Association
@@ -283,7 +283,7 @@ export default async function AssociationDetailPage({
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-2">
-                  <h1 className="text-3xl font-black text-[#06054e]">
+                  <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
                     {association.name}
                   </h1>
                   {/* FIXED: Level Badge */}
@@ -344,7 +344,7 @@ export default async function AssociationDetailPage({
                   <p className="text-sm font-bold text-slate-500 uppercase">
                     Children
                   </p>
-                  <p className="text-3xl font-black text-[#06054e] mt-1">
+                  <p className="text-3xl font-black text-[var(--brand-ink,#06054e)] mt-1">
                     {children.length}
                   </p>
                 </div>
@@ -358,7 +358,7 @@ export default async function AssociationDetailPage({
                   <p className="text-sm font-bold text-slate-500 uppercase">
                     Clubs
                   </p>
-                  <p className="text-3xl font-black text-[#06054e] mt-1">
+                  <p className="text-3xl font-black text-[var(--brand-ink,#06054e)] mt-1">
                     {clubs.length}
                   </p>
                 </div>
@@ -372,7 +372,7 @@ export default async function AssociationDetailPage({
                   <p className="text-sm font-bold text-slate-500 uppercase">
                     Fees
                   </p>
-                  <p className="text-3xl font-black text-[#06054e] mt-1">
+                  <p className="text-3xl font-black text-[var(--brand-ink,#06054e)] mt-1">
                     {association.fees?.length || 0}
                   </p>
                 </div>
@@ -386,7 +386,7 @@ export default async function AssociationDetailPage({
                   <p className="text-sm font-bold text-slate-500 uppercase">
                     Positions
                   </p>
-                  <p className="text-3xl font-black text-[#06054e] mt-1">
+                  <p className="text-3xl font-black text-[var(--brand-ink,#06054e)] mt-1">
                     {association.positions?.length || 0}
                   </p>
                 </div>
@@ -398,7 +398,7 @@ export default async function AssociationDetailPage({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             {/* Contact Info - COMPLETE */}
             <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8">
-              <h2 className="text-2xl font-black text-[#06054e] mb-6 flex items-center gap-3">
+              <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-3">
                 <Mail size={24} />
                 Contact Information
               </h2>
@@ -411,7 +411,7 @@ export default async function AssociationDetailPage({
                     </div>
                     <a
                       href={`mailto:${association.contact.primaryEmail}`}
-                      className="flex items-center gap-2 font-bold text-[#06054e] hover:text-yellow-500 transition-colors"
+                      className="flex items-center gap-2 font-bold text-[var(--brand-ink,#06054e)] hover:text-yellow-500 transition-colors"
                     >
                       <Mail size={16} />
                       {association.contact.primaryEmail}
@@ -427,7 +427,7 @@ export default async function AssociationDetailPage({
                     </div>
                     <a
                       href={`mailto:${association.contact.secondaryEmail}`}
-                      className="flex items-center gap-2 font-bold text-slate-700 hover:text-[#06054e] transition-colors"
+                      className="flex items-center gap-2 font-bold text-slate-700 hover:text-[var(--brand-ink,#06054e)] transition-colors"
                     >
                       <Mail size={16} />
                       {association.contact.secondaryEmail}
@@ -443,7 +443,7 @@ export default async function AssociationDetailPage({
                     </div>
                     <a
                       href={`tel:${association.contact.phone}`}
-                      className="flex items-center gap-2 font-bold text-slate-700 hover:text-[#06054e] transition-colors"
+                      className="flex items-center gap-2 font-bold text-slate-700 hover:text-[var(--brand-ink,#06054e)] transition-colors"
                     >
                       <Phone size={16} />
                       {association.contact.phone}
@@ -459,7 +459,7 @@ export default async function AssociationDetailPage({
                     </div>
                     <a
                       href={`tel:${association.contact.mobile}`}
-                      className="flex items-center gap-2 font-bold text-slate-700 hover:text-[#06054e] transition-colors"
+                      className="flex items-center gap-2 font-bold text-slate-700 hover:text-[var(--brand-ink,#06054e)] transition-colors"
                     >
                       <Phone size={16} />
                       {association.contact.mobile}
@@ -532,7 +532,7 @@ export default async function AssociationDetailPage({
 
             {/* Address & Hierarchy */}
             <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8">
-              <h2 className="text-2xl font-black text-[#06054e] mb-6 flex items-center gap-3">
+              <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-3">
                 <MapPin size={24} />
                 Address
               </h2>
@@ -587,7 +587,7 @@ export default async function AssociationDetailPage({
           {/* NEW: Settings Section */}
           {association.settings && (
             <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8 mb-6">
-              <h2 className="text-2xl font-black text-[#06054e] mb-6 flex items-center gap-3">
+              <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-3">
                 <Settings size={24} />
                 Settings & Configuration
               </h2>
@@ -709,7 +709,7 @@ export default async function AssociationDetailPage({
           {/* NEW: Branding Section */}
           {association.branding && (
             <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8 mb-6">
-              <h2 className="text-2xl font-black text-[#06054e] mb-6 flex items-center gap-3">
+              <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-3">
                 <Palette size={24} />
                 Branding & Colors
               </h2>
@@ -771,7 +771,7 @@ export default async function AssociationDetailPage({
           {/* Children Associations */}
           {children.length > 0 && (
             <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8 mb-6">
-              <h2 className="text-2xl font-black text-[#06054e] mb-6 flex items-center gap-3">
+              <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-3">
                 <Building2 size={24} />
                 Child Associations ({children.length})
               </h2>
@@ -784,7 +784,7 @@ export default async function AssociationDetailPage({
                       href={`/admin/associations/${child.associationId}`}
                       className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors border-2 border-slate-200"
                     >
-                      <div className="w-12 h-12 rounded-lg bg-[#06054e] text-white flex items-center justify-center font-black">
+                      <div className="w-12 h-12 rounded-lg bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center font-black">
                         {child.code}
                       </div>
                       <div className="flex-1">
@@ -805,7 +805,7 @@ export default async function AssociationDetailPage({
           {/* Clubs */}
           {clubs.length > 0 && (
             <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8 mb-6">
-              <h2 className="text-2xl font-black text-[#06054e] mb-6 flex items-center gap-3">
+              <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-3">
                 <Users size={24} />
                 Clubs ({clubs.length})
               </h2>
@@ -844,7 +844,7 @@ export default async function AssociationDetailPage({
           {/* Fees */}
           {association.fees && association.fees.length > 0 && (
             <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8">
-              <h2 className="text-2xl font-black text-[#06054e] mb-6 flex items-center gap-3">
+              <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-3">
                 <DollarSign size={24} />
                 Fees ({association.fees.length})
               </h2>
@@ -872,7 +872,7 @@ export default async function AssociationDetailPage({
                         <td className="py-3 px-4 font-bold text-slate-900">
                           {fee.name}
                         </td>
-                        <td className="py-3 px-4 font-black text-[#06054e] text-lg">
+                        <td className="py-3 px-4 font-black text-[var(--brand-ink,#06054e)] text-lg">
                           ${fee.amount.toFixed(2)}
                         </td>
                         <td className="py-3 px-4 font-bold text-slate-600">

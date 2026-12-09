@@ -16,7 +16,7 @@ export default function AddressSection({ member }: AddressSectionProps) {
       id="address"
       className="max-w-6xl mx-auto bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6 mb-6 scroll-mt-6"
     >
-      <h2 className="text-2xl font-black text-[#06054e] mb-6 flex items-center gap-2">
+      <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-2">
         <Home size={24} />
         Address
       </h2>

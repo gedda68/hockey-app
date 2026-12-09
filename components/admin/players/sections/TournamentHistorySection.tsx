@@ -107,8 +107,8 @@ export default function TournamentHistorySection({ formData }: BaseSectionProps)
 
       {/* Summary row */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="bg-[#06054e]/5 rounded-2xl p-4 text-center">
-          <p className="text-3xl font-black text-[#06054e]">{totalPlayerNoms}</p>
+        <div className="bg-[var(--brand-ink,#06054e)]/5 rounded-2xl p-4 text-center">
+          <p className="text-3xl font-black text-[var(--brand-ink,#06054e)]">{totalPlayerNoms}</p>
           <p className="text-xs font-black uppercase text-slate-500 mt-1">Player Noms</p>
         </div>
         <div className="bg-green-50 rounded-2xl p-4 text-center">
@@ -126,7 +126,7 @@ export default function TournamentHistorySection({ formData }: BaseSectionProps)
         <button
           onClick={() => setActiveTab("player")}
           className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-black uppercase transition-all ${
-            activeTab === "player" ? "bg-white text-[#06054e] shadow" : "text-slate-500 hover:text-[#06054e]"
+            activeTab === "player" ? "bg-white text-[var(--brand-ink,#06054e)] shadow" : "text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
           }`}
         >
           <Trophy size={13} />
@@ -135,7 +135,7 @@ export default function TournamentHistorySection({ formData }: BaseSectionProps)
         <button
           onClick={() => setActiveTab("official")}
           className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-black uppercase transition-all ${
-            activeTab === "official" ? "bg-white text-[#06054e] shadow" : "text-slate-500 hover:text-[#06054e]"
+            activeTab === "official" ? "bg-white text-[var(--brand-ink,#06054e)] shadow" : "text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
           }`}
         >
           <UserCog size={13} />
@@ -166,15 +166,15 @@ export default function TournamentHistorySection({ formData }: BaseSectionProps)
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className="w-9 h-9 bg-[#06054e]/10 rounded-xl flex items-center justify-center flex-shrink-0">
-                          <Trophy size={16} className="text-[#06054e]" />
+                        <div className="w-9 h-9 bg-[var(--brand-ink,#06054e)]/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                          <Trophy size={16} className="text-[var(--brand-ink,#06054e)]" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-black text-[#06054e] text-sm leading-tight truncate">
+                          <p className="font-black text-[var(--brand-ink,#06054e)] text-sm leading-tight truncate">
                             {entry.tournamentTitle}
                           </p>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
-                            <span className="px-2 py-0.5 bg-[#06054e]/10 text-[#06054e] rounded-full text-[10px] font-black uppercase">
+                            <span className="px-2 py-0.5 bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)] rounded-full text-[10px] font-black uppercase">
                               {entry.ageGroup}
                             </span>
                             <span className="text-xs text-slate-400 font-semibold">{entry.season}</span>
@@ -235,7 +235,7 @@ export default function TournamentHistorySection({ formData }: BaseSectionProps)
                           <UserCog size={16} className="text-purple-600" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-black text-[#06054e] text-sm leading-tight">
+                          <p className="font-black text-[var(--brand-ink,#06054e)] text-sm leading-tight">
                             {OFFICIAL_ROLE_LABELS[entry.role] ?? entry.role}
                           </p>
                           {entry.tournamentTitle && (

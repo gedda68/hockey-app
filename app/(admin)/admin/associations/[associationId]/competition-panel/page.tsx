@@ -31,15 +31,15 @@ export default async function CompetitionPanelPage({
   return (
     <div className="p-6 space-y-6">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Link href="/admin/associations" className="font-bold text-slate-600 hover:text-[#06054e]">Associations</Link>
+        <Link href="/admin/associations" className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]">Associations</Link>
         <span className="text-slate-400">/</span>
-        <Link href={`/admin/associations/${associationId}`} className="font-bold text-slate-600 hover:text-[#06054e]">{association.name as string}</Link>
+        <Link href={`/admin/associations/${associationId}`} className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]">{association.name as string}</Link>
         <span className="text-slate-400">/</span>
-        <span className="font-bold text-[#06054e]">Competition panel</span>
+        <span className="font-bold text-[var(--brand-ink,#06054e)]">Competition panel</span>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-black text-[#06054e]">Competition panel</h1>
-        <Link href={`/admin/associations/${encodeURIComponent(associationId)}/publishing`} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-black text-[#06054e] hover:bg-slate-50">Publishing</Link>
+        <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Competition panel</h1>
+        <Link href={`/admin/associations/${encodeURIComponent(associationId)}/publishing`} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)] hover:bg-slate-50">Publishing</Link>
       </div>
       <CompetitionPanelOverview associationId={associationId} />
     </div>

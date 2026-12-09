@@ -10,7 +10,7 @@ import Text from "../ui/Text";
 import type { Division } from "../../types";
 
 const standingsContainerVariants = cva(
-  "sticky top-8 bg-[#06054e] rounded-3xl p-6 shadow-2xl text-white",
+  "sticky top-8 bg-[var(--brand-ink,#06054e)] rounded-3xl p-6 shadow-2xl text-white",
 );
 
 const tableHeaderVariants = cva(
@@ -80,7 +80,7 @@ export default function StandingsTableClient({
                 className={cn(
                   "text-[9px] transition-all",
                   currentYear === year
-                    ? "bg-white text-[#06054e] border-white hover:bg-white/90"
+                    ? "bg-white text-[var(--brand-ink,#06054e)] border-white hover:bg-white/90"
                     : "bg-transparent text-white border-white/30 hover:bg-white/10 hover:border-white/50",
                 )}
               >

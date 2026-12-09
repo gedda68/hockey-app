@@ -497,7 +497,7 @@ export default function ClubTeamsPage() {
         <div className="mb-8">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h1 className="text-4xl font-black uppercase text-[#06054e] mb-2">
+              <h1 className="text-4xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-2">
                 Team Rosters
               </h1>
               <p className="text-slate-600">
@@ -508,7 +508,7 @@ export default function ClubTeamsPage() {
             {!readOnly && (
               <button
                 onClick={() => setShowAddRoster(true)}
-                className="px-6 py-3 bg-[#06054e] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg"
+                className="px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg"
               >
                 + Add Team Roster
               </button>
@@ -555,7 +555,7 @@ export default function ClubTeamsPage() {
 
         {loading ? (
           <div className="text-center py-12">
-            <div className="w-12 h-12 border-4 border-[#06054e] border-t-transparent rounded-full animate-spin mx-auto"></div>
+            <div className="w-12 h-12 border-4 border-[var(--brand-ink,#06054e)] border-t-transparent rounded-full animate-spin mx-auto"></div>
             <p className="mt-4 text-slate-600">Loading rosters...</p>
           </div>
         ) : rosters.length === 0 ? (
@@ -564,7 +564,7 @@ export default function ClubTeamsPage() {
             {!readOnly && (
               <button
                 onClick={() => setShowAddRoster(true)}
-                className="mt-4 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black uppercase text-sm"
+                className="mt-4 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm"
               >
                 Create First Roster
               </button>
@@ -588,7 +588,7 @@ export default function ClubTeamsPage() {
                     onClick={() => setSelectedDivision(key)}
                     className={`px-6 py-3 rounded-xl font-black uppercase text-sm whitespace-nowrap transition-all ${
                       selectedDivision === key
-                        ? "bg-[#06054e] text-white shadow-lg"
+                        ? "bg-[var(--brand-ink,#06054e)] text-white shadow-lg"
                         : "bg-white text-slate-600 hover:bg-slate-100 border-2 border-slate-200"
                     }`}
                   >

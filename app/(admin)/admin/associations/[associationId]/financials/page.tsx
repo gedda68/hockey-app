@@ -10,7 +10,7 @@ export default async function AssociationFinancialsIndexPage({
     <div className="min-h-screen bg-slate-50">
       <div className="max-w-5xl mx-auto px-6 py-8">
         <div className="bg-white border border-slate-200 rounded-3xl p-6">
-          <h1 className="text-2xl font-black text-[#06054e]">Financials</h1>
+          <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Financials</h1>
           <p className="text-sm text-slate-600 mt-1">
             Foundation tools for ledgers and reporting (F1–F3).
           </p>

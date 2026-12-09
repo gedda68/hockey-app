@@ -7,7 +7,7 @@ import PageHeader from "@/components/admin/PageHeader";
 
 import BackLink from "@/components/ui/BackLink";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[#06054e] text-white disabled:opacity-40";
+const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40";
 const ghost = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide border-2 border-slate-300 text-slate-700 disabled:opacity-40";
 const LIGHT: Record<string, { text: string; cls: string }> = {
   green: { text: "On track", cls: "bg-emerald-100 text-emerald-800" },
@@ -36,7 +36,7 @@ export default function OversightPage({ params }: { params: Promise<{ associatio
 
   if (!d) return <div className="p-8 text-sm font-semibold text-slate-500">{err || "Loading…"}</div>;
   const t = d.totals as Doc;
-  const tile = (label: string, v: number) => <div key={label} className="rounded-2xl border-2 border-slate-200 bg-white p-3"><div className="text-2xl font-black text-[#06054e]">{v}</div><div className="text-xs font-black uppercase text-slate-500">{label}</div></div>;
+  const tile = (label: string, v: number) => <div key={label} className="rounded-2xl border-2 border-slate-200 bg-white p-3"><div className="text-2xl font-black text-[var(--brand-ink,#06054e)]">{v}</div><div className="text-xs font-black uppercase text-slate-500">{label}</div></div>;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
@@ -44,7 +44,7 @@ export default function OversightPage({ params }: { params: Promise<{ associatio
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
         <div className="flex flex-wrap items-center gap-3">
           <BackLink href={`/admin/associations/${associationId}`}>Back to the association</BackLink>
-          <Link href="/admin/onboarding" className="text-xs font-black uppercase text-[#06054e] underline">Set up a new club</Link>
+          <Link href="/admin/onboarding" className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] underline">Set up a new club</Link>
         </div>
         {d.truncated && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">Showing the first 300 clubs.</p>}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7" aria-label="Totals">

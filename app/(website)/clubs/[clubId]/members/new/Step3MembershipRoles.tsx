@@ -43,7 +43,7 @@ export function Step3MembershipRoles({
 }: Step3MembershipRolesProps) {
   return (
     <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6 sm:p-8">
-      <h2 className="text-2xl font-black uppercase text-[#06054e] mb-6 flex items-center gap-2">
+      <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-2">
         <Award size={24} />
         Membership & Roles
       </h2>
@@ -97,7 +97,7 @@ export function Step3MembershipRoles({
                       onClick={() => toggleRole(role.roleId)}
                       className={`p-4 rounded-xl border-2 transition-all text-left ${
                         formData.roles.includes(role.roleId)
-                          ? "border-[#06054e] bg-[#06054e] text-white"
+                          ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)] text-white"
                           : "border-slate-200 bg-slate-50 hover:border-slate-300"
                       }`}
                     >

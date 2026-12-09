@@ -86,7 +86,7 @@ export default function UmpireAllocationCard({
       <div className="flex items-start justify-between mb-4 pb-4 border-b-2 border-slate-200">
         <div className="flex-1">
           {/* Division Badge */}
-          <span className="inline-block px-3 py-1 bg-[#06054e] text-white rounded-full text-[9px] font-black uppercase tracking-wide mb-2">
+          <span className="inline-block px-3 py-1 bg-[var(--brand-ink,#06054e)] text-white rounded-full text-[9px] font-black uppercase tracking-wide mb-2">
             {match.division}
           </span>
 
@@ -136,13 +136,13 @@ export default function UmpireAllocationCard({
               <span className="text-xs font-bold text-slate-500">
                 {match.homeTeam.name}
               </span>
-              <span className="text-2xl font-black text-[#06054e]">
+              <span className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                 {match.score.home}
               </span>
             </div>
             <span className="text-slate-400">-</span>
             <div className="flex items-center gap-2">
-              <span className="text-2xl font-black text-[#06054e]">
+              <span className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                 {match.score.away}
               </span>
               <span className="text-xs font-bold text-slate-500">
@@ -156,8 +156,8 @@ export default function UmpireAllocationCard({
       {/* Umpires Section */}
       <div>
         <div className="flex items-center gap-2 mb-3">
-          <GiWhistle className="w-4 h-4 text-[#06054e]" />
-          <h4 className="text-xs font-black uppercase text-[#06054e]">
+          <GiWhistle className="w-4 h-4 text-[var(--brand-ink,#06054e)]" />
+          <h4 className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)]">
             Assigned Umpires
           </h4>
         </div>
@@ -184,7 +184,7 @@ export default function UmpireAllocationCard({
                   {/* Umpire Info */}
                   <div className="flex items-center gap-3">
                     {/* Umpire Number Badge */}
-                    <div className="w-8 h-8 rounded-full bg-[#06054e] text-white flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-full bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
                       <span className="text-xs font-black">
                         {umpire.umpireNumber}
                       </span>
@@ -242,7 +242,7 @@ export default function UmpireAllocationCard({
                     {umpire.email && (
                       <a
                         href={`mailto:${umpire.email}`}
-                        className="text-[#06054e] hover:underline"
+                        className="text-[var(--brand-ink,#06054e)] hover:underline"
                       >
                         {umpire.email}
                       </a>
@@ -251,7 +251,7 @@ export default function UmpireAllocationCard({
                     {umpire.phone && (
                       <a
                         href={`tel:${umpire.phone}`}
-                        className="text-[#06054e] hover:underline"
+                        className="text-[var(--brand-ink,#06054e)] hover:underline"
                       >
                         {umpire.phone}
                       </a>

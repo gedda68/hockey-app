@@ -67,7 +67,7 @@ export default function ClubsDrawer({
             transition={motionTransition}
           >
             {/* Header */}
-            <div className="p-4 border-b border-slate-200 bg-gradient-to-r from-green-500 via-yellow-400 to-[#06054e]">
+            <div className="p-4 border-b border-slate-200 bg-gradient-to-r from-green-500 via-yellow-400 to-[var(--brand-ink,#06054e)]">
               <div className="flex justify-between items-center gap-2">
                 <h2
                   id={drawerTitleId}
@@ -79,7 +79,7 @@ export default function ClubsDrawer({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-2 rounded-lg hover:bg-white/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#06054e]/30"
+                  className="p-2 rounded-lg hover:bg-white/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--brand-ink,#06054e)]/30"
                   aria-label="Close clubs drawer"
                 >
                   <X className="h-6 w-6 text-white" aria-hidden />

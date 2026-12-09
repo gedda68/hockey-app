@@ -85,13 +85,13 @@ export default function MatchControlTab({ seasonCompetitionId }: { seasonCompeti
         <div className="flex flex-wrap gap-2">
           {([["all", `All (${fixtures.length})`], ["attention", `Needs attention (${fixtures.filter(attention).length})`], ["toplay", "To play"], ["played", "Played"]] as const).map(([k, l]) => (
             <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${filter === k ? "bg-[#06054e] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{l}</button>
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold ${filter === k ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{l}</button>
           ))}
         </div>
         <div className="relative lg:w-72">
           <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search team or round…" aria-label="Search matches"
-            className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#06054e] focus:outline-none focus:ring-2 focus:ring-[#06054e]/20" />
+            className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/20" />
         </div>
       </div>
 
@@ -101,10 +101,10 @@ export default function MatchControlTab({ seasonCompetitionId }: { seasonCompeti
             <button onClick={() => setOpenId(f.fixtureId)} className="grid w-full grid-cols-[3rem_1fr_auto] items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 sm:grid-cols-[3.5rem_1fr_9rem_auto]">
               <span className="text-xs font-extrabold text-slate-400">R{f.round}</span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-bold text-[#06054e]">{name(f.homeTeamId)} <span className="font-normal text-slate-400">v</span> {name(f.awayTeamId)}</span>
+                <span className="block truncate text-sm font-bold text-[var(--brand-ink,#06054e)]">{name(f.homeTeamId)} <span className="font-normal text-slate-400">v</span> {name(f.awayTeamId)}</span>
                 <span className="block truncate text-xs text-slate-500">{fmt(f.scheduledStart)}{f.venueName ? ` · ${f.venueName}` : ""}</span>
               </span>
-              <span className="hidden text-center text-lg font-black tabular-nums text-[#06054e] sm:block">
+              <span className="hidden text-center text-lg font-black tabular-nums text-[var(--brand-ink,#06054e)] sm:block">
                 {f.result?.homeScore != null ? `${f.result.homeScore} – ${f.result.awayScore ?? 0}` : "–"}
                 {f.result?.resultType && f.result.resultType !== "normal" && <span className="block text-[10px] font-bold uppercase text-amber-600">{f.result.resultType}</span>}
               </span>
@@ -130,7 +130,7 @@ export default function MatchControlTab({ seasonCompetitionId }: { seasonCompeti
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3 rounded-2xl border border-slate-200 p-4">
-      <h3 className="text-sm font-black uppercase tracking-wide text-[#06054e]">{title}</h3>
+      <h3 className="text-sm font-black uppercase tracking-wide text-[var(--brand-ink,#06054e)]">{title}</h3>
       {children}
     </section>
   );
@@ -189,7 +189,7 @@ function MatchDrawer({ sc, fixture: f, teams, name, onClose, onChanged }: {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-extrabold text-slate-400">Round {f.round}</p>
-            <h2 className="text-xl font-black text-[#06054e]">{name(f.homeTeamId)} v {name(f.awayTeamId)}</h2>
+            <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)]">{name(f.homeTeamId)} v {name(f.awayTeamId)}</h2>
           </div>
           <button onClick={onClose} aria-label="Close" className="rounded-lg p-2 hover:bg-slate-200"><X size={18} /></button>
         </div>
@@ -209,7 +209,7 @@ function MatchDrawer({ sc, fixture: f, teams, name, onClose, onChanged }: {
             <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${inputCls} mt-1`}>
               {["scheduled", "in_progress", "completed", "postponed", "cancelled"].map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
             </select></label>
-          <button disabled={busy} className={`${btn} bg-[#06054e] text-white`} onClick={() => run("Match details saved", () =>
+          <button disabled={busy} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`} onClick={() => run("Match details saved", () =>
             send(base, "PATCH", {
               scheduledStart: start ? new Date(start).toISOString() : null,
               venueName: venue.trim() || null, status,
@@ -226,7 +226,7 @@ function MatchDrawer({ sc, fixture: f, teams, name, onClose, onChanged }: {
             ))}
           </div>
           <input value={teamReason} onChange={(e) => setTeamReason(e.target.value)} placeholder="Reason for change (required)" aria-label="Reason for team change" className={inputCls} />
-          <button disabled={busy || (home === f.homeTeamId && away === f.awayTeamId)} className={`${btn} bg-[#06054e] text-white`}
+          <button disabled={busy || (home === f.homeTeamId && away === f.awayTeamId)} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`}
             onClick={() => run("Teams changed", () => send(`${base}/control`, "POST", { action: "change_teams", homeTeamId: home, awayTeamId: away, reason: teamReason }))}>
             Change teams</button>
           <p className="text-xs text-slate-500">Rosters for a team no longer playing are cleared. Not allowed once the match has started or the result is approved — void it first.</p>
@@ -258,7 +258,7 @@ function MatchDrawer({ sc, fixture: f, teams, name, onClose, onChanged }: {
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes" aria-label="Result notes" rows={2} className={inputCls} />
           {f.resultStatus && <input value={corr} onChange={(e) => setCorr(e.target.value)} placeholder="Reason for correcting an existing result" aria-label="Correction reason" className={inputCls} />}
           <div className="flex flex-wrap gap-2">
-            <button disabled={busy} className={`${btn} bg-[#06054e] text-white`} onClick={() => run("Result saved", () => send(`${base}/result`, "PATCH", resultBody("submitted")))}>Save / submit</button>
+            <button disabled={busy} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`} onClick={() => run("Result saved", () => send(`${base}/result`, "PATCH", resultBody("submitted")))}>Save / submit</button>
             <button disabled={busy} className={`${btn} bg-emerald-600 text-white`} onClick={() => run("Result approved", () => send(`${base}/result`, "PATCH", resultBody("approved")))}>Approve</button>
             <button disabled={busy || !f.resultStatus} className={`${btn} bg-amber-500 text-white`} onClick={() => run("Result rejected", () => send(`${base}/result`, "PATCH", resultBody("rejected")))}>Reject</button>
           </div>

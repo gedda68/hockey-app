@@ -79,7 +79,7 @@ export default function TreeNode({
         {isAssociation && (
           <button
             onClick={() => setExpanded(!expanded)}
-            className="text-slate-500 hover:text-[#06054e]"
+            className="text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
           >
             <ChevronRight
               size={16}
@@ -106,7 +106,7 @@ export default function TreeNode({
                 ? `/admin/associations/${node.id}`
                 : `/admin/clubs/${node.id}`
             }
-            className="font-black text-sm text-[#06054e] flex-1 truncate"
+            className="font-black text-sm text-[var(--brand-ink,#06054e)] flex-1 truncate"
           >
             {node.name}
           </Link>
@@ -122,7 +122,7 @@ export default function TreeNode({
           {isAssociation && depth === 2 && (
             <Link
               href={`/admin/clubs/new?associationId=${node.id}`}
-              className="flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-[#06054e]"
+              className="flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
             >
               <Plus size={14} />
               Add Club
@@ -192,7 +192,7 @@ export default function TreeNode({
                         )}
                       </div>
 
-                      <div className="text-xs font-black text-[#06054e] truncate text-center">
+                      <div className="text-xs font-black text-[var(--brand-ink,#06054e)] truncate text-center">
                         {club.name}
                       </div>
                     </Link>

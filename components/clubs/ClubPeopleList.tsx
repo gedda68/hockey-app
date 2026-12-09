@@ -109,7 +109,7 @@ export default function ClubPeopleList({
                       <li key={t.teamId}>
                         <Link
                           href={`/clubs/${clubId}/teams/${encodeURIComponent(t.teamId)}`}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#06054e] px-3 py-1.5 text-sm font-bold text-white hover:bg-blue-800"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-ink,#06054e)] px-3 py-1.5 text-sm font-bold text-white hover:bg-blue-800"
                           title={`${t.role}${t.season ? ` · ${t.season}` : ""}`}
                         >
                           {t.name}
@@ -167,7 +167,7 @@ function Pagination({ basePath, query, page, pageCount, first, last, total }: { 
       <ul className="flex flex-wrap items-center gap-1">
         <li>
           {page > 1 ? (
-            <Link href={href(page - 1)} className={`${btn} bg-white text-[#06054e] ring-1 ring-slate-200 hover:bg-slate-50`}>
+            <Link href={href(page - 1)} className={`${btn} bg-white text-[var(--brand-ink,#06054e)] ring-1 ring-slate-200 hover:bg-slate-50`}>
               ‹ Prev
             </Link>
           ) : (
@@ -179,9 +179,9 @@ function Pagination({ basePath, query, page, pageCount, first, last, total }: { 
             {n === "…" ? (
               <span className="px-1 text-slate-400">…</span>
             ) : n === page ? (
-              <span aria-current="page" className={`${btn} bg-[#06054e] text-white`}>{n}</span>
+              <span aria-current="page" className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`}>{n}</span>
             ) : (
-              <Link href={href(n)} className={`${btn} bg-white text-[#06054e] ring-1 ring-slate-200 hover:bg-slate-50`}>
+              <Link href={href(n)} className={`${btn} bg-white text-[var(--brand-ink,#06054e)] ring-1 ring-slate-200 hover:bg-slate-50`}>
                 {n}
               </Link>
             )}
@@ -189,7 +189,7 @@ function Pagination({ basePath, query, page, pageCount, first, last, total }: { 
         ))}
         <li>
           {page < pageCount ? (
-            <Link href={href(page + 1)} className={`${btn} bg-white text-[#06054e] ring-1 ring-slate-200 hover:bg-slate-50`}>
+            <Link href={href(page + 1)} className={`${btn} bg-white text-[var(--brand-ink,#06054e)] ring-1 ring-slate-200 hover:bg-slate-50`}>
               Next ›
             </Link>
           ) : (

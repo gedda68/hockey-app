@@ -120,7 +120,7 @@ function StatCard({ label, value, sub, icon, color }: {
       </div>
       <div className="min-w-0">
         <p className="text-xs font-black uppercase text-slate-400 tracking-wide truncate">{label}</p>
-        <p className="text-3xl font-black text-[#06054e] mt-0.5 leading-none">
+        <p className="text-3xl font-black text-[var(--brand-ink,#06054e)] mt-0.5 leading-none">
           {typeof value === "number" ? fmt(value) : value}
         </p>
         {sub && <p className="text-xs text-slate-400 font-bold mt-1">{sub}</p>}

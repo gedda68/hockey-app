@@ -84,7 +84,7 @@ export function Step5EmergencyFamily({
 
       {/* Emergency Contacts */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6 sm:p-8">
-        <h2 className="text-2xl font-black uppercase text-[#06054e] mb-6 flex items-center gap-2">
+        <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-2">
           <Shield size={24} />
           Emergency Contacts
         </h2>
@@ -189,7 +189,7 @@ export function Step5EmergencyFamily({
             <button
               type="button"
               onClick={addEmergencyContact}
-              className="w-full p-4 border-2 border-dashed border-slate-300 rounded-2xl text-slate-600 hover:border-[#06054e] hover:text-[#06054e] hover:bg-slate-50 transition-all flex items-center justify-center gap-2 font-bold"
+              className="w-full p-4 border-2 border-dashed border-slate-300 rounded-2xl text-slate-600 hover:border-[var(--brand-ink,#06054e)] hover:text-[var(--brand-ink,#06054e)] hover:bg-slate-50 transition-all flex items-center justify-center gap-2 font-bold"
             >
               <Plus size={20} />
               Add Emergency Contact{" "}
@@ -209,7 +209,7 @@ export function Step5EmergencyFamily({
             id="hasFamilyMembers"
             checked={hasFamilyMembers}
             onChange={(e) => setHasFamilyMembers(e.target.checked)}
-            className="w-4 h-4 rounded border-slate-300 text-[#06054e] focus:ring-yellow-400"
+            className="w-4 h-4 rounded border-slate-300 text-[var(--brand-ink,#06054e)] focus:ring-yellow-400"
           />
           <label htmlFor="hasFamilyMembers" className="text-lg font-black text-slate-700">
             👥 This member has family in the club
@@ -314,7 +314,7 @@ export function Step5EmergencyFamily({
             <button
               type="button"
               onClick={addFamilyRelationship}
-              className="w-full p-4 border-2 border-dashed border-slate-300 rounded-2xl text-slate-600 hover:border-[#06054e] hover:text-[#06054e] hover:bg-slate-50 transition-all flex items-center justify-center gap-2 font-bold"
+              className="w-full p-4 border-2 border-dashed border-slate-300 rounded-2xl text-slate-600 hover:border-[var(--brand-ink,#06054e)] hover:text-[var(--brand-ink,#06054e)] hover:bg-slate-50 transition-all flex items-center justify-center gap-2 font-bold"
             >
               <Plus size={20} />
               Add Family Relationship

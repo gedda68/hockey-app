@@ -32,7 +32,7 @@ export default async function ClubSelectionPolicyHubPage() {
           <ClipboardList size={32} className="text-white" />
         </div>
         <div>
-          <h1 className="text-4xl font-black uppercase text-[#06054e]">
+          <h1 className="text-4xl font-black uppercase text-[var(--brand-ink,#06054e)]">
             Club selection policy
           </h1>
           <p className="text-lg font-bold text-slate-600">
@@ -48,9 +48,9 @@ export default async function ClubSelectionPolicyHubPage() {
             <Link
               key={c.id}
               href={`/admin/clubs/${hrefId}/selection-policy`}
-              className="block rounded-2xl border-2 border-slate-200 bg-white p-5 shadow-lg transition-all hover:border-[#06054e]"
+              className="block rounded-2xl border-2 border-slate-200 bg-white p-5 shadow-lg transition-all hover:border-[var(--brand-ink,#06054e)]"
             >
-              <h2 className="text-lg font-black text-[#06054e]">{c.name}</h2>
+              <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">{c.name}</h2>
               <p className="mt-1 font-mono text-xs text-slate-500">{c.id}</p>
             </Link>
           );

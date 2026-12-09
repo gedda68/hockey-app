@@ -115,7 +115,7 @@ export default function AddPlayerForm() {
       onSubmit={handleSubmit}
       className="bg-white p-8 rounded-[2rem] shadow-xl border border-slate-100 max-w-2xl"
     >
-      <h2 className="text-2xl font-black uppercase text-[#06054e] mb-6 flex items-center gap-2">
+      <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-2">
         <UserPlus className="text-yellow-500" /> Register Player
       </h2>
 
@@ -294,7 +294,7 @@ export default function AddPlayerForm() {
       <button
         type="submit"
         disabled={isLoadingClubs || !selectedClub}
-        className="mt-8 w-full bg-[#06054e] text-white p-4 rounded-2xl font-black uppercase flex items-center justify-center gap-2 hover:bg-yellow-400 hover:text-[#06054e] transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="mt-8 w-full bg-[var(--brand-ink,#06054e)] text-white p-4 rounded-2xl font-black uppercase flex items-center justify-center gap-2 hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <Save size={20} /> Save Player Record
       </button>

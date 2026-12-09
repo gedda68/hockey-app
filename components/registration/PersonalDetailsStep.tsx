@@ -191,11 +191,11 @@ export default function PersonalDetailsStep({
       {/* Header */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-start gap-4 mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[#06054e] text-white flex items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
             <User size={32} />
           </div>
           <div>
-            <h1 className="text-3xl font-black text-[#06054e]">
+            <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
               Personal Details
             </h1>
             <p className="text-lg text-slate-600 font-bold mt-1">
@@ -219,7 +219,7 @@ export default function PersonalDetailsStep({
 
       {/* Personal Information */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-6">
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6">
           Personal Information
         </h2>
 
@@ -301,7 +301,7 @@ export default function PersonalDetailsStep({
                   onClick={() => handleChange("gender", gender)}
                   className={`px-4 py-3 rounded-xl font-bold transition-all capitalize ${
                     formData.gender === gender
-                      ? "bg-[#06054e] text-white"
+                      ? "bg-[var(--brand-ink,#06054e)] text-white"
                       : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
@@ -357,7 +357,7 @@ export default function PersonalDetailsStep({
 
       {/* About you (optional) */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-2">About you</h2>
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-2">About you</h2>
         <p className="text-sm font-semibold text-slate-500 mb-4">Optional. This helps us plan programs and report to funders. It is never shown publicly and only appears in totals.</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
@@ -377,7 +377,7 @@ export default function PersonalDetailsStep({
 
       {/* School (optional) */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-2">School</h2>
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-2">School</h2>
         <p className="text-sm font-semibold text-slate-500 mb-4">Optional. We use this only for statistics, such as which schools and districts our young players come from.</p>
         <label className="flex items-center gap-3 font-bold text-slate-700 mb-4">
           <input type="checkbox" checked={school.attends} onChange={(e) => setSchool((x) => ({ ...x, attends: e.target.checked }))} className="h-5 w-5" />
@@ -401,7 +401,7 @@ export default function PersonalDetailsStep({
 
       {/* Address */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-6">Address</h2>
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6">Address</h2>
 
         <div className="grid grid-cols-1 gap-6">
           <div>
@@ -499,7 +499,7 @@ export default function PersonalDetailsStep({
 
       {/* Emergency Contact */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-6">
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6">
           Emergency Contact
         </h2>
 
@@ -586,7 +586,7 @@ export default function PersonalDetailsStep({
 
       {/* Medical Information */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-6">
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6">
           Medical Information
         </h2>
         <p className="text-sm font-bold text-slate-600 mb-6">
@@ -659,7 +659,7 @@ export default function PersonalDetailsStep({
 
           <button
             onClick={handleSubmit}
-            className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+            className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
           >
             Continue
             <ChevronRight size={20} />

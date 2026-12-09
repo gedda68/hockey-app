@@ -87,7 +87,7 @@ export default function DrawGeneratorPage({ params }: { params: Promise<{ associ
 
   return (
     <div className="max-w-6xl mx-auto p-4 md:p-8 space-y-5">
-      <div className="mx-auto max-w-6xl px-4 pt-3"><a href={`/admin/associations/${associationId}/finals`} className="text-xs font-black uppercase text-[#06054e] underline">Finals games</a></div>
+      <div className="mx-auto max-w-6xl px-4 pt-3"><a href={`/admin/associations/${associationId}/finals`} className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] underline">Finals games</a></div>
       <PageHeader eyebrow="Competitions" title="Draw generator" subtitle="Builds every division's rounds together, keeps a club's matches across divisions back to back at one ground, and suggests umpires." />
 
       <section className="bg-white rounded-2xl border border-slate-100 p-5 space-y-4">

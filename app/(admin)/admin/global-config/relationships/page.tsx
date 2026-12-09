@@ -164,7 +164,7 @@ export default function ConfigRelationshipsPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-4xl font-black uppercase text-[#06054e] flex items-center gap-3">
+            <h1 className="text-4xl font-black uppercase text-[var(--brand-ink,#06054e)] flex items-center gap-3">
               <Users className="text-yellow-500" />
               Relationship Types
             </h1>
@@ -174,7 +174,7 @@ export default function ConfigRelationshipsPage() {
           </div>
           <button
             onClick={handleAdd}
-            className="flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all shadow-lg"
+            className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg"
           >
             <Plus size={20} />
             Add Relationship
@@ -184,7 +184,7 @@ export default function ConfigRelationshipsPage() {
         {/* Add New Form */}
         {isAdding && (
           <div className="bg-white p-6 rounded-[2rem] shadow-xl border-2 border-yellow-400">
-            <h2 className="text-xl font-black uppercase text-[#06054e] mb-4">
+            <h2 className="text-xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-4">
               New Relationship Type
             </h2>
 
@@ -230,7 +230,7 @@ export default function ConfigRelationshipsPage() {
             <div className="flex gap-3">
               <button
                 onClick={handleSaveNew}
-                className="flex items-center gap-2 px-4 py-2 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
               >
                 <Save size={18} />
                 Save
@@ -248,7 +248,7 @@ export default function ConfigRelationshipsPage() {
 
         {/* Relationships Table */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 overflow-hidden">
-          <div className="bg-gradient-to-r from-[#06054e] to-[#090836] p-6">
+          <div className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-[#090836] p-6">
             <h2 className="text-2xl font-black uppercase text-white flex items-center gap-2">
               <Users size={24} />
               All Relationships ({relationships.length})
@@ -258,7 +258,7 @@ export default function ConfigRelationshipsPage() {
           <div className="overflow-x-auto">
             {isLoading ? (
               <div className="p-12 text-center">
-                <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#06054e]"></div>
+                <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--brand-ink,#06054e)]"></div>
                 <p className="mt-4 text-slate-600 font-bold">Loading...</p>
               </div>
             ) : relationships.length > 0 ? (

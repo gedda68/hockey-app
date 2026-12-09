@@ -141,7 +141,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
               ? "relative w-full h-[var(--public-header-height)] flex flex-col overflow-visible transition-all duration-300 ease-out"
               : portalTenant
                 ? "w-full h-[var(--public-header-height)] flex flex-col transition-all duration-300 ease-out"
-                : "w-full h-[var(--public-header-height)] flex flex-col bg-gradient-to-r from-green-500 via-yellow-400 to-[#06054e] transition-all duration-300 ease-out"
+                : "w-full h-[var(--public-header-height)] flex flex-col bg-gradient-to-r from-green-500 via-yellow-400 to-[var(--brand-ink,#06054e)] transition-all duration-300 ease-out"
           }
           style={{
             // The dropdown group captions pick up the club's accent colour
@@ -193,7 +193,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
               </button>
               <div className="hidden shrink-0 items-center gap-1 md:flex">
                 <ThemeToggle className="ml-1" />
-                <LinkButton href="/login" bgColor={portalTenant ? "bg-[var(--brand-accent)]" : "bg-yellow-400"} textColor={portalTenant ? "text-[var(--brand-on-accent)]" : "text-[#06054e]"} hoverBgColor="hover:brightness-110" hoverTextColor="hover:text-[var(--brand-on-accent)]">
+                <LinkButton href="/login" bgColor={portalTenant ? "bg-[var(--brand-accent)]" : "bg-yellow-400"} textColor={portalTenant ? "text-[var(--brand-on-accent)]" : "text-[var(--brand-ink,#06054e)]"} hoverBgColor="hover:brightness-110" hoverTextColor="hover:text-[var(--brand-on-accent)]">
                   <LogIn className="h-4 w-4" />
                   Login
                 </LinkButton>
@@ -286,7 +286,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
                             {item.groups.map((g) => (
                               <div key={g.label} className="border-b border-slate-100 last:border-b-0">
                                 <p
-                                  className="px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-[#06054e]"
+                                  className="px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]"
                                   style={{ backgroundColor: "color-mix(in srgb, var(--club-accent, #facc15) 35%, white)" }}
                                 >
                                   {g.label}
@@ -296,8 +296,8 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
                                     key={child.href}
                                     href={child.href}
                                     onClick={() => setOpenDesktopMenu(null)}
-                                    className={`flex items-center px-4 py-2 text-sm font-semibold hover:bg-yellow-50 hover:text-[#06054e] transition-colors ${
-                                      pathname === child.href ? "text-[#06054e] bg-yellow-50" : "text-slate-700"
+                                    className={`flex items-center px-4 py-2 text-sm font-semibold hover:bg-yellow-50 hover:text-[var(--brand-ink,#06054e)] transition-colors ${
+                                      pathname === child.href ? "text-[var(--brand-ink,#06054e)] bg-yellow-50" : "text-slate-700"
                                     }`}
                                   >
                                     {child.name}
@@ -342,7 +342,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
                 <LinkButton
                   href="/login"
                   bgColor={portalTenant ? "bg-[var(--brand-accent)]" : "bg-yellow-400"}
-                  textColor={portalTenant ? "text-[var(--brand-on-accent)]" : "text-[#06054e]"}
+                  textColor={portalTenant ? "text-[var(--brand-on-accent)]" : "text-[var(--brand-ink,#06054e)]"}
                   hoverBgColor={portalTenant ? "hover:brightness-110" : "hover:bg-yellow-300"}
                   hoverTextColor={portalTenant ? "hover:text-[var(--brand-on-accent)]" : "hover:text-slate-800"}
                 >
@@ -385,7 +385,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
         aria-labelledby={mobileNavTitleId}
         inert={!isOpen}
         style={portalTenant ? (portalPalette(portalTenant) as React.CSSProperties) : undefined}
-        className={`fixed inset-y-0 right-0 left-auto w-[280px] ${portalTenant ? "bg-[var(--brand-frame)]" : "bg-[#06054e]"} z-[10000] shadow-2xl rounded-bl-3xl border-l border-b border-white/10 transform transition-transform duration-300 ease-out ${
+        className={`fixed inset-y-0 right-0 left-auto w-[280px] ${portalTenant ? "bg-[var(--brand-frame)]" : "bg-[var(--brand-ink,#06054e)]"} z-[10000] shadow-2xl rounded-bl-3xl border-l border-b border-white/10 transform transition-transform duration-300 ease-out ${
           isOpen ? "translate-x-0" : "translate-x-full"
         } md:hidden outline-none`}
       >
@@ -486,7 +486,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
             <Link
               href="/login"
               onClick={() => setIsOpen(false)}
-              className={`flex items-center gap-4 px-6 py-4 rounded-2xl hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 ${portalTenant ? "bg-[var(--brand-accent)] text-[var(--brand-on-accent)] focus-visible:ring-offset-[var(--brand-frame)]" : "bg-yellow-400 text-[#06054e] hover:bg-yellow-300 focus-visible:ring-offset-[#06054e]"}`}
+              className={`flex items-center gap-4 px-6 py-4 rounded-2xl hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 ${portalTenant ? "bg-[var(--brand-accent)] text-[var(--brand-on-accent)] focus-visible:ring-offset-[var(--brand-frame)]" : "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] hover:brightness-110 focus-visible:ring-offset-[var(--brand-ink,#06054e)]"}`}
             >
               <LogIn className="h-5 w-5" />
               <span className="uppercase text-[11px] font-bold tracking-widest">Login</span>

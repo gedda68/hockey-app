@@ -208,7 +208,7 @@ export default function EventsPage() {
     currentUser.role !== "member";
 
   return (
-    <div className="@container min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 @2xl:px-8 @5xl:px-12 pb-20">
+    <div className="@container min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 @2xl:px-8 @5xl:px-12 pb-20">
       <div className="pt-6 mb-6">
         <BackLink tone="onDark" onClick={() => router.back()}>Back</BackLink>
       </div>
@@ -227,7 +227,7 @@ export default function EventsPage() {
         {canCreate && (
           <button
             onClick={() => handleCreateEvent()}
-            className="px-6 py-3 bg-yellow-400 text-[#06054e] rounded-xl font-black hover:bg-yellow-300 transition-colors flex items-center gap-2"
+            className="px-6 py-3 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] rounded-xl font-black hover:brightness-110 transition-colors flex items-center gap-2"
           >
             <Plus size={20} />
             New Event
@@ -240,7 +240,7 @@ export default function EventsPage() {
           onClick={() => setViewMode("list")}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
             viewMode === "list"
-              ? "bg-yellow-400 text-[#06054e]"
+              ? "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)]"
               : "bg-white/10 text-white hover:bg-white/20"
           }`}
         >
@@ -251,7 +251,7 @@ export default function EventsPage() {
           onClick={() => setViewMode("calendar")}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
             viewMode === "calendar"
-              ? "bg-yellow-400 text-[#06054e]"
+              ? "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)]"
               : "bg-white/10 text-white hover:bg-white/20"
           }`}
         >
@@ -282,7 +282,7 @@ export default function EventsPage() {
                   onClick={() => setFilterCategory(cat.value)}
                   className={`px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider transition-all ${
                     filterCategory === cat.value
-                      ? "bg-yellow-400 text-[#06054e]"
+                      ? "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)]"
                       : "bg-white/10 text-white/70 hover:bg-white/20"
                   }`}
                 >
@@ -303,7 +303,7 @@ export default function EventsPage() {
                   onClick={() => setFilterScope(scope.value)}
                   className={`px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wider transition-all ${
                     filterScope === scope.value
-                      ? "bg-cyan-400 text-[#06054e]"
+                      ? "bg-cyan-400 text-[var(--brand-ink,#06054e)]"
                       : "bg-white/10 text-white/70 hover:bg-white/20"
                   }`}
                 >
@@ -492,7 +492,7 @@ export default function EventsPage() {
                         <div className="flex-shrink-0 p-2 bg-yellow-400/20 hover:bg-yellow-400 rounded-lg transition-colors group/link">
                           <ChevronRight
                             size={16}
-                            className="text-yellow-400 group-hover/link:text-[#06054e]"
+                            className="text-yellow-400 group-hover/link:text-[var(--brand-ink,#06054e)]"
                           />
                         </div>
                       </div>

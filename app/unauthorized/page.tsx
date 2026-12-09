@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function UnauthorizedPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-[#0a0970] to-[#06054e] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-[#0a0970] to-[var(--brand-ink,#06054e)] flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
         {/* Card */}
         <div className="bg-white rounded-[2rem] shadow-2xl overflow-hidden">
@@ -45,20 +45,20 @@ export default function UnauthorizedPage() {
               </p>
               <ul className="space-y-2 text-sm text-slate-600">
                 <li className="flex items-start gap-2">
-                  <span className="text-[#06054e] font-black mt-0.5">•</span>
+                  <span className="text-[var(--brand-ink,#06054e)] font-black mt-0.5">•</span>
                   <span>
                     <strong>Go back</strong> to the previous page
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-[#06054e] font-black mt-0.5">•</span>
+                  <span className="text-[var(--brand-ink,#06054e)] font-black mt-0.5">•</span>
                   <span>
                     <strong>Contact your administrator</strong> to request
                     access
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-[#06054e] font-black mt-0.5">•</span>
+                  <span className="text-[var(--brand-ink,#06054e)] font-black mt-0.5">•</span>
                   <span>
                     <strong>Log in with a different account</strong> if you have
                     one
@@ -78,7 +78,7 @@ export default function UnauthorizedPage() {
               </Link>
               <Link
                 href="/login"
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[#06054e] hover:bg-yellow-400 hover:text-[#06054e] text-white rounded-xl font-bold text-sm transition-colors"
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-[var(--brand-ink,#06054e)] hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold text-sm transition-colors"
               >
                 <ArrowLeft size={16} />
                 Switch Account

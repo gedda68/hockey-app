@@ -139,7 +139,7 @@ export default function ProfileAccountEditor({
         <button
           type="submit"
           disabled={saving || !dirty}
-          className="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-5 py-2.5 text-sm font-black text-[#06054e] hover:bg-yellow-300 disabled:opacity-50 disabled:pointer-events-none"
+          className="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-5 py-2.5 text-sm font-black text-[var(--brand-ink,#06054e)] hover:bg-yellow-300 disabled:opacity-50 disabled:pointer-events-none"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           Save changes

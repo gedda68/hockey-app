@@ -7,7 +7,7 @@ import { CATEGORIES, FLAG_LABELS, type Case, type CaseRole } from "@/lib/integri
 type V = Partial<Case> & { roles: CaseRole[]; anonymous?: boolean; outcome?: { outcome: string } };
 type Person = { memberId: string; name: string };
 const inp = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800";
-const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase bg-[#06054e] text-white disabled:opacity-40";
+const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40";
 const label = (id?: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
 export default function IntegrityCasesPage() {
@@ -53,10 +53,10 @@ export default function IntegrityCasesPage() {
       <PageHeader eyebrow="Governance" title="Concerns and cases" subtitle="Cases you are part of. You only see what your role on each case allows." />
       <div className="mx-auto grid max-w-6xl gap-4 px-4 py-6 md:grid-cols-[320px_1fr]">
         <div className="space-y-2">
-          <a href="/report-concern" className="block text-xs font-black uppercase text-[#06054e] underline">Raise a concern</a>
+          <a href="/report-concern" className="block text-xs font-black uppercase text-[var(--brand-ink,#06054e)] underline">Raise a concern</a>
           {cases.length === 0 && <p className="text-sm font-semibold text-slate-500">No cases.</p>}
           {cases.map((c) => (
-            <button key={c.caseId} onClick={() => { setSel(c); setMsg(""); setErr(""); }} className={`w-full rounded-2xl bg-white p-3 text-left shadow ${sel?.caseId === c.caseId ? "ring-2 ring-[#06054e]" : ""}`}>
+            <button key={c.caseId} onClick={() => { setSel(c); setMsg(""); setErr(""); }} className={`w-full rounded-2xl bg-white p-3 text-left shadow ${sel?.caseId === c.caseId ? "ring-2 ring-[var(--brand-ink,#06054e)]" : ""}`}>
               <p className="text-xs font-black uppercase text-slate-500">{c.ref} · {c.status} · {c.roles.join(", ")}</p>
               <p className="text-sm font-black text-slate-900">{c.summary}</p>
             </button>

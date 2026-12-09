@@ -171,15 +171,15 @@ function WindowCard({ win, onTransition, onStartBallot, onDelete, transitioning 
   const nowOpen  = isWindowCurrentlyOpen(win);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 hover:border-[#06054e]/20 hover:shadow-md transition-all p-5">
+    <div className="bg-white rounded-2xl border border-slate-200 hover:border-[var(--brand-ink,#06054e)]/20 hover:shadow-md transition-all p-5">
       {/* Header row */}
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="mt-0.5 text-[#06054e] opacity-70 flex-shrink-0">
+          <div className="mt-0.5 text-[var(--brand-ink,#06054e)] opacity-70 flex-shrink-0">
             {CATEGORY_ICONS[win.category]}
           </div>
           <div className="min-w-0">
-            <h3 className="font-black text-[#06054e] text-sm leading-tight truncate">{win.title}</h3>
+            <h3 className="font-black text-[var(--brand-ink,#06054e)] text-sm leading-tight truncate">{win.title}</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {CATEGORY_LABELS[win.category]} · {win.workflow} · {win.seasonYear}
             </p>
@@ -253,7 +253,7 @@ function WindowCard({ win, onTransition, onStartBallot, onDelete, transitioning 
             <button
               onClick={() => onTransition(win.windowId, "open")}
               disabled={isActive}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#06054e] text-white rounded-xl text-xs font-black uppercase hover:bg-[#0a0870] disabled:opacity-50 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-xs font-black uppercase hover:bg-[#0a0870] disabled:opacity-50 transition-colors"
             >
               {isActive ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}
               Publish
@@ -362,7 +362,7 @@ function WindowCard({ win, onTransition, onStartBallot, onDelete, transitioning 
           {win.status !== "draft" && (
             <a
               href={`/admin/nominations?windowId=${win.windowId}`}
-              className="flex items-center gap-1 px-3 py-1.5 text-[#06054e] text-xs font-bold hover:underline"
+              className="flex items-center gap-1 px-3 py-1.5 text-[var(--brand-ink,#06054e)] text-xs font-bold hover:underline"
             >
               View Nominations
               <ChevronRight size={12} />
@@ -469,7 +469,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
-          <h2 className="text-lg font-black uppercase text-[#06054e]">New Nomination Window</h2>
+          <h2 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)]">New Nomination Window</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
             <XCircle size={20} />
           </button>
@@ -483,7 +483,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
               <select
                 value={form.category}
                 onChange={(e) => handleCategoryChange(e.target.value as NominationCategory)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
               >
                 <option value="rep-team">Rep Team</option>
                 <option value="grade-pref">Grade Preference</option>
@@ -496,7 +496,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
               <select
                 value={form.workflow}
                 onChange={(e) => set("workflow", e.target.value as NominationWorkflow)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
               >
                 <option value="approval">Approval (admin decides)</option>
                 <option value="ballot">Ballot (elected members vote)</option>
@@ -513,7 +513,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
               value={form.title}
               onChange={(e) => set("title", e.target.value)}
               placeholder="e.g. 2026 Under 16 Rep Team Nominations"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
             />
           </div>
 
@@ -525,7 +525,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
               onChange={(e) => set("description", e.target.value)}
               rows={2}
               placeholder="Optional description shown to nominees"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent resize-none"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent resize-none"
             />
           </div>
 
@@ -539,7 +539,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
                   value={form.ageGroup}
                   onChange={(e) => set("ageGroup", e.target.value)}
                   placeholder="e.g. Under 16, Open, Masters 40"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
                 />
               </div>
               <div>
@@ -547,7 +547,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
                 <select
                   value={form.gender}
                   onChange={(e) => set("gender", e.target.value as CreateForm["gender"])}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
                 >
                   <option value="">Open / Not specified</option>
                   <option value="male">Male</option>
@@ -568,7 +568,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
                   value={form.positionTitle}
                   onChange={(e) => set("positionTitle", e.target.value)}
                   placeholder="e.g. Club Secretary"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
                 />
               </div>
               <div>
@@ -578,7 +578,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
                   value={form.positionRole}
                   onChange={(e) => set("positionRole", e.target.value)}
                   placeholder="e.g. registrar, coach"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
                 />
                 <p className="text-[10px] text-slate-400 mt-1">Auto-assigns this system role on acceptance</p>
               </div>
@@ -593,7 +593,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
                 <select
                   value={form.scopeType}
                   onChange={(e) => { set("scopeType", e.target.value as "club" | "association"); set("scopeId", ""); set("scopeName", ""); }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
                 >
                   <option value="association">Association</option>
                   <option value="club">Club</option>
@@ -605,7 +605,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
                   required
                   value={form.scopeId}
                   onChange={(e) => { const o = orgs.find((x) => x.id === e.target.value); set("scopeId", e.target.value); set("scopeName", o?.name ?? ""); }}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
                 >
                   <option value="">Choose…</option>
                   {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
@@ -623,7 +623,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
               <select
                 value={form.seasonYear}
                 onChange={(e) => set("seasonYear", e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
               >
                 {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
               </select>
@@ -635,7 +635,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
                 required
                 value={form.openDate}
                 onChange={(e) => set("openDate", e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
               />
             </div>
             <div>
@@ -645,7 +645,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
                 required
                 value={form.closeDate}
                 onChange={(e) => set("closeDate", e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
               />
             </div>
           </div>
@@ -665,7 +665,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
                 type="checkbox"
                 checked={form.requiresFinancialMembership}
                 onChange={(e) => set("requiresFinancialMembership", e.target.checked)}
-                className="rounded text-[#06054e]"
+                className="rounded text-[var(--brand-ink,#06054e)]"
               />
               <span className="text-sm font-semibold text-slate-700">Requires financial membership</span>
             </label>
@@ -674,7 +674,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
                 type="checkbox"
                 checked={form.requiresStatement}
                 onChange={(e) => set("requiresStatement", e.target.checked)}
-                className="rounded text-[#06054e]"
+                className="rounded text-[var(--brand-ink,#06054e)]"
               />
               <span className="text-sm font-semibold text-slate-700">Requires nomination statement</span>
             </label>
@@ -695,7 +695,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
             </div>
             {form.feeDollars.trim() !== "" && (
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={form.feeGst} onChange={(e) => set("feeGst", e.target.checked)} className="rounded text-[#06054e]" /> Includes GST</label>
+                <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={form.feeGst} onChange={(e) => set("feeGst", e.target.checked)} className="rounded text-[var(--brand-ink,#06054e)]" /> Includes GST</label>
                 <select value={form.feeRefund} onChange={(e) => set("feeRefund", e.target.value as "until_close" | "never")} className="px-3 py-2 rounded-xl border border-slate-200 text-sm">
                   <option value="until_close">Refundable if withdrawn before it closes</option>
                   <option value="never">Not refundable</option>
@@ -712,7 +712,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
               <select
                 value={form.electorateType}
                 onChange={(e) => set("electorateType", e.target.value as "committee" | "all-members")}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
               >
                 <option value="committee">Committee members only</option>
                 <option value="all-members">All financial members</option>
@@ -734,7 +734,7 @@ function CreateModal({ onClose, onCreated, startCategory, startRole }: CreateMod
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center gap-2 px-6 py-2 bg-[#06054e] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 px-6 py-2 bg-[var(--brand-ink,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] disabled:opacity-50 transition-colors"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
               Create Window
@@ -872,7 +872,7 @@ function NominationWindowsInner() {
       <div className="bg-white border-b border-slate-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black uppercase text-[#06054e]">Nomination Windows</h1>
+            <h1 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">Nomination Windows</h1>
             <p className="text-sm text-slate-500 mt-0.5">
               Manage nomination periods for rep teams, grade preferences, and positions
             </p>
@@ -881,13 +881,13 @@ function NominationWindowsInner() {
             <select
               value={seasonFilter}
               onChange={(e) => setSeasonFilter(e.target.value)}
-              className="px-3 py-2 bg-slate-100 rounded-xl text-sm font-bold text-[#06054e] border-0 focus:ring-2 focus:ring-[#06054e]"
+              className="px-3 py-2 bg-slate-100 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)] border-0 focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]"
             >
               {YEARS.map((y) => <option key={y} value={y}>{y} Season</option>)}
             </select>
             <button
               onClick={() => setShowCreate(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-[#06054e] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] transition-colors"
             >
               <Plus size={14} />
               New Window
@@ -903,14 +903,14 @@ function NominationWindowsInner() {
               onClick={() => setTab(key)}
               className={`px-4 py-2.5 text-xs font-black uppercase whitespace-nowrap border-b-2 transition-colors ${
                 tab === key
-                  ? "border-[#06054e] text-[#06054e]"
+                  ? "border-[var(--brand-ink,#06054e)] text-[var(--brand-ink,#06054e)]"
                   : "border-transparent text-slate-400 hover:text-slate-600"
               }`}
             >
               {label}
               {counts[key] != null && counts[key]! > 0 && (
                 <span className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] ${
-                  tab === key ? "bg-[#06054e] text-white" : "bg-slate-100 text-slate-500"
+                  tab === key ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-slate-100 text-slate-500"
                 }`}>
                   {counts[key]}
                 </span>
@@ -935,7 +935,7 @@ function NominationWindowsInner() {
         {/* Loading */}
         {loading && (
           <div className="flex justify-center py-20">
-            <Loader2 className="w-8 h-8 text-[#06054e] animate-spin" />
+            <Loader2 className="w-8 h-8 text-[var(--brand-ink,#06054e)] animate-spin" />
           </div>
         )}
 
@@ -959,7 +959,7 @@ function NominationWindowsInner() {
             </p>
             <button
               onClick={() => setShowCreate(true)}
-              className="inline-flex items-center gap-2 px-5 py-2 bg-[#06054e] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2 bg-[var(--brand-ink,#06054e)] text-white text-sm font-black uppercase rounded-xl hover:bg-[#0a0870] transition-colors"
             >
               <Plus size={14} />
               New Window

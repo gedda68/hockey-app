@@ -71,7 +71,7 @@ export default async function PlayPathwaysPage({
         : "Brisbane Hockey";
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#06054e] via-[#12106e] to-[#0b1220] px-4 py-10 text-white md:px-8">
+    <div className="min-h-screen bg-gradient-to-b from-[var(--brand-ink,#06054e)] via-[#12106e] to-[#0b1220] px-4 py-10 text-white md:px-8">
       <div className="mx-auto max-w-4xl">
         <p className="text-[10px] font-black uppercase tracking-[0.3em] text-yellow-200/90">
           Pathways

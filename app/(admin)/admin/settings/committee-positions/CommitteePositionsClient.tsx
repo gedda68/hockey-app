@@ -132,7 +132,7 @@ export default function CommitteePositionsClient() {
     return (
       <div className="p-6">
         <div className="text-center py-12">
-          <div className="w-16 h-16 border-4 border-[#06054e] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-[var(--brand-ink,#06054e)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-lg font-bold text-slate-600">Loading...</p>
         </div>
       </div>
@@ -143,7 +143,7 @@ export default function CommitteePositionsClient() {
     <div className="p-6">
       {/* Page Header */}
       <div className="mb-8">
-        <h1 className="text-4xl font-black text-[#06054e] uppercase mb-2">
+        <h1 className="text-4xl font-black text-[var(--brand-ink,#06054e)] uppercase mb-2">
           Committee Positions
         </h1>
         <p className="text-lg text-slate-600 font-bold">
@@ -154,7 +154,7 @@ export default function CommitteePositionsClient() {
       {/* Main Card */}
       <div className="bg-white p-8 rounded-[2rem] shadow-xl border border-slate-100">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-black uppercase text-[#06054e]">
+          <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
             Available Positions
           </h2>
         </div>
@@ -181,7 +181,7 @@ export default function CommitteePositionsClient() {
             />
             <button
               onClick={addPosition}
-              className="px-6 py-3 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all flex items-center gap-2"
+              className="px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center gap-2"
             >
               <Plus size={20} />
               Add
@@ -196,7 +196,7 @@ export default function CommitteePositionsClient() {
             </p>
             <button
               onClick={resetToDefaults}
-              className="flex items-center gap-2 text-sm text-slate-600 hover:text-[#06054e] font-bold"
+              className="flex items-center gap-2 text-sm text-slate-600 hover:text-[var(--brand-ink,#06054e)] font-bold"
             >
               <RefreshCw size={16} />
               Reset to Defaults
@@ -206,13 +206,13 @@ export default function CommitteePositionsClient() {
           {positions.map((position, index) => (
             <div
               key={position}
-              className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border-2 border-slate-200 hover:border-[#06054e] transition-colors group"
+              className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border-2 border-slate-200 hover:border-[var(--brand-ink,#06054e)] transition-colors group"
             >
               <div className="flex flex-col gap-1">
                 <button
                   onClick={() => moveUp(index)}
                   disabled={index === 0}
-                  className="text-slate-400 hover:text-[#06054e] disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="text-slate-400 hover:text-[var(--brand-ink,#06054e)] disabled:opacity-30 disabled:cursor-not-allowed"
                   title="Move up"
                 >
                   <ArrowUp size={16} />
@@ -220,7 +220,7 @@ export default function CommitteePositionsClient() {
                 <button
                   onClick={() => moveDown(index)}
                   disabled={index === positions.length - 1}
-                  className="text-slate-400 hover:text-[#06054e] disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="text-slate-400 hover:text-[var(--brand-ink,#06054e)] disabled:opacity-30 disabled:cursor-not-allowed"
                   title="Move down"
                 >
                   <ArrowDown size={16} />
@@ -255,7 +255,7 @@ export default function CommitteePositionsClient() {
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="px-8 py-4 bg-[#06054e] text-white rounded-2xl font-black uppercase flex items-center gap-2 hover:bg-yellow-400 hover:text-[#06054e] transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase flex items-center gap-2 hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Save size={20} />
           {isSaving ? "Saving..." : "Save Changes"}

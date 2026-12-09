@@ -19,20 +19,20 @@ export default async function SelectedTeamsPage({ searchParams }: { searchParams
       {seasons.length > 1 && (
         <nav aria-label="Season" className="flex flex-wrap gap-2">
           {seasons.map((s) => (
-            <Link key={s} href={`?season=${encodeURIComponent(s)}`} className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${s === season ? "bg-[#06054e] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{s}</Link>
+            <Link key={s} href={`?season=${encodeURIComponent(s)}`} className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${s === season ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{s}</Link>
           ))}
         </nav>
       )}
       {shown.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 p-8 text-center">
           <p className="text-sm font-bold text-slate-600">No squads have been announced yet. Check back after selections are finalised.</p>
-          <Link href="/nominate" className="mt-4 inline-block rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase text-[#06054e] hover:bg-yellow-300">See open nominations</Link>
+          <Link href="/nominate" className="mt-4 inline-block rounded-full bg-yellow-400 px-5 py-2 text-xs font-black uppercase text-[var(--brand-ink,#06054e)] hover:bg-yellow-300">See open nominations</Link>
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {shown.map((sq) => (
             <article key={sq.windowId} className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
-              <h2 className="text-lg font-black text-[#06054e]">{sq.ageGroup}</h2>
+              <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">{sq.ageGroup}</h2>
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{[sq.season, sq.scopeName].filter(Boolean).join(" · ")}</p>
               <ul className="mt-3 divide-y divide-slate-100">
                 {sq.members.map((m, i) => (

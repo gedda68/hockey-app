@@ -33,7 +33,7 @@ export default function EditStaffModal({
         {/* Header */}
         <div className="sticky top-0 bg-white border-b border-slate-200 px-8 py-6 rounded-t-3xl flex items-center justify-between z-10">
           <div>
-            <h2 className="text-2xl font-black uppercase text-[#06054e] tracking-tight">
+            <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] tracking-tight">
               {isNewStaff ? "Assign" : "Edit"} {STAFF_ROLE_LABELS[role]}
             </h2>
             <p className="text-sm text-slate-500 mt-1">
@@ -65,7 +65,7 @@ export default function EditStaffModal({
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-8 space-y-6">
           {/* Role Badge */}
-          <div className="p-4 bg-gradient-to-r from-[#06054e] to-blue-700 rounded-xl">
+          <div className="p-4 bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-blue-700 rounded-xl">
             <div className="flex items-center gap-3 text-white">
               <Award size={24} />
               <div>
@@ -93,7 +93,7 @@ export default function EditStaffModal({
                 onChange={(e) => onChange({ ...staff, name: e.target.value })}
                 required
                 autoFocus
-                className="w-full pl-12 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none transition-colors"
+                className="w-full pl-12 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none transition-colors"
                 placeholder="e.g. John Smith"
               />
             </div>
@@ -117,7 +117,7 @@ export default function EditStaffModal({
                   onChange={(e) =>
                     onChange({ ...staff, email: e.target.value })
                   }
-                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none transition-colors"
+                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none transition-colors"
                   placeholder="email@example.com"
                 />
               </div>
@@ -139,7 +139,7 @@ export default function EditStaffModal({
                   onChange={(e) =>
                     onChange({ ...staff, phone: e.target.value })
                   }
-                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none transition-colors"
+                  className="w-full pl-12 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none transition-colors"
                   placeholder="0400 000 000"
                 />
               </div>
@@ -162,7 +162,7 @@ export default function EditStaffModal({
                 onChange={(e) =>
                   onChange({ ...staff, memberId: e.target.value })
                 }
-                className="w-full pl-12 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none transition-colors"
+                className="w-full pl-12 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none transition-colors"
                 placeholder="e.g. CHC-0001234"
               />
             </div>

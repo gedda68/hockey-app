@@ -12,9 +12,9 @@ import { getRoleDashboard } from "@/lib/auth/roleRedirects";
 interface Status { enabled: boolean; method: "app" | "email" | null; backupCodesLeft: number; required: boolean; email: string | null }
 
 const card = "rounded-3xl bg-white p-6 shadow-xl space-y-4";
-const btn = "inline-flex items-center justify-center gap-2 rounded-full bg-[#06054e] px-5 py-2.5 text-sm font-black text-white hover:bg-[#0a0970] disabled:opacity-50";
+const btn = "inline-flex items-center justify-center gap-2 rounded-full bg-[var(--brand-ink,#06054e)] px-5 py-2.5 text-sm font-black text-white hover:bg-[#0a0970] disabled:opacity-50";
 const btnLight = "inline-flex items-center justify-center gap-2 rounded-full bg-slate-100 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-50";
-const input = "w-full rounded-xl border-2 border-slate-200 px-4 py-3 font-bold tracking-widest text-slate-900 outline-none focus:border-[#06054e]";
+const input = "w-full rounded-xl border-2 border-slate-200 px-4 py-3 font-bold tracking-widest text-slate-900 outline-none focus:border-[var(--brand-ink,#06054e)]";
 
 async function api(method: string, body?: unknown) {
   const r = await fetch("/api/account/two-step", { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -64,7 +64,7 @@ function TwoStep() {
   const copy = async () => { try { await navigator.clipboard.writeText((codes ?? []).join("\n")); toast.success("Copied"); } catch { toast.error("Couldn't copy"); } };
 
   return (
-    <div className="min-h-screen bg-[#06054e] px-4 py-10">
+    <div className="min-h-screen bg-[var(--brand-ink,#06054e)] px-4 py-10">
       <div className="mx-auto max-w-lg space-y-5">
         <div className="flex items-center gap-3 text-white">
           <ShieldCheck className="h-8 w-8 text-yellow-400" />

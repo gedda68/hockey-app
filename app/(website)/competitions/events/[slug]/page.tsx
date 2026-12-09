@@ -125,7 +125,7 @@ function VisibilityLabel({ visibility }: { visibility: string }) {
 
 function LoadingSpinner() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 flex items-center justify-center">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 flex items-center justify-center">
       <div className="flex flex-col items-center gap-4">
         <div className="w-12 h-12 border-4 border-amber-400 border-t-transparent rounded-full animate-spin" />
         <p className="text-slate-400 text-sm font-bold uppercase tracking-widest">
@@ -142,7 +142,7 @@ function LoadingSpinner() {
 
 function NotFoundState({ slug }: { slug: string }) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 flex items-center justify-center px-4">
       <div className="bg-white/5 border border-white/10 rounded-2xl p-10 max-w-md w-full text-center">
         <AlertCircle size={48} className="text-red-400 mx-auto mb-4" />
         <h1 className="text-2xl font-black text-white mb-2">Event Not Found</h1>
@@ -163,8 +163,8 @@ function NotFoundState({ slug }: { slug: string }) {
 function MembersOnlyGate({ slug }: { slug: string }) {
   const returnUrl = encodeURIComponent(`/competitions/events/${slug}`);
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 flex items-center justify-center px-4">
-      <div className="bg-[#06054e] border border-amber-400/30 rounded-2xl p-10 max-w-md w-full text-center shadow-2xl">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 flex items-center justify-center px-4">
+      <div className="bg-[var(--brand-ink,#06054e)] border border-amber-400/30 rounded-2xl p-10 max-w-md w-full text-center shadow-2xl">
         <div className="w-16 h-16 bg-amber-400/10 rounded-full flex items-center justify-center mx-auto mb-6">
           <Lock size={32} className="text-amber-400" />
         </div>
@@ -174,7 +174,7 @@ function MembersOnlyGate({ slug }: { slug: string }) {
         </p>
         <Link
           href={`/login?returnUrl=/competitions/events/${slug}`}
-          className="inline-flex items-center justify-center gap-2 w-full px-6 py-4 bg-amber-400 hover:bg-amber-300 text-[#06054e] font-black text-lg rounded-xl transition-colors"
+          className="inline-flex items-center justify-center gap-2 w-full px-6 py-4 bg-amber-400 hover:bg-amber-300 text-[var(--brand-ink,#06054e)] font-black text-lg rounded-xl transition-colors"
         >
           Log In to View Event
         </Link>
@@ -186,8 +186,8 @@ function MembersOnlyGate({ slug }: { slug: string }) {
 
 function PrivateEventGate() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 flex items-center justify-center px-4">
-      <div className="bg-[#06054e] border border-slate-700 rounded-2xl p-10 max-w-md w-full text-center shadow-2xl">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 flex items-center justify-center px-4">
+      <div className="bg-[var(--brand-ink,#06054e)] border border-slate-700 rounded-2xl p-10 max-w-md w-full text-center shadow-2xl">
         <div className="w-16 h-16 bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-6">
           <Lock size={32} className="text-slate-400" />
         </div>
@@ -240,7 +240,7 @@ function RegistrationCTA({ event }: { event: Event }) {
         {waitlistEnabled && (
           <a
             href={url ?? "#"}
-            className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-amber-400 hover:bg-amber-300 text-[#06054e] font-black rounded-xl transition-colors"
+            className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-amber-400 hover:bg-amber-300 text-[var(--brand-ink,#06054e)] font-black rounded-xl transition-colors"
           >
             Join Waitlist
           </a>
@@ -250,7 +250,7 @@ function RegistrationCTA({ event }: { event: Event }) {
   }
 
   const buttonClass = isLimited
-    ? "flex items-center justify-center gap-2 w-full px-4 py-4 bg-amber-400 hover:bg-amber-300 text-[#06054e] font-black text-base rounded-xl transition-colors shadow-lg"
+    ? "flex items-center justify-center gap-2 w-full px-4 py-4 bg-amber-400 hover:bg-amber-300 text-[var(--brand-ink,#06054e)] font-black text-base rounded-xl transition-colors shadow-lg"
     : "flex items-center justify-center gap-2 w-full px-4 py-4 bg-green-600 hover:bg-green-500 text-white font-black text-base rounded-xl transition-colors shadow-lg";
 
   return (
@@ -413,7 +413,7 @@ export default function EventDetailPage() {
                       <a
                         href={doc.url}
                         download={doc.name}
-                        className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-[#06054e] hover:bg-[#0a0870] text-white text-xs font-black rounded-lg transition-colors"
+                        className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white text-xs font-black rounded-lg transition-colors"
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -462,7 +462,7 @@ export default function EventDetailPage() {
               <div className="p-6 space-y-4">
                 {/* Date */}
                 <div className="flex items-start gap-3">
-                  <Calendar size={18} className="text-[#06054e] flex-shrink-0 mt-0.5" />
+                  <Calendar size={18} className="text-[var(--brand-ink,#06054e)] flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-xs font-black uppercase text-slate-400 tracking-wider">Date</p>
                     <p className="text-sm font-bold text-slate-800 leading-snug">
@@ -474,7 +474,7 @@ export default function EventDetailPage() {
                 {/* Time */}
                 {event.startTime && (
                   <div className="flex items-start gap-3">
-                    <Clock size={18} className="text-[#06054e] flex-shrink-0 mt-0.5" />
+                    <Clock size={18} className="text-[var(--brand-ink,#06054e)] flex-shrink-0 mt-0.5" />
                     <div>
                       <p className="text-xs font-black uppercase text-slate-400 tracking-wider">Time</p>
                       <p className="text-sm font-bold text-slate-800">
@@ -621,7 +621,7 @@ export default function EventDetailPage() {
                         href={event.externalLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-sm text-[#06054e] hover:text-amber-600 font-bold transition-colors"
+                        className="flex items-center gap-2 text-sm text-[var(--brand-ink,#06054e)] hover:text-amber-600 font-bold transition-colors"
                       >
                         <ExternalLink size={14} />
                         Event Website
@@ -632,7 +632,7 @@ export default function EventDetailPage() {
                         href={event.ticketingUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-sm text-[#06054e] hover:text-amber-600 font-bold transition-colors"
+                        className="flex items-center gap-2 text-sm text-[var(--brand-ink,#06054e)] hover:text-amber-600 font-bold transition-colors"
                       >
                         <ExternalLink size={14} />
                         Buy Tickets
@@ -643,7 +643,7 @@ export default function EventDetailPage() {
                         href={event.livestreamUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-sm text-[#06054e] hover:text-amber-600 font-bold transition-colors"
+                        className="flex items-center gap-2 text-sm text-[var(--brand-ink,#06054e)] hover:text-amber-600 font-bold transition-colors"
                       >
                         <ExternalLink size={14} />
                         Watch Livestream

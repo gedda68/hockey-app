@@ -48,13 +48,13 @@ export default function SponsorReportClient({ scopeType, scopeId }: { scopeType?
         <label className="text-xs font-bold text-slate-600">From<input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="mt-1 block rounded-lg border-2 border-slate-200 px-3 py-1.5 text-sm" /></label>
         <label className="text-xs font-bold text-slate-600">To<input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className="mt-1 block rounded-lg border-2 border-slate-200 px-3 py-1.5 text-sm" /></label>
         <div className="flex flex-wrap gap-2">{PRESETS.map((p) => <button key={p.days} type="button" onClick={() => preset(p.days)} className="rounded-lg border-2 border-slate-200 px-3 py-1.5 text-xs font-black text-slate-700">{p.label}</button>)}</div>
-        <a href={`/api/admin/sponsor-report?${qs({ format: "csv" })}`} className="ml-auto rounded-xl bg-[#06054e] px-4 py-2 text-sm font-black text-white">Download spreadsheet</a>
+        <a href={`/api/admin/sponsor-report?${qs({ format: "csv" })}`} className="ml-auto rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-white">Download spreadsheet</a>
       </div>
       {error ? <p className="rounded-2xl bg-white p-6 text-center text-sm font-semibold text-slate-500">{error}</p> : !data ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div> : (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {[["Times shown", data.totals.impressions], ["Clicks", data.totals.clicks], ["Click-through", `${data.totals.ctr}%`], [data.org.type === "club" ? "Club members" : "Sponsors", data.reach ? data.reach.members : data.sponsors.length]].map(([l, v]) => (
-              <div key={String(l)} className="rounded-2xl border-2 border-slate-100 bg-white p-4"><p className="text-2xl font-black text-[#06054e]">{typeof v === "number" ? v.toLocaleString("en-AU") : v}</p><p className="text-xs font-bold uppercase tracking-wide text-slate-400">{l}</p></div>
+              <div key={String(l)} className="rounded-2xl border-2 border-slate-100 bg-white p-4"><p className="text-2xl font-black text-[var(--brand-ink,#06054e)]">{typeof v === "number" ? v.toLocaleString("en-AU") : v}</p><p className="text-xs font-bold uppercase tracking-wide text-slate-400">{l}</p></div>
             ))}
           </div>
           {data.sponsors.length === 0 ? <p className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-6 text-center text-sm font-semibold text-slate-400">No sponsors are listed yet. Add them in the club's settings and their numbers will appear here.</p> : (
@@ -69,13 +69,13 @@ export default function SponsorReportClient({ scopeType, scopeId }: { scopeType?
                     </div>
                   </div>
                   <div className="grid grid-cols-3 gap-3 text-sm">
-                    <div><p className="text-xl font-black text-[#06054e]">{s.impressions.toLocaleString("en-AU")}</p><p className="text-xs font-semibold text-slate-400">shown <Delta v={s.impressionsChange} /></p></div>
-                    <div><p className="text-xl font-black text-[#06054e]">{s.clicks.toLocaleString("en-AU")}</p><p className="text-xs font-semibold text-slate-400">clicks <Delta v={s.clicksChange} /></p></div>
-                    <div><p className="text-xl font-black text-[#06054e]">{s.ctr}%</p><p className="text-xs font-semibold text-slate-400">click-through</p></div>
+                    <div><p className="text-xl font-black text-[var(--brand-ink,#06054e)]">{s.impressions.toLocaleString("en-AU")}</p><p className="text-xs font-semibold text-slate-400">shown <Delta v={s.impressionsChange} /></p></div>
+                    <div><p className="text-xl font-black text-[var(--brand-ink,#06054e)]">{s.clicks.toLocaleString("en-AU")}</p><p className="text-xs font-semibold text-slate-400">clicks <Delta v={s.clicksChange} /></p></div>
+                    <div><p className="text-xl font-black text-[var(--brand-ink,#06054e)]">{s.ctr}%</p><p className="text-xs font-semibold text-slate-400">click-through</p></div>
                   </div>
                   <p className="text-xs font-semibold text-slate-500">Website {s.bySource.site.impressions.toLocaleString("en-AU")} shown, {s.bySource.site.clicks} clicks · Members' portal {s.bySource.portal.impressions.toLocaleString("en-AU")} shown, {s.bySource.portal.clicks} clicks</p>
                   {open === s.partnerRef && (
-                    <div className="flex h-28 items-end gap-px">{s.daily.map((d) => <div key={d.day} title={`${d.day}: ${d.impressions} shown, ${d.clicks} clicks`} className="flex-1 rounded-t bg-[#06054e]/80" style={{ height: `${Math.max(2, (d.impressions / max(s)) * 100)}%` }} />)}</div>
+                    <div className="flex h-28 items-end gap-px">{s.daily.map((d) => <div key={d.day} title={`${d.day}: ${d.impressions} shown, ${d.clicks} clicks`} className="flex-1 rounded-t bg-[var(--brand-ink,#06054e)]/80" style={{ height: `${Math.max(2, (d.impressions / max(s)) * 100)}%` }} />)}</div>
                   )}
                 </div>
               ))}

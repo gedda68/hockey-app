@@ -10,8 +10,8 @@ import { GROUND_LABEL, REFUSAL_GROUNDS, RELEASE_DAYS, type Transfer } from "@/li
 
 type Row = Transfer & { owingCents?: number; you: { requester: boolean; source: boolean; destination: boolean; association: boolean }; releaseDue: boolean };
 
-const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
-const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[#06054e] text-white disabled:opacity-40";
+const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
+const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40";
 const alt = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-slate-100 text-slate-700";
 const LABEL: Record<string, string> = { requested: "Waiting for the new club", awaiting_release: "Waiting for the old club to release", awaiting_clearance: "Waiting for the association to clear", completed: "Complete", refused: "Refused", withdrawn: "Withdrawn" };
 

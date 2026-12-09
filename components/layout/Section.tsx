@@ -16,7 +16,7 @@ const sectionVariants = cva("w-full", {
       white: "bg-white",
       slate: "bg-slate-50",
       gray: "bg-gray-100",
-      dark: "bg-[#06054e] text-white",
+      dark: "bg-[var(--brand-ink,#06054e)] text-white",
     },
   },
   defaultVariants: {

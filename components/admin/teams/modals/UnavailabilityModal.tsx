@@ -72,7 +72,7 @@ export default function UnavailabilityModal({ player, onConfirm, onCancel }: Una
       <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200">
-          <h3 className="font-black text-[#06054e] text-lg uppercase">Mark Unavailable</h3>
+          <h3 className="font-black text-[var(--brand-ink,#06054e)] text-lg uppercase">Mark Unavailable</h3>
           <p className="text-sm text-slate-500 mt-0.5">{name}</p>
         </div>
 
@@ -88,7 +88,7 @@ export default function UnavailabilityModal({ player, onConfirm, onCancel }: Una
                   onClick={() => setType(value)}
                   className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-sm font-bold transition-all text-left ${
                     type === value
-                      ? "border-[#06054e] bg-[#06054e]/5 text-[#06054e]"
+                      ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/5 text-[var(--brand-ink,#06054e)]"
                       : "border-slate-200 text-slate-600 hover:border-slate-300"
                   }`}
                 >
@@ -106,7 +106,7 @@ export default function UnavailabilityModal({ player, onConfirm, onCancel }: Una
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
             />
           </div>
 
@@ -122,14 +122,14 @@ export default function UnavailabilityModal({ player, onConfirm, onCancel }: Una
                 max={26}
                 value={weeks}
                 onChange={(e) => setWeeks(Number(e.target.value))}
-                className="flex-1 accent-[#06054e]"
+                className="flex-1 accent-[var(--brand-ink,#06054e)]"
               />
-              <span className="w-20 text-center px-3 py-1.5 bg-[#06054e] text-white rounded-xl text-sm font-black">
+              <span className="w-20 text-center px-3 py-1.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-sm font-black">
                 {weeks} wk{weeks !== 1 ? "s" : ""}
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1.5">
-              Expected return: <span className="font-bold text-[#06054e]">{returnDisplay}</span>
+              Expected return: <span className="font-bold text-[var(--brand-ink,#06054e)]">{returnDisplay}</span>
             </p>
           </div>
 
@@ -143,7 +143,7 @@ export default function UnavailabilityModal({ player, onConfirm, onCancel }: Una
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={type === "injury" ? "e.g. hamstring strain" : "Additional details"}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
             />
           </div>
         </div>
@@ -152,7 +152,7 @@ export default function UnavailabilityModal({ player, onConfirm, onCancel }: Una
         <div className="px-6 py-4 border-t border-slate-200 flex gap-3">
           <button
             onClick={handleConfirm}
-            className="flex-1 py-2.5 bg-[#06054e] text-white rounded-xl text-sm font-black uppercase hover:bg-[#0a0870] transition-colors"
+            className="flex-1 py-2.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-sm font-black uppercase hover:bg-[#0a0870] transition-colors"
           >
             Confirm
           </button>

@@ -224,7 +224,7 @@ export default function EventsAdminClient({
         {/* New Event button */}
         <a
           href={createUrl}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-[#06054e] font-black uppercase text-sm tracking-wide transition-colors duration-150 shadow shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-[var(--brand-ink,#06054e)] font-black uppercase text-sm tracking-wide transition-colors duration-150 shadow shrink-0"
         >
           <Plus size={16} />
           New Event
@@ -242,7 +242,7 @@ export default function EventsAdminClient({
               onClick={() => setViewMode(mode)}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-black uppercase tracking-wide transition-colors duration-150 ${
                 isActive
-                  ? "bg-[#06054e] text-white shadow"
+                  ? "bg-[var(--brand-ink,#06054e)] text-white shadow"
                   : "text-slate-500 hover:text-slate-700 hover:bg-white/60"
               }`}
               aria-pressed={isActive}
@@ -268,7 +268,7 @@ export default function EventsAdminClient({
               placeholder="Search events…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#06054e]/30 focus:border-[#06054e] transition"
+              className="w-full pl-8 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/30 focus:border-[var(--brand-ink,#06054e)] transition"
             />
           </div>
 
@@ -276,7 +276,7 @@ export default function EventsAdminClient({
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#06054e]/30 focus:border-[#06054e] transition"
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/30 focus:border-[var(--brand-ink,#06054e)] transition"
           >
             {CATEGORY_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -289,7 +289,7 @@ export default function EventsAdminClient({
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#06054e]/30 focus:border-[#06054e] transition"
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/30 focus:border-[var(--brand-ink,#06054e)] transition"
           >
             {STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -304,7 +304,7 @@ export default function EventsAdminClient({
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
             aria-label="Filter from date"
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#06054e]/30 focus:border-[#06054e] transition"
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/30 focus:border-[var(--brand-ink,#06054e)] transition"
           />
 
           {/* Date to */}
@@ -313,7 +313,7 @@ export default function EventsAdminClient({
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
             aria-label="Filter to date"
-            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#06054e]/30 focus:border-[#06054e] transition"
+            className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/30 focus:border-[var(--brand-ink,#06054e)] transition"
           />
         </div>
       )}
@@ -368,7 +368,7 @@ export default function EventsAdminClient({
                   {events.length === 0 && (
                     <a
                       href={createUrl}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-[#06054e] font-black uppercase text-sm tracking-wide transition-colors duration-150"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-[var(--brand-ink,#06054e)] font-black uppercase text-sm tracking-wide transition-colors duration-150"
                     >
                       <Plus size={15} />
                       New Event

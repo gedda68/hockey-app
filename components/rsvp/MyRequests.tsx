@@ -37,7 +37,7 @@ export default function MyRequests() {
       {rows.map((r) => (
         <div key={r.inviteId} className="space-y-3 rounded-2xl border-2 border-teal-100 bg-white p-5 shadow-sm">
           <div>
-            <p className="text-base font-black text-[#06054e]">{r.forChild ? `Can ${r.playerName.split(" ")[0]} play on ` : "Can you play on "}{when(r)}?</p>
+            <p className="text-base font-black text-[var(--brand-ink,#06054e)]">{r.forChild ? `Can ${r.playerName.split(" ")[0]} play on ` : "Can you play on "}{when(r)}?</p>
             <p className="text-xs font-semibold text-slate-500">{r.teamName} · {r.title}{r.venue ? ` · ${r.venue}` : ""}</p>
             {r.note && <p className="mt-1 text-sm font-medium text-slate-600">{r.note}</p>}
           </div>

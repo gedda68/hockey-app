@@ -46,7 +46,7 @@ export default function SeasonPublishing({ associationId }: { associationId: str
   };
   const chosen = divs.filter((d) => picked.has(d.seasonCompetitionId));
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const btn = "rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-black text-[#06054e] transition hover:bg-slate-50 disabled:opacity-40";
+  const btn = "rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-black text-[var(--brand-ink,#06054e)] transition hover:bg-slate-50 disabled:opacity-40";
   const badge = (s: string) => <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-slate-600">{s.replace("_", " ")}</span>;
 
   return (
@@ -71,7 +71,7 @@ export default function SeasonPublishing({ associationId }: { associationId: str
           <li key={d.seasonCompetitionId} className="rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex flex-wrap items-center gap-3 p-4">
               <input type="checkbox" aria-label={`Select ${d.label}`} checked={picked.has(d.seasonCompetitionId)} onChange={() => toggle(d.seasonCompetitionId)} />
-              <button className="text-left font-black text-[#06054e]" onClick={() => setOpen(open === d.seasonCompetitionId ? null : d.seasonCompetitionId)}>{d.label}</button>
+              <button className="text-left font-black text-[var(--brand-ink,#06054e)]" onClick={() => setOpen(open === d.seasonCompetitionId ? null : d.seasonCompetitionId)}>{d.label}</button>
               {badge(d.status)}
               <span className="text-sm font-bold text-slate-500">{d.published} of {d.total} matches published</span>
               <div className="flex gap-2 sm:ml-auto">

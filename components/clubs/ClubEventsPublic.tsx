@@ -15,14 +15,14 @@ const when = (iso: string) => (iso ? new Date(iso).toLocaleString("en-AU", { tim
 function EventList({ title, events }: { title: string; events: SiteEvent[] }) {
   return (
     <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-      <h2 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[#06054e]"><CalendarDays size={16} />{title}</h2>
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]"><CalendarDays size={16} />{title}</h2>
       {events.length === 0 ? <p className="text-sm text-slate-500">Nothing scheduled yet.</p> : (
         <ul className="space-y-2">
           {events.map((e) => (
             <li key={e.id}>
               <Link href={`/competitions/events/${encodeURIComponent(e.slug ?? e.id)}`} className="block rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100 transition hover:bg-slate-100">
                 <p className="font-bold text-slate-800">{e.title}</p>
-                <p className="text-xs font-semibold text-[#06054e]">{when(e.start)}</p>
+                <p className="text-xs font-semibold text-[var(--brand-ink,#06054e)]">{when(e.start)}</p>
                 {e.location && <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><MapPin size={12} />{e.location}</p>}
               </Link>
             </li>

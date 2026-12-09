@@ -166,7 +166,7 @@ export default function MemberHistoryPage({ params }: MemberHistoryPageProps) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-[#06054e] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-[var(--brand-ink,#06054e)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-600 font-bold">Loading history...</p>
         </div>
       </div>
@@ -204,7 +204,7 @@ export default function MemberHistoryPage({ params }: MemberHistoryPageProps) {
                 <Clock className="w-6 h-6 text-blue-600" />
               </div>
               <div>
-                <h2 className="text-2xl font-black text-[#06054e]">
+                <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                   Change History
                 </h2>
                 <p className="text-slate-500 font-bold">

@@ -195,11 +195,11 @@ export default function ClubsList() {
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-6">
-              <div className="w-20 h-20 rounded-3xl bg-[#06054e] text-white flex items-center justify-center">
+              <div className="w-20 h-20 rounded-3xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
                 <Building2 size={40} />
               </div>
               <div>
-                <h1 className="text-4xl font-black text-[#06054e] tracking-tight">
+                <h1 className="text-4xl font-black text-[var(--brand-ink,#06054e)] tracking-tight">
                   Clubs
                 </h1>
                 <p className="text-slate-500 font-bold">
@@ -209,7 +209,7 @@ export default function ClubsList() {
             </div>
             {canCreateClub && <button
               onClick={() => router.push("/admin/clubs/new")}
-              className="flex items-center gap-2 px-6 py-3 bg-yellow-400 text-[#06054e] rounded-xl font-black hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] rounded-xl font-black hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg"
             >
               <Plus size={20} />
               New Club
@@ -298,7 +298,7 @@ export default function ClubsList() {
         {/* Clubs Grid */}
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="animate-spin text-[#06054e]" size={40} />
+            <Loader2 className="animate-spin text-[var(--brand-ink,#06054e)]" size={40} />
           </div>
         ) : filteredClubs.length === 0 ? (
           <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-12 text-center">
@@ -314,7 +314,7 @@ export default function ClubsList() {
             {canCreateClub && !search && !filterAssociation && (
               <button
                 onClick={() => router.push("/admin/clubs/new")}
-                className="inline-flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e]"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
               >
                 <Plus size={20} />
                 Create Club
@@ -358,7 +358,7 @@ export default function ClubsList() {
 
                 {/* Content */}
                 <div className="p-6">
-                  <h3 className="text-xl font-black text-[#06054e] mb-2 group-hover:text-yellow-600 transition-colors">
+                  <h3 className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-2 group-hover:text-yellow-600 transition-colors">
                     {club.name}
                   </h3>
 

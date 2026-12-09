@@ -41,14 +41,14 @@ export default async function ClubSelectionPolicyPage({
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Link
           href="/admin/clubs"
-          className="font-bold text-slate-600 hover:text-[#06054e]"
+          className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]"
         >
           Clubs
         </Link>
         <span className="text-slate-400">/</span>
         <Link
           href={`/admin/clubs/${encodeURIComponent(ref)}/edit`}
-          className="font-bold text-slate-600 hover:text-[#06054e]"
+          className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]"
         >
           {name}
         </Link>

@@ -190,7 +190,7 @@ export default function DivisionTeamOverviewClient({
         <td className="px-3 py-2 text-sm font-bold text-slate-700">
           <Link
             href={`/admin/clubs/${encodeURIComponent(team.clubId)}`}
-            className="text-[#06054e] underline"
+            className="text-[var(--brand-ink,#06054e)] underline"
           >
             {team.clubName}
           </Link>
@@ -291,7 +291,7 @@ export default function DivisionTeamOverviewClient({
             <Users size={26} />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-[#06054e]">Teams &amp; league divisions</h1>
+            <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Teams &amp; league divisions</h1>
             <p className="text-sm font-bold text-slate-600 mt-1">
               {associationName} — each <strong>season competition</strong> lists configured{" "}
               <strong>divisions</strong> (from league setup) and which <strong>club teams</strong>{" "}
@@ -374,7 +374,7 @@ export default function DivisionTeamOverviewClient({
                       <td className="px-3 py-2">
                         <Link
                           href={`/admin/clubs/${encodeURIComponent(team.clubId)}`}
-                          className="text-[#06054e] underline font-bold text-sm"
+                          className="text-[var(--brand-ink,#06054e)] underline font-bold text-sm"
                         >
                           {team.clubName}
                         </Link>
@@ -484,7 +484,7 @@ export default function DivisionTeamOverviewClient({
                   <ChevronRight className="h-5 w-5 text-slate-600" />
                 )}
                 <div className="flex-1">
-                  <div className="font-black text-[#06054e]">
+                  <div className="font-black text-[var(--brand-ink,#06054e)]">
                     {season.displayName ?? "Season league"} · {season.season}{" "}
                     <span className="text-slate-500 font-mono text-xs ml-2">
                       {shortId(season.seasonCompetitionId, 14)}
@@ -591,7 +591,7 @@ export default function DivisionTeamOverviewClient({
           No season competitions for this association yet. Use{" "}
           <Link
             href={`/admin/associations/${encodeURIComponent(associationId)}/competitions`}
-            className="underline text-[#06054e]"
+            className="underline text-[var(--brand-ink,#06054e)]"
           >
             League setup
           </Link>{" "}

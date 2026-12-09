@@ -19,8 +19,8 @@ function Section({ id, icon, title, action, children }: { id?: string; icon: Rea
   return (
     <section id={id} className="scroll-mt-24 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[#06054e]">{icon}{title}</h2>
-        {action && <Link href={action.href} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-[#06054e] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{action.label} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></Link>}
+        <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">{icon}{title}</h2>
+        {action && <Link href={action.href} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-[var(--brand-ink,#06054e)] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{action.label} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /></Link>}
       </div>
       {children}
     </section>
@@ -31,7 +31,7 @@ function EventRow({ e }: { e: SiteEvent }) {
   return (
     <li>
       <Link href={`/competitions/events/${encodeURIComponent(e.slug ?? e.id)}`} className="flex gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm transition hover:bg-slate-100">
-        <span className="w-16 shrink-0 text-xs font-black uppercase text-[#06054e]">{day(e.start)}</span>
+        <span className="w-16 shrink-0 text-xs font-black uppercase text-[var(--brand-ink,#06054e)]">{day(e.start)}</span>
         <span className="min-w-0"><span className="block truncate font-bold text-slate-800">{e.title}</span>{e.location && <span className="block truncate text-xs text-slate-500">{e.location}</span>}</span>
       </Link>
     </li>
@@ -66,7 +66,7 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
         after={
         <div className="flex flex-wrap gap-2">
           <Link href={`${base}/register`} className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-black uppercase tracking-wide text-white shadow" style={{ backgroundColor: club.colors.primary }}><UserRoundPlus size={16} />Join the club</Link>
-          <Link href="/login" className="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 px-5 py-3 text-sm font-black uppercase tracking-wide text-[#06054e] hover:bg-slate-50">Club login</Link>
+          <Link href="/login" className="inline-flex items-center justify-center rounded-xl border-2 border-slate-200 px-5 py-3 text-sm font-black uppercase tracking-wide text-[var(--brand-ink,#06054e)] hover:bg-slate-50">Club login</Link>
         </div>
         }>
         <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
@@ -95,7 +95,7 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
               <li key={n.id}>
                 <Link href={`/news/${encodeURIComponent(n.id)}`} className="group flex h-full flex-col overflow-hidden rounded-2xl bg-slate-50 ring-1 ring-slate-100 transition hover:shadow-md">
                   {n.image && <img src={n.image} alt="" className="h-36 w-full object-cover" />}
-                  <div className="p-4"><p className="font-black text-[#06054e] group-hover:underline">{n.title}</p>{n.date && <p className="mt-0.5 text-xs text-slate-400">{day(n.date)}</p>}{n.snippet && <p className="mt-2 line-clamp-3 text-sm text-slate-600">{n.snippet}</p>}</div>
+                  <div className="p-4"><p className="font-black text-[var(--brand-ink,#06054e)] group-hover:underline">{n.title}</p>{n.date && <p className="mt-0.5 text-xs text-slate-400">{day(n.date)}</p>}{n.snippet && <p className="mt-2 line-clamp-3 text-sm text-slate-600">{n.snippet}</p>}</div>
                 </Link>
               </li>
             ))}
@@ -113,7 +113,7 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
       <Section id="links" icon={<UserRoundPlus size={16} />} title="Useful links">
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {links.map((l) => (
-            <li key={l.label}><Link href={l.href} className="block h-full rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100 transition hover:bg-white hover:shadow-md"><span className="block font-black text-[#06054e]">{l.label}</span><span className="block text-xs text-slate-500">{l.note}</span></Link></li>
+            <li key={l.label}><Link href={l.href} className="block h-full rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100 transition hover:bg-white hover:shadow-md"><span className="block font-black text-[var(--brand-ink,#06054e)]">{l.label}</span><span className="block text-xs text-slate-500">{l.note}</span></Link></li>
           ))}
         </ul>
       </Section>
@@ -126,8 +126,8 @@ export default async function ClubPublicHome({ clubKey, tenant }: { clubKey: str
                 <p className="font-black text-slate-800">{c.name}</p>
                 {c.position && <p className="text-xs text-slate-500">{c.position}</p>}
                 <div className="mt-1 space-y-0.5">
-                  {c.email && <a className="block truncate text-[#06054e] hover:underline" href={`mailto:${c.email}`}>{c.email}</a>}
-                  {c.phone && <a className="block text-[#06054e] hover:underline" href={`tel:${c.phone}`}>{c.phone}</a>}
+                  {c.email && <a className="block truncate text-[var(--brand-ink,#06054e)] hover:underline" href={`mailto:${c.email}`}>{c.email}</a>}
+                  {c.phone && <a className="block text-[var(--brand-ink,#06054e)] hover:underline" href={`tel:${c.phone}`}>{c.phone}</a>}
                 </div>
               </li>
             ))}

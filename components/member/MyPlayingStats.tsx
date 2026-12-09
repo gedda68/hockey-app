@@ -23,7 +23,7 @@ function Tile({ label, value, sub }: { label: string; value: string | number; su
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
       <p className="text-[11px] font-black uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="text-3xl font-black text-[#06054e] mt-1">{value}</p>
+      <p className="text-3xl font-black text-[var(--brand-ink,#06054e)] mt-1">{value}</p>
       {sub && <p className="text-xs font-semibold text-slate-400 mt-0.5">{sub}</p>}
     </div>
   );
@@ -157,7 +157,7 @@ export default function MyPlayingStats() {
             {d.competitionRanks.map((c) => (
               <li key={c.seasonCompetitionId} className="flex items-center justify-between text-sm">
                 <span className="font-bold text-slate-700">{c.competition}</span>
-                <span className="font-black text-[#06054e]">{ordinalRank(c.rank)} <span className="font-semibold text-slate-400">of {c.of} · {c.goals} goal{c.goals === 1 ? "" : "s"}</span></span>
+                <span className="font-black text-[var(--brand-ink,#06054e)]">{ordinalRank(c.rank)} <span className="font-semibold text-slate-400">of {c.of} · {c.goals} goal{c.goals === 1 ? "" : "s"}</span></span>
               </li>
             ))}
           </ul>

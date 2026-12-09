@@ -7,7 +7,7 @@ interface Person { memberId: string; name: string }
 interface Ord { orderId: string; protectedName?: string; restrainedName?: string; reference: string; status: string; from?: string; to?: string }
 interface Item { memberId: string; name: string; clubId?: string; status: string; since: string; reason?: string; offRequest?: { note: string; at: string } }
 const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800";
-const btn = "rounded-xl bg-[#06054e] px-3 py-1.5 text-xs font-black uppercase text-white";
+const btn = "rounded-xl bg-[var(--brand-ink,#06054e)] px-3 py-1.5 text-xs font-black uppercase text-white";
 
 export default function MemberProtectionReview() {
   const [items, setItems] = useState<Item[]>([]);

@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 
 const BASE = "inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
 const TONES = {
-  light: "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-[#06054e]",
+  light: "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-[var(--brand-ink,#06054e)]",
   onDark: "border-white/40 bg-white/15 text-white hover:bg-white/25",
 } as const;
 

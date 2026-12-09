@@ -327,7 +327,7 @@ function buildInitialState(
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="text-xs font-black uppercase tracking-widest text-[#06054e] border-b border-slate-200 pb-2 mb-4 mt-6 first:mt-0">
+    <h3 className="text-xs font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)] border-b border-slate-200 pb-2 mb-4 mt-6 first:mt-0">
       {children}
     </h3>
   );
@@ -373,17 +373,17 @@ const isEmptyHtml = (h: string) => !h.replace(/<(?!img|table|hr)[^>]*>|&nbsp;|\s
 
 const INPUT_CLS =
   "w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 " +
-  "placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[#06054e]/30 focus:border-[#06054e] " +
+  "placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/30 focus:border-[var(--brand-ink,#06054e)] " +
   "transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed";
 
 const TEXTAREA_CLS =
   "w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 " +
-  "placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[#06054e]/30 focus:border-[#06054e] " +
+  "placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/30 focus:border-[var(--brand-ink,#06054e)] " +
   "transition-colors duration-150 resize-y";
 
 const SELECT_CLS =
   "w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 " +
-  "focus:outline-none focus:ring-2 focus:ring-[#06054e]/30 focus:border-[#06054e] " +
+  "focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/30 focus:border-[var(--brand-ink,#06054e)] " +
   "transition-colors duration-150 cursor-pointer";
 
 function ToggleCheckbox({
@@ -410,7 +410,7 @@ function ToggleCheckbox({
           className={[
             "w-10 h-6 rounded-full border-2 transition-colors duration-200",
             checked
-              ? "bg-[#06054e] border-[#06054e]"
+              ? "bg-[var(--brand-ink,#06054e)] border-[var(--brand-ink,#06054e)]"
               : "bg-slate-200 border-slate-300 group-hover:border-slate-400",
           ].join(" ")}
         />
@@ -446,13 +446,13 @@ function TagPills({
       {tags.map((tag) => (
         <span
           key={tag}
-          className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#06054e]/10 text-[#06054e] rounded-full text-xs font-bold"
+          className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)] rounded-full text-xs font-bold"
         >
           {tag}
           <button
             type="button"
             onClick={() => onRemove(tag)}
-            className="text-[#06054e]/60 hover:text-[#06054e] transition-colors"
+            className="text-[var(--brand-ink,#06054e)]/60 hover:text-[var(--brand-ink,#06054e)] transition-colors"
             aria-label={`Remove tag ${tag}`}
           >
             <X size={11} />
@@ -538,7 +538,7 @@ function ImageUploader({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="inline-flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-sm font-bold text-slate-500 hover:border-[#06054e] hover:text-[#06054e] transition-colors duration-150"
+        className="inline-flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-sm font-bold text-slate-500 hover:border-[var(--brand-ink,#06054e)] hover:text-[var(--brand-ink,#06054e)] transition-colors duration-150"
       >
         <Upload size={15} />
         {displayUrl ? "Replace Image" : "Upload Image"}
@@ -604,7 +604,7 @@ function PdfUploader({
             href={currentUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm font-bold text-[#06054e] underline underline-offset-2 hover:text-amber-500 transition-colors truncate"
+            className="text-sm font-bold text-[var(--brand-ink,#06054e)] underline underline-offset-2 hover:text-amber-500 transition-colors truncate"
           >
             View current flyer
           </a>
@@ -629,7 +629,7 @@ function PdfUploader({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="inline-flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-sm font-bold text-slate-500 hover:border-[#06054e] hover:text-[#06054e] transition-colors duration-150"
+        className="inline-flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-sm font-bold text-slate-500 hover:border-[var(--brand-ink,#06054e)] hover:text-[var(--brand-ink,#06054e)] transition-colors duration-150"
       >
         <Upload size={15} />
         {selectedFile || currentUrl ? "Replace PDF" : "Upload PDF Flyer"}
@@ -1399,7 +1399,7 @@ export default function EventCreateEditForm({
         />
 
         {form.requiresRegistration && (
-          <div className="space-y-5 pt-2 pl-1 border-l-2 border-[#06054e]/20 ml-1 pl-4">
+          <div className="space-y-5 pt-2 pl-1 border-l-2 border-[var(--brand-ink,#06054e)]/20 ml-1 pl-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <FieldWrap label="Registration Deadline">
                 <input
@@ -1570,7 +1570,7 @@ export default function EventCreateEditForm({
 
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
-              <h1 className="text-3xl font-black uppercase text-[#06054e] leading-tight">
+              <h1 className="text-3xl font-black uppercase text-[var(--brand-ink,#06054e)] leading-tight">
                 {pageTitle}
               </h1>
               {isEditing && (
@@ -1582,7 +1582,7 @@ export default function EventCreateEditForm({
 
             {/* Quick status badge */}
             {form.status && (
-              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#06054e]/10 text-[#06054e] text-xs font-black uppercase tracking-wide mt-1">
+              <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)] text-xs font-black uppercase tracking-wide mt-1">
                 {form.status}
               </span>
             )}
@@ -1607,10 +1607,10 @@ export default function EventCreateEditForm({
                   className={[
                     "inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-black uppercase tracking-wide whitespace-nowrap border transition-all duration-150 shrink-0",
                     isActive
-                      ? "bg-[#06054e] text-white border-[#06054e] shadow-md"
+                      ? "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md"
                       : hasError
                       ? "bg-red-50 text-red-600 border-red-300 hover:border-red-400"
-                      : "bg-white text-slate-500 border-slate-200 hover:border-[#06054e] hover:text-[#06054e]",
+                      : "bg-white text-slate-500 border-slate-200 hover:border-[var(--brand-ink,#06054e)] hover:text-[var(--brand-ink,#06054e)]",
                   ].join(" ")}
                   aria-current={isActive ? "page" : undefined}
                 >
@@ -1648,7 +1648,7 @@ export default function EventCreateEditForm({
       {lifecycle && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-            <h2 className="text-lg font-black uppercase text-[#06054e]">{lifecycle === "postpone" ? "Postpone event" : "Cancel event"}</h2>
+            <h2 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)]">{lifecycle === "postpone" ? "Postpone event" : "Cancel event"}</h2>
             {lifecycle === "postpone" && (
               <label className="mt-4 block text-xs font-black uppercase tracking-wider text-slate-500">New date
                 <input type="date" value={lifeDate} onChange={(e) => setLifeDate(e.target.value)} className={INPUT_CLS + " mt-1"} />
@@ -1685,7 +1685,7 @@ export default function EventCreateEditForm({
           {locked ? (
             <div className="flex items-center gap-3 flex-wrap">
               <button type="button" onClick={() => setLocked(false)} disabled={submitting}
-                className="px-5 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-black uppercase text-slate-600 hover:border-[#06054e] hover:text-[#06054e] disabled:opacity-50">Edit</button>
+                className="px-5 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-black uppercase text-slate-600 hover:border-[var(--brand-ink,#06054e)] hover:text-[var(--brand-ink,#06054e)] disabled:opacity-50">Edit</button>
               {form.status !== "cancelled" && form.status !== "completed" && (
                 <>
                   <button type="button" onClick={() => { setLifeDate(form.startDate); setLifecycle("postpone"); }} disabled={submitting}
@@ -1695,7 +1695,7 @@ export default function EventCreateEditForm({
                 </>
               )}
               <button type="button" onClick={() => onSaved?.(saved?.id ?? event?.id ?? "")}
-                className="px-6 py-2.5 rounded-xl bg-[#06054e] text-white text-sm font-black uppercase tracking-wide hover:opacity-90">Done</button>
+                className="px-6 py-2.5 rounded-xl bg-[var(--brand-ink,#06054e)] text-white text-sm font-black uppercase tracking-wide hover:opacity-90">Done</button>
             </div>
           ) : (
           <div className="flex items-center gap-3 flex-wrap">
@@ -1703,7 +1703,7 @@ export default function EventCreateEditForm({
               type="button"
               onClick={() => handleSubmit(true)}
               disabled={submitting}
-              className="px-5 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-black uppercase text-slate-600 hover:border-[#06054e] hover:text-[#06054e] transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-5 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-black uppercase text-slate-600 hover:border-[var(--brand-ink,#06054e)] hover:text-[var(--brand-ink,#06054e)] transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? (
                 <span className="flex items-center gap-2">

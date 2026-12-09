@@ -82,9 +82,9 @@ export default function MatchModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm">
-      <div className="bg-white w-full max-w-2xl rounded-[40px] shadow-2xl border-4 border-[#06054e] max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="bg-white w-full max-w-2xl rounded-[40px] shadow-2xl border-4 border-[var(--brand-ink,#06054e)] max-h-[90vh] overflow-hidden flex flex-col">
         {/* HEADER */}
-        <div className="bg-[#06054e] p-6 text-white shrink-0">
+        <div className="bg-[var(--brand-ink,#06054e)] p-6 text-white shrink-0">
           <div className="flex justify-between items-start mb-2">
             <h2 className="text-xl font-black uppercase italic tracking-tighter">
               {isUpcoming ? "Fixture Details" : "Match Overview"}
@@ -177,7 +177,7 @@ export default function MatchModal({
               </p>
             </div>
             <div className="text-center">
-              <div className="text-5xl font-black italic text-[#06054e]">
+              <div className="text-5xl font-black italic text-[var(--brand-ink,#06054e)]">
                 {match.homeScore} - {match.awayScore}
               </div>
               {match.status === "Final (SO)" &&
@@ -247,7 +247,7 @@ export default function MatchModal({
                           : getCardEmoji(event.cardType || "")}
                       </div>
                     </div>
-                    <div className="w-10 h-10 rounded-full border-2 border-[#06054e] flex items-center justify-center text-[10px] font-black shrink-0 bg-white">
+                    <div className="w-10 h-10 rounded-full border-2 border-[var(--brand-ink,#06054e)] flex items-center justify-center text-[10px] font-black shrink-0 bg-white">
                       {event.time}'
                     </div>
                     <div className="flex-1"></div>

@@ -8,7 +8,7 @@ const sectionHeaderVariants = cva(
     variants: {
       border: {
         none: "",
-        bottom: "border-b-2 border-[#06054e] pb-4",
+        bottom: "border-b-2 border-[var(--brand-ink,#06054e)] pb-4",
         bottomLight: "border-b-2 border-slate-200 pb-4",
       },
       spacing: {
@@ -64,7 +64,7 @@ export default function SectionHeader({
   return (
     <div className={cn(sectionHeaderVariants({ border, spacing }), className)}>
       <div className="flex flex-col">
-        <h3 className="text-lg font-black uppercase italic text-[#06054e] mb-1">
+        <h3 className="text-lg font-black uppercase italic text-[var(--brand-ink,#06054e)] mb-1">
           {title}
         </h3>
         {subtitle && (
@@ -89,12 +89,12 @@ export function LargeSectionHeader({
   return (
     <div
       className={cn(
-        "mb-6 pb-6 border-b-2 border-[#06054e] flex flex-col md:flex-row justify-between items-start md:items-center gap-4",
+        "mb-6 pb-6 border-b-2 border-[var(--brand-ink,#06054e)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4",
         className
       )}
     >
       <div className="flex flex-col">
-        <h2 className="text-3xl font-black uppercase italic text-[#06054e] mb-2">
+        <h2 className="text-3xl font-black uppercase italic text-[var(--brand-ink,#06054e)] mb-2">
           {title}
         </h2>
         {subtitle && (
@@ -149,12 +149,12 @@ export function TableHeader({
   return (
     <div
       className={cn(
-        "mb-6 pb-4 border-b-2 border-[#06054e] flex justify-between items-center",
+        "mb-6 pb-4 border-b-2 border-[var(--brand-ink,#06054e)] flex justify-between items-center",
         className
       )}
     >
       <div className="flex flex-col">
-        <h3 className="text-xl font-black uppercase italic text-[#06054e] mb-1">
+        <h3 className="text-xl font-black uppercase italic text-[var(--brand-ink,#06054e)] mb-1">
           {title}
         </h3>
         {subtitle && (

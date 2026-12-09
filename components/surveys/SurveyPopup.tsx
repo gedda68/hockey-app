@@ -50,7 +50,7 @@ export default function SurveyPopup() {
     <div className="fixed inset-0 z-[1000] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={survey.title}>
       <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7">
         <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 className="text-xl font-black text-[#06054e]">{survey.title}</h2>
+          <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)]">{survey.title}</h2>
           <button type="button" aria-label="Remind me later" onClick={() => close(true)} className="rounded-full p-1 text-slate-500 hover:bg-slate-100"><X size={20} /></button>
         </div>
         <SurveyForm

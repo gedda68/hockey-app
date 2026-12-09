@@ -11,7 +11,7 @@ import { TYPE_HELP, TYPE_LABEL, type RequestType } from "@/lib/privacy/rules";
 
 interface Row { requestId: string; type: RequestType; status: string; receivedAt: string; dueAt: string; completedAt?: string; liftedAt?: string; refusal?: { ground: string; reason: string }; details?: string }
 
-const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
+const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
 const btn = "rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wide";
 const day = (s?: string) => (s ? new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "");
 const STATUS: Record<string, string> = { received: "Received", in_progress: "Being handled", awaiting_approval: "Waiting for approval", completed: "Done", refused: "Not fully met", withdrawn: "Withdrawn" };
@@ -66,7 +66,7 @@ export default function MyPrivacyPage() {
       <section className="rounded-2xl border-2 border-slate-200 bg-white p-5">
         <h2 className="text-sm font-black uppercase tracking-wide text-slate-700">{TYPE_LABEL.access}</h2>
         <p className="mt-1 text-sm text-slate-600">{TYPE_HELP.access} It is free and ready straight away. Opinions that selectors or administrators wrote about you, and safety reports, are checked by a person first; if something is held back, the file says so.</p>
-        <button onClick={() => window.location.assign("/api/member/privacy/export")} className={`${btn} mt-3 bg-[#06054e] text-white`}>Download my information</button>
+        <button onClick={() => window.location.assign("/api/member/privacy/export")} className={`${btn} mt-3 bg-[var(--brand-ink,#06054e)] text-white`}>Download my information</button>
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">

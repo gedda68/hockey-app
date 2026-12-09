@@ -273,7 +273,7 @@ function UnavailableZone({ rosterId, players, onReturn }: {
                     <button
                       type="button"
                       onClick={() => onReturn(player)}
-                      className="text-[10px] font-black text-slate-400 uppercase opacity-0 group-hover:opacity-100 transition-opacity hover:text-[#06054e] px-2 py-1 rounded-lg hover:bg-slate-100 flex-shrink-0 mt-0.5"
+                      className="text-[10px] font-black text-slate-400 uppercase opacity-0 group-hover:opacity-100 transition-opacity hover:text-[var(--brand-ink,#06054e)] px-2 py-1 rounded-lg hover:bg-slate-100 flex-shrink-0 mt-0.5"
                       title="Return to squad"
                     >
                       Return
@@ -606,7 +606,7 @@ export default function RosterCard({
             <button
               style={readOnly ? { display: "none" } : undefined}
               onClick={onAddTeam}
-              className="px-8 py-4 bg-[#06054e] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg inline-flex items-center gap-2"
+              className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg inline-flex items-center gap-2"
             >
               <svg
                 className="w-5 h-5"

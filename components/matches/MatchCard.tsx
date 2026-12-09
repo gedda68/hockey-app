@@ -16,7 +16,7 @@ const scoreVariants = cva(
         win: "text-green-600",
         loss: "text-red-600",
         draw: "text-slate-600",
-        pending: "text-[#06054e]",
+        pending: "text-[var(--brand-ink,#06054e)]",
       },
     },
     defaultVariants: {
@@ -27,7 +27,7 @@ const scoreVariants = cva(
 
 /** Same size + colour for every card action (navy = former ladder header colour). */
 const actionButtonClass =
-  "inline-flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[#06054e] px-4 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#1a1870] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 @2xl:w-full @2xl:flex-none";
+  "inline-flex h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--brand-ink,#06054e)] px-4 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-[#1a1870] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 @2xl:w-full @2xl:flex-none";
 
 interface MatchCardProps {
   match: Match;
@@ -78,7 +78,7 @@ export default function MatchCard({
             })}
           </Text>
           {showDivision && match.division ? (
-            <Text variant="tiny" className="font-black uppercase text-[#06054e]">
+            <Text variant="tiny" className="font-black uppercase text-[var(--brand-ink,#06054e)]">
               {String(match.division)}
             </Text>
           ) : null}

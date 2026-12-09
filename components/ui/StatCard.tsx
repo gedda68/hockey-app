@@ -23,7 +23,7 @@ export default function StatCard({
   subtitle,
   containerClassName = "p-6",
   labelClassName = "text-sm text-slate-500",
-  valueClassName = "text-3xl text-[#06054e]",
+  valueClassName = "text-3xl text-[var(--brand-ink,#06054e)]",
   subtitleClassName = "text-xs text-slate-500",
   iconClassName = "text-4xl",
 }: StatCardProps) {

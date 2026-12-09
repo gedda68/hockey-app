@@ -52,19 +52,19 @@ export default async function ClubFeesPage({
       <div className="flex items-center gap-2 text-sm">
         <Link
           href="/admin/clubs"
-          className="font-bold text-slate-600 hover:text-[#06054e]"
+          className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]"
         >
           Clubs
         </Link>
         <span className="text-slate-400">/</span>
         <Link
           href={`/admin/clubs/${id}/edit`}
-          className="font-bold text-slate-600 hover:text-[#06054e]"
+          className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]"
         >
           {club.name}
         </Link>
         <span className="text-slate-400">/</span>
-        <span className="font-bold text-[#06054e]">Fees</span>
+        <span className="font-bold text-[var(--brand-ink,#06054e)]">Fees</span>
       </div>
 
       {/* Back link */}

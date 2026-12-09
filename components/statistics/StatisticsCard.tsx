@@ -5,7 +5,7 @@ const cardVariants = cva(
   "bg-white rounded-3xl p-6 shadow-lg hover:shadow-xl transition-all"
 );
 
-const valueVariants = cva("text-4xl font-black text-[#06054e]");
+const valueVariants = cva("text-4xl font-black text-[var(--brand-ink,#06054e)]");
 
 const trendVariants = cva("text-xs font-black uppercase", {
   variants: {
@@ -40,7 +40,7 @@ export default function StatisticsCard({
   return (
     <div className={cardVariants()}>
       {/* Icon */}
-      {icon && <div className="mb-4 text-[#06054e] opacity-20">{icon}</div>}
+      {icon && <div className="mb-4 text-[var(--brand-ink,#06054e)] opacity-20">{icon}</div>}
 
       {/* Title */}
       <div className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] mb-2">

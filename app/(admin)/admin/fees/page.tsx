@@ -106,7 +106,7 @@ function RecordPaymentModal({
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={onClose}>
       <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-6 py-5 bg-[#06054e] rounded-t-3xl">
+        <div className="flex items-center justify-between px-6 py-5 bg-[var(--brand-ink,#06054e)] rounded-t-3xl">
           <div className="flex items-center gap-3">
             <Banknote size={18} className="text-yellow-400" />
             <h2 className="font-black uppercase text-white text-sm">Record Payment</h2>
@@ -119,9 +119,9 @@ function RecordPaymentModal({
         <div className="px-6 py-5 space-y-4">
           {/* Player + fee info */}
           <div className="bg-slate-50 rounded-2xl px-4 py-3">
-            <p className="font-black text-[#06054e] text-sm">{form.playerName}</p>
+            <p className="font-black text-[var(--brand-ink,#06054e)] text-sm">{form.playerName}</p>
             <p className="text-xs text-slate-500 mt-0.5">{form.description}</p>
-            <p className="text-2xl font-black text-[#06054e] mt-2">{fmt(form.amount)}</p>
+            <p className="text-2xl font-black text-[var(--brand-ink,#06054e)] mt-2">{fmt(form.amount)}</p>
           </div>
 
           {/* Payment method */}
@@ -133,7 +133,7 @@ function RecordPaymentModal({
                   key={m}
                   onClick={() => onChange({ method: m })}
                   className={`py-2 px-3 rounded-xl text-xs font-black uppercase border-2 transition-all ${
-                    form.method === m ? "bg-[#06054e] text-white border-[#06054e]" : "bg-white text-slate-500 border-slate-200 hover:border-[#06054e]/40"
+                    form.method === m ? "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)]" : "bg-white text-slate-500 border-slate-200 hover:border-[var(--brand-ink,#06054e)]/40"
                   }`}
                 >
                   {m === "bank_transfer" ? "Bank" : m === "stripe" ? "Card" : m.charAt(0).toUpperCase() + m.slice(1)}
@@ -150,7 +150,7 @@ function RecordPaymentModal({
               value={form.transactionId}
               onChange={(e) => onChange({ transactionId: e.target.value })}
               placeholder="Receipt #, BSB ref, etc."
-              className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+              className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             />
           </div>
 
@@ -161,7 +161,7 @@ function RecordPaymentModal({
               type="date"
               value={form.paidDate}
               onChange={(e) => onChange({ paidDate: e.target.value })}
-              className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+              className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             />
           </div>
 
@@ -173,7 +173,7 @@ function RecordPaymentModal({
               value={form.notes}
               onChange={(e) => onChange({ notes: e.target.value })}
               placeholder="Any additional notes…"
-              className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none resize-none"
+              className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none resize-none"
             />
           </div>
 
@@ -252,7 +252,7 @@ Representative Hockey Administration`;
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={onClose}>
       <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-6 py-5 bg-[#06054e] rounded-t-3xl sticky top-0 z-10">
+        <div className="flex items-center justify-between px-6 py-5 bg-[var(--brand-ink,#06054e)] rounded-t-3xl sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <Mail size={18} className="text-yellow-400" />
             <h2 className="font-black uppercase text-white text-sm">
@@ -269,7 +269,7 @@ Representative Hockey Administration`;
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-black uppercase text-slate-500">Email Addresses ({Object.keys(byPlayer).length})</label>
-              <button onClick={copyEmails} className="flex items-center gap-1.5 text-xs font-black text-[#06054e] hover:text-[#0a0870] transition-colors">
+              <button onClick={copyEmails} className="flex items-center gap-1.5 text-xs font-black text-[var(--brand-ink,#06054e)] hover:text-[#0a0870] transition-colors">
                 {copied ? <CheckCircle size={12} className="text-green-600" /> : <Copy size={12} />}
                 {copied ? "Copied!" : "Copy All"}
               </button>
@@ -292,7 +292,7 @@ Representative Hockey Administration`;
               {Object.entries(byPlayer).map(([pid, records]) => (
                 <div key={pid} className="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-xl">
                   <div>
-                    <span className="text-sm font-black text-[#06054e]">{records[0].playerName}</span>
+                    <span className="text-sm font-black text-[var(--brand-ink,#06054e)]">{records[0].playerName}</span>
                     {records[0].clubName && <span className="text-xs text-slate-400 ml-2">{records[0].clubName}</span>}
                   </div>
                   <div className="text-right">
@@ -311,7 +311,7 @@ Representative Hockey Administration`;
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-black uppercase text-slate-500">Email Template</label>
-              <button onClick={copyTemplate} className="flex items-center gap-1.5 text-xs font-black text-[#06054e] hover:text-[#0a0870] transition-colors">
+              <button onClick={copyTemplate} className="flex items-center gap-1.5 text-xs font-black text-[var(--brand-ink,#06054e)] hover:text-[#0a0870] transition-colors">
                 <Copy size={12} />
                 Copy Template
               </button>
@@ -516,7 +516,7 @@ export default function FeesPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="bg-[#06054e] text-white px-6 pt-10 pb-20">
+      <div className="bg-[var(--brand-ink,#06054e)] text-white px-6 pt-10 pb-20">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between gap-3 mb-2">
             <div className="flex items-center gap-3">
@@ -547,7 +547,7 @@ export default function FeesPage() {
             <select
               value={season}
               onChange={(e) => { setSeason(e.target.value); setAgeGroupFilter("all"); }}
-              className="px-3 py-2 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold text-[#06054e] focus:border-[#06054e] focus:outline-none"
+              className="px-3 py-2 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)] focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             >
               {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
@@ -560,7 +560,7 @@ export default function FeesPage() {
               <select
                 value={ageGroupFilter}
                 onChange={(e) => setAgeGroupFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold text-[#06054e] focus:border-[#06054e] focus:outline-none"
+                className="px-3 py-2 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)] focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               >
                 <option value="all">All Divisions</option>
                 {ageGroups.map((g) => <option key={g} value={g!}>{g}</option>)}
@@ -575,7 +575,7 @@ export default function FeesPage() {
                 key={s}
                 onClick={() => setStatusFilter(s)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase transition-all ${
-                  statusFilter === s ? "bg-[#06054e] text-white" : "bg-slate-100 text-slate-500 hover:text-[#06054e]"
+                  statusFilter === s ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-slate-100 text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
                 }`}
               >
                 {s === "all" ? "All" : s}
@@ -591,7 +591,7 @@ export default function FeesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search player or club…"
-              className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+              className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             />
           </div>
         </div>
@@ -599,8 +599,8 @@ export default function FeesPage() {
         {/* ── Summary stats ────────────────────────────────────────────────── */}
         {summary && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl p-5 shadow-sm border-l-4 border-[#06054e]">
-              <p className="text-2xl font-black text-[#06054e]">{fmt(summary.total)}</p>
+            <div className="bg-white rounded-2xl p-5 shadow-sm border-l-4 border-[var(--brand-ink,#06054e)]">
+              <p className="text-2xl font-black text-[var(--brand-ink,#06054e)]">{fmt(summary.total)}</p>
               <p className="text-xs font-black uppercase text-slate-400 mt-1">Total Billed</p>
               <p className="text-[10px] text-slate-400 mt-0.5">{summary.count} record{summary.count !== 1 ? "s" : ""}</p>
             </div>
@@ -622,7 +622,7 @@ export default function FeesPage() {
 
         {/* ── Bulk action bar (shows when items selected) ───────────────── */}
         {selected.size > 0 && (
-          <div className="bg-[#06054e] rounded-2xl px-5 py-3 flex items-center gap-4 flex-wrap shadow-lg">
+          <div className="bg-[var(--brand-ink,#06054e)] rounded-2xl px-5 py-3 flex items-center gap-4 flex-wrap shadow-lg">
             <span className="text-white font-black text-sm">
               {selected.size} selected
             </span>
@@ -636,7 +636,7 @@ export default function FeesPage() {
               </button>}
               {canEditFees && <button
                 onClick={() => setShowReminder(true)}
-                className="flex items-center gap-1.5 px-4 py-2 bg-yellow-400 hover:bg-yellow-300 text-[#06054e] rounded-xl text-xs font-black uppercase transition-all"
+                className="flex items-center gap-1.5 px-4 py-2 bg-yellow-400 hover:bg-yellow-300 text-[var(--brand-ink,#06054e)] rounded-xl text-xs font-black uppercase transition-all"
               >
                 <Mail size={13} />
                 Send Reminders
@@ -672,7 +672,7 @@ export default function FeesPage() {
                 {statusFilter !== "all" ? `No ${statusFilter} fees for ${season}.` : `No nomination fees recorded for ${season}.`}
               </p>
               {statusFilter !== "all" && (
-                <button onClick={() => setStatusFilter("all")} className="mt-4 text-xs font-black text-[#06054e] underline">
+                <button onClick={() => setStatusFilter("all")} className="mt-4 text-xs font-black text-[var(--brand-ink,#06054e)] underline">
                   Show all statuses
                 </button>
               )}
@@ -681,7 +681,7 @@ export default function FeesPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-[#06054e] text-white text-[10px] uppercase font-black">
+                  <tr className="bg-[var(--brand-ink,#06054e)] text-white text-[10px] uppercase font-black">
                     <th className="px-4 py-3 rounded-tl-3xl w-8">
                       <input
                         type="checkbox"
@@ -733,7 +733,7 @@ export default function FeesPage() {
 
                           {/* Player */}
                           <td className="px-4 py-3">
-                            <p className="font-black text-[#06054e] leading-tight">{fee.playerName}</p>
+                            <p className="font-black text-[var(--brand-ink,#06054e)] leading-tight">{fee.playerName}</p>
                             <p className="text-[10px] text-slate-400 font-bold">{fee.clubName ?? "—"}</p>
                             {fee.playerEmail && (
                               <p className="text-[10px] text-slate-400 truncate max-w-[160px]">{fee.playerEmail}</p>
@@ -743,7 +743,7 @@ export default function FeesPage() {
                           {/* Division */}
                           <td className="px-4 py-3">
                             {fee.ageGroup && (
-                              <span className="px-2 py-0.5 bg-[#06054e]/10 text-[#06054e] rounded-lg text-[10px] font-black uppercase">
+                              <span className="px-2 py-0.5 bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)] rounded-lg text-[10px] font-black uppercase">
                                 {fee.ageGroup}
                               </span>
                             )}
@@ -756,7 +756,7 @@ export default function FeesPage() {
                           <td className="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">{formatDate(fee.date)}</td>
 
                           {/* Amount */}
-                          <td className="px-4 py-3 text-right font-black text-[#06054e] whitespace-nowrap">
+                          <td className="px-4 py-3 text-right font-black text-[var(--brand-ink,#06054e)] whitespace-nowrap">
                             {fmt(fee.amount)}
                           </td>
 
@@ -819,7 +819,7 @@ export default function FeesPage() {
                                       setSelected(new Set([key]));
                                       setShowReminder(true);
                                     }}
-                                    className="p-1.5 text-slate-400 hover:text-[#06054e] transition-colors"
+                                    className="p-1.5 text-slate-400 hover:text-[var(--brand-ink,#06054e)] transition-colors"
                                     title="Send reminder"
                                   >
                                     <Mail size={13} />
@@ -845,7 +845,7 @@ export default function FeesPage() {
                                     else next.add(rowKey);
                                     return next;
                                   })}
-                                  className="p-1.5 text-slate-400 hover:text-[#06054e] transition-colors"
+                                  className="p-1.5 text-slate-400 hover:text-[var(--brand-ink,#06054e)] transition-colors"
                                 >
                                   {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                                 </button>
@@ -909,7 +909,7 @@ export default function FeesPage() {
           <div className="flex justify-end">
             <button
               onClick={() => setShowReminder(true)}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[#06054e] hover:bg-[#0a0870] text-white rounded-2xl text-xs font-black uppercase transition-all shadow-md"
+              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white rounded-2xl text-xs font-black uppercase transition-all shadow-md"
             >
               <Mail size={14} />
               Send Reminders to All Outstanding ({filteredFees.filter((f) => f.status === "pending" || f.status === "overdue").length})

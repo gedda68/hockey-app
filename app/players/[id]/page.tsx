@@ -39,7 +39,7 @@ export default function PlayerProfile() {
   return (
     <div className="min-h-screen bg-slate-50 pb-20">
       {/* Bio Hero Section */}
-      <div className="bg-[#06054e] text-white pt-16 pb-32 px-4">
+      <div className="bg-[var(--brand-ink,#06054e)] text-white pt-16 pb-32 px-4">
         <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center gap-8">
           <div className="w-32 h-32 bg-white/10 rounded-full border-4 border-yellow-400 flex items-center justify-center text-5xl font-black">
             {bio.name.charAt(0)}
@@ -49,7 +49,7 @@ export default function PlayerProfile() {
               {bio.name}
             </h1>
             <div className="flex flex-wrap gap-4 justify-center md:justify-start">
-              <span className="px-3 py-1 bg-yellow-400 text-[#06054e] rounded-full text-xs font-black uppercase">
+              <span className="px-3 py-1 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] rounded-full text-xs font-black uppercase">
                 {bio.primaryPosition}
               </span>
               <span className="px-3 py-1 bg-white/10 rounded-full text-xs font-bold border border-white/20">
@@ -72,7 +72,7 @@ export default function PlayerProfile() {
                 <span className="text-slate-500 font-bold text-sm">
                   Secondary Position
                 </span>
-                <span className="font-black text-[#06054e]">
+                <span className="font-black text-[var(--brand-ink,#06054e)]">
                   {bio.secondaryPosition || "None"}
                 </span>
               </div>
@@ -92,7 +92,7 @@ export default function PlayerProfile() {
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
             <div className="p-6 border-b border-slate-50 bg-slate-50/50 flex items-center gap-2">
-              <Target size={18} className="text-[#06054e]" />
+              <Target size={18} className="text-[var(--brand-ink,#06054e)]" />
               <h2 className="font-black uppercase text-sm tracking-tighter">
                 Career Statistics
               </h2>
@@ -116,7 +116,7 @@ export default function PlayerProfile() {
                       key={s.season}
                       className="hover:bg-slate-50/50 transition-colors"
                     >
-                      <td className="px-6 py-4 font-black text-[#06054e]">
+                      <td className="px-6 py-4 font-black text-[var(--brand-ink,#06054e)]">
                         {s.season}
                       </td>
                       <td className="px-6 py-4 text-center font-bold">

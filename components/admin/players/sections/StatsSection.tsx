@@ -81,7 +81,7 @@ function sumField(records: PlayerHistory[], field: keyof PlayerHistory): number 
 function TrendBar({
   value,
   max,
-  colour = "bg-[#06054e]",
+  colour = "bg-[var(--brand-ink,#06054e)]",
 }: {
   value: number;
   max: number;
@@ -123,7 +123,7 @@ function StatInput({
           onChange(raw === "" ? undefined : Math.max(0, parseInt(raw, 10)));
         }}
         placeholder={placeholder}
-        className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm text-center font-black focus:border-[#06054e] focus:outline-none bg-white"
+        className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm text-center font-black focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
       />
     </div>
   );
@@ -160,14 +160,14 @@ function SeasonCard({
       {/* Card header */}
       <div className="flex items-center gap-4 p-4">
         {/* Season badge */}
-        <div className="w-14 h-14 rounded-xl bg-[#06054e] text-white flex flex-col items-center justify-center flex-shrink-0">
+        <div className="w-14 h-14 rounded-xl bg-[var(--brand-ink,#06054e)] text-white flex flex-col items-center justify-center flex-shrink-0">
           <span className="text-xs font-black leading-none">{record.season}</span>
           <span className="text-[9px] font-bold text-white/60 mt-0.5 uppercase">Season</span>
         </div>
 
         {/* Club / team info */}
         <div className="flex-1 min-w-0">
-          <p className="font-black text-[#06054e] text-sm leading-tight truncate">
+          <p className="font-black text-[var(--brand-ink,#06054e)] text-sm leading-tight truncate">
             {record.clubName || <span className="text-slate-400 font-bold">No club</span>}
           </p>
           <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-0.5">
@@ -181,7 +181,7 @@ function SeasonCard({
               <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded-full border ${
                 gk
                   ? "bg-amber-50 text-amber-700 border-amber-200"
-                  : "bg-[#06054e]/5 text-[#06054e] border-[#06054e]/10"
+                  : "bg-[var(--brand-ink,#06054e)]/5 text-[var(--brand-ink,#06054e)] border-[var(--brand-ink,#06054e)]/10"
               }`}>
                 {record.position}
               </span>
@@ -193,14 +193,14 @@ function SeasonCard({
         <div className="flex items-center gap-1 flex-shrink-0">
           <button
             onClick={onEdit}
-            className="p-1.5 text-slate-400 hover:text-[#06054e] transition-colors rounded-lg"
+            className="p-1.5 text-slate-400 hover:text-[var(--brand-ink,#06054e)] transition-colors rounded-lg"
             title="Edit stats"
           >
             <Edit3 size={14} />
           </button>
           <button
             onClick={() => setShowMore((v) => !v)}
-            className="p-1.5 text-slate-400 hover:text-[#06054e] transition-colors rounded-lg"
+            className="p-1.5 text-slate-400 hover:text-[var(--brand-ink,#06054e)] transition-colors rounded-lg"
             title="Toggle details"
           >
             {showMore ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -219,7 +219,7 @@ function SeasonCard({
       {hasAnyStats && (
         <div className={`grid gap-px border-t border-slate-100 ${gk ? "grid-cols-4" : "grid-cols-4"}`}>
           <div className="px-3 py-2 text-center">
-            <p className="text-lg font-black text-[#06054e]">{dash(record.gamesPlayed)}</p>
+            <p className="text-lg font-black text-[var(--brand-ink,#06054e)]">{dash(record.gamesPlayed)}</p>
             <p className="text-[9px] font-black uppercase text-slate-400">Games</p>
           </div>
           {gk ? (
@@ -240,15 +240,15 @@ function SeasonCard({
           ) : (
             <>
               <div className="px-3 py-2 text-center border-l border-slate-100">
-                <p className="text-lg font-black text-[#06054e]">{dash(record.goals)}</p>
+                <p className="text-lg font-black text-[var(--brand-ink,#06054e)]">{dash(record.goals)}</p>
                 <p className="text-[9px] font-black uppercase text-slate-400">Goals</p>
               </div>
               <div className="px-3 py-2 text-center border-l border-slate-100">
-                <p className="text-lg font-black text-[#06054e]">{dash(record.assists)}</p>
+                <p className="text-lg font-black text-[var(--brand-ink,#06054e)]">{dash(record.assists)}</p>
                 <p className="text-[9px] font-black uppercase text-slate-400">Assists</p>
               </div>
               <div className="px-3 py-2 text-center border-l border-slate-100">
-                <p className="text-lg font-black text-[#06054e]">{goalPoints > 0 ? goalPoints : "—"}</p>
+                <p className="text-lg font-black text-[var(--brand-ink,#06054e)]">{goalPoints > 0 ? goalPoints : "—"}</p>
                 <p className="text-[9px] font-black uppercase text-slate-400">Pts (G+A)</p>
               </div>
             </>
@@ -442,7 +442,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
 
       {/* ── Career summary ─────────────────────────────────────────────────── */}
       {playHistory.length > 0 && (
-        <div className="rounded-2xl bg-[#06054e] p-5 text-white">
+        <div className="rounded-2xl bg-[var(--brand-ink,#06054e)] p-5 text-white">
           <p className="text-[10px] font-black uppercase tracking-widest text-white/50 mb-4">Career Totals</p>
           <div className={`grid gap-4 ${isMainlyGK ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2 sm:grid-cols-4"}`}>
             <div className="text-center">
@@ -532,7 +532,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
       {!showForm && (
         <button
           onClick={openAdd}
-          className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-slate-300 text-slate-500 hover:text-[#06054e] hover:border-[#06054e]/40 rounded-2xl text-sm font-black uppercase transition-colors"
+          className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-slate-300 text-slate-500 hover:text-[var(--brand-ink,#06054e)] hover:border-[var(--brand-ink,#06054e)]/40 rounded-2xl text-sm font-black uppercase transition-colors"
         >
           <Plus size={16} />
           Add Season Stats
@@ -541,8 +541,8 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
 
       {/* ── Add / Edit form ─────────────────────────────────────────────────── */}
       {showForm && (
-        <div className="border-2 border-[#06054e]/20 rounded-2xl p-5 bg-[#06054e]/5 space-y-5">
-          <p className="text-xs font-black uppercase text-[#06054e] tracking-widest">
+        <div className="border-2 border-[var(--brand-ink,#06054e)]/20 rounded-2xl p-5 bg-[var(--brand-ink,#06054e)]/5 space-y-5">
+          <p className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] tracking-widest">
             {editingId ? "Edit Season Stats" : "New Season Stats"}
           </p>
 
@@ -562,7 +562,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
               <select
                 value={form.season}
                 onChange={(e) => setField("season", e.target.value)}
-                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               >
                 {SEASON_OPTIONS.map((y) => (
                   <option key={y} value={y}>{y}</option>
@@ -579,7 +579,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
                 value={form.clubName}
                 onChange={(e) => setField("clubName", e.target.value)}
                 placeholder="Club name"
-                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               />
             </div>
 
@@ -590,7 +590,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
                 value={form.teamName ?? ""}
                 onChange={(e) => setField("teamName", e.target.value)}
                 placeholder="e.g. Under 16s"
-                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               />
             </div>
 
@@ -601,7 +601,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
                 value={form.division ?? ""}
                 onChange={(e) => setField("division", e.target.value)}
                 placeholder="e.g. State League Div 1"
-                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               />
             </div>
 
@@ -610,7 +610,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
               <select
                 value={form.position ?? "Forward"}
                 onChange={(e) => setField("position", e.target.value)}
-                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               >
                 {POSITIONS.map((p) => (
                   <option key={p} value={p}>{p}</option>
@@ -655,7 +655,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
                 </label>
                 <input type="number" min={0} value={form.greenCards ?? ""}
                   onChange={(e) => setField("greenCards", e.target.value === "" ? undefined : parseInt(e.target.value))}
-                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm text-center font-black focus:border-[#06054e] focus:outline-none bg-white"
+                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm text-center font-black focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
                   placeholder="0"
                 />
               </div>
@@ -665,7 +665,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
                 </label>
                 <input type="number" min={0} value={form.yellowCards ?? ""}
                   onChange={(e) => setField("yellowCards", e.target.value === "" ? undefined : parseInt(e.target.value))}
-                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm text-center font-black focus:border-[#06054e] focus:outline-none bg-white"
+                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm text-center font-black focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
                   placeholder="0"
                 />
               </div>
@@ -675,7 +675,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
                 </label>
                 <input type="number" min={0} value={form.redCards ?? ""}
                   onChange={(e) => setField("redCards", e.target.value === "" ? undefined : parseInt(e.target.value))}
-                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm text-center font-black focus:border-[#06054e] focus:outline-none bg-white"
+                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm text-center font-black focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
                   placeholder="0"
                 />
               </div>
@@ -696,7 +696,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
                 value={form.notes ?? ""}
                 onChange={(e) => setField("notes", e.target.value)}
                 placeholder="e.g. Competed at State Championships"
-                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none bg-white"
+                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none bg-white"
               />
             </div>
           </div>
@@ -711,7 +711,7 @@ export default function StatsSection({ formData, onChange }: BaseSectionProps) {
             </button>
             <button
               onClick={handleSave}
-              className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[#06054e] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all"
+              className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all"
             >
               <Check size={15} />
               {editingId ? "Update Stats" : "Save Stats"}

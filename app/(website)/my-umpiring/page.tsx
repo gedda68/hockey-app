@@ -83,13 +83,13 @@ export default function MyUmpiringPage() {
   if (!isAuthenticated) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="text-2xl font-black text-[#06054e]">My umpiring</h1>
+        <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">My umpiring</h1>
         <p className="mt-4 font-bold text-slate-600">
           Sign in to see your assignments and respond to offers.
         </p>
         <Link
           href="/login?callbackUrl=/my-umpiring"
-          className="mt-6 inline-block rounded-xl bg-[#06054e] px-5 py-2 text-sm font-black text-white"
+          className="mt-6 inline-block rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-black text-white"
         >
           Log in
         </Link>
@@ -100,7 +100,7 @@ export default function MyUmpiringPage() {
   if (!user?.memberId) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="text-2xl font-black text-[#06054e]">My umpiring</h1>
+        <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">My umpiring</h1>
         <p className="mt-4 font-bold text-slate-600">
           Your account does not have a linked member profile, so assignments cannot
           be matched. Contact your association if you expect to see fixtures here.
@@ -112,7 +112,7 @@ export default function MyUmpiringPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-black text-[#06054e]">My umpiring</h1>
+        <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">My umpiring</h1>
         <button
           type="button"
           className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold"
@@ -151,7 +151,7 @@ export default function MyUmpiringPage() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-black text-[#06054e]">
+                    <p className="font-black text-[var(--brand-ink,#06054e)]">
                       {a.umpireType}
                       {a.isStandby ? (
                         <span className="ml-2 text-xs font-bold uppercase text-amber-700">

@@ -42,7 +42,7 @@ export default function EventMap({ place, height = 260, className = "" }: { plac
         href={`https://www.google.com/maps/search/?api=1&query=${q}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="block bg-white px-3 py-2 text-center text-xs font-black uppercase tracking-wide text-slate-600 hover:text-[#06054e]"
+        className="block bg-white px-3 py-2 text-center text-xs font-black uppercase tracking-wide text-slate-600 hover:text-[var(--brand-ink,#06054e)]"
       >
         Open in Google Maps ↗
       </a>

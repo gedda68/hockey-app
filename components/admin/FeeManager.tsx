@@ -173,7 +173,7 @@ function CategoryCard({ category, accentColor, onUpdate }: CategoryCardProps) {
         <div className="flex items-center gap-3">
           <span className="text-2xl">{category.icon}</span>
           <div>
-            <h3 className="text-lg font-black text-[#06054e]">{category.label}</h3>
+            <h3 className="text-lg font-black text-[var(--brand-ink,#06054e)]">{category.label}</h3>
             <p className="text-sm text-slate-500 font-medium">{category.description}</p>
           </div>
         </div>
@@ -223,14 +223,14 @@ function CategoryCard({ category, accentColor, onUpdate }: CategoryCardProps) {
                       <td className="py-2 pr-3">
                         <input
                           type="text"
-                          className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#06054e]/20 focus:border-[#06054e]"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/20 focus:border-[var(--brand-ink,#06054e)]"
                           placeholder="Fee name"
                           value={fee.name}
                           onChange={(e) => updateFee(fee.id, "name", e.target.value)}
                         />
                       </td>
                       <td className="py-2 pr-3">
-                        <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-[#06054e]/20 focus-within:border-[#06054e]">
+                        <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-[var(--brand-ink,#06054e)]/20 focus-within:border-[var(--brand-ink,#06054e)]">
                           <span className="px-2 py-1.5 bg-slate-50 text-slate-500 font-bold text-sm border-r border-slate-200">
                             $
                           </span>
@@ -249,7 +249,7 @@ function CategoryCard({ category, accentColor, onUpdate }: CategoryCardProps) {
                       <td className="py-2 pr-3">
                         <input
                           type="text"
-                          className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#06054e]/20 focus:border-[#06054e]"
+                          className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/20 focus:border-[var(--brand-ink,#06054e)]"
                           placeholder="Optional description"
                           value={fee.description ?? ""}
                           onChange={(e) => updateFee(fee.id, "description", e.target.value)}
@@ -258,7 +258,7 @@ function CategoryCard({ category, accentColor, onUpdate }: CategoryCardProps) {
                       <td className="py-2 pr-3 text-center">
                         <input
                           type="checkbox"
-                          className="w-4 h-4 rounded accent-[#06054e] cursor-pointer"
+                          className="w-4 h-4 rounded accent-[var(--brand-ink,#06054e)] cursor-pointer"
                           checked={fee.isActive}
                           onChange={(e) => updateFee(fee.id, "isActive", e.target.checked)}
                         />
@@ -283,7 +283,7 @@ function CategoryCard({ category, accentColor, onUpdate }: CategoryCardProps) {
           <button
             type="button"
             onClick={addFee}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-bold rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-[#06054e] hover:text-[#06054e] transition-colors"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-bold rounded-xl border-2 border-dashed border-slate-300 text-slate-500 hover:border-[var(--brand-ink,#06054e)] hover:text-[var(--brand-ink,#06054e)] transition-colors"
           >
             <Plus size={16} />
             Add Fee
@@ -419,7 +419,7 @@ export default function FeeManager({
               💵
             </div>
             <div>
-              <h1 className="text-3xl font-black text-[#06054e]">Fee Management</h1>
+              <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">Fee Management</h1>
               <p className="text-slate-500 font-bold">{entityName}</p>
             </div>
           </div>

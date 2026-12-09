@@ -24,12 +24,12 @@ export default function HomeNewsAside({ items }: { items: HomeNewsLite[] }) {
   return (
     <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between gap-2 mb-4">
-        <h2 className="text-lg font-black uppercase text-[#06054e] tracking-tight">
+        <h2 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)] tracking-tight">
           Latest news
         </h2>
         <Link
           href="/news"
-          className="text-[10px] font-black uppercase text-slate-500 hover:text-[#06054e] shrink-0"
+          className="text-[10px] font-black uppercase text-slate-500 hover:text-[var(--brand-ink,#06054e)] shrink-0"
         >
           All →
         </Link>
@@ -50,7 +50,7 @@ export default function HomeNewsAside({ items }: { items: HomeNewsLite[] }) {
               <li key={item.id}>
                 <Link
                   href={`/news/${encodeURIComponent(item.id)}`}
-                  className="block w-full text-left rounded-xl border border-slate-100 bg-slate-50/80 p-4 hover:border-[#06054e]/20 hover:bg-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+                  className="block w-full text-left rounded-xl border border-slate-100 bg-slate-50/80 p-4 hover:border-[var(--brand-ink,#06054e)]/20 hover:bg-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
                 >
                   <div className="flex items-start justify-between gap-2">
                     {pub && (
@@ -63,7 +63,7 @@ export default function HomeNewsAside({ items }: { items: HomeNewsLite[] }) {
                       </span>
                     )}
                     {isNew && (
-                      <span className="text-[9px] font-black uppercase bg-yellow-400 text-[#06054e] px-2 py-0.5 rounded-full shrink-0">
+                      <span className="text-[9px] font-black uppercase bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] px-2 py-0.5 rounded-full shrink-0">
                         New
                       </span>
                     )}

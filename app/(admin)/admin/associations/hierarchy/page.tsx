@@ -62,7 +62,7 @@ export default async function HierarchyPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-4xl font-black text-[#06054e] mb-6">
+      <h1 className="text-4xl font-black text-[var(--brand-ink,#06054e)] mb-6">
         Association Hierarchy
       </h1>
 

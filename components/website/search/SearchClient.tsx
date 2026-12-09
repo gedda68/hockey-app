@@ -82,7 +82,7 @@ export default function SearchClient() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Type at least 2 characters…"
-            className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none focus:border-[#06054e]/40 focus:ring-4 focus:ring-[#06054e]/10"
+            className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none focus:border-[var(--brand-ink,#06054e)]/40 focus:ring-4 focus:ring-[var(--brand-ink,#06054e)]/10"
           />
           <div className="mt-2 text-xs text-slate-500">
             {loading ? "Searching…" : q.trim().length < 2 ? " " : `${results.length} result(s)`}
@@ -111,7 +111,7 @@ export default function SearchClient() {
                     <li key={`${r.kind}-${r.id}`}>
                       <Link
                         href={r.href}
-                        className="block rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm hover:border-[#06054e]/30"
+                        className="block rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm hover:border-[var(--brand-ink,#06054e)]/30"
                       >
                         <div className="font-black text-slate-900">{r.title}</div>
                         {r.subtitle ? (

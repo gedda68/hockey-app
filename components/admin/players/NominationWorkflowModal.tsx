@@ -357,7 +357,7 @@ export default function NominationWorkflowModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-8 py-5 bg-[#06054e] rounded-t-3xl">
+        <div className="flex items-center justify-between px-8 py-5 bg-[var(--brand-ink,#06054e)] rounded-t-3xl">
           <div className="flex items-center gap-3">
             <Trophy size={20} className="text-yellow-400" />
             <h2 className="text-lg font-black uppercase text-white">
@@ -377,7 +377,7 @@ export default function NominationWorkflowModal({
         </div>
 
         {/* Step pills */}
-        <div className="flex items-center gap-0 px-8 py-4 bg-[#06054e]/5 border-b border-slate-100">
+        <div className="flex items-center gap-0 px-8 py-4 bg-[var(--brand-ink,#06054e)]/5 border-b border-slate-100">
           {steps.map((s, i) => (
             <div key={s.id} className="flex items-center">
               <div
@@ -385,7 +385,7 @@ export default function NominationWorkflowModal({
                   i < currentStepIndex
                     ? "bg-green-100 text-green-700"
                     : i === currentStepIndex
-                      ? "bg-[#06054e] text-white"
+                      ? "bg-[var(--brand-ink,#06054e)] text-white"
                       : "bg-slate-100 text-slate-400"
                 }`}
               >
@@ -405,11 +405,11 @@ export default function NominationWorkflowModal({
             <div className="space-y-5">
               {/* Player name (always read-only) */}
               <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-2xl">
-                <div className="w-10 h-10 bg-[#06054e]/10 rounded-full flex items-center justify-center flex-shrink-0">
-                  <User size={18} className="text-[#06054e]" />
+                <div className="w-10 h-10 bg-[var(--brand-ink,#06054e)]/10 rounded-full flex items-center justify-center flex-shrink-0">
+                  <User size={18} className="text-[var(--brand-ink,#06054e)]" />
                 </div>
                 <div>
-                  <p className="font-black text-[#06054e] text-sm">
+                  <p className="font-black text-[var(--brand-ink,#06054e)] text-sm">
                     {player.firstName} {player.lastName}
                   </p>
                   <p className="text-xs text-slate-400 font-mono">{player.playerId}</p>
@@ -464,7 +464,7 @@ export default function NominationWorkflowModal({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="player@example.com"
-                      className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                      className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -477,7 +477,7 @@ export default function NominationWorkflowModal({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="04xx xxx xxx"
-                      className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                      className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -525,43 +525,43 @@ export default function NominationWorkflowModal({
 
                 {/* Add contact inline form */}
                 {addingContact ? (
-                  <div className="border-2 border-[#06054e]/20 rounded-xl p-4 space-y-2.5 bg-[#06054e]/5">
-                    <p className="text-xs font-black uppercase text-[#06054e] mb-1">New Emergency Contact</p>
+                  <div className="border-2 border-[var(--brand-ink,#06054e)]/20 rounded-xl p-4 space-y-2.5 bg-[var(--brand-ink,#06054e)]/5">
+                    <p className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] mb-1">New Emergency Contact</p>
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="text"
                         placeholder="Full name *"
                         value={newContact.name}
                         onChange={(e) => setNewContact((p) => ({ ...p, name: e.target.value }))}
-                        className="col-span-2 px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                        className="col-span-2 px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                       />
                       <input
                         type="text"
                         placeholder="Relationship"
                         value={newContact.relationship}
                         onChange={(e) => setNewContact((p) => ({ ...p, relationship: e.target.value }))}
-                        className="px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                        className="px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                       />
                       <input
                         type="tel"
                         placeholder="Phone *"
                         value={newContact.phone}
                         onChange={(e) => setNewContact((p) => ({ ...p, phone: e.target.value }))}
-                        className="px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                        className="px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                       />
                       <input
                         type="email"
                         placeholder="Email"
                         value={newContact.email}
                         onChange={(e) => setNewContact((p) => ({ ...p, email: e.target.value }))}
-                        className="col-span-2 px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                        className="col-span-2 px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                       />
                     </div>
                     <div className="flex gap-2">
                       <button
                         onClick={addEmergencyContact}
                         disabled={!newContact.name.trim() || !newContact.phone.trim()}
-                        className="flex-1 py-2 bg-[#06054e] text-white rounded-xl text-xs font-black uppercase disabled:opacity-40 hover:bg-[#0a0870] transition-colors"
+                        className="flex-1 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-xs font-black uppercase disabled:opacity-40 hover:bg-[#0a0870] transition-colors"
                       >
                         Save Contact
                       </button>
@@ -576,7 +576,7 @@ export default function NominationWorkflowModal({
                 ) : (
                   <button
                     onClick={() => setAddingContact(true)}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-slate-300 text-slate-500 hover:text-[#06054e] hover:border-[#06054e]/40 rounded-xl text-xs font-black uppercase transition-colors"
+                    className="w-full flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-slate-300 text-slate-500 hover:text-[var(--brand-ink,#06054e)] hover:border-[var(--brand-ink,#06054e)]/40 rounded-xl text-xs font-black uppercase transition-colors"
                   >
                     <Plus size={14} />
                     Add Emergency Contact
@@ -611,7 +611,7 @@ export default function NominationWorkflowModal({
                         value={medical.allergies}
                         onChange={(e) => setMedical((m) => ({ ...m, allergies: e.target.value }))}
                         placeholder="List any allergies…"
-                        className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none resize-none"
+                        className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none resize-none"
                       />
                     </div>
                     <div>
@@ -621,7 +621,7 @@ export default function NominationWorkflowModal({
                         value={medical.conditions}
                         onChange={(e) => setMedical((m) => ({ ...m, conditions: e.target.value }))}
                         placeholder="List any conditions…"
-                        className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none resize-none"
+                        className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none resize-none"
                       />
                     </div>
                     <div>
@@ -631,7 +631,7 @@ export default function NominationWorkflowModal({
                         value={medical.medications}
                         onChange={(e) => setMedical((m) => ({ ...m, medications: e.target.value }))}
                         placeholder="List any medications…"
-                        className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none resize-none"
+                        className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none resize-none"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
@@ -640,7 +640,7 @@ export default function NominationWorkflowModal({
                         <select
                           value={medical.bloodType}
                           onChange={(e) => setMedical((m) => ({ ...m, bloodType: e.target.value }))}
-                          className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-[#06054e] focus:outline-none"
+                          className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                         >
                           <option value="">Select…</option>
                           {BLOOD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -653,7 +653,7 @@ export default function NominationWorkflowModal({
                           value={medical.doctorPhone}
                           onChange={(e) => setMedical((m) => ({ ...m, doctorPhone: e.target.value }))}
                           placeholder="GP phone"
-                          className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                          className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -664,7 +664,7 @@ export default function NominationWorkflowModal({
                         value={medical.doctorName}
                         onChange={(e) => setMedical((m) => ({ ...m, doctorName: e.target.value }))}
                         placeholder="Dr. Smith"
-                        className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                        className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -682,7 +682,7 @@ export default function NominationWorkflowModal({
                 <button
                   onClick={handleVerifyNext}
                   disabled={patching}
-                  className="flex-[2] flex items-center justify-center gap-2 py-3 bg-[#06054e] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all disabled:opacity-40"
+                  className="flex-[2] flex items-center justify-center gap-2 py-3 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all disabled:opacity-40"
                 >
                   {patching ? (
                     <Loader2 size={16} className="animate-spin" />
@@ -706,11 +706,11 @@ export default function NominationWorkflowModal({
                     className="text-yellow-500 flex-shrink-0 mt-0.5"
                   />
                   <div>
-                    <p className="font-black text-[#06054e] text-sm leading-tight">
+                    <p className="font-black text-[var(--brand-ink,#06054e)] text-sm leading-tight">
                       {opportunity.tournamentTitle}
                     </p>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
-                      <span className="px-2 py-0.5 bg-[#06054e]/10 text-[#06054e] rounded-full text-[10px] font-black uppercase">
+                      <span className="px-2 py-0.5 bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)] rounded-full text-[10px] font-black uppercase">
                         {opportunity.ageGroup}
                       </span>
                       <span className="px-2 py-0.5 bg-slate-200 text-slate-600 rounded-full text-[10px] font-black uppercase flex items-center gap-1">
@@ -763,7 +763,7 @@ export default function NominationWorkflowModal({
                 <div className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-xl">
                   <span className="text-xs font-black uppercase text-slate-500">Age for {opportunity.season}</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-black text-[#06054e]">{playerAge ?? "—"}</span>
+                    <span className="text-sm font-black text-[var(--brand-ink,#06054e)]">{playerAge ?? "—"}</span>
                     <span className="flex items-center gap-1 px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-[10px] font-black">
                       <CheckCircle size={10} /> Eligible
                     </span>
@@ -773,7 +773,7 @@ export default function NominationWorkflowModal({
                 <div className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-xl">
                   <span className="text-xs font-black uppercase text-slate-500">Gender</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-black text-[#06054e]">{player.gender || "—"}</span>
+                    <span className="text-sm font-black text-[var(--brand-ink,#06054e)]">{player.gender || "—"}</span>
                     <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black ${
                       genderOk ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
                     }`}>
@@ -785,7 +785,7 @@ export default function NominationWorkflowModal({
 
                 <div className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-xl">
                   <span className="text-xs font-black uppercase text-slate-500">Nomination Fee</span>
-                  <span className="text-sm font-black text-[#06054e]">
+                  <span className="text-sm font-black text-[var(--brand-ink,#06054e)]">
                     {fee > 0 ? `$${fee.toFixed(2)} AUD` : "No fee"}
                   </span>
                 </div>
@@ -821,7 +821,7 @@ export default function NominationWorkflowModal({
                     else submitNomination(null, "paid");
                   }}
                   disabled={submitting}
-                  className="flex-[2] flex items-center justify-center gap-2 py-3 bg-[#06054e] hover:bg-[#0a0870] text-white font-black uppercase text-xs rounded-2xl transition-all disabled:opacity-40"
+                  className="flex-[2] flex items-center justify-center gap-2 py-3 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-xs rounded-2xl transition-all disabled:opacity-40"
                 >
                   {submitting ? <Loader2 size={14} className="animate-spin" /> : <ChevronRight size={14} />}
                   {submitting ? "Submitting…" : fee > 0 ? "Continue to Payment" : "Confirm Nomination"}
@@ -842,8 +842,8 @@ export default function NominationWorkflowModal({
               {/* Fee summary */}
               <div className="text-center py-6 bg-slate-50 rounded-2xl">
                 <div className="flex items-center justify-center gap-2 mb-1">
-                  <DollarSign size={28} className="text-[#06054e]" />
-                  <span className="text-4xl font-black text-[#06054e]">{fee.toFixed(2)}</span>
+                  <DollarSign size={28} className="text-[var(--brand-ink,#06054e)]" />
+                  <span className="text-4xl font-black text-[var(--brand-ink,#06054e)]">{fee.toFixed(2)}</span>
                 </div>
                 <p className="text-sm font-black uppercase text-slate-400">AUD</p>
                 <p className="text-xs text-slate-500 mt-1">{opportunity.ageGroup} Nomination Fee</p>
@@ -942,7 +942,7 @@ export default function NominationWorkflowModal({
               </div>
 
               <div>
-                <p className="text-xl font-black text-[#06054e] mb-1">
+                <p className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-1">
                   {player.firstName} {player.lastName}
                 </p>
                 <p className="text-sm text-slate-500 font-semibold">
@@ -977,7 +977,7 @@ export default function NominationWorkflowModal({
 
               <button
                 onClick={onSuccess}
-                className="w-full py-3 bg-[#06054e] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all"
+                className="w-full py-3 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-sm rounded-2xl transition-all"
               >
                 Close
               </button>

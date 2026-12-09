@@ -114,7 +114,7 @@ export function LoadingState({
 }) {
   return (
     <div className={`text-center py-12 ${className}`}>
-      <div className="w-16 h-16 border-4 border-[#06054e] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+      <div className="w-16 h-16 border-4 border-[var(--brand-ink,#06054e)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
       <p className="text-slate-600 font-bold">{message}</p>
     </div>
   );

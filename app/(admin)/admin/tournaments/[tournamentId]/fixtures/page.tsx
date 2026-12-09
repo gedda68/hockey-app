@@ -259,7 +259,7 @@ export default function RepTournamentFixturesPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-black uppercase text-[#06054e]">
+          <h1 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
             Tournament fixtures
           </h1>
           <p className="text-sm text-slate-600 mt-1 font-mono">{tournamentIdParam}</p>
@@ -339,7 +339,7 @@ export default function RepTournamentFixturesPage() {
           type="button"
           onClick={() => void generateFixtures()}
           disabled={busy}
-          className="px-4 py-2 rounded-xl text-xs font-black uppercase bg-[#06054e] text-white disabled:opacity-50"
+          className="px-4 py-2 rounded-xl text-xs font-black uppercase bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-50"
         >
           {busy ? <Loader2 className="animate-spin inline" size={14} /> : null} Generate
         </button>

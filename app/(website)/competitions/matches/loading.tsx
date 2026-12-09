@@ -12,7 +12,7 @@ export default function MatchesLoading() {
       </div>
 
       {/* Title Section */}
-      <div className="flex flex-col mb-10 border-b-4 border-[#06054e] pb-6">
+      <div className="flex flex-col mb-10 border-b-4 border-[var(--brand-ink,#06054e)] pb-6">
         {/* Page Header Skeleton */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div className="h-10 w-64 bg-slate-200 rounded animate-pulse"></div>

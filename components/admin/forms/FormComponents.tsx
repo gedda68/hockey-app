@@ -127,7 +127,7 @@ export function ColorInput({
         type="color"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-16 h-16 rounded-xl cursor-pointer border-4 border-slate-200 hover:border-[#06054e] transition-colors"
+        className="w-16 h-16 rounded-xl cursor-pointer border-4 border-slate-200 hover:border-[var(--brand-ink,#06054e)] transition-colors"
       />
       <div className="flex-1">
         <input
@@ -160,7 +160,7 @@ export function CheckboxInput({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="w-5 h-5 rounded border-2 border-slate-300 text-[#06054e] focus:ring-2 ring-yellow-400"
+        className="w-5 h-5 rounded border-2 border-slate-300 text-[var(--brand-ink,#06054e)] focus:ring-2 ring-yellow-400"
       />
       <span className="font-bold text-slate-700">{label}</span>
     </label>
@@ -189,7 +189,7 @@ export function SectionCard({
       className={`bg-white p-8 rounded-[2rem] shadow-xl border border-slate-100 ${className || ""}`}
     >
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-black uppercase text-[#06054e] flex items-center gap-3">
+        <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] flex items-center gap-3">
           {icon}
           {title}
         </h2>
@@ -247,7 +247,7 @@ export function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="px-8 py-4 bg-[#06054e] text-white rounded-2xl font-black uppercase flex items-center gap-2 hover:bg-yellow-400 hover:text-[#06054e] transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+      className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase flex items-center gap-2 hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {icon}
       {children}
@@ -375,7 +375,7 @@ export function PageHeader({
       )}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-4xl font-black text-[#06054e] uppercase mb-2">
+          <h1 className="text-4xl font-black text-[var(--brand-ink,#06054e)] uppercase mb-2">
             {title}
           </h1>
           {description && (

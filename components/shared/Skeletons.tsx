@@ -14,12 +14,12 @@ const BLOCK_TONE: Record<SkeletonTone, string> = {
 };
 
 const PAGE_TONE: Record<SkeletonTone, string> = {
-  dark: "min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-16 pt-8 md:px-8",
+  dark: "min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 pb-16 pt-8 md:px-8",
   light: "min-h-screen bg-slate-50 p-4 md:p-12",
 };
 
 const CARD_TONE: Record<SkeletonTone, string> = {
-  dark: "bg-[#06054e] border border-white/10",
+  dark: "bg-[var(--brand-ink,#06054e)] border border-white/10",
   light: "bg-white border border-slate-200",
 };
 

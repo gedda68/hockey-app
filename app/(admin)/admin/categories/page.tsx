@@ -96,7 +96,7 @@ function Categories() {
               <div className="flex gap-2"><input aria-label="New option" placeholder={`Add a ${info.label.toLowerCase()} option…`} className={inputCls} maxLength={60} value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} /><button type="button" onClick={add} className="flex shrink-0 items-center gap-1 rounded-xl bg-slate-900 px-4 py-2 text-sm font-black text-white"><Plus className="h-4 w-4" />Add</button></div>
               <p className="text-xs font-semibold text-slate-500">Switch an option off to hide it from new forms without losing it on existing members. Removing one only affects the lists, never members already saved with it.</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy || !dirty} onClick={save} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white disabled:opacity-40">{busy ? "Saving…" : "Save"}</button>
+                <button type="button" disabled={busy || !dirty} onClick={save} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2.5 text-sm font-black text-white disabled:opacity-40">{busy ? "Saving…" : "Save"}</button>
                 {dirty && <button type="button" onClick={discard} className="rounded-xl border-2 border-slate-200 px-5 py-2.5 text-sm font-black text-slate-700">Discard changes</button>}
                 {info.custom && <button type="button" disabled={busy} onClick={reset} className="rounded-xl border-2 border-red-200 px-5 py-2.5 text-sm font-black text-red-700">Reset to platform list</button>}
               </div>

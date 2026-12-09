@@ -237,7 +237,7 @@ export default function AddRosterModal({
             <div className="sticky top-0 bg-white border-b border-slate-200 px-8 py-6 rounded-t-3xl z-10">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-black uppercase text-[#06054e]">
+                  <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
                     Add Team Roster
                   </h2>
                   <p className="text-sm text-slate-500 mt-1">
@@ -287,7 +287,7 @@ export default function AddRosterModal({
                     value={clubId}
                     onChange={(e) => setClubId(e.target.value)}
                     required
-                    className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none transition-colors"
+                    className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none transition-colors"
                   >
                     <option value="">Select Club...</option>
                     {clubs.map((club) => (
@@ -371,7 +371,7 @@ export default function AddRosterModal({
                           onClick={() => setCategory(cat)}
                           className={`px-6 py-3 rounded-xl font-black uppercase text-sm transition-all ${
                             category === cat
-                              ? "bg-[#06054e] text-white shadow-lg"
+                              ? "bg-[var(--brand-ink,#06054e)] text-white shadow-lg"
                               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                           }`}
                         >
@@ -387,7 +387,7 @@ export default function AddRosterModal({
                     </label>
                     {loadingDivisions ? (
                       <div className="px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl text-slate-400 flex items-center gap-2">
-                        <div className="w-4 h-4 border-2 border-slate-300 border-t-[#06054e] rounded-full animate-spin"></div>
+                        <div className="w-4 h-4 border-2 border-slate-300 border-t-[var(--brand-ink,#06054e)] rounded-full animate-spin"></div>
                         Loading divisions...
                       </div>
                     ) : (
@@ -395,7 +395,7 @@ export default function AddRosterModal({
                         value={division}
                         onChange={(e) => setDivision(e.target.value)}
                         required
-                        className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none transition-colors"
+                        className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none transition-colors"
                       >
                         <option value="">Select Division...</option>
                         {divisions.map((div) => (
@@ -419,7 +419,7 @@ export default function AddRosterModal({
                           onClick={() => setGender(g)}
                           className={`px-4 py-3 rounded-xl font-black uppercase text-sm transition-all ${
                             gender === g
-                              ? "bg-[#06054e] text-white shadow-lg"
+                              ? "bg-[var(--brand-ink,#06054e)] text-white shadow-lg"
                               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                           }`}
                         >
@@ -464,7 +464,7 @@ export default function AddRosterModal({
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="flex-1 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg shadow-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg shadow-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Create Roster
               </button>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CATEGORIES } from "@/lib/integrity/rules";
 
 const inp = "w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
-const btn = "rounded-xl bg-[#06054e] px-4 py-2 text-sm font-black uppercase text-white disabled:opacity-40";
+const btn = "rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black uppercase text-white disabled:opacity-40";
 
 export default function ReportConcern() {
   const [f, setF] = useState({ category: "conduct", summary: "", description: "", incidentDate: "", clubId: "", respondentName: "", anonymous: false });
@@ -30,7 +30,7 @@ export default function ReportConcern() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-10">
-      <h1 className="text-3xl font-black text-[#06054e]">Raise a concern</h1>
+      <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">Raise a concern</h1>
       <p className="text-sm font-semibold text-slate-700">Tell us about behaviour, safety or integrity matters. Only the people handling your concern can see it. If anyone is in immediate danger, call 000 first.</p>
       {done ? (
         <div className="space-y-2 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4">
@@ -52,7 +52,7 @@ export default function ReportConcern() {
         </form>
       )}
       <section className="space-y-2 border-t-2 border-slate-200 pt-6">
-        <h2 className="text-lg font-black text-[#06054e]">Check an anonymous report</h2>
+        <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">Check an anonymous report</h2>
         <input aria-label="Reference" className={inp} placeholder="Reference" value={chk.ref} onChange={(e) => setChk({ ...chk, ref: e.target.value })} />
         <input aria-label="Private key" className={inp} placeholder="Private key" value={chk.key} onChange={(e) => setChk({ ...chk, key: e.target.value })} />
         <button className={btn} onClick={() => void check()} disabled={!chk.ref || !chk.key}>Check</button>

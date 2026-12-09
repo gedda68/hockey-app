@@ -66,7 +66,7 @@ class ErrorBoundary extends Component<Props, State> {
             </div>
 
             {/* Error Title */}
-            <h1 className="text-2xl font-black uppercase text-[#06054e] mb-3">
+            <h1 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-3">
               Something Went Wrong
             </h1>
 
@@ -92,14 +92,14 @@ class ErrorBoundary extends Component<Props, State> {
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={this.handleReset}
-                className="px-6 py-3 bg-[#06054e] text-white rounded-full font-black uppercase text-sm hover:bg-[#06054e]/90 transition-colors flex items-center justify-center gap-2"
+                className="px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-full font-black uppercase text-sm hover:bg-[var(--brand-ink,#06054e)]/90 transition-colors flex items-center justify-center gap-2"
               >
                 <RefreshCw className="w-4 h-4" />
                 Try Again
               </button>
               <button
                 onClick={() => (window.location.href = "/")}
-                className="px-6 py-3 bg-white text-[#06054e] border-2 border-[#06054e] rounded-full font-black uppercase text-sm hover:bg-slate-50 transition-colors"
+                className="px-6 py-3 bg-white text-[var(--brand-ink,#06054e)] border-2 border-[var(--brand-ink,#06054e)] rounded-full font-black uppercase text-sm hover:bg-slate-50 transition-colors"
               >
                 Go Home
               </button>
@@ -110,7 +110,7 @@ class ErrorBoundary extends Component<Props, State> {
               If this problem persists, please{" "}
               <a
                 href="/contact"
-                className="text-[#06054e] font-bold hover:underline"
+                className="text-[var(--brand-ink,#06054e)] font-bold hover:underline"
               >
                 contact support
               </a>
@@ -145,7 +145,7 @@ export function ErrorFallback({
       {reset && (
         <button
           onClick={reset}
-          className="px-4 py-2 bg-[#06054e] text-white rounded-full text-xs font-black uppercase hover:bg-[#06054e]/90 transition-colors"
+          className="px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-full text-xs font-black uppercase hover:bg-[var(--brand-ink,#06054e)]/90 transition-colors"
         >
           Try Again
         </button>

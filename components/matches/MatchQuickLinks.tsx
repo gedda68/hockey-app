@@ -138,13 +138,13 @@ export default function MatchQuickLinks({
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Link
             href={`/competitions/standings?seasonCompetitionId=${encodeURIComponent(scId)}`}
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-[#06054e] text-xs font-bold uppercase tracking-wider text-white hover:bg-[#1a1870]"
+            className="inline-flex h-10 items-center justify-center rounded-xl bg-[var(--brand-ink,#06054e)] text-xs font-bold uppercase tracking-wider text-white hover:bg-[#1a1870]"
           >
             Ladder
           </Link>
           <Link
             href={`/competitions/matches?view=results&seasonCompetitionId=${encodeURIComponent(scId)}&round=All&status=All`}
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-[#06054e] text-xs font-bold uppercase tracking-wider text-white hover:bg-[#1a1870]"
+            className="inline-flex h-10 items-center justify-center rounded-xl bg-[var(--brand-ink,#06054e)] text-xs font-bold uppercase tracking-wider text-white hover:bg-[#1a1870]"
           >
             All results
           </Link>

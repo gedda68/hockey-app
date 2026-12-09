@@ -80,7 +80,7 @@ export default function NotificationsPage() {
 
       <div className="flex flex-wrap gap-2">
         {(Object.keys(TAB_LABEL) as Tab[]).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-xs font-black transition-colors ${tab === t ? "bg-[#06054e] text-white" : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"}`}>
+          <button key={t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-xs font-black transition-colors ${tab === t ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"}`}>
             {TAB_LABEL[t]}
           </button>
         ))}

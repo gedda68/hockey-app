@@ -174,7 +174,7 @@ export default function TeamDetailView({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-[#06054e]"></div>
+        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-[var(--brand-ink,#06054e)]"></div>
       </div>
     );
   }
@@ -225,7 +225,7 @@ export default function TeamDetailView({
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => setShowRosterManager(true)}
-              className="flex items-center gap-2 px-6 py-3 bg-yellow-400 text-[#06054e] rounded-xl font-black hover:bg-yellow-500 transition-all"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] rounded-xl font-black hover:brightness-110 transition-all"
             >
               <Users size={20} />
               Manage Roster
@@ -281,7 +281,7 @@ export default function TeamDetailView({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         {/* Statistics Card */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6">
-          <h2 className="text-xl font-black text-[#06054e] mb-4 flex items-center gap-2">
+          <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-4 flex items-center gap-2">
             <Users size={24} />
             Roster Statistics
           </h2>
@@ -291,14 +291,14 @@ export default function TeamDetailView({
               <span className="text-sm font-bold text-slate-600">
                 Registered Players
               </span>
-              <span className="text-2xl font-black text-[#06054e]">
+              <span className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                 {team.statistics.totalRegistered}/18
               </span>
             </div>
 
             <div className="w-full bg-slate-100 rounded-full h-3">
               <div
-                className="bg-gradient-to-r from-[#06054e] to-yellow-400 h-3 rounded-full transition-all"
+                className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-yellow-400 h-3 rounded-full transition-all"
                 style={{
                   width: `${Math.min(
                     (team.statistics.totalRegistered / 18) * 100,
@@ -313,14 +313,14 @@ export default function TeamDetailView({
                 <div className="text-sm font-bold text-slate-500">
                   Goalkeepers
                 </div>
-                <div className="text-2xl font-black text-[#06054e]">
+                <div className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                   {team.statistics.totalGoalkeepers}/2
                 </div>
               </div>
 
               <div>
                 <div className="text-sm font-bold text-slate-500">Staff</div>
-                <div className="text-2xl font-black text-[#06054e]">
+                <div className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                   {team.statistics.totalAssigned}
                 </div>
               </div>
@@ -344,7 +344,7 @@ export default function TeamDetailView({
 
         {/* Competition Info */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6">
-          <h2 className="text-xl font-black text-[#06054e] mb-4 flex items-center gap-2">
+          <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-4 flex items-center gap-2">
             <Trophy size={24} />
             Competition
           </h2>
@@ -409,7 +409,7 @@ export default function TeamDetailView({
 
         {/* Leadership */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6">
-          <h2 className="text-xl font-black text-[#06054e] mb-4 flex items-center gap-2">
+          <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-4 flex items-center gap-2">
             <Crown size={24} />
             Leadership
           </h2>
@@ -469,13 +469,13 @@ export default function TeamDetailView({
       {/* Registered Players */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6 mb-6">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-black text-[#06054e] flex items-center gap-2">
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] flex items-center gap-2">
             <Shield size={24} />
             Registered Players ({registeredPlayers.length}/18)
           </h2>
           <button
             onClick={() => setShowRosterManager(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-yellow-400 text-[#06054e] rounded-xl font-bold hover:bg-yellow-500 transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] rounded-xl font-bold hover:brightness-110 transition-all"
           >
             <UserPlus size={18} />
             Add Player
@@ -490,7 +490,7 @@ export default function TeamDetailView({
             </p>
             <button
               onClick={() => setShowRosterManager(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               <UserPlus size={20} />
               Add First Player
@@ -519,7 +519,7 @@ export default function TeamDetailView({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start gap-2">
                       {player.jerseyNumber && (
-                        <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-[#06054e] text-white flex items-center justify-center text-sm font-black">
+                        <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center text-sm font-black">
                           {player.jerseyNumber}
                         </span>
                       )}
@@ -577,7 +577,7 @@ export default function TeamDetailView({
       {/* Assigned Staff */}
       {assignedStaff.length > 0 && (
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6">
-          <h2 className="text-2xl font-black text-[#06054e] mb-6 flex items-center gap-2">
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-2">
             <Settings size={24} />
             Staff & Officials ({assignedStaff.length})
           </h2>

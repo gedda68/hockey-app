@@ -62,19 +62,19 @@ export default async function AssociationPositionsPage({
       <div className="mb-6 flex items-center gap-2 text-sm">
         <Link
           href="/admin/associations"
-          className="text-slate-600 hover:text-[#06054e] font-bold transition-colors"
+          className="text-slate-600 hover:text-[var(--brand-ink,#06054e)] font-bold transition-colors"
         >
           Associations
         </Link>
         <span className="text-slate-400">/</span>
         <Link
           href={`/admin/associations/${associationId}`}
-          className="text-slate-600 hover:text-[#06054e] font-bold transition-colors"
+          className="text-slate-600 hover:text-[var(--brand-ink,#06054e)] font-bold transition-colors"
         >
           {association.name}
         </Link>
         <span className="text-slate-400">/</span>
-        <span className="text-[#06054e] font-bold">Position Management</span>
+        <span className="text-[var(--brand-ink,#06054e)] font-bold">Position Management</span>
       </div>
 
       {/* Header */}
@@ -87,7 +87,7 @@ export default async function AssociationPositionsPage({
             {association.code}
           </div>
           <div>
-            <h1 className="text-3xl font-black text-[#06054e] uppercase">
+            <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)] uppercase">
               Position Management
             </h1>
             <p className="text-lg text-slate-600 font-bold">

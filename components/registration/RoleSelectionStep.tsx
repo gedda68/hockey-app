@@ -112,11 +112,11 @@ export default function RoleSelectionStep({
       {/* Header */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-start gap-4 mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[#06054e] text-white flex items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
             <Shield size={32} />
           </div>
           <div>
-            <h1 className="text-3xl font-black text-[#06054e]">
+            <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
               Select Your Roles
             </h1>
             <p className="text-lg text-slate-600 font-bold mt-1">
@@ -135,7 +135,7 @@ export default function RoleSelectionStep({
 
       {/* Age Category */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-4">
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-4">
           Age Category <span className="text-red-500">*</span>
         </h2>
         <p className="text-sm font-bold text-slate-600 mb-4">
@@ -154,7 +154,7 @@ export default function RoleSelectionStep({
               onClick={() => setAgeCategory(cat.value)}
               className={`p-6 rounded-2xl border-2 transition-all ${
                 ageCategory === cat.value
-                  ? "bg-[#06054e] text-white border-[#06054e]"
+                  ? "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)]"
                   : "bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300"
               }`}
             >
@@ -173,7 +173,7 @@ export default function RoleSelectionStep({
 
       {/* Role Selection */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-4">
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-4">
           Your Roles <span className="text-red-500">*</span>
         </h2>
         <p className="text-sm font-bold text-slate-600 mb-6">
@@ -232,15 +232,15 @@ export default function RoleSelectionStep({
       {selectedRoles.length > 0 && ageCategory && (
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
           <div className="flex items-center gap-3 mb-6">
-            <DollarSign size={24} className="text-[#06054e]" />
-            <h2 className="text-2xl font-black text-[#06054e]">
+            <DollarSign size={24} className="text-[var(--brand-ink,#06054e)]" />
+            <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
               Registration Fees
             </h2>
           </div>
 
           {isCalculating ? (
             <div className="flex items-center justify-center py-8">
-              <Loader2 size={32} className="animate-spin text-[#06054e]" />
+              <Loader2 size={32} className="animate-spin text-[var(--brand-ink,#06054e)]" />
             </div>
           ) : fees ? (
             <>
@@ -319,7 +319,7 @@ export default function RoleSelectionStep({
                   <span className="text-2xl font-black text-slate-900">
                     TOTAL
                   </span>
-                  <span className="text-3xl font-black text-[#06054e]">
+                  <span className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
                     ${fees.summary.total.toFixed(2)}
                   </span>
                 </div>
@@ -346,7 +346,7 @@ export default function RoleSelectionStep({
           <button
             onClick={handleContinue}
             disabled={selectedRoles.length === 0 || !ageCategory}
-            className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Continue
             <ChevronRight size={20} />

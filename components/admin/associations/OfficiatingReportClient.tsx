@@ -151,7 +151,7 @@ export default function OfficiatingReportClient({
         </button>
         <a
           href={csvHref}
-          className="inline-flex items-center rounded-xl border border-slate-300 px-4 py-2 text-sm font-black text-[#06054e]"
+          className="inline-flex items-center rounded-xl border border-slate-300 px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)]"
         >
           Download CSV
         </a>
@@ -160,7 +160,7 @@ export default function OfficiatingReportClient({
       {data && (
         <div className="grid gap-6 md:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h3 className="mb-3 text-lg font-black text-[#06054e]">Coverage</h3>
+            <h3 className="mb-3 text-lg font-black text-[var(--brand-ink,#06054e)]">Coverage</h3>
             <ul className="space-y-2 text-sm font-bold text-slate-700">
               <li>Fixtures in scope: {data.fixtureCount}</li>
               <li>Umpire slots total: {data.appointmentSlots.total}</li>
@@ -216,7 +216,7 @@ export default function OfficiatingReportClient({
               )}
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h3 className="mb-3 text-lg font-black text-[#06054e]">
+            <h3 className="mb-3 text-lg font-black text-[var(--brand-ink,#06054e)]">
               Honoraria lines
             </h3>
             <ul className="space-y-2 text-sm font-bold text-slate-700">
@@ -235,7 +235,7 @@ export default function OfficiatingReportClient({
 
       {data && (data.byClub?.length ?? 0) > 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-black text-[#06054e]">
+          <h3 className="mb-4 text-lg font-black text-[var(--brand-ink,#06054e)]">
             Involved clubs (slot touches)
           </h3>
           <p className="mb-3 text-xs font-bold text-slate-500">
@@ -267,7 +267,7 @@ export default function OfficiatingReportClient({
 
       {data && (data.byRegion?.length ?? 0) > 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-black text-[#06054e]">
+          <h3 className="mb-4 text-lg font-black text-[var(--brand-ink,#06054e)]">
             By official home region (register)
           </h3>
           <div className="overflow-x-auto">
@@ -295,7 +295,7 @@ export default function OfficiatingReportClient({
 
       {data && data.topUmpiresByFixtureCoverage.length > 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 text-lg font-black text-[#06054e]">
+          <h3 className="mb-4 text-lg font-black text-[var(--brand-ink,#06054e)]">
             Umpires by fixture coverage (top 25)
           </h3>
           <div className="overflow-x-auto">
@@ -328,13 +328,13 @@ export default function OfficiatingReportClient({
       <p className="text-sm font-bold text-slate-500">
         <Link
           href={`/admin/associations/${associationId}/official-register`}
-          className="mr-4 text-[#06054e] underline"
+          className="mr-4 text-[var(--brand-ink,#06054e)] underline"
         >
           Official register
         </Link>
         <Link
           href={`/admin/associations/${associationId}/umpire-payments`}
-          className="text-[#06054e] underline"
+          className="text-[var(--brand-ink,#06054e)] underline"
         >
           Umpire honoraria
         </Link>

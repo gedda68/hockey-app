@@ -29,30 +29,30 @@ const filterButtonVariants = cva(
         variant: "primary",
         isActive: false,
         className:
-          "bg-white text-slate-500 border-slate-200 hover:border-[#06054e]",
+          "bg-white text-slate-500 border-slate-200 hover:border-[var(--brand-ink,#06054e)]",
       },
       // Secondary variant styles
       {
         variant: "secondary",
         isActive: true,
-        className: "bg-[#06054e] text-white border-[#06054e] shadow-md",
+        className: "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md",
       },
       {
         variant: "secondary",
         isActive: false,
         className:
-          "bg-white text-slate-500 border-slate-200 hover:border-[#06054e]",
+          "bg-white text-slate-500 border-slate-200 hover:border-[var(--brand-ink,#06054e)]",
       },
       {
         variant: "status",
         isActive: true,
-        className: "bg-[#06054e] text-white border-[#06054e] shadow-md",
+        className: "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md",
       },
       {
         variant: "status",
         isActive: false,
         className:
-          "bg-white text-slate-500 border-slate-200 hover:border-[#06054e]",
+          "bg-white text-slate-500 border-slate-200 hover:border-[var(--brand-ink,#06054e)]",
       },
     ],
     defaultVariants: {

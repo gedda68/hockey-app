@@ -545,7 +545,7 @@ export default function AddMemberForm({
   if (isLoadingConfig) {
     return (
       <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-12 text-center">
-        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-[#06054e] mx-auto mb-4"></div>
+        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-[var(--brand-ink,#06054e)] mx-auto mb-4"></div>
         <p className="text-lg font-bold text-slate-600">
           Loading form configuration...
         </p>
@@ -669,7 +669,7 @@ export default function AddMemberForm({
                 }
                 setCurrentStep(currentStep + 1);
               }}
-              className="flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               Next
               <ArrowLeft size={20} className="rotate-180" />

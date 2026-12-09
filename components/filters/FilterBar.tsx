@@ -39,7 +39,7 @@ export default function FilterBar({
                 className={`px-4 py-2 rounded-full text-[10px] font-black border transition-all ${
                   selectedYear === s.year.toString()
                     ? "bg-red-600 text-white border-red-600 shadow-md"
-                    : "bg-white text-slate-500 border-slate-200 hover:border-[#06054e]"
+                    : "bg-white text-slate-500 border-slate-200 hover:border-[var(--brand-ink,#06054e)]"
                 }`}
               >
                 {s.year}
@@ -61,8 +61,8 @@ export default function FilterBar({
               href={`?type=${selectedType}&year=${selectedYear}&div=${div}&club=${selectedClub}`}
               className={`px-4 py-2 rounded-full text-[10px] font-black border transition-all ${
                 selectedDiv === div
-                  ? "bg-[#06054e] text-white border-[#06054e] shadow-md"
-                  : "bg-white text-slate-500 border-slate-200 hover:border-[#06054e]"
+                  ? "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md"
+                  : "bg-white text-slate-500 border-slate-200 hover:border-[var(--brand-ink,#06054e)]"
               }`}
             >
               {div}
@@ -81,7 +81,7 @@ export default function FilterBar({
           onChange={(e) => {
             window.location.href = `?type=${selectedType}&year=${selectedYear}&div=${selectedDiv}&club=${e.target.value}`;
           }}
-          className="bg-white border-2 border-slate-200 rounded-full px-6 py-2 text-[10px] font-black uppercase outline-none focus:border-[#06054e] appearance-none cursor-pointer"
+          className="bg-white border-2 border-slate-200 rounded-full px-6 py-2 text-[10px] font-black uppercase outline-none focus:border-[var(--brand-ink,#06054e)] appearance-none cursor-pointer"
           style={{
             backgroundImage:
               "url(\"data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e\")",

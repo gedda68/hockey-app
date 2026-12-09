@@ -540,13 +540,13 @@ export default function FixtureOperationsConsole({
               <Wrench size={26} />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-[#06054e]">Fixture operations</h1>
+              <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Fixture operations</h1>
               <p className="text-sm font-bold text-slate-600 mt-1">
                 {associationName} — filter the draw, bulk-publish fixtures, export CSV, and jump to
                 match events or score entry. Schedules can still be edited in{" "}
                 <Link
                   href={`/admin/associations/${associationId}/competitions`}
-                  className="text-[#06054e] underline font-black"
+                  className="text-[var(--brand-ink,#06054e)] underline font-black"
                 >
                   League setup
                 </Link>
@@ -768,7 +768,7 @@ export default function FixtureOperationsConsole({
                           <button
                             type="button"
                             disabled={rowBusy === f.fixtureId}
-                            className="text-left text-[10px] font-black text-[#06054e] underline disabled:opacity-40"
+                            className="text-left text-[10px] font-black text-[var(--brand-ink,#06054e)] underline disabled:opacity-40"
                             onClick={() => void savePitch(f)}
                           >
                             Save pitch
@@ -843,7 +843,7 @@ export default function FixtureOperationsConsole({
                           ) : null}
                           <Link
                             href={`/admin/associations/${encodeURIComponent(associationId)}/match-events?seasonCompetitionId=${encodeURIComponent(seasonCompetitionId)}&fixtureId=${encodeURIComponent(f.fixtureId)}`}
-                            className="inline-flex items-center gap-1 text-xs font-black text-[#06054e] underline"
+                            className="inline-flex items-center gap-1 text-xs font-black text-[var(--brand-ink,#06054e)] underline"
                           >
                             <Calendar className="h-3 w-3" />
                             Match events

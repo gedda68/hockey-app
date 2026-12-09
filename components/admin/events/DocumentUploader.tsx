@@ -213,8 +213,8 @@ export default function DocumentUploader({
   const zoneClass = disabled
     ? `${zoneBase} border-slate-200 bg-slate-50 cursor-not-allowed opacity-60`
     : dragging
-    ? `${zoneBase} border-[#06054e] bg-blue-50/40 cursor-copy`
-    : `${zoneBase} border-slate-200 bg-white hover:border-[#06054e] hover:bg-slate-50/60 cursor-pointer`;
+    ? `${zoneBase} border-[var(--brand-ink,#06054e)] bg-blue-50/40 cursor-copy`
+    : `${zoneBase} border-slate-200 bg-white hover:border-[var(--brand-ink,#06054e)] hover:bg-slate-50/60 cursor-pointer`;
 
   // ── Render ───────────────────────────────────────────────────────────────
 
@@ -255,7 +255,7 @@ export default function DocumentUploader({
         <div>
           <p className={`text-sm font-bold ${disabled ? "text-slate-400" : "text-slate-600"}`}>
             Drop files here or{" "}
-            <span className={disabled ? "text-slate-400" : "text-[#06054e] underline underline-offset-2"}>
+            <span className={disabled ? "text-slate-400" : "text-[var(--brand-ink,#06054e)] underline underline-offset-2"}>
               click to browse
             </span>
           </p>
@@ -272,7 +272,7 @@ export default function DocumentUploader({
                 key={u.id}
                 className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-600 shadow-sm"
               >
-                <Loader2 size={12} className="animate-spin text-[#06054e]" />
+                <Loader2 size={12} className="animate-spin text-[var(--brand-ink,#06054e)]" />
                 {u.name}
               </span>
             ))}

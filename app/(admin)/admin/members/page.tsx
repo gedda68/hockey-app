@@ -187,11 +187,11 @@ export default function MembersPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-[#06054e] text-white flex items-center justify-center">
+              <div className="w-14 h-14 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
                 <Users size={28} />
               </div>
               <div>
-                <h1 className="text-2xl font-black text-[#06054e]">Members</h1>
+                <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Members</h1>
                 <p className="text-slate-500 font-bold text-sm">
                   {total.toLocaleString()} member{total !== 1 ? "s" : ""} found
                 </p>
@@ -218,7 +218,7 @@ export default function MembersPage() {
                   </Link>
                   <Link
                     href="/admin/members/create"
-                    className="flex items-center gap-2 px-5 py-2 bg-[#06054e] text-white rounded-xl font-bold text-sm hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+                    className="flex items-center gap-2 px-5 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold text-sm hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
                   >
                     <Plus size={16} />
                     Add Member
@@ -240,7 +240,7 @@ export default function MembersPage() {
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Search name, email, member ID…"
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold focus:border-[#06054e] outline-none"
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold focus:border-[var(--brand-ink,#06054e)] outline-none"
               />
               {search && (
                 <button className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" onClick={() => setSearch("")}>
@@ -253,7 +253,7 @@ export default function MembersPage() {
             <select
               value={statusFilter}
               onChange={e => setStatus(e.target.value)}
-              className="px-4 py-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold focus:border-[#06054e] outline-none"
+              className="px-4 py-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold focus:border-[var(--brand-ink,#06054e)] outline-none"
             >
               <option value="">All Status</option>
               <option value="Active">Active</option>
@@ -266,7 +266,7 @@ export default function MembersPage() {
             <select
               value={roleFilter}
               onChange={e => setRole(e.target.value)}
-              className="px-4 py-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold focus:border-[#06054e] outline-none"
+              className="px-4 py-2.5 bg-slate-50 border-2 border-slate-100 rounded-xl text-sm font-bold focus:border-[var(--brand-ink,#06054e)] outline-none"
             >
               <option value="">All Roles</option>
               <option value="player">Players</option>
@@ -284,7 +284,7 @@ export default function MembersPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
           {loading ? (
             <div className="flex items-center justify-center py-20">
-              <Loader2 className="animate-spin text-[#06054e]" size={36} />
+              <Loader2 className="animate-spin text-[var(--brand-ink,#06054e)]" size={36} />
             </div>
           ) : members.length === 0 ? (
             <div className="py-20 text-center">
@@ -293,7 +293,7 @@ export default function MembersPage() {
               {(search || statusFilter || roleFilter) && (
                 <button
                   onClick={() => { setSearch(""); setStatus("Active"); setRole(""); }}
-                  className="mt-3 text-[#06054e] font-bold text-sm hover:underline"
+                  className="mt-3 text-[var(--brand-ink,#06054e)] font-bold text-sm hover:underline"
                 >
                   Clear filters
                 </button>

@@ -94,7 +94,7 @@ export default function AddPlayerForm() {
       onSubmit={handleSubmit}
       className="bg-white p-8 rounded-[2rem] shadow-xl border border-slate-100 max-w-4xl mx-auto space-y-8"
     >
-      <h2 className="text-2xl font-black uppercase text-[#06054e] flex items-center gap-2">
+      <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] flex items-center gap-2">
         <UserPlus className="text-yellow-500" /> New Person Registration
       </h2>
 
@@ -302,7 +302,7 @@ export default function AddPlayerForm() {
                   setFormData({ ...formData, roles: newRoles });
                 }}
               />
-              <span className="text-sm font-bold text-[#06054e]">
+              <span className="text-sm font-bold text-[var(--brand-ink,#06054e)]">
                 {role.label}
               </span>
             </label>
@@ -310,7 +310,7 @@ export default function AddPlayerForm() {
         </div>
       </section>
 
-      <button className="w-full bg-[#06054e] text-white p-5 rounded-2xl font-black uppercase flex items-center justify-center gap-2 hover:bg-yellow-400 hover:text-[#06054e] transition-all shadow-xl">
+      <button className="w-full bg-[var(--brand-ink,#06054e)] text-white p-5 rounded-2xl font-black uppercase flex items-center justify-center gap-2 hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-xl">
         <Save size={24} /> Register Person & Save Addresses
       </button>
     </form>

@@ -356,7 +356,7 @@ export default function RosterManager({
           <div className="bg-white rounded-t-[2rem] shadow-xl border border-slate-100 p-6">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-3xl font-black text-[#06054e]">
+                <h2 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
                   Roster Manager
                 </h2>
                 <p className="text-lg font-bold text-slate-600 mt-1">
@@ -450,7 +450,7 @@ export default function RosterManager({
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
               {/* Available Members */}
               <div className="p-6">
-                <h3 className="text-xl font-black text-[#06054e] mb-4 flex items-center gap-2">
+                <h3 className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-4 flex items-center gap-2">
                   <UserPlus size={24} />
                   Available Members
                 </h3>
@@ -498,7 +498,7 @@ export default function RosterManager({
                 <div className="space-y-2 max-h-[600px] overflow-y-auto">
                   {isLoading ? (
                     <div className="text-center py-8">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#06054e] mx-auto"></div>
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--brand-ink,#06054e)] mx-auto"></div>
                     </div>
                   ) : filteredEligible.length === 0 ? (
                     <div className="text-center py-8 text-slate-500 font-bold">
@@ -562,7 +562,7 @@ export default function RosterManager({
 
               {/* Current Roster */}
               <div className="p-6">
-                <h3 className="text-xl font-black text-[#06054e] mb-4 flex items-center gap-2">
+                <h3 className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-4 flex items-center gap-2">
                   <Shield size={24} />
                   Current Roster ({team.roster.length})
                 </h3>
@@ -599,7 +599,7 @@ export default function RosterManager({
                               </h4>
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {player.jerseyNumber && (
-                                  <span className="px-1.5 py-0.5 bg-[#06054e] text-white rounded text-[10px] font-bold">
+                                  <span className="px-1.5 py-0.5 bg-[var(--brand-ink,#06054e)] text-white rounded text-[10px] font-bold">
                                     #{player.jerseyNumber}
                                   </span>
                                 )}
@@ -621,7 +621,7 @@ export default function RosterManager({
                                 onClick={() => toggleCaptain(player.memberId)}
                                 className={`p-1.5 rounded-lg transition-all ${
                                   captain === player.memberId
-                                    ? "bg-yellow-400 text-[#06054e]"
+                                    ? "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)]"
                                     : "bg-slate-200 text-slate-400 hover:bg-yellow-100"
                                 }`}
                                 title="Captain"
@@ -734,7 +734,7 @@ export default function RosterManager({
               <button
                 onClick={handleSaveLeadership}
                 disabled={isSaving}
-                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50"
               >
                 {isSaving ? (
                   <>

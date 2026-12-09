@@ -59,10 +59,10 @@ export default function ClubMatchRosters({ clubRef }: { clubRef: string }) {
     return (
       <li key={key(m)}>
         <button onClick={() => setOpenKey(key(m))}
-          className={`flex w-full flex-col gap-1 rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:justify-between ${openKey === key(m) ? "border-[#06054e]" : "border-slate-200"}`}>
+          className={`flex w-full flex-col gap-1 rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:justify-between ${openKey === key(m) ? "border-[var(--brand-ink,#06054e)]" : "border-slate-200"}`}>
           <span className="min-w-0">
             <span className="block text-[11px] font-extrabold uppercase tracking-wide text-slate-400">{m.competition}{m.round ? ` · Round ${m.round}` : ""}</span>
-            <span className="block truncate font-black text-[#06054e]">{m.teamName} <span className="font-normal text-slate-400">{m.home ? "v" : "@"}</span> {m.opponent}</span>
+            <span className="block truncate font-black text-[var(--brand-ink,#06054e)]">{m.teamName} <span className="font-normal text-slate-400">{m.home ? "v" : "@"}</span> {m.opponent}</span>
             <span className="block text-xs text-slate-500">{fmt(m.scheduledStart)}{m.venueName ? ` · ${m.venueName}` : ""}</span>
           </span>
           <span className="flex items-center gap-3 text-xs font-bold">
@@ -82,7 +82,7 @@ export default function ClubMatchRosters({ clubRef }: { clubRef: string }) {
     <div className="grid gap-6 xl:grid-cols-[minmax(0,26rem)_1fr]">
       <div className="space-y-5">
         <section>
-          <h2 className="mb-2 text-sm font-black uppercase tracking-wide text-[#06054e]">Open for changes ({upcoming.length})</h2>
+          <h2 className="mb-2 text-sm font-black uppercase tracking-wide text-[var(--brand-ink,#06054e)]">Open for changes ({upcoming.length})</h2>
           <ul className="space-y-3">{upcoming.map(Card)}</ul>
           {upcoming.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">No upcoming matches.</p>}
         </section>
@@ -170,7 +170,7 @@ function Editor({ match: m, players, now, onSaved }: { match: Match; players: Pl
   return (
     <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-100 p-4">
-        <h2 className="text-lg font-black text-[#06054e]">{m.teamName} {m.home ? "v" : "@"} {m.opponent}</h2>
+        <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">{m.teamName} {m.home ? "v" : "@"} {m.opponent}</h2>
         <p className="text-xs text-slate-500">{m.competition}{m.round ? ` · Round ${m.round}` : ""} · {fmt(m.scheduledStart)}</p>
         <p className={`mt-3 flex items-start gap-2 rounded-xl px-3 py-2 text-xs font-semibold ${closed ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>
           {closed ? <Lock size={14} className="mt-0.5 shrink-0" /> : <LockOpen size={14} className="mt-0.5 shrink-0" />}
@@ -184,9 +184,9 @@ function Editor({ match: m, players, now, onSaved }: { match: Match; players: Pl
         <div className="relative w-full sm:w-64">
           <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search players…" aria-label="Search players"
-            className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#06054e] focus:outline-none focus:ring-2 focus:ring-[#06054e]/20" />
+            className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/20" />
         </div>
-        <span className="shrink-0 text-sm font-bold text-[#06054e]">{sel.size} playing{Object.keys(away).length > 0 && <span className="ml-2 text-xs font-semibold text-red-600">{[...sel.keys()].filter((id) => away[id]).length} of them marked unavailable</span>}</span>
+        <span className="shrink-0 text-sm font-bold text-[var(--brand-ink,#06054e)]">{sel.size} playing{Object.keys(away).length > 0 && <span className="ml-2 text-xs font-semibold text-red-600">{[...sel.keys()].filter((id) => away[id]).length} of them marked unavailable</span>}</span>
       </div>
 
       {counts && (
@@ -211,7 +211,7 @@ function Editor({ match: m, players, now, onSaved }: { match: Match; players: Pl
               const row = sel.get(p.memberId);
               return (
                 <tr key={p.memberId} className={row ? "bg-emerald-50/50" : "hover:bg-slate-50"}>
-                  <td className="px-3 py-2"><input type="checkbox" checked={!!row} disabled={closed} onChange={() => toggle(p.memberId)} aria-label={`${p.name} playing`} className="h-4 w-4 accent-[#06054e]" /></td>
+                  <td className="px-3 py-2"><input type="checkbox" checked={!!row} disabled={closed} onChange={() => toggle(p.memberId)} aria-label={`${p.name} playing`} className="h-4 w-4 accent-[var(--brand-ink,#06054e)]" /></td>
                   <td className="px-3 py-2 font-semibold text-slate-800">{p.name}{rsvp && (() => { const a = answers[p.memberId]; const label = a?.answer === "in" ? "In" : a?.answer === "maybe" ? "Maybe" : a?.answer === "out" ? "Out" : a ? "No reply" : null; const tone = a?.answer === "in" ? "bg-emerald-100 text-emerald-700" : a?.answer === "maybe" ? "bg-amber-100 text-amber-700" : a?.answer === "out" ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-500"; return label ? <span title={a?.note || undefined} className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${tone}`}>{label}</span> : null; })()}{away[p.memberId] && <span title={away[p.memberId].note ? `Marked unavailable: ${away[p.memberId].note}` : "Marked unavailable for this date"} className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-red-700">Unavailable</span>}{p.status && p.status.toLowerCase() !== "active" && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-500">{p.status}</span>}</td>
                   <td className="px-3 py-2"><input type="number" min={0} max={999} disabled={!row || closed} value={row?.shirtNumber ?? ""} aria-label={`${p.name} shirt number`} onChange={(e) => patch(p.memberId, { shirtNumber: e.target.value === "" ? null : Number(e.target.value) })} className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-sm disabled:bg-slate-50" /></td>
                   <td className="px-3 py-2 text-center"><input type="checkbox" disabled={!row || closed} checked={!!row?.isGoalkeeper} onChange={(e) => patch(p.memberId, { isGoalkeeper: e.target.checked })} aria-label={`${p.name} goalkeeper`} /></td>
@@ -225,7 +225,7 @@ function Editor({ match: m, players, now, onSaved }: { match: Match; players: Pl
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 p-3">
-        <button onClick={save} disabled={busy || closed} className="rounded-xl bg-[#06054e] px-5 py-2 text-sm font-bold text-white disabled:opacity-40">{busy ? "Saving…" : "Save roster"}</button>
+        <button onClick={save} disabled={busy || closed} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-bold text-white disabled:opacity-40">{busy ? "Saving…" : "Save roster"}</button>
         {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>{msg.text}</span>}
       </div>
     </div>

@@ -29,7 +29,7 @@ export default function SurveysPage() {
         eyebrow="Communications"
         title="Surveys"
         subtitle="Ask your team, club, association or everyone. Feedback on a competition or event, how you're doing, or a decision."
-        aside={<Link href="/admin/surveys/new" className="inline-flex items-center gap-2 rounded-xl bg-white/95 px-4 py-2 text-sm font-black text-[#06054e] shadow"><Plus size={16} /> New survey</Link>}
+        aside={<Link href="/admin/surveys/new" className="inline-flex items-center gap-2 rounded-xl bg-white/95 px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)] shadow"><Plus size={16} /> New survey</Link>}
       />
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
       {rows === null ? (

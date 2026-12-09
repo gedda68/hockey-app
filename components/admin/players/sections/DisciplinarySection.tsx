@@ -102,7 +102,7 @@ export default function DisciplinarySection({
       {/* Header row with Add button */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-black text-[#06054e] text-sm uppercase tracking-wide">
+          <h3 className="font-black text-[var(--brand-ink,#06054e)] text-sm uppercase tracking-wide">
             Disciplinary Records
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -116,7 +116,7 @@ export default function DisciplinarySection({
               setFormError("");
               setForm(EMPTY_FORM);
             }}
-            className="flex items-center gap-2 px-4 py-2 bg-[#06054e] hover:bg-[#0a0870] text-white text-xs font-black uppercase rounded-xl transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white text-xs font-black uppercase rounded-xl transition-all"
           >
             <Plus size={14} />
             Add Record
@@ -126,9 +126,9 @@ export default function DisciplinarySection({
 
       {/* Inline add form */}
       {showForm && (
-        <div className="bg-slate-50 border-2 border-[#06054e]/20 rounded-2xl p-5 space-y-4">
+        <div className="bg-slate-50 border-2 border-[var(--brand-ink,#06054e)]/20 rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between mb-1">
-            <p className="font-black text-[#06054e] text-sm uppercase">
+            <p className="font-black text-[var(--brand-ink,#06054e)] text-sm uppercase">
               New Disciplinary Record
             </p>
             <button
@@ -156,7 +156,7 @@ export default function DisciplinarySection({
                 type="date"
                 value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               />
             </div>
 
@@ -168,7 +168,7 @@ export default function DisciplinarySection({
               <select
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as RecordType })}
-                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[#06054e] focus:border-[#06054e] focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)] focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               >
                 {RECORD_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -188,7 +188,7 @@ export default function DisciplinarySection({
                 value={form.competition}
                 onChange={(e) => setForm({ ...form, competition: e.target.value })}
                 placeholder="e.g. Under 16 State Championships"
-                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               />
             </div>
 
@@ -202,7 +202,7 @@ export default function DisciplinarySection({
                 value={form.imposedBy}
                 onChange={(e) => setForm({ ...form, imposedBy: e.target.value })}
                 placeholder="e.g. Match official, Association"
-                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               />
             </div>
 
@@ -216,7 +216,7 @@ export default function DisciplinarySection({
                 value={form.duration}
                 onChange={(e) => setForm({ ...form, duration: e.target.value })}
                 placeholder="e.g. 2 games, 4 weeks"
-                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               />
             </div>
 
@@ -229,7 +229,7 @@ export default function DisciplinarySection({
                 type="date"
                 value={form.endDate}
                 onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               />
             </div>
           </div>
@@ -244,7 +244,7 @@ export default function DisciplinarySection({
               value={form.reason}
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
               placeholder="Describe the reason for this record…"
-              className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none resize-none"
+              className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none resize-none"
             />
           </div>
 
@@ -258,7 +258,7 @@ export default function DisciplinarySection({
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
               placeholder="Additional notes…"
-              className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none resize-none"
+              className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none resize-none"
             />
           </div>
 
@@ -291,7 +291,7 @@ export default function DisciplinarySection({
             </button>
             <button
               onClick={handleAddRecord}
-              className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[#06054e] hover:bg-[#0a0870] text-white font-black uppercase text-xs rounded-xl transition-all"
+              className="flex-[2] flex items-center justify-center gap-2 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white font-black uppercase text-xs rounded-xl transition-all"
             >
               <CheckCircle size={13} />
               Save Record

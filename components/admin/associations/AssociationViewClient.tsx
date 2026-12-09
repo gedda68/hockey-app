@@ -77,7 +77,7 @@ export default function AssociationViewClient({
 
             <p className="text-slate-700 font-bold mb-2">
               Are you sure you want to delete{" "}
-              <span className="text-[#06054e]">{associationName}</span>?
+              <span className="text-[var(--brand-ink,#06054e)]">{associationName}</span>?
             </p>
 
             {(childrenCount > 0 || clubsCount > 0) && (

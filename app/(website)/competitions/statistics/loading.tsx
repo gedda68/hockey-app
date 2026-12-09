@@ -2,14 +2,14 @@
 import BackLink from "@/components/ui/BackLink";
 export default function StatisticsLoading() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 md:px-8 lg:px-12 w-full ">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 md:px-8 lg:px-12 w-full ">
       {/* Back Button */}
       <div className="flex justify-between items-center mb-8">
         <BackLink href="/competitions">Back to Competitions</BackLink>
       </div>
 
       {/* Header Skeleton */}
-      <div className="flex flex-col mb-10 border-b-4 border-[#06054e] pb-6">
+      <div className="flex flex-col mb-10 border-b-4 border-[var(--brand-ink,#06054e)] pb-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div className="h-10 w-64 bg-slate-200 rounded animate-pulse"></div>
         </div>

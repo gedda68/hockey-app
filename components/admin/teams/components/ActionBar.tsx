@@ -47,7 +47,7 @@ export default function ActionBar({
               <select
                 value={currentSeason}
                 onChange={(e) => onSeasonChange(e.target.value)}
-                className="px-4 py-2 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-sm hover:border-[#06054e] focus:border-[#06054e] outline-none transition-colors"
+                className="px-4 py-2 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-sm hover:border-[var(--brand-ink,#06054e)] focus:border-[var(--brand-ink,#06054e)] outline-none transition-colors"
               >
                 {seasons.map((season) => (
                   <option key={season} value={season}>
@@ -64,7 +64,7 @@ export default function ActionBar({
                 <select
                   value={selectedClub}
                   onChange={(e) => onClubChange(e.target.value)}
-                  className="px-4 py-2 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-sm hover:border-[#06054e] focus:border-[#06054e] outline-none transition-colors min-w-[200px]"
+                  className="px-4 py-2 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-sm hover:border-[var(--brand-ink,#06054e)] focus:border-[var(--brand-ink,#06054e)] outline-none transition-colors min-w-[200px]"
                 >
                   <option value="all">All Clubs</option>
                   {clubs
@@ -82,8 +82,8 @@ export default function ActionBar({
             )}
 
             {/* Count Badge */}
-            <div className="px-4 py-2 bg-[#06054e]/5 rounded-xl">
-              <span className="text-xs font-black uppercase text-[#06054e] tracking-wider">
+            <div className="px-4 py-2 bg-[var(--brand-ink,#06054e)]/5 rounded-xl">
+              <span className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] tracking-wider">
                 {rostersCount} {rostersCount === 1 ? "Roster" : "Rosters"}
               </span>
             </div>

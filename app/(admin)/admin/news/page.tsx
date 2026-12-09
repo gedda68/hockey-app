@@ -123,7 +123,7 @@ export default function AdminNewsPage() {
       {/* Header */}
       <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-black text-[#06054e] uppercase">
+          <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)] uppercase">
             News Management
           </h1>
           <p className="text-slate-600 mt-2">
@@ -132,7 +132,7 @@ export default function AdminNewsPage() {
         </div>
         <button
           onClick={openCreateForm}
-          className="flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-colors"
+          className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-colors"
         >
           <Plus size={20} />
           Add News Item

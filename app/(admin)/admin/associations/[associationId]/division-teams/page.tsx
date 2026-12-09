@@ -50,19 +50,19 @@ export default async function AssociationDivisionTeamsPage({
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Link
           href="/admin/associations"
-          className="font-bold text-slate-600 hover:text-[#06054e]"
+          className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]"
         >
           Associations
         </Link>
         <span className="text-slate-400">/</span>
         <Link
           href={`/admin/associations/${associationId}`}
-          className="font-bold text-slate-600 hover:text-[#06054e]"
+          className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]"
         >
           {association.name}
         </Link>
         <span className="text-slate-400">/</span>
-        <span className="font-bold text-[#06054e]">Teams &amp; divisions</span>
+        <span className="font-bold text-[var(--brand-ink,#06054e)]">Teams &amp; divisions</span>
       </div>
 
       <BackLink href={`/admin/associations/${associationId}`}>Back to association</BackLink>

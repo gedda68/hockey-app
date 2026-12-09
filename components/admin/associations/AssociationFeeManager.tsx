@@ -55,10 +55,10 @@ export default function AssociationFeeManager({
   return (
     <div className="bg-white rounded-2xl shadow p-6 space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-xl font-black text-[#06054e]">Fees</h2>
+        <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)]">Fees</h2>
         <button
           onClick={addFee}
-          className="flex items-center gap-2 px-4 py-2 bg-[#06054e] text-white rounded-xl font-bold"
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold"
         >
           <Plus size={18} />
           Add Fee

@@ -57,7 +57,7 @@ export default async function PositionsPage() {
             <Briefcase size={32} className="text-white" />
           </div>
           <div>
-            <h1 className="text-4xl font-black text-[#06054e] uppercase">
+            <h1 className="text-4xl font-black text-[var(--brand-ink,#06054e)] uppercase">
               Position Management
             </h1>
             <p className="text-lg text-slate-600 font-bold">
@@ -76,7 +76,7 @@ export default async function PositionsPage() {
             <Link
               key={association.associationId}
               href={`/admin/associations/${association.associationId}/positions`}
-              className="block bg-white rounded-2xl shadow-xl border-2 border-slate-200 hover:border-[#06054e] transition-all p-6 group"
+              className="block bg-white rounded-2xl shadow-xl border-2 border-slate-200 hover:border-[var(--brand-ink,#06054e)] transition-all p-6 group"
             >
               <div className="flex items-start justify-between mb-4">
                 <div
@@ -92,7 +92,7 @@ export default async function PositionsPage() {
                 </span>
               </div>
 
-              <h3 className="text-xl font-black text-[#06054e] mb-2 group-hover:text-yellow-600 transition-colors">
+              <h3 className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-2 group-hover:text-yellow-600 transition-colors">
                 {association.name}
               </h3>
 
@@ -105,7 +105,7 @@ export default async function PositionsPage() {
                 </span>
               </div>
 
-              <div className="mt-4 flex items-center gap-2 text-[#06054e] font-bold group-hover:gap-3 transition-all">
+              <div className="mt-4 flex items-center gap-2 text-[var(--brand-ink,#06054e)] font-bold group-hover:gap-3 transition-all">
                 <Settings size={18} />
                 <span>Manage Positions</span>
               </div>
@@ -125,7 +125,7 @@ export default async function PositionsPage() {
           </p>
           <Link
             href="/admin/associations/new"
-            className="inline-block px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+            className="inline-block px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
           >
             Create Association
           </Link>

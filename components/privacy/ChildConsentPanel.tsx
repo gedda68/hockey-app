@@ -56,7 +56,7 @@ function ChildBlock({ child }: { child: Child }) {
         <select value={relationship} onChange={(e) => setRelationship(e.target.value)} className="rounded-xl border-2 border-slate-200 px-2 py-1 text-xs font-bold">
           <option value="parent">I am their parent</option><option value="guardian">I am their guardian</option><option value="carer">I am their carer</option>
         </select>
-        <button className={`${btn} bg-[#06054e] text-white`} onClick={give} disabled={!pick.size}>Give consent</button>
+        <button className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`} onClick={give} disabled={!pick.size}>Give consent</button>
       </div>
       {history.filter((c) => !c.withdrawnAt).map((c) => (
         <div key={c.consentId} className="mt-2 flex flex-wrap items-center gap-2 border-t pt-2 text-xs font-semibold text-slate-600">

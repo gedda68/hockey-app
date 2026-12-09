@@ -42,7 +42,7 @@ export default function MyPlanCard() {
       {v.plan?.status === "requested" && <p className="text-sm font-bold text-slate-700">Your payment plan request has been sent{v.plan.proposal ? ` (${v.plan.proposal.count} ${FREQUENCY_LABELS[v.plan.proposal.frequency].toLowerCase()} instalments)` : ""}. The club will confirm it soon.</p>}
       {v.plan?.status === "active" && pr && (
         <div className="space-y-2">
-          <p className="text-sm font-black text-[#06054e]">Your payment plan: {money(pr.paidCents)} of {money(pr.totalCents)} paid</p>
+          <p className="text-sm font-black text-[var(--brand-ink,#06054e)]">Your payment plan: {money(pr.paidCents)} of {money(pr.totalCents)} paid</p>
           <div className="h-2.5 rounded-full bg-slate-100"><div className="h-2.5 rounded-full bg-teal-500" style={{ width: `${(pr.paidCents / pr.totalCents) * 100}%` }} /></div>
           <ul className="space-y-1 text-sm font-semibold text-slate-700">
             {v.plan.instalments.map((i) => <li key={i.n} className="flex justify-between"><span>{dmy(i.dueDate)}{i.status !== "paid" && i.dueDate < v.today ? <span className="ml-2 text-xs font-black text-red-700">OVERDUE</span> : null}</span><span className={i.status === "paid" ? "text-emerald-700" : ""}>{money(i.amountCents)}{i.status === "paid" ? " paid" : ""}</span></li>)}
@@ -61,7 +61,7 @@ export default function MyPlanCard() {
                 <label className="text-xs font-black uppercase text-slate-500">How often<select value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)} className="mt-1 w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-sm font-semibold normal-case text-slate-800">{FREQUENCIES.map((f) => <option key={f} value={f}>{FREQUENCY_LABELS[f]}</option>)}</select></label>
               </div>
               <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="Anything the club should know (optional)" className="w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800" />
-              <button type="button" disabled={busy} onClick={send} className="rounded-xl bg-[#06054e] px-5 py-2 text-sm font-black text-white disabled:opacity-50">Send request</button>
+              <button type="button" disabled={busy} onClick={send} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-black text-white disabled:opacity-50">Send request</button>
             </div>
           )}
         </div>

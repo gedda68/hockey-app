@@ -12,7 +12,7 @@ const spinnerVariants = cva(
         xl: "h-16 w-16 border-[6px]",
       },
       color: {
-        primary: "text-[#06054e]",
+        primary: "text-[var(--brand-ink,#06054e)]",
         secondary: "text-red-600",
         white: "text-white",
         slate: "text-slate-400",

@@ -58,10 +58,10 @@ export default function SettingsSection({
               type="checkbox"
               checked={(formData as any)[item.id]}
               onChange={(e) => onChange(item.id, e.target.checked)}
-              className="mt-1 w-5 h-5 accent-[#06054e]"
+              className="mt-1 w-5 h-5 accent-[var(--brand-ink,#06054e)]"
             />
             <div>
-              <span className="block font-black text-[#06054e] text-sm">
+              <span className="block font-black text-[var(--brand-ink,#06054e)] text-sm">
                 {item.title}
               </span>
               <span className="text-xs font-bold text-slate-400">

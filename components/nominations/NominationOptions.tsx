@@ -109,12 +109,12 @@ export default function NominationOptions({
             return (
               <div key={o.ageGroup} className="rounded-2xl border-2 border-slate-200 bg-white p-5">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className="px-2.5 py-0.5 bg-[#06054e] text-white rounded-lg text-xs font-black uppercase">{o.ageGroup}</span>
+                  <span className="px-2.5 py-0.5 bg-[var(--brand-ink,#06054e)] text-white rounded-lg text-xs font-black uppercase">{o.ageGroup}</span>
                   <span className="px-2.5 py-0.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-black uppercase">
                     {o.tournamentGender === "mixed" ? "Mixed" : o.tournamentGender === "female" ? "Female" : "Male"}
                   </span>
                 </div>
-                <h3 className="font-black text-[#06054e] text-lg leading-tight">{o.tournamentTitle}</h3>
+                <h3 className="font-black text-[var(--brand-ink,#06054e)] text-lg leading-tight">{o.tournamentTitle}</h3>
                 <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs font-bold text-slate-600 mt-1">
                   {o.tournamentLocation && <span className="flex items-center gap-1"><MapPin size={12} />{o.tournamentLocation}</span>}
                   {o.tournamentStartDate && <span className="flex items-center gap-1"><Calendar size={12} />{o.tournamentStartDate}</span>}
@@ -136,7 +136,7 @@ export default function NominationOptions({
                     {ok.map((p) => (
                       <button key={p.position} type="button" disabled={busy === `${o.ageGroup}::${p.position}`}
                         onClick={() => void nominate(o, p)}
-                        className="px-4 py-2 bg-[#06054e] text-white rounded-xl font-black uppercase text-xs hover:bg-[#0a0870] disabled:opacity-60 shadow">
+                        className="px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-xs hover:bg-[#0a0870] disabled:opacity-60 shadow">
                         {busy === `${o.ageGroup}::${p.position}` ? "Submitting…" : `Nominate as ${p.label}`}
                       </button>
                     ))}

@@ -46,7 +46,7 @@ export default async function ClubTeamsPage({ params, searchParams }: PageProps)
                 href={`/clubs/${clubId}/teams?season=${encodeURIComponent(s)}`}
                 aria-current={s === season ? "page" : undefined}
                 className={`rounded-full px-4 py-2 text-sm font-bold ${
-                  s === season ? "bg-[#06054e] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
+                  s === season ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"
                 }`}
               >
                 {s}
@@ -54,7 +54,7 @@ export default async function ClubTeamsPage({ params, searchParams }: PageProps)
             ))}
           <Link
             href={`/clubs/${clubId}/teams/manage`}
-            className="rounded-full bg-yellow-400 px-4 py-2 text-sm font-bold text-[#06054e] hover:bg-yellow-500"
+            className="rounded-full bg-yellow-400 px-4 py-2 text-sm font-bold text-[var(--brand-ink,#06054e)] hover:bg-yellow-500"
           >
             Manage teams
           </Link>
@@ -68,7 +68,7 @@ export default async function ClubTeamsPage({ params, searchParams }: PageProps)
           {/* Jump links */}
           <nav aria-label="Team categories" className="flex flex-wrap gap-2">
             {byCategory.map(([c, list]) => (
-              <a key={c} href={`#${c}`} className="rounded-full bg-white px-4 py-2 text-sm font-bold text-[#06054e] shadow ring-1 ring-slate-200 hover:bg-slate-50">
+              <a key={c} href={`#${c}`} className="rounded-full bg-white px-4 py-2 text-sm font-bold text-[var(--brand-ink,#06054e)] shadow ring-1 ring-slate-200 hover:bg-slate-50">
                 {TEAM_CATEGORY_LABEL[c]} <span className="text-slate-400">{list.length}</span>
               </a>
             ))}
@@ -76,7 +76,7 @@ export default async function ClubTeamsPage({ params, searchParams }: PageProps)
 
           {byCategory.map(([c, list]) => (
             <section key={c} id={c} aria-labelledby={`${c}-h`} className="scroll-mt-24">
-              <h2 id={`${c}-h`} className="mb-4 text-2xl font-black uppercase text-[#06054e]">
+              <h2 id={`${c}-h`} className="mb-4 text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
                 {TEAM_CATEGORY_LABEL[c]}
               </h2>
               <div className="grid gap-6 lg:grid-cols-2">

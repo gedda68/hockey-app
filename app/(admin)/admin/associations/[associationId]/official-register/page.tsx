@@ -35,24 +35,24 @@ export default async function OfficialRegisterPage({
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Link
           href="/admin/associations"
-          className="font-bold text-slate-600 hover:text-[#06054e]"
+          className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]"
         >
           Associations
         </Link>
         <span className="text-slate-400">/</span>
         <Link
           href={`/admin/associations/${associationId}`}
-          className="font-bold text-slate-600 hover:text-[#06054e]"
+          className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]"
         >
           {association.name}
         </Link>
         <span className="text-slate-400">/</span>
-        <span className="font-bold text-[#06054e]">Official register</span>
+        <span className="font-bold text-[var(--brand-ink,#06054e)]">Official register</span>
       </div>
 
       <BackLink href={`/admin/associations/${associationId}`}>Back to association</BackLink>
 
-      <h1 className="text-2xl font-black text-[#06054e]">Official register (F1)</h1>
+      <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Official register (F1)</h1>
 
       <OfficialRegisterClient
         associationId={associationId}

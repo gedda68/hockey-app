@@ -141,7 +141,7 @@ export default function CompleteRegistrationForm({
             <div className="w-24 h-24 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6">
               <CheckCircle2 size={48} className="text-green-600" />
             </div>
-            <h1 className="text-4xl font-black text-[#06054e] mb-4">
+            <h1 className="text-4xl font-black text-[var(--brand-ink,#06054e)] mb-4">
               Registration Complete!
             </h1>
             <p className="text-xl font-bold text-slate-600 mb-2">
@@ -227,7 +227,7 @@ export default function CompleteRegistrationForm({
             </button>
             <button
               onClick={() => router.push(`/clubs/${clubId}/teams`)}
-              className="flex-1 px-6 py-4 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+              className="flex-1 px-6 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               Browse Teams
             </button>
@@ -284,7 +284,7 @@ export default function CompleteRegistrationForm({
                       currentStep > step.num
                         ? "bg-green-500 text-white"
                         : currentStep === step.num
-                        ? "bg-[#06054e] text-white"
+                        ? "bg-[var(--brand-ink,#06054e)] text-white"
                         : "bg-slate-200 text-slate-400"
                     }`}
                   >

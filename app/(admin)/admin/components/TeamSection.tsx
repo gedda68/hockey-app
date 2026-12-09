@@ -32,7 +32,7 @@ export default function TeamSection({
       {/* Team Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="text-xl font-black uppercase text-[#06054e]">
+          <h3 className="text-xl font-black uppercase text-[var(--brand-ink,#06054e)]">
             {team.name}
           </h3>
           <p className="text-sm text-slate-500 mt-1">
@@ -102,7 +102,7 @@ export default function TeamSection({
                   )}
 
                   <div>
-                    <div className="font-bold text-sm text-[#06054e]">
+                    <div className="font-bold text-sm text-[var(--brand-ink,#06054e)]">
                       {player.name}
                     </div>
                     <div className="text-[10px] font-bold uppercase text-slate-400 tracking-tighter">

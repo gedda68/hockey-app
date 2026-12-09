@@ -120,7 +120,7 @@ function Books() {
       <p className="text-sm font-semibold text-slate-600">Which club or association&apos;s books?</p>
       <div><label className={labelCls} htmlFor="bk-type">Type</label><select id="bk-type" className={inputCls} value={typed.type} onChange={(e) => setTyped({ ...typed, type: e.target.value })}><option value="club">Club</option><option value="association">Association</option></select></div>
       <div><label className={labelCls} htmlFor="bk-id">Club or association id</label><input id="bk-id" className={inputCls} value={typed.id} onChange={(e) => setTyped({ ...typed, id: e.target.value })} /></div>
-      <button type="button" disabled={!typed.id.trim()} onClick={() => setScope({ type: typed.type as "club" | "association", id: typed.id.trim() })} className="rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Open books</button>
+      <button type="button" disabled={!typed.id.trim()} onClick={() => setScope({ type: typed.type as "club" | "association", id: typed.id.trim() })} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Open books</button>
     </div>
   );
 
@@ -131,7 +131,7 @@ function Books() {
         <div><label className={labelCls} htmlFor="bk-year">Financial year</label><select id="bk-year" className={inputCls} value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>{y - 1}/{String(y).slice(2)}</option>)}</select></div>
         <p className="pb-2 text-xs font-bold text-slate-500">{label}. Amounts exclude GST. Counted on the day paid.</p>
       </div>
-      <div role="tablist" className="flex gap-2">{(["report", "entries", "budget", "payments", "methods"] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-sm font-black ${tab === t ? "bg-[#06054e] text-white" : "bg-white text-slate-700 border-2 border-slate-200"}`}>{t === "report" ? "Profit and loss" : t === "entries" ? "Transactions" : t === "budget" ? "Budget" : t === "payments" ? `Payments${waiting.length ? ` (${waiting.length} to confirm)` : ""}` : "Ways to pay"}</button>)}</div>
+      <div role="tablist" className="flex gap-2">{(["report", "entries", "budget", "payments", "methods"] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-sm font-black ${tab === t ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-700 border-2 border-slate-200"}`}>{t === "report" ? "Profit and loss" : t === "entries" ? "Transactions" : t === "budget" ? "Budget" : t === "payments" ? `Payments${waiting.length ? ` (${waiting.length} to confirm)` : ""}` : "Ways to pay"}</button>)}</div>
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
       {!report && !error && <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-label="Loading" />}
 
@@ -148,7 +148,7 @@ function Books() {
           <p className="mt-2 text-xs font-semibold text-slate-500">Figures to help prepare a BAS. Check them with your accountant before lodging.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a className="inline-flex items-center gap-2 rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white" href={`${base}/report?year=${year}&format=xero`}><Download className="h-4 w-4" aria-hidden /> Xero bank statement file</a>
+          <a className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white" href={`${base}/report?year=${year}&format=xero`}><Download className="h-4 w-4" aria-hidden /> Xero bank statement file</a>
           <a className="inline-flex items-center gap-2 rounded-xl border-2 border-slate-300 px-4 py-2.5 text-sm font-black text-slate-700" href={`${base}/report?year=${year}&format=transactions`}><Download className="h-4 w-4" aria-hidden /> All transactions (CSV)</a>
         </div>
         <p className="text-xs font-semibold text-slate-500">In Xero: Accounting, Bank accounts, choose the account, Import a statement. Xero then matches or codes each line.</p>
@@ -163,7 +163,7 @@ function Books() {
           <div className="sm:col-span-2"><label className={labelCls} htmlFor="bk-cat">Category</label><select id="bk-cat" className={inputCls} value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>{cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
           <div className="sm:col-span-3"><label className={labelCls} htmlFor="bk-desc">Description</label><input id="bk-desc" required maxLength={200} className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
           <div className="sm:col-span-2"><label className={labelCls} htmlFor="bk-payee">Who from or to (optional)</label><input id="bk-payee" maxLength={100} className={inputCls} value={form.payee} onChange={(e) => setForm({ ...form, payee: e.target.value })} /></div>
-          <button type="submit" disabled={busy} className="self-end rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Add</button>
+          <button type="submit" disabled={busy} className="self-end rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Add</button>
         </form>
         <div className={`${card} overflow-x-auto`}><table className="w-full text-sm"><thead><tr className="text-left text-xs font-black uppercase text-slate-500"><th scope="col">Date</th><th scope="col">Category</th><th scope="col">Description</th><th scope="col" className="text-right">Amount</th><th scope="col" className="text-right">GST</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.id} className="border-t border-slate-100"><td className="py-1.5">{dmy(r.date)}</td><td>{catLabel(r.categoryId)}</td><td>{r.description}{r.payee ? ` (${r.payee})` : ""}<span className="ml-2 text-xs font-bold text-slate-400">{r.source === "fee_payment" ? "fee payment" : r.source === "ledger" ? "ledger" : ""}</span></td><td className={`text-right font-bold ${r.direction === "income" ? "text-emerald-700" : "text-slate-800"}`}>{r.direction === "income" ? "" : "-"}{money(r.grossCents)}</td><td className="text-right">{money(r.gstCents)}</td><td className="text-right">{r.source === "manual" && <button type="button" onClick={() => voidEntry(r.id)} className="text-xs font-black uppercase text-red-700 underline">Void</button>}</td></tr>)}
@@ -193,7 +193,7 @@ function Books() {
           <fieldset className="space-y-2"><legend className="mb-1 text-sm font-black uppercase text-slate-700">Cash</legend>
             <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={ps.cash} onChange={(e) => setPs({ ...ps, cash: e.target.checked })} /> Accept cash</label>
             {ps.cash && <div><label className={labelCls} htmlFor="pm-cn">Where to pay it</label><input id="pm-cn" className={inputCls} placeholder="e.g. at training, or to the treasurer" value={ps.cashNote} onChange={(e) => setPs({ ...ps, cashNote: e.target.value })} /></div>}</fieldset>
-          <button type="submit" disabled={busy} className="rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save</button>
+          <button type="submit" disabled={busy} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save</button>
         </form>
       )}
 
@@ -204,7 +204,7 @@ function Books() {
             {(["income", "expense"] as Direction[]).map((d) => <fieldset key={d}><legend className="mb-2 text-sm font-black uppercase text-slate-700">{d === "income" ? "Income" : "Expenses"}</legend>
               {CATEGORIES.filter((c) => c.direction === d).map((c) => <div key={c.id} className="mb-2 flex items-center gap-2"><label htmlFor={`b-${c.id}`} className="w-48 text-sm font-semibold text-slate-700">{c.label}</label><input id={`b-${c.id}`} type="number" min="0" step="0.01" className={inputCls} value={budget[c.id] ?? ""} onChange={(e) => setBudget({ ...budget, [c.id]: e.target.value })} /></div>)}</fieldset>)}
           </div>
-          <button type="button" disabled={busy} onClick={saveBudget} className="mt-3 rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save budget</button>
+          <button type="button" disabled={busy} onClick={saveBudget} className="mt-3 rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Save budget</button>
         </div>
       )}
     </div>

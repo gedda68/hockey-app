@@ -27,7 +27,7 @@ export default function CompetitionPublishBar({ seasonCompetitionId, status, rou
   }
   const setStatus = (to: string, text: string) => call(base, { method: "PATCH", body: JSON.stringify({ status: to }) }, () => text);
   const setMatches = (value: boolean, override = false) => call(`${base}/fixtures/publish`, { method: "POST", body: JSON.stringify({ published: value, ...(round ? { round: Number(round) } : {}), ...(override ? { override: true, overrideReason: reason } : {}) }) }, (j) => `${value ? "Published" : "Unpublished"} ${String(j.count ?? 0)} matches`);
-  const btn = "rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-black text-[#06054e] transition hover:bg-slate-50 disabled:opacity-40";
+  const btn = "rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)] transition hover:bg-slate-50 disabled:opacity-40";
 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

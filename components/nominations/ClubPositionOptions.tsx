@@ -73,7 +73,7 @@ export default function ClubPositionOptions() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <span className="px-2.5 py-0.5 bg-slate-100 text-slate-600 rounded-lg text-xs font-black uppercase">{p.kindLabel}</span>
-                <h3 className="font-black text-[#06054e] text-lg leading-tight mt-1">{p.positionTitle}</h3>
+                <h3 className="font-black text-[var(--brand-ink,#06054e)] text-lg leading-tight mt-1">{p.positionTitle}</h3>
                 {p.description && <p className="text-xs font-bold text-slate-600 mt-1">{p.description}</p>}
                 <p className="flex items-center gap-1 text-xs font-bold text-slate-600 mt-1"><Clock size={12} /> Closes {p.closeDate}</p>
               </div>
@@ -81,7 +81,7 @@ export default function ClubPositionOptions() {
                 <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-xl text-xs font-black"><CheckCircle size={13} /> Nominated</span>
               ) : p.allowed ? (
                 <button type="button" onClick={() => { setOpen(open === p.windowId ? null : p.windowId); setStatement(""); }}
-                  className="px-4 py-2 bg-[#06054e] text-white rounded-xl font-black uppercase text-xs hover:bg-[#0a0870] shadow">
+                  className="px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-xs hover:bg-[#0a0870] shadow">
                   Nominate →
                 </button>
               ) : null}
@@ -95,7 +95,7 @@ export default function ClubPositionOptions() {
                   Statement {p.requiresStatement ? "(required)" : "(optional)"}
                 </label>
                 <textarea value={statement} onChange={(e) => setStatement(e.target.value)} rows={3} maxLength={2000}
-                  className="w-full rounded-xl border-2 border-slate-200 p-3 text-sm font-semibold text-slate-800 outline-none focus:border-[#06054e]"
+                  className="w-full rounded-xl border-2 border-slate-200 p-3 text-sm font-semibold text-slate-800 outline-none focus:border-[var(--brand-ink,#06054e)]"
                   placeholder="Why you're interested and any relevant experience" />
                 <button type="button" disabled={busy || (p.requiresStatement && !statement.trim())} onClick={() => void submit(p)}
                   className="inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white rounded-xl font-black uppercase text-xs hover:bg-green-700 disabled:opacity-50">

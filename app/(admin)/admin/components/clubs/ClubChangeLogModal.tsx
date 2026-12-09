@@ -102,7 +102,7 @@ export default function ClubChangeLogModal({
       >
         {/* Header */}
         <div className="p-6 border-b border-slate-200">
-          <h2 className="text-2xl font-black uppercase text-[#06054e]">
+          <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
             Change History
           </h2>
           <p className="text-sm text-slate-500 mt-1">

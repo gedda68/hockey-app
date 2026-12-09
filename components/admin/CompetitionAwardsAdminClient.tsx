@@ -308,7 +308,7 @@ export default function CompetitionAwardsAdminClient() {
           <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
             Admin
           </p>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-black text-[#06054e]">
+          <h1 className="mt-1 flex items-center gap-2 text-2xl font-black text-[var(--brand-ink,#06054e)]">
             <Award className="text-amber-500" size={28} />
             Competition awards
           </h1>
@@ -363,7 +363,7 @@ export default function CompetitionAwardsAdminClient() {
           type="button"
           disabled={loading || !apiBase}
           onClick={() => void load()}
-          className="self-end rounded-xl border-2 border-[#06054e] bg-[#06054e] px-4 py-2 text-xs font-black uppercase tracking-widest text-white hover:bg-[#06054e]/90 disabled:opacity-40"
+          className="self-end rounded-xl border-2 border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)] px-4 py-2 text-xs font-black uppercase tracking-widest text-white hover:bg-[var(--brand-ink,#06054e)]/90 disabled:opacity-40"
         >
           {loading ? <Loader2 className="inline animate-spin" size={16} /> : "Reload"}
         </button>
@@ -526,7 +526,7 @@ export default function CompetitionAwardsAdminClient() {
             type="button"
             onClick={() => void submitAward()}
             disabled={!apiBase}
-            className="w-full rounded-xl bg-[#06054e] py-3 text-xs font-black uppercase tracking-widest text-yellow-200 hover:bg-[#04033a] disabled:opacity-40"
+            className="w-full rounded-xl bg-[var(--brand-ink,#06054e)] py-3 text-xs font-black uppercase tracking-widest text-yellow-200 hover:bg-[#04033a] disabled:opacity-40"
           >
             Save award
           </button>
@@ -543,7 +543,7 @@ export default function CompetitionAwardsAdminClient() {
                 className="flex items-start justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2"
               >
                 <div>
-                  <p className="font-black text-[#06054e]">{a.awardLabelSnapshot}</p>
+                  <p className="font-black text-[var(--brand-ink,#06054e)]">{a.awardLabelSnapshot}</p>
                   <p className="text-xs text-slate-600">
                     {a.memberDisplayName ?? a.memberId}
                     {a.teamName ? ` · ${a.teamName}` : ""}

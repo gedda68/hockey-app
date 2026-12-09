@@ -96,7 +96,7 @@ export default function AssociationCommunicationHubClient({
   return (
     <div className="max-w-3xl space-y-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div>
-        <h2 className="text-xl font-black text-[#06054e]">Communications hub</h2>
+        <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)]">Communications hub</h2>
         <p className="mt-1 text-sm text-slate-600">
           Tenant-scoped defaults for <span className="font-semibold">{associationName}</span>.
           Fixture-change emails always send the standard layout; you can prepend a short plain-text
@@ -114,7 +114,7 @@ export default function AssociationCommunicationHubClient({
           onChange={(e) => setFixtureSupplement(e.target.value)}
           rows={5}
           maxLength={4000}
-          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 shadow-inner focus:border-[#06054e] focus:outline-none"
+          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 shadow-inner focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
           placeholder="Optional note shown above the automated fixture details (e.g. wet weather policy, parking, or who to contact)."
         />
         <p className="text-xs text-slate-500">{fixtureSupplement.length} / 4000</p>
@@ -176,7 +176,7 @@ export default function AssociationCommunicationHubClient({
       {/* R6 — Seasonal re-registration reminders */}
       <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div>
-          <h3 className="text-sm font-black text-[#06054e]">
+          <h3 className="text-sm font-black text-[var(--brand-ink,#06054e)]">
             Seasonal re-registration reminders
           </h3>
           <p className="mt-1 text-xs text-slate-500 leading-relaxed">
@@ -196,14 +196,14 @@ export default function AssociationCommunicationHubClient({
             type="checkbox"
             checked={seasonalReminderEnabled}
             onChange={(e) => setSeasonalReminderEnabled(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 accent-[#06054e]"
+            className="h-4 w-4 rounded border-slate-300 accent-[var(--brand-ink,#06054e)]"
           />
           <label
             htmlFor="seasonal-reminder-enabled"
             className="text-sm font-bold text-slate-800 cursor-pointer"
           >
             Enable seasonal re-registration reminders for{" "}
-            <span className="text-[#06054e]">{associationName}</span>
+            <span className="text-[var(--brand-ink,#06054e)]">{associationName}</span>
           </label>
         </div>
 
@@ -218,7 +218,7 @@ export default function AssociationCommunicationHubClient({
             rows={4}
             maxLength={2000}
             disabled={!seasonalReminderEnabled}
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 shadow-inner focus:border-[#06054e] focus:outline-none disabled:bg-slate-50"
+            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 shadow-inner focus:border-[var(--brand-ink,#06054e)] focus:outline-none disabled:bg-slate-50"
             placeholder={
               "Optional message shown in the reminder email — e.g. registration deadlines, " +
               "fee changes, or who to contact with questions."
@@ -248,7 +248,7 @@ export default function AssociationCommunicationHubClient({
         type="button"
         onClick={() => void save()}
         disabled={saving}
-        className="rounded-full bg-[#06054e] px-6 py-2 text-sm font-black uppercase tracking-widest text-white hover:bg-yellow-400 hover:text-[#06054e] disabled:opacity-50"
+        className="rounded-full bg-[var(--brand-ink,#06054e)] px-6 py-2 text-sm font-black uppercase tracking-widest text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] disabled:opacity-50"
       >
         {saving ? "Saving…" : "Save settings"}
       </button>

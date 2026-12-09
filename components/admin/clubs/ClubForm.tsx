@@ -586,11 +586,11 @@ export default function ClubForm({
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-6">
-              <div className="w-20 h-20 rounded-3xl bg-[#06054e] text-white flex items-center justify-center">
+              <div className="w-20 h-20 rounded-3xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
                 <Building2 size={40} />
               </div>
               <div>
-                <h1 className="text-4xl font-black text-[#06054e]">
+                <h1 className="text-4xl font-black text-[var(--brand-ink,#06054e)]">
                   {readOnly ? "Club" : isEdit ? "Edit Club" : "New Club"}
                 </h1>
                 <p className="text-slate-500 font-bold">
@@ -602,14 +602,14 @@ export default function ClubForm({
               <div className="flex flex-col gap-2 self-start sm:flex-row sm:items-center">
                 <Link
                   href={`/admin/clubs/${encodeURIComponent(clubId)}/volunteer-duty-roster`}
-                  className="inline-flex items-center gap-2 rounded-xl border-2 border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-black text-[#06054e] hover:border-amber-400"
+                  className="inline-flex items-center gap-2 rounded-xl border-2 border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-black text-[var(--brand-ink,#06054e)] hover:border-amber-400"
                 >
                   <ClipboardList size={18} />
                   Volunteer duty roster
                 </Link>
                 <Link
                   href={`/admin/clubs/${encodeURIComponent(clubId)}/partner-analytics`}
-                  className="inline-flex items-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-[#06054e] hover:border-amber-300"
+                  className="inline-flex items-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-[var(--brand-ink,#06054e)] hover:border-amber-300"
                 >
                   <MousePointerClick size={18} />
                   Partner analytics
@@ -643,7 +643,7 @@ export default function ClubForm({
                   disabled={!isReachable}
                   className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all ${
                     isActive
-                      ? "bg-[#06054e] text-white"
+                      ? "bg-[var(--brand-ink,#06054e)] text-white"
                       : hasError
                         ? "bg-red-50 text-red-700 border-2 border-red-200"
                         : isDone
@@ -672,7 +672,7 @@ export default function ClubForm({
           <div className="flex items-center gap-3 mb-8">
             <div className="w-2 h-8 bg-yellow-400 rounded-full" />
             <div>
-              <h2 className="text-2xl font-black text-[#06054e]">
+              <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                 {SECTIONS[currentIndex].label}
               </h2>
               <p className="text-sm font-bold text-slate-400">
@@ -697,7 +697,7 @@ export default function ClubForm({
             </div>
             <div className="w-full bg-slate-100 rounded-full h-2">
               <div
-                className="bg-[#06054e] h-2 rounded-full transition-all"
+                className="bg-[var(--brand-ink,#06054e)] h-2 rounded-full transition-all"
                 style={{
                   width: `${(completedSections.size / SECTIONS.length) * 100}%`,
                 }}
@@ -737,7 +737,7 @@ export default function ClubForm({
             <button
               type="button"
               onClick={handleNext}
-              className="flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e]"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
             >
               Next
               <ChevronRight size={18} />
@@ -753,7 +753,7 @@ export default function ClubForm({
                 editingScope.savesBlocked ||
                 (!isEdit && !allSectionsComplete())
               }
-              className="flex items-center gap-2 px-8 py-3 bg-yellow-400 text-[#06054e] rounded-xl font-black hover:scale-[1.02] disabled:opacity-50"
+              className="flex items-center gap-2 px-8 py-3 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] rounded-xl font-black hover:scale-[1.02] disabled:opacity-50"
             >
               {isSaving ? (
                 <Loader2 className="animate-spin" size={20} />

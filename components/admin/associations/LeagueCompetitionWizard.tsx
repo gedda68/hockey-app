@@ -206,7 +206,7 @@ function CalendarWindowRowsEditor({
       </div>
       <button
         type="button"
-        className="text-sm font-black uppercase text-[#06054e] underline"
+        className="text-sm font-black uppercase text-[var(--brand-ink,#06054e)] underline"
         onClick={() =>
           setRows([...rows, { rowKey: newRowKey(), startDate: "", endDate: "", label: "" }])
         }
@@ -877,7 +877,7 @@ export default function LeagueCompetitionWizard({
             <Trophy size={28} />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-[#06054e]">League competition wizard</h1>
+            <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">League competition wizard</h1>
             <p className="text-sm font-bold text-slate-600 mt-1">
               {associationName} — set up a named league, season, ladder rules, round-robin draw, and
               publishing.{" "}
@@ -1119,7 +1119,7 @@ export default function LeagueCompetitionWizard({
             ))}
             <button
               type="button"
-              className="text-sm font-black uppercase text-[#06054e] underline"
+              className="text-sm font-black uppercase text-[var(--brand-ink,#06054e)] underline"
               onClick={() =>
                 setDivisions([
                   ...divisions,
@@ -1371,7 +1371,7 @@ export default function LeagueCompetitionWizard({
                     };
                     return (
                       <div key={c.clubId} className="p-4 space-y-2 bg-white">
-                        <p className="text-sm font-black text-[#06054e]">{c.clubName}</p>
+                        <p className="text-sm font-black text-[var(--brand-ink,#06054e)]">{c.clubName}</p>
                         <input
                           className="w-full rounded-lg border px-2 py-2 text-sm font-bold"
                           placeholder="Venue name (required to save this club)"
@@ -1577,7 +1577,7 @@ export default function LeagueCompetitionWizard({
               ) : null}
               <Link
                 href={`/admin/associations/${associationId}/match-events`}
-                className="inline-flex text-sm font-black text-[#06054e] underline"
+                className="inline-flex text-sm font-black text-[var(--brand-ink,#06054e)] underline"
               >
                 Open match events editor for results &amp; stats →
               </Link>
@@ -1673,7 +1673,7 @@ export default function LeagueCompetitionWizard({
                   (!seasonCompetitionId && nationalOrStateBlocksNewSeasonLeague)
                 }
                 onClick={() => void handleSaveRulesAndDivisions()}
-                className="inline-flex items-center gap-2 rounded-xl bg-yellow-400 text-[#06054e] px-5 py-2.5 font-black text-sm hover:bg-yellow-300 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] px-5 py-2.5 font-black text-sm hover:brightness-110 disabled:opacity-50"
               >
                 {loading ? <Loader2 className="animate-spin" size={18} /> : null}
                 Save &amp; continue
@@ -1684,7 +1684,7 @@ export default function LeagueCompetitionWizard({
                 type="button"
                 disabled={loading || !seasonCompetitionId}
                 onClick={() => void handleSaveVenuesAndCalendar()}
-                className="inline-flex items-center gap-2 rounded-xl bg-yellow-400 text-[#06054e] px-5 py-2.5 font-black text-sm hover:bg-yellow-300 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] px-5 py-2.5 font-black text-sm hover:brightness-110 disabled:opacity-50"
               >
                 {loading ? <Loader2 className="animate-spin" size={18} /> : null}
                 Save &amp; continue
@@ -1838,7 +1838,7 @@ function FixtureRowEditor({
       <td className="px-2 py-2">
         <button
           type="button"
-          className="text-xs font-black uppercase text-[#06054e] underline"
+          className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] underline"
           onClick={() => {
             const trimmedPitch = pitchId.trim();
             const patch: {

@@ -195,7 +195,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-[#06054e]"></div>
+        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-[var(--brand-ink,#06054e)]"></div>
       </div>
     );
   }
@@ -216,7 +216,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
 
         <Link
           href={`/clubs/${clubId}/teams/new`}
-          className="flex items-center justify-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+          className="flex items-center justify-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
         >
           <Plus size={20} />
           Create Team
@@ -263,7 +263,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
               onClick={() => setSelectedCategory("all")}
               className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${
                 selectedCategory === "all"
-                  ? "bg-[#06054e] text-white"
+                  ? "bg-[var(--brand-ink,#06054e)] text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
@@ -379,7 +379,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
           ) : (
             <Link
               href={`/clubs/${clubId}/teams/new`}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               <Plus size={20} />
               Create First Team
@@ -398,7 +398,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
               {/* Header */}
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
-                  <h3 className="text-xl font-black text-[#06054e] group-hover:text-yellow-600 transition-colors mb-1">
+                  <h3 className="text-xl font-black text-[var(--brand-ink,#06054e)] group-hover:text-yellow-600 transition-colors mb-1">
                     {team.name}
                   </h3>
                   <p className="text-sm font-bold text-slate-500">
@@ -447,7 +447,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
               {/* Statistics */}
               <div className="grid grid-cols-3 gap-3 mb-4">
                 <div className="text-center">
-                  <div className="text-2xl font-black text-[#06054e]">
+                  <div className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                     {team.statistics.totalRegistered}
                   </div>
                   <div className="text-xs font-bold text-slate-500">
@@ -455,13 +455,13 @@ export default function TeamsList({ clubId }: TeamsListProps) {
                   </div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-black text-[#06054e]">
+                  <div className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                     {team.statistics.totalGoalkeepers}
                   </div>
                   <div className="text-xs font-bold text-slate-500">GK</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-black text-[#06054e]">
+                  <div className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                     {team.statistics.totalAssigned}
                   </div>
                   <div className="text-xs font-bold text-slate-500">Staff</div>
@@ -497,7 +497,7 @@ export default function TeamsList({ clubId }: TeamsListProps) {
                 </div>
                 <div className="w-full bg-slate-100 rounded-full h-2">
                   <div
-                    className="bg-gradient-to-r from-[#06054e] to-yellow-400 h-2 rounded-full transition-all"
+                    className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-yellow-400 h-2 rounded-full transition-all"
                     style={{
                       width: `${Math.min(
                         (team.statistics.totalRegistered / 18) * 100,

@@ -193,7 +193,7 @@ export default function EditClubModal({
         <div className="p-6 border-b border-slate-200 bg-slate-50">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-2xl font-black uppercase text-[#06054e]">
+              <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
                 Edit Club
               </h2>
               <p className="text-sm text-slate-500 mt-1">
@@ -347,7 +347,7 @@ export default function EditClubModal({
           {/* Contact & Social Tab */}
           {currentTab === "contact" && (
             <div className="space-y-4">
-              <h3 className="text-lg font-black uppercase text-[#06054e] mb-4">
+              <h3 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)] mb-4">
                 Contact Information
               </h3>
 
@@ -391,7 +391,7 @@ export default function EditClubModal({
               </div>
 
               {/* SOCIAL MEDIA */}
-              <h3 className="text-lg font-black uppercase text-[#06054e] mb-4 mt-6">
+              <h3 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)] mb-4 mt-6">
                 Social Media
               </h3>
 
@@ -442,7 +442,7 @@ export default function EditClubModal({
                 </div>
               </div>
 
-              <h3 className="text-lg font-black uppercase text-[#06054e] mb-4 mt-6">
+              <h3 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)] mb-4 mt-6">
                 Address
               </h3>
 
@@ -523,7 +523,7 @@ export default function EditClubModal({
           {/* Colors Tab */}
           {currentTab === "colors" && (
             <div className="space-y-6">
-              <h3 className="text-lg font-black uppercase text-[#06054e]">
+              <h3 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)]">
                 Club Colors
               </h3>
 
@@ -629,7 +629,7 @@ export default function EditClubModal({
           {currentTab === "committee" && (
             <div className="space-y-6">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-black uppercase text-[#06054e]">
+                <h3 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)]">
                   Committee Members
                 </h3>
                 <span className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm font-bold">
@@ -798,7 +798,7 @@ export default function EditClubModal({
           {/* Status Tab */}
           {currentTab === "status" && (
             <div className="space-y-6">
-              <h3 className="text-lg font-black uppercase text-[#06054e]">
+              <h3 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)]">
                 Club Status
               </h3>
 
