@@ -16,6 +16,7 @@ const APEX_FALLBACK_PREFIXES = [
   "/play",
   "/shop",
   "/my-umpiring",
+  "/my-pay",
 ] as const;
 
 function pathMatchesPrefix(path: string, prefix: string): boolean {

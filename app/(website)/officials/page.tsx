@@ -23,6 +23,10 @@ export default async function OfficialsPage() {
           <h2 className="font-black text-[var(--brand-ink,#06054e)]">My umpiring</h2>
           <p className="text-sm text-slate-600">For officials: your availability, allocated matches and what you’re owed. Sign-in needed.</p>
         </Link>
+        <Link href="/my-pay" className={tile}>
+          <h2 className="font-black text-[var(--brand-ink,#06054e)]">My pay</h2>
+          <p className="text-sm text-slate-600">What you have been paid and are still owed, for every association and club. Sign-in needed.</p>
+        </Link>
         <Link href="/play" className={tile}>
           <h2 className="font-black text-[var(--brand-ink,#06054e)]">Become an official</h2>
           <p className="text-sm text-slate-600">New to umpiring or coaching? Start here.</p>
