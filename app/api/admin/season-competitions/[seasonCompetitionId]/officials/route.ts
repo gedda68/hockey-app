@@ -6,6 +6,7 @@ import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
+import { participatingAssociations, technicalPool } from "@/lib/officiating/technicalPositions";
 import { loadTechRoles } from "@/lib/officiating/technicalRegister";
 import { hasReserve, reserveRequirementFor } from "@/lib/officiating/reserveRule";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     if (scope.response) return scope.response;
 
     const [techEntries, techRoles] = await Promise.all([
-      db.collection("technical_official_register").find({ associationId, isActive: { $ne: false } }).project({ _id: 0, memberId: 1, displayName: 1, roleKeys: 1 }).limit(1000).toArray(),
+      participatingAssociations(db, { seasonCompetitionId, owningAssociationId: associationId, participatingAssociationIds: (sc.participatingAssociationIds as string[] | undefined) ?? [] }).then((ids) => technicalPool(db, ids)),
       loadTechRoles(db, associationId),
     ]);
     const [fixtures, register] = await Promise.all([
@@ -72,7 +73,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     }
     officials.sort((a, b) => a.displayName.localeCompare(b.displayName));
     for (const t of techEntries) if (t.memberId && !nameByUmpireId.has(String(t.memberId))) nameByUmpireId.set(String(t.memberId), String(t.displayName ?? t.memberId));
-    const technical = techEntries.map((t) => ({ umpireId: String(t.memberId), displayName: String(t.displayName ?? t.memberId), roleKeys: (t.roleKeys as string[] | undefined) ?? [] }));
+    const technical = techEntries.map((t) => ({ umpireId: t.memberId, displayName: t.displayName, associationId: t.associationId, roleKeys: t.roleKeys }));
 
     const needsReserve = await reserveRequirementFor(db, fixtures.map((f) => ({ ...f, owningAssociationId: associationId, seasonCompetitionId })));
     const matches = fixtures
