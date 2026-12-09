@@ -104,6 +104,10 @@ export const FixtureUmpireSlotSchema = z
     /** When an offer/assignment notification was sent (integrate email/push later). */
     dateNotified: z.string().nullable().optional(),
     dateUpdated: z.string().optional(),
+    /** Whether they turned up, confirmed by the association. A no-show is not paid. */
+    attendance: z.enum(["attended", "no_show"]).optional(),
+    attendanceAt: z.string().optional(),
+    attendanceBy: z.string().optional(),
     /**
      * F2: acknowledge conflict-of-interest or availability block when no suitable
      * alternative umpire exists (requires `coiOverrideReason`).

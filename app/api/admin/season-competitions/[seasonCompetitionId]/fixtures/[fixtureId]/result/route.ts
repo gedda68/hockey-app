@@ -18,6 +18,7 @@ import {
   normalizeResultForCompare,
   parsePriorResult,
 } from "@/lib/competitions/resultCorrection";
+import { createPayLinesForFixture } from "@/lib/officiating/autoPayLines";
 import { invalidateStandingsBundleCache } from "@/lib/competitions/standingsReadCache";
 
 type Params = {
@@ -159,6 +160,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     });
 
     invalidateStandingsBundleCache(seasonCompetitionId);
+
+    // A completed match pays the people who worked it (best effort: the result is already saved).
+    if ($set.status === "completed" && updated) {
+      try { await createPayLinesForFixture(db, updated as Record<string, unknown>, user.userId); }
+      catch (e) { console.error("auto pay lines failed:", e); }
+    }
 
     await logPlatformAudit({
       userId: user.userId,

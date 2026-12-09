@@ -1,13 +1,14 @@
 // lib/officiating/payLifecycle.ts — where each paid service (an umpire's match, a technical official's duty) is up to,
 // from being allocated through to being paid, plus the paid / outstanding totals a person sees on their own site.
 
-export type PayStage = "allocated" | "accepted" | "completed" | "approved" | "paid" | "declined" | "cancelled";
+export type PayStage = "allocated" | "accepted" | "completed" | "approved" | "paid" | "declined" | "cancelled" | "no_show";
 export const PAY_STAGES: PayStage[] = ["allocated", "accepted", "completed", "approved", "paid"];
-export const STAGE_LABEL: Record<PayStage, string> = { allocated: "Allocated", accepted: "Accepted", completed: "Completed", approved: "Approved for pay", paid: "Paid", declined: "Declined", cancelled: "Cancelled" };
+export const STAGE_LABEL: Record<PayStage, string> = { allocated: "Allocated", accepted: "Accepted", completed: "Completed", approved: "Approved for pay", paid: "Paid", declined: "Declined", cancelled: "Cancelled", no_show: "Did not attend" };
 
 export interface StageInput {
   allocationStatus?: string | null;     // assigned | accepted | declined
   fixtureStatus?: string | null;        // scheduled | in_progress | completed | cancelled | postponed
+  attendance?: string | null;           // attended | no_show (marked by the association)
   lineStatus?: string | null;           // pending | approved | paid  (the pay line, once one exists)
 }
 
@@ -15,6 +16,7 @@ export interface StageInput {
 export function stageOf(i: StageInput): PayStage {
   if (i.lineStatus === "paid") return "paid";
   if (i.allocationStatus === "declined") return "declined";
+  if (i.attendance === "no_show") return "no_show";
   if (i.fixtureStatus === "cancelled") return "cancelled";
   if (i.lineStatus === "approved") return "approved";
   if (i.fixtureStatus === "completed") return "completed";
@@ -35,6 +37,9 @@ export interface PayItem {
   amountCents: number | null;     // null: no rate found yet
   estimated: boolean;             // true when read from the rate card because no pay line exists yet
   paidAt?: string | null;
+  attended?: boolean;
+  /** "umpire", "technical" or "service" (a paid duty that isn't a match). */
+  kind?: "umpire" | "technical" | "service";
 }
 
 export interface PayTotals { paidCents: number; outstandingCents: number; upcomingCents: number; unpricedCount: number }
@@ -49,7 +54,7 @@ export function totalsOf(items: PayItem[]): PayTotals {
     paidCents: sum(items, (i) => i.stage === "paid"),
     outstandingCents: sum(items, (i) => i.stage === "completed" || i.stage === "approved"),
     upcomingCents: sum(items, (i) => i.stage === "allocated" || i.stage === "accepted"),
-    unpricedCount: items.filter((i) => i.amountCents == null && i.stage !== "declined" && i.stage !== "cancelled").length,
+    unpricedCount: items.filter((i) => i.amountCents == null && i.stage !== "declined" && i.stage !== "cancelled" && i.stage !== "no_show").length,
   };
 }
 

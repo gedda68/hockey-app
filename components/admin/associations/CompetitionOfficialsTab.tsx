@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Plus, X } from "lucide-react";
 
-interface Slot { umpireType: string; umpireId: string; name: string; allocationStatus?: string; isStandby?: boolean; [k: string]: unknown }
+interface Slot { umpireType: string; umpireId: string; name: string; allocationStatus?: string; attendance?: string; isStandby?: boolean; [k: string]: unknown }
 interface Match { fixtureId: string; round: number; scheduledStart: string | null; status: string; home: string; away: string; umpires: Slot[] }
 interface Suggestion { umpireId: string; displayName: string; levelLabel: string | null; tier: "recommended" | "possible" | "avoid" | "blocked"; gamesThisSeason: number; notes: string[] }
 interface Official { umpireId: string; displayName: string; levelLabel: string | null; available: boolean }
@@ -58,6 +58,15 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
     } catch { setSuggested({ id: fixtureId, list: "failed" }); }
   };
 
+  const markAttendance = async (m: Match, u: Slot, attendance: "attended" | "no_show" | null) => {
+    setBusy(true); setMsg(null);
+    const r = await fetch(`${base}/fixtures/${encodeURIComponent(m.fixtureId)}/attendance`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ umpireId: u.umpireId, umpireType: u.umpireType, attendance }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (!r.ok) { setMsg({ id: m.fixtureId, text: j.error ?? "Could not save attendance" }); return; }
+    await load();
+  };
+
   const save = async (m: Match, umpires: Slot[]) => {
     setBusy(true); setMsg(null);
     // `name` is display-only; the API schema is strict.
@@ -107,6 +116,10 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
                   <span className="text-[10px] font-extrabold uppercase text-slate-400">{u.umpireType}{u.isStandby ? " · standby" : ""}</span>
                   {u.name}
                   <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase ${statusTone[u.allocationStatus ?? "assigned"] ?? statusTone.assigned}`}>{u.allocationStatus ?? "assigned"}</span>
+                  {(m.status === "completed" || m.status === "in_progress") && !u.isStandby && (
+                    <select aria-label={`Attendance for ${u.name}`} disabled={busy} value={u.attendance ?? ""} onChange={(e) => void markAttendance(m, u, (e.target.value || null) as "attended" | "no_show" | null)} className="rounded-full border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600">
+                      <option value="">Attendance</option><option value="attended">Attended</option><option value="no_show">Did not attend</option>
+                    </select>)}
                   <button disabled={busy} aria-label={`Remove ${u.name}`} className="rounded-full p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
                     onClick={() => void save(m, m.umpires.filter((_, j) => j !== i))}><X size={12} /></button>
                 </span>
