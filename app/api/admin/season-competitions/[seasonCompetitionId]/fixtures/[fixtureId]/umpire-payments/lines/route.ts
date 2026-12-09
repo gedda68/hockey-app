@@ -10,6 +10,7 @@ import { requireAuth, requireResourceAccess } from "@/lib/auth/middleware";
 import { canManageUmpirePaymentLines } from "@/lib/auth/umpirePaymentAccess";
 import { PostUmpirePaymentLinesBodySchema } from "@/lib/db/schemas/umpireMatchPayment.schema";
 import { previewUmpirePaymentsForFixture } from "@/lib/officiating/umpireMatchPayment";
+import { guestUmpireIds, loadUmpireHomes } from "@/lib/officiating/resolveUmpireDisplay";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import type { FixtureUmpireSlot } from "@/types";
 
@@ -101,7 +102,14 @@ export async function POST(request: NextRequest, { params }: Params) {
       );
     }
 
+    const homes = await loadUmpireHomes(db, umpires.map((u) => u.umpireId));
     const previewLines = previewUmpirePaymentsForFixture({
+      guestUmpireIds: guestUmpireIds(homes, owningAssociationId),
+      loadings: {
+        guestLoadingPercent: Number(scheduleDoc?.guestLoadingPercent ?? 0),
+        guestFlatFeeCents: Number(scheduleDoc?.guestFlatFeeCents ?? 0),
+        finalsLoadingPercent: Number(scheduleDoc?.finalsLoadingPercent ?? 0),
+      },
       rates,
       defaultCurrency,
       matchLevel,
@@ -152,6 +160,9 @@ export async function POST(request: NextRequest, { params }: Params) {
         qualificationTier: line.qualificationTier,
         matchLevel: line.matchLevel,
         amountCents: line.amountCents,
+        baseAmountCents: line.baseAmountCents ?? line.amountCents,
+        guest: line.guest ?? false,
+        payeePersonId: homes.get(line.umpireId)?.[0]?.personId ?? line.umpireId,
         currency: line.currency,
         status: "pending" as const,
         createdAt: nowIso,

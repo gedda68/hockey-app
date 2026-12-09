@@ -25,6 +25,10 @@ function emptySchedule(associationId: string): AssociationUmpirePaymentSchedule 
     associationId,
     defaultCurrency: "AUD",
     rates: [],
+    guestLoadingPercent: 0,
+    guestFlatFeeCents: 0,
+    finalsLoadingPercent: 0,
+    payoutMethod: "association",
   };
 }
 
@@ -114,6 +118,10 @@ export async function PUT(request: NextRequest, { params }: Params) {
           associationId,
           defaultCurrency: body.defaultCurrency,
           rates: body.rates,
+          guestLoadingPercent: body.guestLoadingPercent,
+          guestFlatFeeCents: body.guestFlatFeeCents,
+          finalsLoadingPercent: body.finalsLoadingPercent,
+          payoutMethod: body.payoutMethod,
           qualificationLabels: body.qualificationLabels ?? null,
           matchLevelLabels: body.matchLevelLabels ?? null,
           updatedAt: nowIso,

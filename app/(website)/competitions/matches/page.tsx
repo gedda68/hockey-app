@@ -10,7 +10,10 @@ import { filterMatches, getSeasonCompetitionOptions, getRoundsForSeasonCompetiti
 import { loadFixturesMeta, loadByes, type FixtureMeta } from "@/lib/data/publicFixtureMeta";
 import { defaultYear, resolveRound, selectMatches } from "@/lib/competitions/fixtureView";
 import { getLiveStandingsDivision } from "@/lib/data/liveStandings";
-import type { Match } from "@/types";
+import clientPromise from "@/lib/mongodb";
+import { dbName } from "@/lib/dbName";
+import { publicUmpireNames } from "@/lib/officiating/resolveUmpireDisplay";
+import type { Match, UmpireDetails } from "@/types";
 import type { ByeItem } from "@/components/matches/ByeRow";
 
 import PageBanner from "@/components/clubs/PageBanner";
@@ -43,7 +46,7 @@ export default async function MatchesPage({
   const roundChoice = ["next", "week", "all"].includes(rawRound.toLowerCase()) ? rawRound.toLowerCase() : rawRound;
   const myOnly = params.my === "1";
 
-  const [options, statsData, umpireList, session] = await Promise.all([getSeasonCompetitionOptions(), getMatchStatsData(), getUmpireDetailsList(), getSession()]);
+  const [options, statsData, legacyUmpires, session] = await Promise.all([getSeasonCompetitionOptions(), getMatchStatsData(), getUmpireDetailsList(), getSession()]);
   const years = [...new Set(options.map((o) => o.season))].sort().reverse();
   const allDivisions = params.seasonCompetitionId === "all";
   const requested = options.find((o) => o.seasonCompetitionId === params.seasonCompetitionId);
@@ -111,6 +114,15 @@ export default async function MatchesPage({
     });
   }
   const umpireAllocations = await resolveUmpireAllocationsForMatches(matches);
+  // Names only for the umpires on the matches shown, whichever association they belong to (guest umpires travel),
+  // and nothing else about them. The older fixed list fills in anyone not on a register yet.
+  const allocated = Object.values(umpireAllocations).flatMap((a) => ((a as { umpires?: { umpireId?: string }[] }).umpires ?? []).map((u) => String(u.umpireId ?? "")).filter(Boolean));
+  const registered = allocated.length ? await publicUmpireNames((await clientPromise).db(dbName()), allocated).catch(() => []) : [];
+  const known = new Set(registered.map((r) => r.umpireNumber));
+  const umpireList: UmpireDetails[] = [
+    ...registered.map((r) => ({ umpireName: r.umpireName, umpireNumber: r.umpireNumber, club: "", umpireLevel: r.umpireLevel, isActive: true })),
+    ...legacyUmpires.filter((u) => allocated.includes(u.umpireNumber) && !known.has(u.umpireNumber)).map((u) => ({ umpireName: u.umpireName, umpireNumber: u.umpireNumber, club: u.club, umpireLevel: u.umpireLevel, isActive: u.isActive })),
+  ];
   const standings = single ? await getLiveStandingsDivision(single.seasonCompetitionId) : null;
 
   const heading = resolved.kind === "all" ? "All rounds" : resolved.kind === "week" ? "This week" : `Round ${resolved.round}${roundChoice === "next" ? " (next round)" : ""}`;

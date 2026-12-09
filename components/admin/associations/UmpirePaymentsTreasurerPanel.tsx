@@ -15,6 +15,10 @@ type RateRow = {
 type ScheduleState = {
   defaultCurrency: string;
   rates: RateRow[];
+  guestLoadingPercent: number;
+  guestFlatFeeCents: number;
+  finalsLoadingPercent: number;
+  payoutMethod: "association" | "central";
 };
 
 type SeasonComp = {
@@ -65,6 +69,10 @@ export default function UmpirePaymentsTreasurerPanel({
   const [schedule, setSchedule] = useState<ScheduleState>({
     defaultCurrency: "AUD",
     rates: [],
+    guestLoadingPercent: 0,
+    guestFlatFeeCents: 0,
+    finalsLoadingPercent: 0,
+    payoutMethod: "association",
   });
   const [seasonComps, setSeasonComps] = useState<SeasonComp[]>([]);
   const [seasonCompetitionId, setSeasonCompetitionId] = useState("");
@@ -94,6 +102,10 @@ export default function UmpirePaymentsTreasurerPanel({
     setSchedule({
       defaultCurrency: data.defaultCurrency ?? "AUD",
       rates: Array.isArray(data.rates) ? data.rates : [],
+      guestLoadingPercent: Number(data.guestLoadingPercent ?? 0),
+      guestFlatFeeCents: Number(data.guestFlatFeeCents ?? 0),
+      finalsLoadingPercent: Number(data.finalsLoadingPercent ?? 0),
+      payoutMethod: data.payoutMethod === "central" ? "central" : "association",
     });
   }, [base]);
 
@@ -203,6 +215,10 @@ export default function UmpirePaymentsTreasurerPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           defaultCurrency: schedule.defaultCurrency,
+          guestLoadingPercent: schedule.guestLoadingPercent,
+          guestFlatFeeCents: schedule.guestFlatFeeCents,
+          finalsLoadingPercent: schedule.finalsLoadingPercent,
+          payoutMethod: schedule.payoutMethod,
           rates: schedule.rates.map((r) => ({
             qualificationTier: r.qualificationTier.trim(),
             matchLevel: r.matchLevel.trim(),
@@ -441,7 +457,34 @@ export default function UmpirePaymentsTreasurerPanel({
               maxLength={3}
             />
           </label>
+          <label className="text-xs font-black uppercase text-slate-500">
+            Finals loading %
+            <input type="number" min={0} max={200} className="input mt-1 w-24" value={schedule.finalsLoadingPercent}
+              onChange={(e) => setSchedule((s) => ({ ...s, finalsLoadingPercent: Math.max(0, Number(e.target.value) || 0) }))} />
+          </label>
+          <label className="text-xs font-black uppercase text-slate-500">
+            Guest umpire loading %
+            <input type="number" min={0} max={200} className="input mt-1 w-24" value={schedule.guestLoadingPercent}
+              onChange={(e) => setSchedule((s) => ({ ...s, guestLoadingPercent: Math.max(0, Number(e.target.value) || 0) }))} />
+          </label>
+          <label className="text-xs font-black uppercase text-slate-500">
+            Guest flat fee (cents)
+            <input type="number" min={0} className="input mt-1 w-28" value={schedule.guestFlatFeeCents}
+              onChange={(e) => setSchedule((s) => ({ ...s, guestFlatFeeCents: Math.max(0, Math.round(Number(e.target.value) || 0)) }))} />
+          </label>
+          <label className="text-xs font-black uppercase text-slate-500">
+            Pay through
+            <select className="input mt-1" value={schedule.payoutMethod}
+              onChange={(e) => setSchedule((s) => ({ ...s, payoutMethod: e.target.value === "central" ? "central" : "association" }))}>
+              <option value="association">This association</option>
+              <option value="central">Central payment system</option>
+            </select>
+          </label>
         </div>
+        <p className="mb-4 text-xs font-semibold text-slate-500">
+          A finals fee in the table below is used as written; with none, the regular fee is raised by the finals loading.
+          Umpires registered with another association get the guest loading and flat fee on top.
+        </p>
 
         <div className="space-y-2">
           {schedule.rates.length === 0 && (

@@ -81,3 +81,61 @@ export async function resolveUmpireDisplayMap(
 
   return map;
 }
+
+
+export type UmpireHome = { associationId: string; personId: string };
+
+/**
+ * Where each umpire id belongs, from the official registers of every association. An umpire who is not on
+ * the host association's own register but is on another's is a guest (see {@link guestUmpireIds}).
+ */
+export async function loadUmpireHomes(db: Db, umpireIds: string[]): Promise<Map<string, UmpireHome[]>> {
+  const unique = [...new Set(umpireIds.map((s) => String(s).trim()).filter(Boolean))];
+  const out = new Map<string, UmpireHome[]>();
+  if (unique.length === 0) return out;
+  const regs = await db.collection(REG_COL).find(
+    { isActive: { $ne: false }, $or: [{ umpireNumber: { $in: unique } }, { memberId: { $in: unique } }] },
+    { projection: { associationId: 1, umpireNumber: 1, memberId: 1 } },
+  ).toArray();
+  for (const r of regs) {
+    const home = { associationId: String(r.associationId ?? ""), personId: String(r.memberId ?? r.umpireNumber ?? "") };
+    for (const key of [r.umpireNumber, r.memberId]) {
+      const k = key != null ? String(key).trim() : "";
+      if (!k || !home.associationId) continue;
+      const list = out.get(k) ?? [];
+      list.push(home);
+      out.set(k, list);
+    }
+  }
+  return out;
+}
+
+/** The umpires (of those given) who are registered with other associations but not with `hostAssociationId`. */
+export function guestUmpireIds(homes: Map<string, UmpireHome[]>, hostAssociationId: string): Set<string> {
+  const guests = new Set<string>();
+  for (const [id, list] of homes) if (list.length > 0 && !list.some((h) => h.associationId === hostAssociationId)) guests.add(id);
+  return guests;
+}
+
+/**
+ * Names for the umpires on shown matches, for the public Match Centre. Only the umpires actually allocated are
+ * looked up, so nothing else about anyone is published; guests from other associations resolve like anyone else.
+ */
+export async function publicUmpireNames(db: Db, umpireIds: string[]): Promise<{ umpireNumber: string; umpireName: string; umpireLevel?: string }[]> {
+  const unique = [...new Set(umpireIds.map((s) => String(s).trim()).filter(Boolean))];
+  if (unique.length === 0) return [];
+  const regs = await db.collection(REG_COL).find(
+    { isActive: { $ne: false }, $or: [{ umpireNumber: { $in: unique } }, { memberId: { $in: unique } }] },
+    { projection: { displayName: 1, umpireNumber: 1, memberId: 1, levelLabel: 1 } },
+  ).toArray();
+  const out = new Map<string, { umpireNumber: string; umpireName: string; umpireLevel?: string }>();
+  for (const r of regs) {
+    const name = String(r.displayName ?? "").trim();
+    if (!name) continue;
+    for (const key of [r.umpireNumber, r.memberId]) {
+      const k = key != null ? String(key).trim() : "";
+      if (k && unique.includes(k) && !out.has(k)) out.set(k, { umpireNumber: k, umpireName: name, umpireLevel: r.levelLabel ? String(r.levelLabel) : undefined });
+    }
+  }
+  return [...out.values()];
+}
