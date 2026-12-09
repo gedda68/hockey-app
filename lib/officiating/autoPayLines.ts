@@ -4,6 +4,7 @@ import type { Db } from "mongodb";
 import { randomUUID } from "crypto";
 import { previewUmpirePaymentsForFixture } from "@/lib/officiating/umpireMatchPayment";
 import { resolveTiers } from "@/lib/officiating/payTier";
+import { TECH_PAY_COL, techRateFor, type TechRate } from "@/lib/officiating/technicalPay";
 import { guestUmpireIds, loadUmpireHomes } from "@/lib/officiating/resolveUmpireDisplay";
 
 type Doc = Record<string, unknown>;
@@ -17,8 +18,10 @@ export function paidSlots(slots: Doc[]): Doc[] {
 export async function createPayLinesForFixture(db: Db, fixture: Doc, by: string, defaultTier = "community"): Promise<{ created: number; skipped: number; unpriced: number }> {
   const assoc = String(fixture.owningAssociationId ?? "");
   const fixtureId = String(fixture.fixtureId), seasonCompetitionId = String(fixture.seasonCompetitionId);
-  const slots = paidSlots(Array.isArray(fixture.umpires) ? (fixture.umpires as Doc[]) : []);
-  if (!assoc || !slots.length) return { created: 0, skipped: 0, unpriced: 0 };
+  const allSlots = paidSlots(Array.isArray(fixture.umpires) ? (fixture.umpires as Doc[]) : []);
+  const slots = allSlots.filter((s) => !s.roleKey);
+  const techSlots = allSlots.filter((s) => s.roleKey);
+  if (!assoc || !allSlots.length) return { created: 0, skipped: 0, unpriced: 0 };
   const sch = (await db.collection("association_umpire_payment_schedules").findOne({ associationId: assoc })) as Doc | null;
   const matchLevel = typeof fixture.matchLevel === "string" && fixture.matchLevel.trim() ? fixture.matchLevel.trim() : "league";
   const rates = (sch?.rates as { qualificationTier: string }[] | undefined) ?? [];
@@ -38,6 +41,8 @@ export async function createPayLinesForFixture(db: Db, fixture: Doc, by: string,
   });
   let created = 0, skipped = 0, unpriced = 0;
   const now = new Date().toISOString();
+  const tech = await createTechnicalLines(db, fixture, techSlots, by, defaultTier);
+  created += tech.created; skipped += tech.skipped; unpriced += tech.unpriced;
   for (const l of preview) {
     if (l.missingRate || l.amountCents == null) { unpriced++; continue; }
     const umpireType = (l.umpireType ?? "official").trim() || "official";
@@ -46,4 +51,25 @@ export async function createPayLinesForFixture(db: Db, fixture: Doc, by: string,
     created++;
   }
   return { created, skipped, unpriced };
+}
+
+/** Technical officials on a match are paid from the technical schedule at the level their technical credential earns. */
+export async function createTechnicalLines(db: Db, fixture: Doc, slots: Doc[], by: string, defaultTier = "community"): Promise<{ created: number; skipped: number; unpriced: number }> {
+  const out = { created: 0, skipped: 0, unpriced: 0 };
+  if (!slots.length) return out;
+  const assoc = String(fixture.owningAssociationId ?? ""), fixtureId = String(fixture.fixtureId), seasonCompetitionId = String(fixture.seasonCompetitionId);
+  const sch = (await db.collection(TECH_PAY_COL).findOne({ associationId: assoc })) as Doc | null;
+  const rates = (sch?.rates as TechRate[] | undefined) ?? [];
+  const tiers = await resolveTiers(db, assoc, slots.map((u) => ({ umpireId: String(u.umpireId) })), [...new Set(rates.map((r) => r.qualificationTier))], defaultTier, new Date(), "technical");
+  const now = new Date().toISOString();
+  for (const u of slots) {
+    const id = String(u.umpireId), roleKey = String(u.roleKey), umpireType = String(u.umpireType ?? roleKey);
+    const t = tiers.get(id) ?? { tier: defaultTier, source: "default" as const };
+    const rate = techRateFor(rates, roleKey, t.tier);
+    if (!rate) { out.unpriced++; continue; }
+    if (await db.collection(LINES).findOne({ fixtureId, umpireId: id, umpireType }, { projection: { _id: 1 } })) { out.skipped++; continue; }
+    await db.collection(LINES).insertOne({ paymentLineId: randomUUID(), associationId: assoc, seasonCompetitionId, fixtureId, umpireId: id, umpireType, roleKey, duty: "technical", qualificationTier: t.tier, tierSource: t.source, matchLevel: String(fixture.matchLevel ?? "league"), amountCents: rate.amountCents, baseAmountCents: rate.amountCents, guest: false, payeePersonId: id, payoutMethod: "association", currency: rate.currency ?? "AUD", status: "pending", auto: true, createdAt: now, createdBy: by });
+    out.created++;
+  }
+  return out;
 }

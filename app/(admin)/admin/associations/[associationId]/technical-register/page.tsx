@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import clientPromise from "@/lib/mongodb";
 import TechnicalRegisterPanel from "@/components/admin/associations/TechnicalRegisterPanel";
+import TechnicalPayPanel from "@/components/admin/associations/TechnicalPayPanel";
 import BackLink from "@/components/ui/BackLink";
 
 export default async function TechnicalRegisterPage({ params }: { params: Promise<{ associationId: string }> }) {
@@ -22,6 +23,7 @@ export default async function TechnicalRegisterPage({ params }: { params: Promis
       <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Technical officials register</h1>
       <p className="text-sm font-semibold text-slate-500">Competition and tournament directors, managers, timing judges and the other technical roles. Separate from the umpires&apos; register.</p>
       <TechnicalRegisterPanel associationId={associationId} />
+      <TechnicalPayPanel associationId={associationId} />
     </div>
   );
 }

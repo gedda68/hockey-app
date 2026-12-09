@@ -2,7 +2,7 @@
 // Credentials register: coach accreditation, umpire levels and safety requirements, each with a level (where there
 // is a ladder), dates, private evidence and verification by the right office. Pure: no database.
 
-export const KINDS = ["coach", "umpire", "safety"] as const;
+export const KINDS = ["coach", "umpire", "technical", "safety"] as const;
 export type Kind = (typeof KINDS)[number];
 
 export interface Level { key: string; label: string; rank: number }
@@ -24,12 +24,13 @@ export const SAFETY_SCHEMES = [
   { key: "code-of-conduct", label: "Code of conduct sign-off", evidenceRequired: false },
 ] as const;
 
-export const KIND_LABEL: Record<Kind, string> = { coach: "Coach accreditation", umpire: "Umpire level", safety: "Safety requirement" };
+export const KIND_LABEL: Record<Kind, string> = { coach: "Coach accreditation", umpire: "Umpire level", technical: "Technical official level", safety: "Safety requirement" };
 
 /** Roles that verify each kind, within the association that owns the ladder. */
 export const VERIFIER_ROLES: Record<Kind, readonly string[]> = {
   coach: ["super-admin", "association-admin", "assoc-coach"],
   umpire: ["super-admin", "association-admin", "assoc-competition"],
+  technical: ["super-admin", "association-admin", "assoc-competition"],
   safety: ["super-admin", "association-admin", "assoc-coach", "assoc-registrar"],
 };
 
