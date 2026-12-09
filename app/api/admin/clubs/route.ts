@@ -1,3 +1,4 @@
+import { invalidatePortalFrames } from "@/lib/public/portalFrame";
 // app/api/admin/clubs/route.ts
 // Clubs API with hierarchical filtering + change logging + clubId mapping
 
@@ -472,6 +473,7 @@ export async function POST(request: NextRequest) {
     );
 
 
+    invalidatePortalFrames();
     return NextResponse.json(
       { message: "Club created", club: clubData },
       { status: 201 },
@@ -571,6 +573,7 @@ export async function PUT(request: NextRequest) {
     );
 
 
+    invalidatePortalFrames();
     return NextResponse.json({ message: "Club updated", club: newData });
   } catch (error: unknown) {
     console.error("💥 Error updating club:", error);

@@ -1,6 +1,7 @@
 // app/api/admin/associations/[associationId]/route.ts
 // FINAL FIX: Make fee dates nullable
 
+import { invalidatePortalFrames } from "@/lib/public/portalFrame";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -337,6 +338,7 @@ export async function PUT(
       .collection("associations")
       .findOne({ associationId });
 
+    invalidatePortalFrames();
     return NextResponse.json(updated);
   } catch (error: unknown) {
     console.error("Error updating association:", error);

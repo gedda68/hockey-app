@@ -30,14 +30,14 @@ export function PortalClubs({ clubs, members = [], directoryHref }: { clubs: Por
           {showClubs
             ? clubs.map((c) => (
                 <li key={c.slug}>
-                  <a href={clubPortalHomeUrl({ shortName: c.shortName, slug: c.slug })} title={c.name} className={badge}>
+                  <a href={clubPortalHomeUrl({ shortName: c.shortName, slug: c.slug })} title={c.name} aria-label={c.name} className={badge}>
                     <LogoBadge urls={clubLogoUrls([c.shortName, c.slug], c.logo)} name={c.name} initials={(c.shortName || c.name).slice(0, 3).toUpperCase()} className="h-full w-full" />
                   </a>
                 </li>
               ))
             : members.map((m) => (
                 <li key={m.id}>
-                  <a href={m.href} title={m.name} className={badge}>
+                  <a href={m.href} title={m.name} aria-label={m.name} className={badge}>
                     <LogoBadge urls={m.logos ?? (m.logo ? [m.logo] : [])} name={m.name} initials={(m.code || m.name).slice(0, 3).toUpperCase()} className="h-full w-full" />
                   </a>
                 </li>

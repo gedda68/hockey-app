@@ -2,6 +2,7 @@
 // Everything the association portal's persistent frame shows on every page: next games, ladder choices, news, events,
 // open nominations and clubs. Public data only. Each part loads on its own so one failing never blanks the frame.
 
+import { TtlCache } from "@/lib/cache/ttlCache";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { getUpcomingMatches } from "@/lib/data/matches";
@@ -33,9 +34,18 @@ export type PortalFrameData = {
   members: RelatedAssociation[];
 };
 
-async function part<T>(fallback: T, fn: () => Promise<T>): Promise<T> {
-  try { return await fn(); } catch (e) { console.error("[portalFrame]", e instanceof Error ? e.message : e); return fallback; }
+/** Loads one part of the frame. A failure gives the fallback and marks the whole frame degraded, so it isn't kept. */
+function partOf(state: { failed: number }) {
+  return async function part<T>(fallback: T, fn: () => Promise<T>): Promise<T> {
+    try { return await fn(); } catch (e) { state.failed++; console.error("[portalFrame]", e instanceof Error ? e.message : e); return fallback; }
+  };
 }
+
+/** The frame is read on every page view and changes rarely, so each association's is kept for a minute. */
+export const FRAME_TTL_MS = 60_000, DEGRADED_TTL_MS = 0;
+const frames = new TtlCache<PortalFrameData>({ maxEntries: 200 });
+/** Drop the kept frames (all of them: a change to one association shows in its neighbours' footers too). */
+export const invalidatePortalFrames = (): void => frames.invalidate();
 
 /** A logo for an association: what it has saved, else the file named after it in public/icons/associations (id.png). */
 /** Every logo to try for an association: the one it saved, then public/icons/associations/<id>.<ext>. */
@@ -86,7 +96,16 @@ export async function loadRelatedAssociations(associationId: string): Promise<Re
   };
 }
 
-export async function loadPortalFrameData(tenant: PublicTenantPayload): Promise<PortalFrameData> {
+export function loadPortalFrameData(tenant: PublicTenantPayload): Promise<PortalFrameData> {
+  return frames.get(tenant.id, async () => {
+    const state = { failed: 0 };
+    const value = await buildPortalFrame(tenant, partOf(state));
+    // A frame with a part missing because something failed is shown once, never kept.
+    return { value, ttlMs: state.failed ? DEGRADED_TTL_MS : FRAME_TTL_MS };
+  });
+}
+
+async function buildPortalFrame(tenant: PublicTenantPayload, part: ReturnType<typeof partOf>): Promise<PortalFrameData> {
   const id = tenant.id;
   const [related, games, ladders, news, events, nominations, clubs, members] = await Promise.all([
     part<RelatedAssociations>({ above: [], alongside: [] }, () => loadRelatedAssociations(id)),

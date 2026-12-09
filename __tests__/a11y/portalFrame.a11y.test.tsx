@@ -1,0 +1,47 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import axe from "axe-core";
+import { describe, expect, it } from "vitest";
+import { PortalClubs, PortalPartnerBar, PortalRelated } from "@/components/website/associations/PortalFooter";
+import PortalMenu from "@/components/website/associations/PortalMenu";
+import PortalRightRail from "@/components/website/associations/PortalRightRail";
+import NextGamesStrip from "@/components/website/home/NextGamesStrip";
+import { LogoBadge } from "@/components/brand/LogoBadge";
+import { portalMenu } from "@/lib/public/portalMenu";
+
+/** Runs axe over rendered markup. Colour contrast needs a real browser, so it is left to the Playwright checks. */
+async function violations(node: React.ReactElement): Promise<string[]> {
+  document.body.innerHTML = `<main>${renderToStaticMarkup(node)}</main>`;
+  const r = await axe.run(document.body, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } }, runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"] } });
+  return r.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.html.slice(0, 90)).join(" | ")})`);
+}
+
+const club = { slug: "mud", name: "Mudgeeraba Hockey Club", shortName: "MUD" };
+const assoc = { id: "gha", name: "Gold Coast Hockey Association", code: "GHA", href: "http://gha.localhost:3001/", logos: ["/icons/associations/gha.png"] };
+
+describe("the checker itself", () => {
+  it("catches an image with no alternative text and a link with no name", async () => {
+    const found = await violations(createElement("div", null, createElement("img", { src: "/x.png" }), createElement("a", { href: "/y" })));
+    expect(found.some((f) => f.startsWith("image-alt"))).toBe(true);
+    expect(found.some((f) => f.startsWith("link-name"))).toBe(true);
+  });
+});
+
+describe("portal frame accessibility", () => {
+  it("club logo row", async () => { expect(await violations(<PortalClubs clubs={[club]} directoryHref="/associations/bha" />)).toEqual([]); });
+  it("member association row", async () => { expect(await violations(<PortalClubs clubs={[]} members={[assoc]} directoryHref="/associations/hq" />)).toEqual([]); });
+  it("related associations", async () => { expect(await violations(<PortalRelated related={{ above: [assoc], alongside: [{ ...assoc, id: "rha", name: "Rockhampton Hockey Association" }] }} />)).toEqual([]); });
+  it("a club whose logos all fail to load still has its name", async () => {
+    document.body.innerHTML = `<main>${renderToStaticMarkup(<LogoBadge urls={[]} name="Mudgeeraba Hockey Club" initials="MUD" />)}</main>`;
+    expect(document.body.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Mudgeeraba Hockey Club");
+    expect(await violations(<PortalClubs clubs={[{ ...club, logo: undefined }]} directoryHref="/associations/bha" />)).toEqual([]);
+  });
+  it("partners bar", async () => { expect(await violations(<PortalPartnerBar partners={[]} associationId="bha" />)).toEqual([]); });
+  it("menu", async () => { expect(await violations(<PortalMenu items={portalMenu("/associations/bha")} />)).toEqual([]); });
+  it("right rail", async () => {
+    expect(await violations(<PortalRightRail news={[{ id: "n1", title: "Season launch", date: "2026-03-01T00:00:00Z" }]} events={[{ id: "e1", title: "AGM", start: "2026-03-10T09:00:00Z" }]} nominations={[{ id: "w1", title: "State squad", closeDate: "2026-04-01", scopeName: "BHA" }]} ladders={[{ id: "sc1", label: "Premier League" }]} />)).toEqual([]);
+  });
+  it("next games strip", async () => {
+    expect(await violations(<NextGamesStrip games={[{ matchId: "m1", division: "Premier League", dateTime: "2026-03-07T10:00:00Z", venue: "Perry Park", homeTeam: { name: "Alpha" }, awayTeam: { name: "Beta" } }]} divisions={["Premier League"]} allHref="/competitions/matches" />)).toEqual([]);
+  });
+});
