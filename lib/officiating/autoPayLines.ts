@@ -3,7 +3,7 @@
 import type { Db } from "mongodb";
 import { randomUUID } from "crypto";
 import { previewUmpirePaymentsForFixture } from "@/lib/officiating/umpireMatchPayment";
-import { chooseTier, credentialTiers } from "@/lib/officiating/payTier";
+import { resolveTiers } from "@/lib/officiating/payTier";
 import { guestUmpireIds, loadUmpireHomes } from "@/lib/officiating/resolveUmpireDisplay";
 
 type Doc = Record<string, unknown>;
@@ -22,11 +22,11 @@ export async function createPayLinesForFixture(db: Db, fixture: Doc, by: string,
   const sch = (await db.collection("association_umpire_payment_schedules").findOne({ associationId: assoc })) as Doc | null;
   const matchLevel = typeof fixture.matchLevel === "string" && fixture.matchLevel.trim() ? fixture.matchLevel.trim() : "league";
   const rates = (sch?.rates as { qualificationTier: string }[] | undefined) ?? [];
-  const earned = await credentialTiers(db, assoc, slots.map((u) => String(u.umpireId)), [...new Set(rates.map((r) => r.qualificationTier))]);
+  const tiers = await resolveTiers(db, assoc, slots.map((u) => ({ umpireId: String(u.umpireId), slotTier: (u.qualificationTier as string | null) ?? null })), [...new Set(rates.map((r) => r.qualificationTier))], defaultTier);
   const sources = new Map<string, string>();
   const umpires = slots.map((u) => {
     const id = String(u.umpireId);
-    const t = chooseTier({ slotTier: (u.qualificationTier as string | null) ?? null, credentialTier: earned.get(id) ?? null, defaultTier });
+    const t = tiers.get(id) ?? { tier: defaultTier, source: "default" as const };
     sources.set(id, t.source);
     return { umpireId: id, umpireType: String(u.umpireType ?? "official"), qualificationTier: t.tier };
   });

@@ -7,7 +7,7 @@ import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { priceUmpireForMatch } from "@/lib/officiating/umpireMatchPayment";
 import { groupOf } from "@/lib/officiating/suitability";
-import { chooseTier, credentialTiers } from "@/lib/officiating/payTier";
+import { resolveTiers } from "@/lib/officiating/payTier";
 import { stageOf, totalsByOrg, totalsOf, type PayItem } from "@/lib/officiating/payLifecycle";
 import { maskedPayout, type PayoutDetails } from "@/lib/payments/payee";
 
@@ -38,8 +38,8 @@ export async function GET() {
   const nameOf = new Map(assocs.map((a) => [String(a.associationId), String(a.name ?? a.code ?? a.associationId)]));
   const schedOf = new Map(schedules.map((s) => [String(s.associationId), s]));
   const cardTiers = (assoc: string) => [...new Set((((schedOf.get(assoc)?.rates as { qualificationTier: string }[]) ?? [])).map((r) => r.qualificationTier))];
-  const tierCache = new Map<string, string | null>();
-  const earnedTier = async (assoc: string, uid: string) => { const k = `${assoc}|${uid}`; if (!tierCache.has(k)) tierCache.set(k, (await credentialTiers(db, assoc, [uid], cardTiers(assoc))).get(uid) ?? null); return tierCache.get(k) ?? null; };
+  const tierCache = new Map<string, string>();
+  const tierFor = async (assoc: string, uid: string, slotTier: string | null) => { const k = `${assoc}|${uid}|${slotTier ?? ""}`; if (!tierCache.has(k)) tierCache.set(k, (await resolveTiers(db, assoc, [{ umpireId: uid, slotTier }], cardTiers(assoc), "community")).get(uid)?.tier ?? "community"); return tierCache.get(k) as string; };
   const lineOf = new Map(lines.map((l) => [`${l.fixtureId}|${l.umpireId}`, l]));
 
   const items: PayItem[] = [];
@@ -55,7 +55,7 @@ export async function GET() {
       const sch = schedOf.get(assoc);
       let amountCents: number | null = line ? (line.amountCents as number | null) : null, estimated = false;
       if (!line && sch) {
-        const p = priceUmpireForMatch({ rates: (sch.rates as never[]) ?? [], qualificationTier: chooseTier({ slotTier: (s.qualificationTier as string) ?? null, credentialTier: await earnedTier(assoc, uid), defaultTier: "community" }).tier, matchLevel: level, loadings: { finalsLoadingPercent: Number(sch.finalsLoadingPercent ?? 0) } });
+        const p = priceUmpireForMatch({ rates: (sch.rates as never[]) ?? [], qualificationTier: await tierFor(assoc, uid, (s.qualificationTier as string) ?? null), matchLevel: level, loadings: { finalsLoadingPercent: Number(sch.finalsLoadingPercent ?? 0) } });
         if (p) { amountCents = p.amountCents; estimated = true; }
       }
       const key = `${f.fixtureId}|${uid}`;

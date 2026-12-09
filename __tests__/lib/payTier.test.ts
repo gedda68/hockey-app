@@ -34,3 +34,15 @@ describe("chooseTier", () => {
     expect(chooseTier({ credentialTier: null, defaultTier: "community" })).toEqual({ tier: "community", source: "default" });
   });
 });
+
+describe("chooseTier never pays above what is held", () => {
+  it("caps an allocation tier above the held rank, to the held tier or else the default", () => {
+    expect(chooseTier({ slotTier: "Level 3", credentialTier: "Level 1", defaultTier: "community", slotRank: 3, heldRank: 1 })).toEqual({ tier: "Level 1", source: "capped" });
+    expect(chooseTier({ slotTier: "Level 3", credentialTier: null, defaultTier: "community", slotRank: 3, heldRank: 0 })).toEqual({ tier: "community", source: "capped" });
+  });
+  it("keeps an allocation tier at or below the held rank, or one that is not on the ladder", () => {
+    expect(chooseTier({ slotTier: "Level 2", credentialTier: "Level 2", defaultTier: "community", slotRank: 2, heldRank: 2 })).toEqual({ tier: "Level 2", source: "slot" });
+    expect(chooseTier({ slotTier: "community", credentialTier: null, defaultTier: "community", slotRank: 0, heldRank: 0 })).toEqual({ tier: "community", source: "slot" });
+  });
+});
+
