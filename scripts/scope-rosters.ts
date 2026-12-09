@@ -26,7 +26,10 @@ async function main() {
     const rosters = db.collection("rosters");
     const unowned = await rosters.countDocuments({ $or: [{ associationId: { $exists: false } }, { associationId: null }, { associationId: "" }] });
     console.log(`${unowned} roster(s) have no association; ${apply ? "assigning them to" : "would assign them to"} ${association}.`);
-    const idx = await rosters.indexes();
+    // A database that has never held a roster has no collection yet: there is nothing to migrate.
+    const exists = (await db.listCollections({ name: "rosters" }, { nameOnly: true }).toArray()).length > 0;
+    if (!exists) console.log("There is no rosters collection yet, so there are no existing rosters to assign.");
+    const idx = exists ? await rosters.indexes() : [];
     const old = idx.filter((x) => x.unique && x.name !== "_id_" && Object.keys(x.key).join() !== "associationId,ageGroup,season");
     for (const x of old) console.log(`${apply ? "dropping" : "would drop"} index ${x.name} ${JSON.stringify(x.key)}`);
     if (!apply) { console.log("Dry run: nothing changed. Add --apply."); return; }
