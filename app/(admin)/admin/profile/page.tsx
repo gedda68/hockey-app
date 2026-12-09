@@ -208,7 +208,7 @@ export default async function AdminProfilePage() {
   return (
     <div className="p-6 lg:p-10 max-w-4xl mx-auto space-y-8">
       <div>
-        <h1 className="text-2xl font-black text-[#06054e] tracking-tight">My profile</h1>
+        <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)] tracking-tight">My profile</h1>
         <p className="text-slate-500 text-sm mt-1 font-medium">
           Account details, roles by organisation, and member data when linked. Sections appear only
           when data exists. Admin URLs stay on your portal host (e.g.{" "}
@@ -228,7 +228,7 @@ export default async function AdminProfilePage() {
 
       {/* Active session (persona) */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-[#06054e] to-indigo-800">
+        <div className="px-6 py-4 flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-indigo-800">
           <Shield className="w-5 h-5 text-white" />
           <h2 className="font-black text-white uppercase text-sm tracking-wide">
             Active session
@@ -282,7 +282,7 @@ export default async function AdminProfilePage() {
             )}
           </div>
           <div className="px-6 pb-6 border-t border-slate-100 pt-6">
-            <h3 className="text-sm font-black text-[#06054e] mb-3 uppercase tracking-wide">
+            <h3 className="text-sm font-black text-[var(--brand-ink,#06054e)] mb-3 uppercase tracking-wide">
               Update your account
             </h3>
             <ProfileAccountEditor
@@ -315,7 +315,7 @@ export default async function AdminProfilePage() {
                     key={`${r.role}-${r.scopeType}-${r.scopeId ?? ""}-${i}`}
                     className="rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-3 text-sm"
                   >
-                    <p className="font-black text-[#06054e]">{roleLabel(r.role)}</p>
+                    <p className="font-black text-[var(--brand-ink,#06054e)]">{roleLabel(r.role)}</p>
                     <p className="text-slate-600 mt-1 font-medium">
                       Scope: {r.scopeType}
                       {r.scopeId ? ` · ${r.scopeId}` : ""}
@@ -491,7 +491,7 @@ export default async function AdminProfilePage() {
       <div className="flex flex-wrap gap-4">
         <Link
           href="/change-password"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#06054e] text-white px-5 py-2.5 text-sm font-black hover:opacity-95"
+          className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-ink,#06054e)] text-white px-5 py-2.5 text-sm font-black hover:opacity-95"
         >
           <Mail className="w-4 h-4" />
           Change password

@@ -99,8 +99,8 @@ export default function UmpireAllocationsList({
                   onClick={() => setSelectedDivision(div)}
                   className={`px-4 py-2 rounded-full text-[10px] font-black border transition-all ${
                     selectedDivision === div
-                      ? "bg-[#06054e] text-white border-[#06054e] shadow-md"
-                      : "bg-white text-slate-500 border-slate-200 hover:border-[#06054e]"
+                      ? "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md"
+                      : "bg-white text-slate-500 border-slate-200 hover:border-[var(--brand-ink,#06054e)]"
                   }`}
                 >
                   {div}
@@ -121,8 +121,8 @@ export default function UmpireAllocationsList({
                   onClick={() => setSelectedStatus(status)}
                   className={`px-4 py-2 rounded-full text-[10px] font-black border transition-all ${
                     selectedStatus === status
-                      ? "bg-[#06054e] text-white border-[#06054e] shadow-md"
-                      : "bg-white text-slate-500 border-slate-200 hover:border-[#06054e]"
+                      ? "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)] shadow-md"
+                      : "bg-white text-slate-500 border-slate-200 hover:border-[var(--brand-ink,#06054e)]"
                   }`}
                 >
                   {status}
@@ -141,7 +141,7 @@ export default function UmpireAllocationsList({
               placeholder="Search by team or umpire name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="px-4 py-2 rounded-full border-2 border-slate-200 text-sm focus:border-[#06054e] focus:ring-2 focus:ring-[#06054e] focus:ring-offset-0 outline-none"
+              className="px-4 py-2 rounded-full border-2 border-slate-200 text-sm focus:border-[var(--brand-ink,#06054e)] focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:ring-offset-0 outline-none"
             />
           </div>
         </div>

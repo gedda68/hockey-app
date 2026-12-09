@@ -78,7 +78,7 @@ export default async function NewsPage({
                 <h2 className="text-xl font-black text-slate-900">
                   <Link
                     href={`/news/${encodeURIComponent(item.id)}`}
-                    className="hover:text-[#06054e] focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 rounded-md"
+                    className="hover:text-[var(--brand-ink,#06054e)] focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 rounded-md"
                   >
                     {item.title}
                   </Link>
@@ -101,7 +101,7 @@ export default async function NewsPage({
                 <div className="mt-4">
                   <Link
                     href={`/news/${encodeURIComponent(item.id)}`}
-                    className="text-xs font-black uppercase text-[#06054e] hover:underline"
+                    className="text-xs font-black uppercase text-[var(--brand-ink,#06054e)] hover:underline"
                   >
                     Read full article →
                   </Link>

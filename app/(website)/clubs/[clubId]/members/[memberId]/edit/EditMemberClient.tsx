@@ -82,7 +82,7 @@ export default function EditMemberClient({
   if (isLoading) {
     return (
       <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-12 text-center">
-        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-[#06054e] mx-auto mb-4"></div>
+        <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-[var(--brand-ink,#06054e)] mx-auto mb-4"></div>
         <p className="text-lg font-bold text-slate-600">Loading member...</p>
         <p className="text-sm text-slate-500 mt-2">Club: {clubId}</p>
         <p className="text-sm text-slate-500">Member: {memberId}</p>

@@ -11,7 +11,7 @@ function TeamIcon({ team }: { team: TickerTeam }) {
     return <img src={team.icon} alt={team.name} title={team.name} className="h-6 w-6 shrink-0 rounded-full bg-slate-100 object-contain" />;
   }
   return (
-    <span title={team.name} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#06054e] text-[9px] font-black text-yellow-200">
+    <span title={team.name} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--brand-ink,#06054e)] text-[9px] font-black text-yellow-200">
       {team.name.trim().slice(0, 2).toUpperCase() || "?"}
     </span>
   );
@@ -48,7 +48,7 @@ export default function HomeResultsTicker({ lines }: { lines: TickerLine[] }) {
                   className="inline-flex items-center gap-2 text-xs md:text-sm font-bold tracking-wide text-slate-800 whitespace-nowrap"
                   aria-label={`${line.division} ${line.round}: ${line.home.name} ${line.homeScore}${line.homeShootout != null ? ` (${line.homeShootout} in the shootout)` : ""}, ${line.away.name} ${line.awayScore}${line.awayShootout != null ? ` (${line.awayShootout} in the shootout)` : ""}`}
                 >
-                  <span className="text-[10px] font-black uppercase tracking-widest text-[#06054e]">{line.division}</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">{line.division}</span>
                   {line.round && <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{line.round}</span>}
                   <TeamIcon team={line.home} />
                   <span className="tabular-nums">{line.homeScore}{line.homeShootout != null && <span className="ml-1 text-slate-500">({line.homeShootout})</span>}</span>

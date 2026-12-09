@@ -99,7 +99,7 @@ function LoginTab({ onSuccess }: { onSuccess: (memberId: string) => void }) {
 
   return (
     <div>
-      <h2 className="text-2xl font-black uppercase text-[#06054e] mb-2">Member Login</h2>
+      <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-2">Member Login</h2>
       <p className="text-slate-500 font-bold text-sm mb-8">
         Log in with your username to pre-fill your details and nominate.
       </p>
@@ -115,7 +115,7 @@ function LoginTab({ onSuccess }: { onSuccess: (memberId: string) => void }) {
               placeholder="e.g. sjohnson001"
               required
               autoComplete="username"
-              className="w-full pl-11 pr-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+              className="w-full pl-11 pr-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
             />
           </div>
         </div>
@@ -128,7 +128,7 @@ function LoginTab({ onSuccess }: { onSuccess: (memberId: string) => void }) {
             placeholder="••••••••"
             required
             autoComplete="current-password"
-            className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+            className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
           />
         </div>
         {error && (
@@ -139,7 +139,7 @@ function LoginTab({ onSuccess }: { onSuccess: (memberId: string) => void }) {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-4 bg-[#06054e] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
+          className="w-full py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
         >
           {loading ? <><Loader2 size={18} className="animate-spin" /> Signing in...</> : <><LogIn size={18} /> Login</>}
         </button>
@@ -307,9 +307,9 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className={embedded ? "" : "min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800"}>
+    <div className={embedded ? "" : "min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800"}>
       {/* Header (the admin page has its own heading, so the embedded version skips this hero) */}
-      {!embedded && <div className="bg-[#06054e] text-white pt-10 pb-24 text-center">
+      {!embedded && <div className="bg-[var(--brand-ink,#06054e)] text-white pt-10 pb-24 text-center">
         <div className="max-w-3xl mx-auto px-4">
           <div className="flex items-center justify-center gap-6 mb-8">
             <BackLink tone="onDark" href="/representative">Back to Representative</BackLink>
@@ -398,7 +398,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
                 onClick={() => setLookupTab("login")}
                 className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-black uppercase transition-colors ${
                   lookupTab === "login"
-                    ? "text-[#06054e] border-b-2 border-[#06054e] -mb-px"
+                    ? "text-[var(--brand-ink,#06054e)] border-b-2 border-[var(--brand-ink,#06054e)] -mb-px"
                     : "text-slate-600 hover:text-slate-600"
                 }`}
               >
@@ -409,7 +409,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
                 onClick={() => setLookupTab("search")}
                 className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-black uppercase transition-colors ${
                   lookupTab === "search"
-                    ? "text-[#06054e] border-b-2 border-[#06054e] -mb-px"
+                    ? "text-[var(--brand-ink,#06054e)] border-b-2 border-[var(--brand-ink,#06054e)] -mb-px"
                     : "text-slate-600 hover:text-slate-600"
                 }`}
               >
@@ -427,7 +427,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
             {/* ── Name search tab ── */}
             {lookupTab === "search" && (
               <>
-            <h2 className="text-2xl font-black uppercase text-[#06054e] mb-2">
+            <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-2">
               Find Your Profile
             </h2>
             <p className="text-slate-500 font-bold text-sm mb-8">
@@ -446,7 +446,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
                     onChange={(e) => setFirstName(e.target.value)}
                     placeholder="e.g. Sarah"
                     required
-                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
                   />
                 </div>
                 <div>
@@ -459,7 +459,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
                     onChange={(e) => setLastName(e.target.value)}
                     placeholder="e.g. Johnson"
                     required
-                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
                   />
                 </div>
               </div>
@@ -473,14 +473,14 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
                   required
-                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={lookupState === "loading"}
-                className="w-full py-4 bg-[#06054e] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
+                className="w-full py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
               >
                 {lookupState === "loading" ? (
                   <>
@@ -538,9 +538,9 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
             {/* Player card */}
             <div className="bg-slate-100 border border-slate-200 rounded-3xl shadow-sm overflow-hidden mb-6">
               {/* Coloured banner */}
-              <div className="bg-[#06054e] px-8 py-6 flex items-center gap-4">
+              <div className="bg-[var(--brand-ink,#06054e)] px-8 py-6 flex items-center gap-4">
                 <div className="w-14 h-14 bg-yellow-400 rounded-2xl flex items-center justify-center flex-shrink-0">
-                  <User size={28} className="text-[#06054e]" />
+                  <User size={28} className="text-[var(--brand-ink,#06054e)]" />
                 </div>
                 <div>
                   <p className="text-yellow-400 text-xs font-black uppercase tracking-widest mb-0.5">
@@ -589,7 +589,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
               <div className="px-8 pb-4">
                 <button
                   onClick={handleReset}
-                  className="text-xs font-black uppercase text-slate-600 hover:text-[#06054e] transition-colors"
+                  className="text-xs font-black uppercase text-slate-600 hover:text-[var(--brand-ink,#06054e)] transition-colors"
                 >
                   ← Not you? Search again
                 </button>
@@ -644,14 +644,14 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
                         className={`rounded-2xl border-2 p-5 transition-all ${
                           nominated
                             ? "border-green-200 bg-green-50"
-                            : "border-slate-200 hover:border-[#06054e]/30 hover:shadow-md"
+                            : "border-slate-200 hover:border-[var(--brand-ink,#06054e)]/30 hover:shadow-md"
                         }`}
                       >
                         {/* Title row */}
                         <div className="flex items-start justify-between gap-4 mb-3">
                           <div>
                             <div className="flex items-center gap-2 flex-wrap mb-1">
-                              <span className="px-2.5 py-0.5 bg-[#06054e] text-white rounded-lg text-xs font-black uppercase">
+                              <span className="px-2.5 py-0.5 bg-[var(--brand-ink,#06054e)] text-white rounded-lg text-xs font-black uppercase">
                                 {opp.ageGroup}
                               </span>
                               <span
@@ -670,7 +670,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
                                     : "Male"}
                               </span>
                             </div>
-                            <h3 className="font-black text-[#06054e] text-lg leading-tight">
+                            <h3 className="font-black text-[var(--brand-ink,#06054e)] text-lg leading-tight">
                               {opp.tournamentTitle}
                             </h3>
                           </div>
@@ -683,7 +683,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
                           ) : (
                             <button
                               onClick={() => setActiveOpportunity(opp)}
-                              className="px-5 py-2.5 bg-[#06054e] text-white rounded-xl font-black uppercase text-xs hover:bg-[#0a0870] transition-colors flex-shrink-0 shadow-lg hover:shadow-xl"
+                              className="px-5 py-2.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-xs hover:bg-[#0a0870] transition-colors flex-shrink-0 shadow-lg hover:shadow-xl"
                             >
                               Nominate →
                             </button>
@@ -746,7 +746,7 @@ export default function NominatePortal({ embedded = false }: { embedded?: boolea
               <div className="pt-4 border-t border-slate-100 text-center">
                 <button
                   onClick={handleReset}
-                  className="text-sm font-black uppercase text-slate-600 hover:text-[#06054e] transition-colors"
+                  className="text-sm font-black uppercase text-slate-600 hover:text-[var(--brand-ink,#06054e)] transition-colors"
                 >
                   ← Cancel &amp; Search Again
                 </button>

@@ -24,7 +24,7 @@ export default function CompetitionStatsStrip({
   return (
     <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
       {items.map(([label, value, warn]) => (
-        <div key={label} className={`rounded-2xl border p-4 ${warn && value > 0 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-200 bg-white text-[#06054e]"}`}>
+        <div key={label} className={`rounded-2xl border p-4 ${warn && value > 0 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-200 bg-white text-[var(--brand-ink,#06054e)]"}`}>
           <div className="text-2xl font-black tabular-nums">{value}</div>
           <div className="text-[11px] font-bold uppercase tracking-wider opacity-70">{label}</div>
         </div>

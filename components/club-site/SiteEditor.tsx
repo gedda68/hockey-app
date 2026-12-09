@@ -24,7 +24,7 @@ const BUILTIN_TITLES: Record<string, string> = { home: "Home page welcome", news
 type Rec = Record<string, { label?: string; hidden?: boolean } | undefined>;
 const card = "rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100";
 const input = "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm";
-const primary = "rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black uppercase tracking-wide text-white hover:bg-[#1a1870] disabled:opacity-50";
+const primary = "rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2.5 text-sm font-black uppercase tracking-wide text-white hover:bg-[#1a1870] disabled:opacity-50";
 
 type Editing = { pageId: string | null; kind: "builtin" | "custom"; key?: string; title: string; menuLabel: string; heading: string; mainLabel: string; html: string; sections: Sec[]; published: boolean; order: number };
 
@@ -105,22 +105,22 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <BackLink href={backHref}>{data.club.name}</BackLink>
-          <h1 className="text-3xl font-black text-[#06054e]">{noun === "club" ? "Club" : "Association"} website</h1>
+          <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">{noun === "club" ? "Club" : "Association"} website</h1>
           <p className="text-sm text-slate-500">Everything visitors see on your public site.</p>
         </div>
-        <a href={ownerType === "club" ? `/clubs/${data.club.slug}` : siteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#06054e] hover:underline">View site <ExternalLink size={14} /></a>
+        <a href={ownerType === "club" ? `/clubs/${data.club.slug}` : siteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--brand-ink,#06054e)] hover:underline">View site <ExternalLink size={14} /></a>
       </header>
 
       <div role="tablist" className="flex gap-2">
         {([["header", "Header & menu"], ["pages", "Pages"], ["sponsors", "Sponsors"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setEditing(null); }} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === k ? "bg-[#06054e] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setEditing(null); }} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === k ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{l}</button>
         ))}
       </div>
 
       {tab === "header" && (
         <>
           <section className={card}>
-            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Header picture</h2>
+            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">Header picture</h2>
             <p className="mb-3 text-xs text-slate-500">Shown behind the club name and menu, under your club colours so the text stays readable. Wide images work best.</p>
             {config.headerImageUrl && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -134,7 +134,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
             </div>
           </section>
           <section className={card}>
-            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Menu names</h2>
+            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">Menu names</h2>
             <p className="mb-3 text-xs text-slate-500">Rename any menu item or hide the ones you don’t use. Home and Login always stay. Pages and links you add appear after {ownerType === "association" ? "Tournaments" : "Shop"}.</p>
             <ul className="space-y-2">
               {kind.keys.map((k) => (
@@ -150,7 +150,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
             </ul>
           </section>
           <section className={card}>
-            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Your own menu items</h2>
+            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">Your own menu items</h2>
             <p className="mb-3 text-xs text-slate-500">Add a menu item that opens one of your pages or any web address, email or phone number. They appear after {ownerType === "association" ? "Tournaments" : "Shop"}, pages first, then links in this order.</p>
             {custom.length > 0 && (
               <ul className="mb-3 space-y-2">
@@ -193,7 +193,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
         <>
           <section className={card}>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-black uppercase tracking-widest text-[#06054e]">Your pages</h2>
+              <h2 className="text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">Your pages</h2>
               <button className={`${primary} inline-flex items-center gap-2`} onClick={() => { setSec(-1); setEditing({ pageId: null, kind: "custom", title: "", menuLabel: "", heading: "", mainLabel: "", html: "", sections: [], published: true, order: custom.length }); }}><Plus size={16} />New page</button>
             </div>
             {custom.length === 0 ? <p className="text-sm text-slate-500">No extra pages yet. A new page gets its own menu item.</p> : (
@@ -211,7 +211,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
             )}
           </section>
           <section className={card}>
-            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Standard pages</h2>
+            <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">Standard pages</h2>
             <p className="mb-3 text-xs text-slate-500">Add your own text and extra buttons to any menu page. Teams, news, fixtures, events and results still appear automatically below it.</p>
             <ul className="space-y-2">
               {kind.builtins.map((k) => {
@@ -230,7 +230,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
 
       {tab === "pages" && editing && (
         <section className={`${card} space-y-4`}>
-          <h2 className="text-sm font-black uppercase tracking-widest text-[#06054e]">{editing.kind === "builtin" ? editing.title : editing.pageId ? "Edit page" : "New page"}</h2>
+          <h2 className="text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">{editing.kind === "builtin" ? editing.title : editing.pageId ? "Edit page" : "New page"}</h2>
           {editing.kind === "custom" && (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-bold text-slate-600">Page title<input className={`${input} mt-1`} value={editing.title} maxLength={120} onChange={(e) => setEditing({ ...editing, title: e.target.value })} /></label>
@@ -240,9 +240,9 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
           <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100">
             <p className="mb-2 text-xs font-bold text-slate-600">Buttons under the heading change the content in the middle of the page. “{editing.kind === "custom" ? (editing.title || "Page") : BUILTIN_TITLES[editing.key ?? ""] ?? "Page"}” is the main content; add buttons such as History or Honour board.</p>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${sec === -1 ? "bg-[#06054e] text-white" : "bg-white ring-1 ring-slate-300"}`} onClick={() => setSec(-1)}>{editing.mainLabel.trim() || (editing.kind === "custom" ? editing.title || "Main" : MAIN_DEFAULTS[editing.key ?? ""] ?? "Main")}</button>
+              <button type="button" className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${sec === -1 ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white ring-1 ring-slate-300"}`} onClick={() => setSec(-1)}>{editing.mainLabel.trim() || (editing.kind === "custom" ? editing.title || "Main" : MAIN_DEFAULTS[editing.key ?? ""] ?? "Main")}</button>
               {editing.sections.map((s, i) => (
-                <button key={s.id || i} type="button" className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${sec === i ? "bg-[#06054e] text-white" : "bg-white ring-1 ring-slate-300"}`} onClick={() => setSec(i)}>{s.label || "(unnamed)"}</button>
+                <button key={s.id || i} type="button" className={`rounded-full px-4 py-1.5 text-xs font-black uppercase ${sec === i ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white ring-1 ring-slate-300"}`} onClick={() => setSec(i)}>{s.label || "(unnamed)"}</button>
               ))}
               {editing.sections.length < 8 && (
                 <button type="button" className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-400 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-white" onClick={() => { setEditing({ ...editing, sections: [...editing.sections, { id: "", label: "New button", heading: "", html: "" }] }); setSec(editing.sections.length); }}><Plus size={12} /> Add button</button>
@@ -284,7 +284,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
 
       {tab === "sponsors" && (
         <section className={card}>
-          <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[#06054e]">Sponsors</h2>
+          <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">Sponsors</h2>
           <p className="mb-3 text-xs text-slate-500">Shown in the left sidebar on every page of your site. Add a logo and a link for each sponsor.</p>
           <ClubPartnersEditor partners={sponsors} onChangePartners={setSponsors} clubId={data.club.id} uploadCategory={`${uploadBase}/partners`} isEdit />
           <button className={`${primary} mt-4`} disabled={saving} onClick={() => save({ sponsors: sponsors.filter((s) => s.name.trim()) }, "Sponsors saved")}>{saving ? "Saving…" : "Save sponsors"}</button>

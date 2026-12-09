@@ -11,7 +11,7 @@ export default function SectionHeader({ title, description }: SectionHeaderProps
     <div className="flex items-center gap-3 mb-8">
       <div className="w-2 h-8 bg-yellow-400 rounded-full" />
       <div>
-        <h2 className="text-2xl font-black text-[#06054e]">{title}</h2>
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">{title}</h2>
         <p className="text-sm font-bold text-slate-400">{description}</p>
       </div>
     </div>

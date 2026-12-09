@@ -73,12 +73,12 @@ export default async function CompetitionWorkspacePage({
       <div>
         <Link
           href={`/admin/associations/${encodeURIComponent(associationId)}/competition-panel`}
-          className="inline-flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-[#06054e]"
+          className="inline-flex items-center gap-1 text-sm font-bold text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
         >
           <ChevronLeft size={16} /> All competitions
         </Link>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-black text-[#06054e] sm:text-3xl">{label}</h1>
+          <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)] sm:text-3xl">{label}</h1>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-extrabold uppercase text-slate-600">
             {String(sc.status ?? "").replace("_", " ")}
           </span>
@@ -96,7 +96,7 @@ export default async function CompetitionWorkspacePage({
                 href={q(k)}
                 aria-current={tab === k ? "page" : undefined}
                 className={`block border-b-2 px-4 py-2.5 text-sm font-bold transition ${
-                  tab === k ? "border-[#06054e] text-[#06054e]" : "border-transparent text-slate-500 hover:text-[#06054e]"
+                  tab === k ? "border-[var(--brand-ink,#06054e)] text-[var(--brand-ink,#06054e)]" : "border-transparent text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
                 }`}
               >
                 {text}
@@ -119,7 +119,7 @@ export default async function CompetitionWorkspacePage({
           <div className="space-y-8">
             <CompetitionTeamsTab key={seasonCompetitionId} seasonCompetitionId={seasonCompetitionId} />
             <details className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <summary className="cursor-pointer text-sm font-bold text-[#06054e]">Division assignments</summary>
+              <summary className="cursor-pointer text-sm font-bold text-[var(--brand-ink,#06054e)]">Division assignments</summary>
               <div className="mt-4">
                 <DivisionTeamOverviewClient key={seasonCompetitionId} seasonCompetitionId={seasonCompetitionId} associationId={associationId} associationName={associationName} primaryColor={primaryColor} />
               </div>
@@ -150,8 +150,8 @@ function WorkspaceOverview({
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tiles.map(([k, title, desc]) => (
-          <Link key={k} href={q(k)} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#06054e]/40 hover:shadow-lg">
-            <h2 className="font-black text-[#06054e]">{title}</h2>
+          <Link key={k} href={q(k)} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--brand-ink,#06054e)]/40 hover:shadow-lg">
+            <h2 className="font-black text-[var(--brand-ink,#06054e)]">{title}</h2>
             <p className="mt-1 text-sm text-slate-500">{desc}</p>
           </Link>
         ))}

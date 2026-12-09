@@ -111,7 +111,7 @@ export default function BulkUploadModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-2xl font-black uppercase text-[#06054e]">
+          <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
             Bulk Upload
           </h2>
           <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-[10px] font-black uppercase tracking-wider">
@@ -148,13 +148,13 @@ export default function BulkUploadModal({
               className={`w-full px-4 py-10 border-2 border-dashed rounded-3xl text-center cursor-pointer transition-all ${
                 uploading
                   ? "border-slate-200 bg-slate-50"
-                  : "border-slate-300 hover:border-[#06054e] hover:bg-blue-50/30"
+                  : "border-slate-300 hover:border-[var(--brand-ink,#06054e)] hover:bg-blue-50/30"
               }`}
             >
               {uploading ? (
                 <div>
-                  <div className="w-10 h-10 border-4 border-[#06054e] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-                  <p className="text-sm font-black text-[#06054e] uppercase tracking-tight">
+                  <div className="w-10 h-10 border-4 border-[var(--brand-ink,#06054e)] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                  <p className="text-sm font-black text-[var(--brand-ink,#06054e)] uppercase tracking-tight">
                     Processing Data...
                   </p>
                 </div>

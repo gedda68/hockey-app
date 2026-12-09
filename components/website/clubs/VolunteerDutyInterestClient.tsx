@@ -192,7 +192,7 @@ export default function VolunteerDutyInterestClient({
           type="button"
           onClick={() => void submit()}
           disabled={submitting}
-          className="rounded-xl bg-yellow-400 px-6 py-2.5 text-sm font-black uppercase tracking-wide text-[#06054e] shadow hover:bg-yellow-300 disabled:opacity-60"
+          className="rounded-xl bg-yellow-400 px-6 py-2.5 text-sm font-black uppercase tracking-wide text-[var(--brand-ink,#06054e)] shadow hover:bg-yellow-300 disabled:opacity-60"
         >
           {submitting ? "Sending…" : "Send interest"}
         </button>

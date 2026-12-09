@@ -34,7 +34,7 @@ export default async function AssociationSelectionPolicyPage({
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Link
           href="/admin/associations/selection-policy"
-          className="font-bold text-slate-600 hover:text-[#06054e]"
+          className="font-bold text-slate-600 hover:text-[var(--brand-ink,#06054e)]"
         >
           Selection policy
         </Link>

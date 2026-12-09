@@ -90,11 +90,11 @@ export default function EmailLookupStep({
       {/* Header */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-start gap-4 mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[#06054e] text-white flex items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
             <Search size={32} />
           </div>
           <div>
-            <h1 className="text-3xl font-black text-[#06054e]">
+            <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
               Player Registration
             </h1>
             <p className="text-lg text-slate-600 font-bold mt-1">
@@ -135,7 +135,7 @@ export default function EmailLookupStep({
           <button
             onClick={handleCheck}
             disabled={isChecking}
-            className="px-8 py-4 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             {isChecking ? (
               <>

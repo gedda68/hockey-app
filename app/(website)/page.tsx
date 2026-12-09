@@ -325,7 +325,7 @@ export default async function HomePage({
             <section>
               <div className="flex items-center justify-between mb-4">
                 <h2
-                  className={`text-xl font-black uppercase ${assocHome ? "text-white" : "text-[#06054e]"}`}
+                  className={`text-xl font-black uppercase ${assocHome ? "text-white" : "text-[var(--brand-ink,#06054e)]"}`}
                 >
                   Gallery
                 </h2>
@@ -343,7 +343,7 @@ export default async function HomePage({
                 className={`rounded-3xl border-2 p-6 md:p-8 shadow-xl ${
                   assocHome
                     ? "border-white/30 text-white"
-                    : "border-transparent bg-gradient-to-r from-[#06054e] to-[#12106e] text-white"
+                    : "border-transparent bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-[#12106e] text-white"
                 }`}
                 style={
                   assocHome && associationPortal
@@ -381,7 +381,7 @@ export default async function HomePage({
                     </div>
                     <Link
                       href={withPortalQuery("/competitions/matches")}
-                      className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-yellow-400 text-[#06054e] text-xs font-black uppercase hover:bg-yellow-300 transition-colors shrink-0 ring-2 ring-black/10"
+                      className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] text-xs font-black uppercase hover:brightness-110 transition-colors shrink-0 ring-2 ring-black/10"
                     >
                       All fixtures
                     </Link>
@@ -474,7 +474,7 @@ export default async function HomePage({
               {assocHome ? "Official portal" : "Welcome"}
             </p>
             <h1
-              className={`mt-1 text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight ${assocHome ? "text-white" : "text-[#06054e]"}`}
+              className={`mt-1 text-2xl sm:text-3xl md:text-4xl font-black uppercase tracking-tight ${assocHome ? "text-white" : "text-[var(--brand-ink,#06054e)]"}`}
             >
               {associationPortal?.displayName ?? "Brisbane Hockey Association"}
             </h1>
@@ -497,7 +497,7 @@ export default async function HomePage({
             >
               <h2
                 className={`text-xs font-black uppercase tracking-[0.2em] mb-3 px-1 ${
-                  assocHome ? "text-white/90" : "text-[#06054e]"
+                  assocHome ? "text-white/90" : "text-[var(--brand-ink,#06054e)]"
                 }`}
               >
                 Menu
@@ -513,11 +513,11 @@ export default async function HomePage({
                       className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all ${
                         assocHome
                           ? "border border-white/20 bg-white/10 text-white hover:bg-white/18"
-                          : "border border-slate-100 bg-slate-50/80 hover:bg-white hover:border-[#06054e]/20 hover:shadow-sm"
+                          : "border border-slate-100 bg-slate-50/80 hover:bg-white hover:border-[var(--brand-ink,#06054e)]/20 hover:shadow-sm"
                       }`}
                     >
                       <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-yellow-400 text-[#06054e] shadow-sm ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] shadow-sm ${
                           assocHome ? "ring-1 ring-black/10" : ""
                         }`}
                       >
@@ -584,7 +584,7 @@ export default async function HomePage({
             <HomeNewsAside items={newsForAside} />
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-lg font-black uppercase text-[#06054e] mb-4">
+              <h2 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)] mb-4">
                 Partners &amp; sponsors
               </h2>
               {associationPortal?.partners && associationPortal.partners.length > 0 ? (
@@ -612,12 +612,12 @@ export default async function HomePage({
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-black uppercase text-[#06054e]">
+                <h2 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)]">
                   Clubs
                 </h2>
                 <Link
                   href={withPortalQuery(clubsDirectoryHref)}
-                  className="text-[10px] font-black uppercase text-slate-500 hover:text-[#06054e]"
+                  className="text-[10px] font-black uppercase text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
                 >
                   {associationPortal ? "All member clubs →" : "Directory →"}
                 </Link>
@@ -638,7 +638,7 @@ export default async function HomePage({
                       abbreviation: club.abbreviation,
                       slug: club.slug,
                     })}
-                    className="rounded-xl border border-slate-100 p-3 text-center hover:border-[#06054e]/25 hover:shadow-sm transition-all"
+                    className="rounded-xl border border-slate-100 p-3 text-center hover:border-[var(--brand-ink,#06054e)]/25 hover:shadow-sm transition-all"
                   >
                     <div className="relative w-10 h-10 mx-auto mb-2">
                       {club.logo || club.iconSrc ? (
@@ -670,7 +670,7 @@ export default async function HomePage({
       </div>
 
       <section
-        className={`text-white py-14 mt-4 ${assocHome ? "" : "bg-gradient-to-r from-[#06054e] to-[#0a0870]"}`}
+        className={`text-white py-14 mt-4 ${assocHome ? "" : "bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-[#0a0870]"}`}
         style={
           assocHome && associationPortal
             ? {
@@ -696,7 +696,7 @@ export default async function HomePage({
           <div className="flex flex-wrap gap-3 justify-center">
             <Link
               href={withPortalQuery(clubsDirectoryHref)}
-              className="px-6 py-3 bg-yellow-400 text-[#06054e] rounded-full font-black uppercase text-xs hover:bg-yellow-300 ring-2 ring-black/10"
+              className="px-6 py-3 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] rounded-full font-black uppercase text-xs hover:brightness-110 ring-2 ring-black/10"
             >
               {associationPortal ? "Member clubs" : "Find a club"}
             </Link>

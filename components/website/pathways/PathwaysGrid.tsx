@@ -21,11 +21,11 @@ export default function PathwaysGrid({
     : "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
   const titleCls = isDark
     ? "text-[10px] font-black uppercase tracking-[0.28em] text-yellow-200"
-    : "text-[10px] font-black uppercase tracking-[0.28em] text-[#06054e]/80";
+    : "text-[10px] font-black uppercase tracking-[0.28em] text-[var(--brand-ink,#06054e)]/80";
   const blurbCls = isDark ? "mt-2 text-sm text-white/75" : "mt-2 text-sm text-slate-600";
   const linkCls = isDark
     ? "inline-flex rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-bold text-white hover:border-yellow-300/40"
-    : "inline-flex rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold text-[#06054e] hover:border-[#06054e]/30";
+    : "inline-flex rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-bold text-[var(--brand-ink,#06054e)] hover:border-[var(--brand-ink,#06054e)]/30";
 
   return (
     <section

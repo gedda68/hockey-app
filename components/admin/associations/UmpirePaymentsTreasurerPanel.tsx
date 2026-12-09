@@ -409,7 +409,7 @@ export default function UmpirePaymentsTreasurerPanel({
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-black text-[#06054e]">
+            <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)]">
               Umpire honoraria schedule
             </h2>
             <p className="text-sm font-bold text-slate-500">
@@ -497,7 +497,7 @@ export default function UmpirePaymentsTreasurerPanel({
         <div className="mt-4 flex flex-wrap gap-2">
           <button
             type="button"
-            className="inline-flex items-center gap-2 rounded-xl border-2 border-[#06054e] px-4 py-2 text-sm font-black text-[#06054e]"
+            className="inline-flex items-center gap-2 rounded-xl border-2 border-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)]"
             onClick={addRateRow}
           >
             <Plus size={18} />
@@ -516,7 +516,7 @@ export default function UmpirePaymentsTreasurerPanel({
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-1 text-xl font-black text-[#06054e]">
+        <h2 className="mb-1 text-xl font-black text-[var(--brand-ink,#06054e)]">
           Preview & record lines
         </h2>
         <p className="mb-4 text-sm font-bold text-slate-500">
@@ -639,7 +639,7 @@ export default function UmpirePaymentsTreasurerPanel({
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-black text-[#06054e]">Payment lines</h2>
+            <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)]">Payment lines</h2>
             <p className="text-sm font-bold text-slate-500">
               Pending → approved → paid. Select rows to update in bulk.
             </p>
@@ -785,7 +785,7 @@ export default function UmpirePaymentsTreasurerPanel({
                         />
                         <button
                           type="button"
-                          className="text-xs font-black text-[#06054e] hover:underline"
+                          className="text-xs font-black text-[var(--brand-ink,#06054e)] hover:underline"
                           onClick={() => savePendingAmount(ln)}
                         >
                           Save
@@ -824,14 +824,14 @@ export default function UmpirePaymentsTreasurerPanel({
           Resolve names via{" "}
           <Link
             href={`/admin/associations/${associationId}/official-register`}
-            className="text-[#06054e] underline"
+            className="text-[var(--brand-ink,#06054e)] underline"
           >
             Official register
           </Link>{" "}
           (or member id match). Coverage:{" "}
           <Link
             href={`/admin/associations/${associationId}/officiating-report`}
-            className="text-[#06054e] underline"
+            className="text-[var(--brand-ink,#06054e)] underline"
           >
             Officiating report
           </Link>

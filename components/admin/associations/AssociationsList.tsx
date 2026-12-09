@@ -70,7 +70,7 @@ function DeleteModal({
 
         <p className="text-slate-700 font-bold mb-2">
           Are you sure you want to delete{" "}
-          <span className="text-[#06054e]">{association.name}</span>?
+          <span className="text-[var(--brand-ink,#06054e)]">{association.name}</span>?
         </p>
         {(association.childrenCount > 0 || association.clubsCount > 0) && (
           <div className="mt-3 p-3 bg-yellow-50 border-2 border-yellow-200 rounded-xl">
@@ -237,7 +237,7 @@ export default function AssociationsList() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 size={48} className="animate-spin text-[#06054e]" />
+        <Loader2 size={48} className="animate-spin text-[var(--brand-ink,#06054e)]" />
       </div>
     );
   }
@@ -269,11 +269,11 @@ export default function AssociationsList() {
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-[#06054e] text-white flex items-center justify-center">
+              <div className="w-16 h-16 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
                 <Building2 size={32} />
               </div>
               <div>
-                <h1 className="text-3xl font-black text-[#06054e]">
+                <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
                   Associations
                 </h1>
                 <p className="text-lg text-slate-600 font-bold">
@@ -284,7 +284,7 @@ export default function AssociationsList() {
 
             <Link
               href="/admin/associations/new"
-              className="flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               <Plus size={20} />
               New Association
@@ -356,7 +356,7 @@ export default function AssociationsList() {
             <div className="text-xs font-black uppercase text-slate-500 mb-1">
               Total
             </div>
-            <div className="text-3xl font-black text-[#06054e]">
+            <div className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
               {associations.length}
             </div>
           </div>
@@ -391,7 +391,7 @@ export default function AssociationsList() {
               </p>
               <Link
                 href="/admin/associations/new"
-                className="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+                className="inline-flex items-center gap-2 mt-4 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
               >
                 <Plus size={18} />
                 Create First Association

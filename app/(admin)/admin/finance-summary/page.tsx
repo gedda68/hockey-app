@@ -36,7 +36,7 @@ function PlanForm({ defaults, today, label, onSubmit }: { defaults?: { count: nu
       <div><label className={labelCls}>Instalments</label><input type="number" min={2} max={24} className={inputCls} value={count} onChange={(e) => setCount(e.target.value)} /></div>
       <div><label className={labelCls}>How often</label><select className={inputCls} value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>{FREQUENCIES.map((f) => <option key={f} value={f}>{FREQUENCY_LABELS[f]}</option>)}</select></div>
       <div><label className={labelCls}>First due</label><input type="date" min={today} className={inputCls} value={firstDue} onChange={(e) => setFirstDue(e.target.value)} /></div>
-      <button type="button" disabled={busy || !firstDue} onClick={async () => { setBusy(true); try { await onSubmit({ count: Number(count), frequency, firstDue }); } finally { setBusy(false); } }} className="rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">{label}</button>
+      <button type="button" disabled={busy || !firstDue} onClick={async () => { setBusy(true); try { await onSubmit({ count: Number(count), frequency, firstDue }); } finally { setBusy(false); } }} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">{label}</button>
     </div>
   );
 }
@@ -62,12 +62,12 @@ export default function FinanceSummaryPage() {
   const run = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast.success(ok); await load(); } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } };
   const sum = data?.summary;
   const maxAge = sum ? Math.max(1, ...Object.values(sum.ageing)) : 1;
-  const tile = (label: string, value: string, tone = "text-[#06054e]", sub?: string) => <div className={card}><p className="text-xs font-black uppercase tracking-wide text-slate-500">{label}</p><p className={`text-2xl font-black ${tone}`}>{value}</p>{sub && <p className="text-xs font-semibold text-slate-500">{sub}</p>}</div>;
+  const tile = (label: string, value: string, tone = "text-[var(--brand-ink,#06054e)]", sub?: string) => <div className={card}><p className="text-xs font-black uppercase tracking-wide text-slate-500">{label}</p><p className={`text-2xl font-black ${tone}`}>{value}</p>{sub && <p className="text-xs font-semibold text-slate-500">{sub}</p>}</div>;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
       <PageHeader eyebrow="Finance" title="Treasurer's summary" subtitle="What's been billed and collected, who owes, payment plans and family discounts."
-        aside={sum && <a href="/api/admin/fees-summary?format=csv" className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-4 py-2 text-sm font-black text-[#06054e]"><Download size={14} /> Who owes (CSV)</a>} />
+        aside={sum && <a href="/api/admin/fees-summary?format=csv" className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)]"><Download size={14} /> Who owes (CSV)</a>} />
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
       {!data && !error ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div> : data && sum && (
         <>
@@ -79,7 +79,7 @@ export default function FinanceSummaryPage() {
           </div>
 
           <section className={card}>
-            <h2 className="mb-3 text-sm font-black text-[#06054e]">How old is what's owing</h2>
+            <h2 className="mb-3 text-sm font-black text-[var(--brand-ink,#06054e)]">How old is what's owing</h2>
             {(Object.keys(BUCKET_LABELS) as Bucket[]).map((b) => (
               <div key={b} className="mb-2 flex items-center gap-3 text-sm font-semibold text-slate-700">
                 <span className="w-44 shrink-0">{BUCKET_LABELS[b]}</span>
@@ -90,7 +90,7 @@ export default function FinanceSummaryPage() {
           </section>
 
           <section className={card}>
-            <h2 className="mb-3 text-sm font-black text-[#06054e]">Who owes the most</h2>
+            <h2 className="mb-3 text-sm font-black text-[var(--brand-ink,#06054e)]">Who owes the most</h2>
             {sum.debtors.length === 0 ? <p className="text-sm font-semibold text-slate-500">Nobody owes anything. Nice.</p> : (
               <ul className="divide-y divide-slate-100">
                 {sum.debtors.map((d) => (
@@ -154,7 +154,7 @@ export default function FinanceSummaryPage() {
 
           {settings && data.clubId && (
             <section className={`${card} space-y-4`}>
-              <h2 className="text-sm font-black text-[#06054e]">Terms and family discounts</h2>
+              <h2 className="text-sm font-black text-[var(--brand-ink,#06054e)]">Terms and family discounts</h2>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div><label className={labelCls}>Fees are due after (days)</label><input type="number" min={1} max={180} className={inputCls} value={settings.dueDays} onChange={(e) => setSettings({ ...settings, dueDays: Number(e.target.value) })} /></div>
                 <div><label className={labelCls}>2nd family member</label><input type="number" min={0} max={100} className={inputCls} value={settings.family.secondPercent} onChange={(e) => setSettings({ ...settings, family: { ...settings.family, secondPercent: Number(e.target.value) } })} /></div>
@@ -162,8 +162,8 @@ export default function FinanceSummaryPage() {
               </div>
               <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={settings.family.enabled} onChange={(e) => setSettings({ ...settings, family: { ...settings.family, enabled: e.target.checked } })} /> Give family discounts (percentage off the club fee for juniors who share a parent or guardian; the member paying the most pays in full)</label>
               <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => run(() => call("/api/admin/fee-settings", "PUT", settings), "Saved")} className="rounded-xl bg-[#06054e] px-5 py-2 text-sm font-black text-white">Save</button>
-                <button type="button" disabled={!settings.family.enabled} onClick={async () => { try { setDisc(await call("/api/admin/family-discounts", "POST", { apply: false })); } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } }} className="rounded-xl border-2 border-[#06054e] px-5 py-2 text-sm font-black text-[#06054e] disabled:opacity-40">Preview discounts on unpaid fees</button>
+                <button type="button" onClick={() => run(() => call("/api/admin/fee-settings", "PUT", settings), "Saved")} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-black text-white">Save</button>
+                <button type="button" disabled={!settings.family.enabled} onClick={async () => { try { setDisc(await call("/api/admin/family-discounts", "POST", { apply: false })); } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } }} className="rounded-xl border-2 border-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-black text-[var(--brand-ink,#06054e)] disabled:opacity-40">Preview discounts on unpaid fees</button>
               </div>
               {disc && (
                 <div className="space-y-2 rounded-xl bg-slate-50 p-4">

@@ -16,7 +16,7 @@ export default function StandingsWidget({
   );
 
   return (
-    <div className="sticky top-8 bg-[#06054e] rounded-[32px] p-8 shadow-2xl text-white overflow-hidden">
+    <div className="sticky top-8 bg-[var(--brand-ink,#06054e)] rounded-[32px] p-8 shadow-2xl text-white overflow-hidden">
       <div className="relative z-10">
         <h2 className="text-xl font-black uppercase italic mb-6 border-b border-white/10 pb-4">
           {division === "All" ? "Select Division" : `${division} Table`}

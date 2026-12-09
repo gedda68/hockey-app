@@ -99,7 +99,7 @@ export default function AssociationColorsPage({
     return (
       <div className="p-6">
         <div className="text-center py-12">
-          <div className="w-16 h-16 border-4 border-[#06054e] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-[var(--brand-ink,#06054e)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-lg font-bold text-slate-600">Loading...</p>
         </div>
       </div>
@@ -124,19 +124,19 @@ export default function AssociationColorsPage({
       <div className="mb-6 flex items-center gap-2 text-sm">
         <Link
           href="/admin/associations"
-          className="text-slate-600 hover:text-[#06054e] font-bold transition-colors"
+          className="text-slate-600 hover:text-[var(--brand-ink,#06054e)] font-bold transition-colors"
         >
           Associations
         </Link>
         <span className="text-slate-400">/</span>
         <Link
           href={`/admin/associations/${associationId}`}
-          className="text-slate-600 hover:text-[#06054e] font-bold transition-colors"
+          className="text-slate-600 hover:text-[var(--brand-ink,#06054e)] font-bold transition-colors"
         >
           {association.name}
         </Link>
         <span className="text-slate-400">/</span>
-        <span className="text-[#06054e] font-bold">Brand Colors</span>
+        <span className="text-[var(--brand-ink,#06054e)] font-bold">Brand Colors</span>
       </div>
 
       {/* Header */}
@@ -150,7 +150,7 @@ export default function AssociationColorsPage({
               {association.code}
             </div>
             <div>
-              <h1 className="text-3xl font-black text-[#06054e] flex items-center gap-3 uppercase">
+              <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)] flex items-center gap-3 uppercase">
                 <Palette size={32} />
                 Brand Colors
               </h1>
@@ -184,7 +184,7 @@ export default function AssociationColorsPage({
 
       {/* Color Configurator */}
       <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-6">
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6">
           Configure Colors
         </h2>
 
@@ -201,7 +201,7 @@ export default function AssociationColorsPage({
                 onChange={(e) =>
                   setColors({ ...colors, primaryColor: e.target.value })
                 }
-                className="w-full h-32 rounded-xl cursor-pointer border-4 border-slate-200 hover:border-[#06054e] transition-colors"
+                className="w-full h-32 rounded-xl cursor-pointer border-4 border-slate-200 hover:border-[var(--brand-ink,#06054e)] transition-colors"
               />
               <input
                 type="text"
@@ -209,7 +209,7 @@ export default function AssociationColorsPage({
                 onChange={(e) =>
                   setColors({ ...colors, primaryColor: e.target.value })
                 }
-                className="w-full mt-3 px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-center uppercase focus:border-[#06054e] focus:outline-none"
+                className="w-full mt-3 px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-center uppercase focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                 placeholder="#06054e"
               />
             </div>
@@ -230,7 +230,7 @@ export default function AssociationColorsPage({
                 onChange={(e) =>
                   setColors({ ...colors, secondaryColor: e.target.value })
                 }
-                className="w-full h-32 rounded-xl cursor-pointer border-4 border-slate-200 hover:border-[#06054e] transition-colors"
+                className="w-full h-32 rounded-xl cursor-pointer border-4 border-slate-200 hover:border-[var(--brand-ink,#06054e)] transition-colors"
               />
               <input
                 type="text"
@@ -238,7 +238,7 @@ export default function AssociationColorsPage({
                 onChange={(e) =>
                   setColors({ ...colors, secondaryColor: e.target.value })
                 }
-                className="w-full mt-3 px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-center uppercase focus:border-[#06054e] focus:outline-none"
+                className="w-full mt-3 px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-center uppercase focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                 placeholder="#FFD700"
               />
             </div>
@@ -259,7 +259,7 @@ export default function AssociationColorsPage({
                 onChange={(e) =>
                   setColors({ ...colors, tertiaryColor: e.target.value })
                 }
-                className="w-full h-32 rounded-xl cursor-pointer border-4 border-slate-200 hover:border-[#06054e] transition-colors"
+                className="w-full h-32 rounded-xl cursor-pointer border-4 border-slate-200 hover:border-[var(--brand-ink,#06054e)] transition-colors"
               />
               <input
                 type="text"
@@ -267,7 +267,7 @@ export default function AssociationColorsPage({
                 onChange={(e) =>
                   setColors({ ...colors, tertiaryColor: e.target.value })
                 }
-                className="w-full mt-3 px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-center uppercase focus:border-[#06054e] focus:outline-none"
+                className="w-full mt-3 px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold text-center uppercase focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
                 placeholder="#FFFFFF"
               />
             </div>
@@ -280,7 +280,7 @@ export default function AssociationColorsPage({
 
       {/* Preview */}
       <div className="bg-white rounded-2xl shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-6">
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6">
           Live Preview
         </h2>
 
@@ -381,7 +381,7 @@ export default function AssociationColorsPage({
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="px-8 py-4 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all inline-flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all inline-flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Save size={20} />
           {isSaving ? "Saving..." : "Save Colors"}

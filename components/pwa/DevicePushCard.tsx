@@ -8,7 +8,7 @@ const urlBase64ToUint8Array = (b64: string) => {
   const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
-const btn = "rounded-xl bg-[#06054e] px-4 py-2 text-xs font-black uppercase tracking-wide text-white disabled:opacity-40";
+const btn = "rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-xs font-black uppercase tracking-wide text-white disabled:opacity-40";
 
 export default function DevicePushCard({ pushLive, onEnabled }: { pushLive: boolean; onEnabled: () => void }) {
   const [installEvt, setInstallEvt] = useState<InstallEvent | null>(null);

@@ -95,7 +95,7 @@ export default function MemberHeader({
 
           {/* Name and Status */}
           <div>
-            <h1 className="text-3xl font-black text-[#06054e] mb-0.5">
+            <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)] mb-0.5">
               {displayName}
             </h1>
             <p className="text-slate-500 font-bold text-sm mb-2">

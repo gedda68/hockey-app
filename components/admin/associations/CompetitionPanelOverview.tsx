@@ -27,7 +27,7 @@ const needsAttention = (c: Row) =>
 
 function Kpi({ label, value, tone = "slate" }: { label: string; value: number | string; tone?: "slate" | "amber" | "emerald" | "sky" }) {
   const tones = {
-    slate: "from-white to-slate-50 text-[#06054e]",
+    slate: "from-white to-slate-50 text-[var(--brand-ink,#06054e)]",
     amber: "from-amber-50 to-white text-amber-700",
     emerald: "from-emerald-50 to-white text-emerald-700",
     sky: "from-sky-50 to-white text-sky-700",
@@ -131,7 +131,7 @@ export default function CompetitionPanelOverview({ associationId }: { associatio
               aria-selected={filter === k}
               onClick={() => setFilter(k)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                filter === k ? "bg-[#06054e] text-white shadow" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-slate-300"
+                filter === k ? "bg-[var(--brand-ink,#06054e)] text-white shadow" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:ring-slate-300"
               }`}
             >
               {label}
@@ -146,14 +146,14 @@ export default function CompetitionPanelOverview({ associationId }: { associatio
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search competitions…"
               aria-label="Search competitions"
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-[#06054e] focus:outline-none focus:ring-2 focus:ring-[#06054e]/20"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/20"
             />
           </div>
           <select
             aria-label="Season"
             value={data.season ?? ""}
             onChange={(e) => setSeason(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[#06054e]"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-[var(--brand-ink,#06054e)]"
           >
             {data.seasons.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
@@ -175,10 +175,10 @@ export default function CompetitionPanelOverview({ associationId }: { associatio
             <Link
               key={c.seasonCompetitionId}
               href={`${base}/${encodeURIComponent(c.seasonCompetitionId)}`}
-              className="group relative flex flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#06054e]/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#06054e]"
+              className="group relative flex flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--brand-ink,#06054e)]/40 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-ink,#06054e)]"
             >
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-lg font-black leading-tight text-[#06054e]">{c.label}</h2>
+                <h2 className="text-lg font-black leading-tight text-[var(--brand-ink,#06054e)]">{c.label}</h2>
                 <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ring-1 ${statusStyle[c.status] ?? statusStyle.draft}`}>
                   {c.status.replace("_", " ")}
                 </span>
@@ -187,10 +187,10 @@ export default function CompetitionPanelOverview({ associationId }: { associatio
               <div className="mt-4">
                 <div className="mb-1.5 flex items-baseline justify-between text-xs">
                   <span className="font-bold text-slate-700">{s.completed} of {s.fixtures} played</span>
-                  <span className="font-black tabular-nums text-[#06054e]">{pct}%</span>
+                  <span className="font-black tabular-nums text-[var(--brand-ink,#06054e)]">{pct}%</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                  <div className="h-full rounded-full bg-gradient-to-r from-[#06054e] to-sky-500" style={{ width: `${pct}%` }} />
+                  <div className="h-full rounded-full bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-sky-500" style={{ width: `${pct}%` }} />
                 </div>
               </div>
 
@@ -216,7 +216,7 @@ export default function CompetitionPanelOverview({ associationId }: { associatio
               {s.nextStart && (
                 <p className="mt-2 text-[11px] text-slate-400">Next: {new Date(s.nextStart).toLocaleString()}</p>
               )}
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#06054e] opacity-70 transition group-hover:opacity-100">
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-ink,#06054e)] opacity-70 transition group-hover:opacity-100">
                 Manage competition <ChevronRight size={14} className="transition group-hover:translate-x-0.5" />
               </span>
             </Link>

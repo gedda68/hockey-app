@@ -107,7 +107,7 @@ function PhotoStrip({ images }: { images: { imageId: string; alt: string }[] }) 
         {images.length > 1 && <><Arrow dir="prev" onClick={() => go(-1)} /><Arrow dir="next" onClick={() => go(1)} /></>}
         {images.length > 1 && <span aria-label={`${images.length} photos`} className="pointer-events-none absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-xs font-black text-white">{images.length}</span>}
       </div>
-      {images.length > 1 && <div className="flex gap-1.5">{images.map((im, j) => <button key={im.imageId} type="button" aria-label={`Show photo ${j + 1}`} aria-pressed={j === i} onClick={() => setI(j)} className={`h-12 w-12 overflow-hidden rounded-lg border-2 ${j === i ? "border-[#06054e]" : "border-transparent"}`}><img src={`/api/public/shop-images/${im.imageId}`} alt="" className="h-full w-full object-cover" /></button>)}</div>}
+      {images.length > 1 && <div className="flex gap-1.5">{images.map((im, j) => <button key={im.imageId} type="button" aria-label={`Show photo ${j + 1}`} aria-pressed={j === i} onClick={() => setI(j)} className={`h-12 w-12 overflow-hidden rounded-lg border-2 ${j === i ? "border-[var(--brand-ink,#06054e)]" : "border-transparent"}`}><img src={`/api/public/shop-images/${im.imageId}`} alt="" className="h-full w-full object-cover" /></button>)}</div>}
       {open && <Lightbox images={images} start={i} onClose={() => setOpen(false)} />}
     </div>
   );
@@ -194,7 +194,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false, mod
 
       {mode === "shop" && data && sections(activePage ? data.products.filter((p) => onShopPage(p, activePage, today)) : data.products).map((sec) => (
         <details key={sec.key} open className="group rounded-2xl border-2 border-slate-100 bg-slate-50/60">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-black uppercase tracking-wide text-[#06054e] [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-black uppercase tracking-wide text-[var(--brand-ink,#06054e)] [&::-webkit-details-marker]:hidden">
             <span>{sec.title} <span className="ml-1 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-500">{sec.items.length}</span></span>
             <span aria-hidden="true" className="text-slate-400 transition-transform group-open:rotate-180">▾</span>
           </summary>
@@ -229,7 +229,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false, mod
                   </div>
                   <div><label className={labelCls} htmlFor={`q-${p.productId}`}>How many</label><input id={`q-${p.productId}`} type="number" min={1} max={p.maxPerOrder} className={inputCls} value={s.qty} onChange={(e) => set("qty", e.target.value)} /></div>
                   {hasAge && <div className="col-span-2"><label className={labelCls} htmlFor={`a-${p.productId}`}>Date of birth of the person</label><input id={`a-${p.productId}`} type="date" max={today} className={inputCls} value={s.dob} onChange={(e) => set("dob", e.target.value)} /></div>}
-                  <button type="button" onClick={() => add(p)} disabled={v.remaining === 0} className="col-span-3 rounded-xl bg-[#06054e] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Add to order</button>
+                  <button type="button" onClick={() => add(p)} disabled={v.remaining === 0} className="col-span-3 rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">Add to order</button>
                 </div>)}
             </section>);
         })}
@@ -241,7 +241,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false, mod
       {mode === "shop" && cart.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-200 bg-white p-4">
           <p className="text-sm font-black text-slate-900">{cart.reduce((n, l) => n + l.qty, 0)} item{cart.reduce((n, l) => n + l.qty, 0) === 1 ? "" : "s"} in your cart{memberOff > 0 ? <span className="ml-2 font-semibold text-emerald-800">(includes member discount)</span> : null}</p>
-          <button type="button" onClick={() => { try { sessionStorage.setItem(returnKey, window.location.pathname); } catch { /* ignore */ } router.push(cartPath); }} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white">Proceed to Cart</button>
+          <button type="button" onClick={() => { try { sessionStorage.setItem(returnKey, window.location.pathname); } catch { /* ignore */ } router.push(cartPath); }} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2.5 text-sm font-black text-white">Proceed to Cart</button>
         </div>)}
       {mode === "cart" && cartLoaded && cart.length === 0 && !done && <div className="rounded-2xl border-2 border-slate-100 bg-white p-6 text-center"><p className="text-sm font-semibold text-slate-600">Your cart is empty.</p><BackLink href={`/shop/${scopeType}/${scopeId}`}>Back to the shop</BackLink></div>}
       {mode === "cart" && cart.length > 0 && (
@@ -261,7 +261,7 @@ export default function ShopFront({ scopeType, scopeId, hideHeading = false, mod
           {effective === "ship" && <div className="grid gap-3 sm:grid-cols-5">
             {([["name", "Deliver to"], ["line1", "Street address"], ["suburb", "Suburb"], ["state", "State"], ["postcode", "Postcode"]] as const).map(([k, l]) => <div key={k}><label className={labelCls} htmlFor={`ad-${k}`}>{l}</label><input id={`ad-${k}`} required className={inputCls} value={address[k]} onChange={(e) => setAddress({ ...address, [k]: e.target.value })} /></div>)}</div>}
           <div><label className={labelCls} htmlFor="c-note">Note (optional)</label><input id="c-note" maxLength={300} className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} /></div>
-          <button type="submit" disabled={busy || redirecting || cart.some((l) => !priceOf(l))} className="rounded-xl bg-[#06054e] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy ? "Please wait…" : "Proceed to Payment"}</button>
+          <button type="submit" disabled={busy || redirecting || cart.some((l) => !priceOf(l))} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">{busy ? "Please wait…" : "Proceed to Payment"}</button>
         </form>)}
     </div>
   );

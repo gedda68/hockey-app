@@ -143,7 +143,7 @@ export default function ClubPartnersEditor({
             <label
               className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition-colors ${
                 isEdit && clubId
-                  ? "bg-[#06054e] text-white hover:bg-yellow-400 hover:text-[#06054e]"
+                  ? "bg-[var(--brand-ink,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                   : "cursor-not-allowed bg-slate-200 text-slate-400"
               }`}
             >
@@ -192,7 +192,7 @@ export default function ClubPartnersEditor({
         type="button"
         onClick={() => onChangePartners([...partners, { name: "", url: "", logoUrl: "" }])}
         disabled={partners.length >= 20}
-        className="inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-4 py-2 text-xs font-black uppercase text-slate-600 hover:border-yellow-400 hover:text-[#06054e] disabled:opacity-40"
+        className="inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-4 py-2 text-xs font-black uppercase text-slate-600 hover:border-yellow-400 hover:text-[var(--brand-ink,#06054e)] disabled:opacity-40"
       >
         <Plus size={14} />
         Add partner

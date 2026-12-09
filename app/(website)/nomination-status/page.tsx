@@ -158,7 +158,7 @@ function NominationCard({ nom }: { nom: NominationRecord }) {
       <div className="p-5">
         <div className="flex items-start gap-4">
           {/* Season + age group badge */}
-          <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-[#06054e] flex flex-col items-center justify-center text-white">
+          <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-[var(--brand-ink,#06054e)] flex flex-col items-center justify-center text-white">
             <span className="text-xs font-black leading-none">{nom.season}</span>
             <span className="text-[8px] font-bold text-white/50 mt-0.5 uppercase">Season</span>
           </div>
@@ -166,13 +166,13 @@ function NominationCard({ nom }: { nom: NominationRecord }) {
           {/* Main info */}
           <div className="flex-1 min-w-0">
             {/* Title */}
-            <h3 className="font-black text-[#06054e] text-base leading-tight">
+            <h3 className="font-black text-[var(--brand-ink,#06054e)] text-base leading-tight">
               {nom.tournamentTitle ?? `${nom.ageGroup} Representative`}
             </h3>
 
             {/* Badges row */}
             <div className="flex flex-wrap gap-2 mt-2">
-              <span className="px-2.5 py-0.5 bg-[#06054e] text-white rounded-lg text-[11px] font-black uppercase">
+              <span className="px-2.5 py-0.5 bg-[var(--brand-ink,#06054e)] text-white rounded-lg text-[11px] font-black uppercase">
                 {nom.ageGroup}
               </span>
               {isOfficial ? (
@@ -222,7 +222,7 @@ function NominationCard({ nom }: { nom: NominationRecord }) {
       {/* Expand toggle */}
       <button
         onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center justify-between px-5 py-3 border-t border-slate-200/80 text-xs font-black uppercase text-slate-400 hover:text-[#06054e] transition-colors"
+        className="w-full flex items-center justify-between px-5 py-3 border-t border-slate-200/80 text-xs font-black uppercase text-slate-400 hover:text-[var(--brand-ink,#06054e)] transition-colors"
       >
         <span>Submission Details</span>
         {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -325,7 +325,7 @@ function StatusTimeline({ status }: { status: string }) {
               ? "bg-red-500 text-white"
               : "bg-slate-300 text-slate-500";
           } else {
-            circleClass = "bg-[#06054e] text-white";
+            circleClass = "bg-[var(--brand-ink,#06054e)] text-white";
           }
         }
 
@@ -340,7 +340,7 @@ function StatusTimeline({ status }: { status: string }) {
               </span>
             </div>
             {idx < steps.length - 1 && (
-              <div className={`flex-1 h-0.5 mb-4 transition-all ${idx < activeStep ? "bg-[#06054e]" : "bg-slate-200"}`} />
+              <div className={`flex-1 h-0.5 mb-4 transition-all ${idx < activeStep ? "bg-[var(--brand-ink,#06054e)]" : "bg-slate-200"}`} />
             )}
           </div>
         );
@@ -439,10 +439,10 @@ export default function NominationStatusPage() {
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800">
 
       {/* ── Header ── */}
-      <div className="bg-[#06054e] text-white pt-10 pb-24 text-center">
+      <div className="bg-[var(--brand-ink,#06054e)] text-white pt-10 pb-24 text-center">
         <div className="max-w-3xl mx-auto px-4">
           <BackLink tone="onDark" href="/representative">Back to Representative</BackLink>
 
@@ -480,7 +480,7 @@ export default function NominationStatusPage() {
         {/* ── Lookup form ── */}
         {lookupState !== "found" && (
           <div className="bg-white rounded-3xl shadow-2xl p-8 mb-6">
-            <h2 className="text-2xl font-black uppercase text-[#06054e] mb-2">Find Your Profile</h2>
+            <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-2">Find Your Profile</h2>
             <p className="text-slate-500 font-bold text-sm mb-8">
               Enter your details exactly as registered with your club.
             </p>
@@ -497,7 +497,7 @@ export default function NominationStatusPage() {
                     onChange={(e) => setFirstName(e.target.value)}
                     placeholder="e.g. Sarah"
                     required
-                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
                   />
                 </div>
                 <div>
@@ -510,7 +510,7 @@ export default function NominationStatusPage() {
                     onChange={(e) => setLastName(e.target.value)}
                     placeholder="e.g. Johnson"
                     required
-                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
                   />
                 </div>
               </div>
@@ -524,14 +524,14 @@ export default function NominationStatusPage() {
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
                   required
-                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={lookupState === "loading"}
-                className="w-full py-4 bg-[#06054e] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
+                className="w-full py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-[#0a0870] transition-colors flex items-center justify-center gap-3 disabled:opacity-60"
               >
                 {lookupState === "loading" ? (
                   <><Loader2 size={18} className="animate-spin" /> Searching...</>
@@ -568,9 +568,9 @@ export default function NominationStatusPage() {
           <>
             {/* Player card */}
             <div className="bg-white rounded-3xl shadow-2xl overflow-hidden mb-6">
-              <div className="bg-[#06054e] px-8 py-6 flex items-center gap-4">
+              <div className="bg-[var(--brand-ink,#06054e)] px-8 py-6 flex items-center gap-4">
                 <div className="w-14 h-14 bg-yellow-400 rounded-2xl flex items-center justify-center flex-shrink-0">
-                  <User size={28} className="text-[#06054e]" />
+                  <User size={28} className="text-[var(--brand-ink,#06054e)]" />
                 </div>
                 <div>
                   <p className="text-yellow-400 text-xs font-black uppercase tracking-widest mb-0.5">
@@ -619,7 +619,7 @@ export default function NominationStatusPage() {
                 )}
                 <button
                   onClick={handleReset}
-                  className="ml-auto text-xs font-black uppercase text-slate-400 hover:text-[#06054e] transition-colors flex items-center gap-1"
+                  className="ml-auto text-xs font-black uppercase text-slate-400 hover:text-[var(--brand-ink,#06054e)] transition-colors flex items-center gap-1"
                 >
                   <RotateCcw size={12} />
                   Not you?
@@ -637,7 +637,7 @@ export default function NominationStatusPage() {
                 </p>
                 <Link
                   href="/nominate"
-                  className="inline-flex items-center gap-2 mt-6 px-6 py-3 bg-[#06054e] text-white rounded-2xl font-black uppercase text-xs hover:bg-[#0a0870] transition-colors"
+                  className="inline-flex items-center gap-2 mt-6 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-2xl font-black uppercase text-xs hover:bg-[#0a0870] transition-colors"
                 >
                   <Trophy size={14} />
                   Go to Nominations Portal
@@ -675,7 +675,7 @@ export default function NominationStatusPage() {
                   </p>
                   <Link
                     href="/nominate"
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-yellow-400 text-[#06054e] rounded-2xl font-black uppercase text-sm hover:bg-yellow-300 transition-colors shadow-lg"
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] rounded-2xl font-black uppercase text-sm hover:brightness-110 transition-colors shadow-lg"
                   >
                     <Trophy size={16} />
                     Nominations Portal

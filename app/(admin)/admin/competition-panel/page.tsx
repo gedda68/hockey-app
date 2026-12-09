@@ -40,14 +40,14 @@ export default async function CompetitionPanelEntry() {
 
   return (
     <div className="p-6 space-y-4">
-      <h1 className="text-2xl font-black text-[#06054e]">Competition panel</h1>
+      <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Competition panel</h1>
       <p className="text-sm text-slate-500">Choose an association.</p>
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((a) => (
           <li key={a.associationId as string}>
             <Link
               href={`/admin/associations/${encodeURIComponent(a.associationId as string)}/competition-panel`}
-              className="block rounded-xl border-2 border-slate-100 bg-white p-4 font-bold text-[#06054e] hover:border-[#06054e]"
+              className="block rounded-xl border-2 border-slate-100 bg-white p-4 font-bold text-[var(--brand-ink,#06054e)] hover:border-[var(--brand-ink,#06054e)]"
             >
               {a.name as string}
             </Link>

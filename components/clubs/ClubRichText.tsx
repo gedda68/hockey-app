@@ -14,11 +14,11 @@ export const TABLE_STYLE =
   "[&_tr:last-child>td]:border-b-0 [&_tr>td:last-child]:border-r-0 [&_tr>th:last-child]:border-r-0";
 const PROSE =
   "text-sm leading-relaxed text-slate-700 break-words " +
-  "[&_h1]:mb-3 [&_h1]:text-3xl [&_h1]:font-black [&_h1]:text-[#06054e] " +
-  "[&_h2]:mb-2 [&_h2]:mt-5 [&_h2]:text-2xl [&_h2]:font-black [&_h2]:text-[#06054e] " +
-  "[&_h3]:mb-2 [&_h3]:mt-4 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-[#06054e] [&_h4]:mt-3 [&_h4]:font-bold " +
+  "[&_h1]:mb-3 [&_h1]:text-3xl [&_h1]:font-black [&_h1]:text-[var(--brand-ink,#06054e)] " +
+  "[&_h2]:mb-2 [&_h2]:mt-5 [&_h2]:text-2xl [&_h2]:font-black [&_h2]:text-[var(--brand-ink,#06054e)] " +
+  "[&_h3]:mb-2 [&_h3]:mt-4 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-[var(--brand-ink,#06054e)] [&_h4]:mt-3 [&_h4]:font-bold " +
   "[&_p]:my-2 " + LIST_STYLE + " " +
-  "[&_a]:font-semibold [&_a]:text-[#06054e] [&_a]:underline " +
+  "[&_a]:font-semibold [&_a]:text-[var(--brand-ink,#06054e)] [&_a]:underline " +
   "[&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-slate-300 [&_blockquote]:pl-4 [&_blockquote]:italic " +
   "[&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-xl " +
   "[&_video]:my-3 [&_video]:w-full [&_video]:rounded-xl [&_iframe]:my-3 [&_iframe]:aspect-video [&_iframe]:h-auto [&_iframe]:w-full [&_iframe]:max-w-full [&_iframe]:rounded-xl " +

@@ -142,7 +142,7 @@ export default function FeeScheduleEditor({
         <button
           type="button"
           onClick={addRow}
-          className="flex-shrink-0 flex items-center gap-2 px-4 py-2 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all text-sm"
+          className="flex-shrink-0 flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all text-sm"
         >
           <Plus size={16} />
           Add Row

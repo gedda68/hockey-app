@@ -43,7 +43,7 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
           <>
             <div>
               <p className="text-xs font-black uppercase tracking-wide text-slate-400">{v.teamName}</p>
-              <h1 className="text-xl font-black text-[#06054e]">{v.forChild ? `Can ${v.playerName.split(" ")[0]} play?` : "Can you play?"}</h1>
+              <h1 className="text-xl font-black text-[var(--brand-ink,#06054e)]">{v.forChild ? `Can ${v.playerName.split(" ")[0]} play?` : "Can you play?"}</h1>
               <p className="mt-1 text-sm font-bold text-slate-700">{day}{time ? `, ${time}` : ""}</p>
               <p className="text-sm font-medium text-slate-500">{v.title}{v.venue ? ` · ${v.venue}` : ""}</p>
               {v.note && <p className="mt-2 text-sm font-medium text-slate-600">{v.note}</p>}

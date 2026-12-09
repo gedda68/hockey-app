@@ -268,10 +268,10 @@ export default function HistorySection({
       <div className="p-6 bg-gradient-to-r from-yellow-50 to-yellow-100 border-2 border-yellow-200 rounded-2xl">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-12 h-12 rounded-xl bg-yellow-400 flex items-center justify-center">
-            <Trophy size={24} className="text-[#06054e]" />
+            <Trophy size={24} className="text-[var(--brand-ink,#06054e)]" />
           </div>
           <div>
-            <h3 className="text-lg font-black text-[#06054e]">
+            <h3 className="text-lg font-black text-[var(--brand-ink,#06054e)]">
               Current Season ({currentYear})
             </h3>
             <p className="text-sm text-yellow-800 font-bold">
@@ -289,7 +289,7 @@ export default function HistorySection({
               <span className="text-slate-400 animate-pulse">Loading...</span>
             ) : (
               <>
-                <p className="text-base text-[#06054e] font-black mb-1">
+                <p className="text-base text-[var(--brand-ink,#06054e)] font-black mb-1">
                   {clubName}
                 </p>
                 {getLocationString() && (
@@ -303,7 +303,7 @@ export default function HistorySection({
                       <p className="text-xs text-slate-500 font-bold">
                         Start Date
                       </p>
-                      <p className="text-xs text-[#06054e] font-black">
+                      <p className="text-xs text-[var(--brand-ink,#06054e)] font-black">
                         {registrationStartDate
                           ? formatDate(registrationStartDate)
                           : "Not set"}
@@ -327,7 +327,7 @@ export default function HistorySection({
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-white/50 rounded-xl p-3">
               <p className="text-xs text-slate-600 font-bold">Teams</p>
-              <p className="text-sm text-[#06054e] font-black mt-1">
+              <p className="text-sm text-[var(--brand-ink,#06054e)] font-black mt-1">
                 {teamIds.length > 0 ? `${teamIds.length} team(s)` : "None"}
               </p>
             </div>
@@ -335,7 +335,7 @@ export default function HistorySection({
               <p className="text-xs text-slate-600 font-bold">
                 Playing Positions
               </p>
-              <p className="text-sm text-[#06054e] font-black mt-1">
+              <p className="text-sm text-[var(--brand-ink,#06054e)] font-black mt-1">
                 {primaryPosition || "Not set"}
               </p>
               {secondaryPosition && (
@@ -375,11 +375,11 @@ export default function HistorySection({
                   <div className="flex-1">
                     {/* Season Header */}
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 rounded-lg bg-[#06054e] text-white flex items-center justify-center font-black">
+                      <div className="w-10 h-10 rounded-lg bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center font-black">
                         {record.season}
                       </div>
                       <div>
-                        <h4 className="text-lg font-black text-[#06054e]">
+                        <h4 className="text-lg font-black text-[var(--brand-ink,#06054e)]">
                           {record.season} Season
                         </h4>
                         {index === 0 && sortedHistory.length > 1 && (

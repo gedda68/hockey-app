@@ -55,7 +55,7 @@ export default function CommitteeSection({
         <button
           type="button"
           onClick={addMember}
-          className="flex items-center gap-2 px-4 py-2 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+          className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
         >
           <Plus size={18} />
           Add Member
@@ -153,7 +153,7 @@ export default function CommitteeSection({
                           e.target.checked,
                         )
                       }
-                      className="h-4 w-4 accent-[#06054e]"
+                      className="h-4 w-4 accent-[var(--brand-ink,#06054e)]"
                     />
                     Show email on public site (opt-in)
                   </label>
@@ -183,7 +183,7 @@ export default function CommitteeSection({
                           e.target.checked,
                         )
                       }
-                      className="h-4 w-4 accent-[#06054e]"
+                      className="h-4 w-4 accent-[var(--brand-ink,#06054e)]"
                     />
                     Show phone on public site (opt-in)
                   </label>

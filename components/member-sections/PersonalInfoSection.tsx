@@ -29,7 +29,7 @@ export default function PersonalInfoSection({
       id="personal"
       className="max-w-6xl mx-auto bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6 mb-6 scroll-mt-6"
     >
-      <h2 className="text-2xl font-black text-[#06054e] mb-6 flex items-center gap-2">
+      <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-2">
         <User size={24} />
         Personal Information
       </h2>
@@ -98,7 +98,7 @@ export default function PersonalInfoSection({
 
       {/* Contact Information */}
       <div className="mt-8 pt-6 border-t border-slate-100">
-        <h3 className="text-xl font-black text-[#06054e] mb-4 flex items-center gap-2">
+        <h3 className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-4 flex items-center gap-2">
           <Mail size={20} />
           Contact Information
         </h3>
@@ -149,7 +149,7 @@ export default function PersonalInfoSection({
       {/* Social Media */}
       {member.socialMedia && member.socialMedia.length > 0 && (
         <div className="mt-8 pt-6 border-t border-slate-100">
-          <h3 className="text-xl font-black text-[#06054e] mb-4">
+          <h3 className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-4">
             Social Media
           </h3>
           <SocialMediaDisplay

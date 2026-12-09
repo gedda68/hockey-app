@@ -13,7 +13,7 @@ interface Summary { fromSeason: string; toSeason: string; applied: boolean; comp
 interface Renewal { fromSeasonYear: string; toSeasonYear: string; dryRun: boolean; deactivatedAssignments: number; createdRoleRequests: number; skippedExistingRoleRequests: number; errors: unknown[] }
 
 const inp = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800";
-const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[#06054e] text-white disabled:opacity-40";
+const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40";
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 export default function SeasonRolloverPage({ params }: { params: Promise<{ associationId: string }> }) {

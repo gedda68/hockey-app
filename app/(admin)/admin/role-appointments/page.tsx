@@ -125,7 +125,7 @@ export default function RoleAppointmentsPage() {
   return (
     <div className="max-w-3xl mx-auto p-4 md:p-8 space-y-6">
       <div>
-        <h1 className="text-2xl font-black text-[#06054e]">Appoint a role</h1>
+        <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Appoint a role</h1>
         <p className="text-sm text-slate-500">Invite a member to a role{orgLabel ? ` in ${orgLabel}` : ""}. They get the role only when they accept.</p>
       </div>
 

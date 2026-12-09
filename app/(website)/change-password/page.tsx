@@ -145,11 +145,11 @@ function ChangePasswordForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#06054e] flex flex-col">
+    <div className="min-h-screen bg-[var(--brand-ink,#06054e)] flex flex-col">
       {/* Header */}
       <header className="px-6 py-5 flex items-center justify-between max-w-6xl mx-auto w-full">
         <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-xl bg-yellow-400 flex items-center justify-center font-black text-[#06054e] text-lg group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-xl bg-yellow-400 flex items-center justify-center font-black text-[var(--brand-ink,#06054e)] text-lg group-hover:scale-105 transition-transform">
             H
           </div>
           <span className="text-white font-black uppercase text-sm tracking-wider hidden sm:block">
@@ -163,9 +163,9 @@ function ChangePasswordForm() {
         <div className="w-full max-w-md">
           <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
             {/* Card header */}
-            <div className="bg-[#06054e] px-8 pt-8 pb-6">
+            <div className="bg-[var(--brand-ink,#06054e)] px-8 pt-8 pb-6">
               <div className="w-14 h-14 rounded-2xl bg-yellow-400 flex items-center justify-center mb-4">
-                <ShieldCheck size={28} className="text-[#06054e]" />
+                <ShieldCheck size={28} className="text-[var(--brand-ink,#06054e)]" />
               </div>
               <h1 className="text-white font-black uppercase text-2xl leading-tight">
                 {isForced ? "Set Your Password" : "Change Password"}
@@ -223,7 +223,7 @@ function ChangePasswordForm() {
                     <div>
                       <label
                         htmlFor="currentPassword"
-                        className="block text-xs font-black text-[#06054e] uppercase mb-2"
+                        className="block text-xs font-black text-[var(--brand-ink,#06054e)] uppercase mb-2"
                       >
                         Current Password
                       </label>
@@ -243,7 +243,7 @@ function ChangePasswordForm() {
                           autoComplete="current-password"
                           placeholder="Your current password"
                           disabled={isLoading}
-                          className="w-full pl-11 pr-12 py-3.5 rounded-xl border-2 border-slate-200 text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:border-[#06054e] transition-colors disabled:opacity-60"
+                          className="w-full pl-11 pr-12 py-3.5 rounded-xl border-2 border-slate-200 text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:border-[var(--brand-ink,#06054e)] transition-colors disabled:opacity-60"
                         />
                         <button
                           type="button"
@@ -265,7 +265,7 @@ function ChangePasswordForm() {
                   <div>
                     <label
                       htmlFor="newPassword"
-                      className="block text-xs font-black text-[#06054e] uppercase mb-2"
+                      className="block text-xs font-black text-[var(--brand-ink,#06054e)] uppercase mb-2"
                     >
                       New Password
                     </label>
@@ -285,7 +285,7 @@ function ChangePasswordForm() {
                         autoComplete="new-password"
                         placeholder="Min. 8 characters"
                         disabled={isLoading}
-                        className="w-full pl-11 pr-12 py-3.5 rounded-xl border-2 border-slate-200 text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:border-[#06054e] transition-colors disabled:opacity-60"
+                        className="w-full pl-11 pr-12 py-3.5 rounded-xl border-2 border-slate-200 text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:border-[var(--brand-ink,#06054e)] transition-colors disabled:opacity-60"
                       />
                       <button
                         type="button"
@@ -332,7 +332,7 @@ function ChangePasswordForm() {
                   <div>
                     <label
                       htmlFor="confirmPassword"
-                      className="block text-xs font-black text-[#06054e] uppercase mb-2"
+                      className="block text-xs font-black text-[var(--brand-ink,#06054e)] uppercase mb-2"
                     >
                       Confirm New Password
                     </label>
@@ -352,7 +352,7 @@ function ChangePasswordForm() {
                         autoComplete="new-password"
                         placeholder="Re-enter new password"
                         disabled={isLoading}
-                        className={`w-full pl-11 pr-12 py-3.5 rounded-xl border-2 text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:border-[#06054e] transition-colors disabled:opacity-60 ${
+                        className={`w-full pl-11 pr-12 py-3.5 rounded-xl border-2 text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:border-[var(--brand-ink,#06054e)] transition-colors disabled:opacity-60 ${
                           passwordsMatch === false
                             ? "border-red-300 bg-red-50"
                             : passwordsMatch === true
@@ -390,7 +390,7 @@ function ChangePasswordForm() {
                   <button
                     type="submit"
                     disabled={isLoading || success}
-                    className="w-full flex items-center justify-center gap-2 py-4 rounded-xl bg-[#06054e] text-white font-black uppercase tracking-wide hover:bg-yellow-400 hover:text-[#06054e] transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-2"
+                    className="w-full flex items-center justify-center gap-2 py-4 rounded-xl bg-[var(--brand-ink,#06054e)] text-white font-black uppercase tracking-wide hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-2"
                   >
                     {isLoading ? (
                       <>
@@ -432,7 +432,7 @@ export default function ChangePasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#06054e] flex items-center justify-center">
+        <div className="min-h-screen bg-[var(--brand-ink,#06054e)] flex items-center justify-center">
           <Loader2 size={32} className="text-yellow-400 animate-spin" />
         </div>
       }

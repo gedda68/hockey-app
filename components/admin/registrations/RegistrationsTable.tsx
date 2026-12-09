@@ -82,7 +82,7 @@ export default function RegistrationsTable({
   return (
     <div className="mx-auto max-w-6xl space-y-4 p-6">
       <div>
-        <h1 className="text-3xl font-black text-[#06054e]">{title}</h1>
+        <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">{title}</h1>
         <p className="text-sm text-slate-500">
           {subtitle} ({total.toLocaleString()} records)
         </p>

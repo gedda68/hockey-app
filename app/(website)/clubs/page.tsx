@@ -52,7 +52,7 @@ export default async function ClubsPage() {
         <div className="mt-12 bg-white rounded-3xl p-8 shadow-lg">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-center">
             <div>
-              <div className="text-4xl font-black text-[#06054e] mb-2">
+              <div className="text-4xl font-black text-[var(--brand-ink,#06054e)] mb-2">
                 {activeClubs.length}
               </div>
               <div className="text-xs font-black uppercase text-slate-400 tracking-wide">
@@ -60,7 +60,7 @@ export default async function ClubsPage() {
               </div>
             </div>
             <div>
-              <div className="text-4xl font-black text-[#06054e] mb-2">
+              <div className="text-4xl font-black text-[var(--brand-ink,#06054e)] mb-2">
                 {
                   activeClubs.filter(
                     (c) => c.committee && c.committee.length > 0,

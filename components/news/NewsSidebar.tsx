@@ -47,7 +47,7 @@ export default function NewsSidebar({ newsItems }: NewsSidebarProps) {
                 <div className="relative flex flex-col items-start bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 hover:bg-white/10 hover:border-yellow-400/30 transition-all text-left">
                   {/* NEW Badge — Right Aligned */}
                   {isNew && (
-                    <span className="absolute right-6 top-6 bg-yellow-400 text-[#06054e] text-[11px] font-black px-3 py-1 rounded-full uppercase shadow-lg shadow-yellow-400/20">
+                    <span className="absolute right-6 top-6 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] text-[11px] font-black px-3 py-1 rounded-full uppercase shadow-lg shadow-yellow-400/20">
                       NEW
                     </span>
                   )}

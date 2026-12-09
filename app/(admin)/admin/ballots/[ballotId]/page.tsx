@@ -81,18 +81,18 @@ function CandidateCard({
       className={`relative rounded-2xl border-2 transition-all cursor-pointer ${
         disabled
           ? "cursor-default"
-          : "hover:border-[#06054e]/40 hover:shadow-md"
+          : "hover:border-[var(--brand-ink,#06054e)]/40 hover:shadow-md"
       } ${
         votedFor
-          ? "border-[#06054e] bg-[#06054e]/5"
+          ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/5"
           : selected
-            ? "border-[#06054e] bg-[#06054e]/5 shadow-md"
+            ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/5 shadow-md"
             : "border-slate-200 bg-white"
       } ${isWinner ? "ring-2 ring-yellow-400 border-yellow-400" : ""}`}
       onClick={disabled ? undefined : onSelect}
     >
       {isWinner && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-yellow-400 text-[#06054e] px-3 py-0.5 rounded-full text-[10px] font-black uppercase">
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] px-3 py-0.5 rounded-full text-[10px] font-black uppercase">
           <Trophy size={10} />
           Elected
         </div>
@@ -102,8 +102,8 @@ function CandidateCard({
         <div className="flex items-start gap-4">
           {/* Avatar */}
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-lg flex-shrink-0 ${
-            isWinner ? "bg-yellow-400 text-[#06054e]"
-            : votedFor || selected ? "bg-[#06054e] text-white"
+            isWinner ? "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)]"
+            : votedFor || selected ? "bg-[var(--brand-ink,#06054e)] text-white"
             : "bg-slate-100 text-slate-600"
           }`}>
             {initials}
@@ -111,9 +111,9 @@ function CandidateCard({
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-black text-[#06054e] text-base">{name}</h3>
+              <h3 className="font-black text-[var(--brand-ink,#06054e)] text-base">{name}</h3>
               {votedFor && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#06054e] text-white rounded-full text-[10px] font-black uppercase">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--brand-ink,#06054e)] text-white rounded-full text-[10px] font-black uppercase">
                   <CheckCircle size={9} />
                   Your vote
                 </span>
@@ -127,7 +127,7 @@ function CandidateCard({
           {/* Selection indicator */}
           {!disabled && !showResults && (
             <div className={`w-5 h-5 rounded-full border-2 flex-shrink-0 mt-1 ${
-              selected ? "border-[#06054e] bg-[#06054e]" : "border-slate-300"
+              selected ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]" : "border-slate-300"
             }`}>
               {selected && <div className="w-full h-full rounded-full bg-white scale-[0.4]" />}
             </div>
@@ -146,11 +146,11 @@ function CandidateCard({
           <div className="mt-4">
             <div className="flex items-center justify-between text-xs text-slate-600 mb-1.5">
               <span className="font-bold">{voteCount ?? 0} vote{(voteCount ?? 0) !== 1 ? "s" : ""}</span>
-              <span className="font-black text-[#06054e]">{pct}</span>
+              <span className="font-black text-[var(--brand-ink,#06054e)]">{pct}</span>
             </div>
             <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-700 ${isWinner ? "bg-yellow-400" : "bg-[#06054e]/50"}`}
+                className={`h-full rounded-full transition-all duration-700 ${isWinner ? "bg-yellow-400" : "bg-[var(--brand-ink,#06054e)]/50"}`}
                 style={{ width: barWidth }}
               />
             </div>
@@ -197,10 +197,10 @@ function StatusBanner({ ballot, myVote, isAdmin, onClose, closing }: {
 
   if (myVote) {
     return (
-      <div className="flex items-center gap-3 px-5 py-4 bg-[#06054e]/5 border border-[#06054e]/20 rounded-2xl mb-6">
-        <ShieldCheck size={20} className="text-[#06054e] flex-shrink-0" />
+      <div className="flex items-center gap-3 px-5 py-4 bg-[var(--brand-ink,#06054e)]/5 border border-[var(--brand-ink,#06054e)]/20 rounded-2xl mb-6">
+        <ShieldCheck size={20} className="text-[var(--brand-ink,#06054e)] flex-shrink-0" />
         <div className="flex-1">
-          <p className="font-black text-sm text-[#06054e] uppercase">Vote Recorded</p>
+          <p className="font-black text-sm text-[var(--brand-ink,#06054e)] uppercase">Vote Recorded</p>
           <p className="text-xs text-slate-500 mt-0.5">
             Your vote was cast on {fmtDate(myVote.votedAt)}. Results will be published when the ballot closes.
           </p>
@@ -311,7 +311,7 @@ export default function BallotPage({ params }: { params: Promise<{ ballotId: str
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#06054e] animate-spin" />
+        <Loader2 className="w-8 h-8 text-[var(--brand-ink,#06054e)] animate-spin" />
       </div>
     );
   }
@@ -321,7 +321,7 @@ export default function BallotPage({ params }: { params: Promise<{ ballotId: str
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="bg-white rounded-2xl border border-red-200 p-8 max-w-md w-full text-center">
           <XCircle className="w-10 h-10 text-red-400 mx-auto mb-3" />
-          <p className="font-black text-[#06054e] uppercase text-lg mb-1">Access Denied</p>
+          <p className="font-black text-[var(--brand-ink,#06054e)] uppercase text-lg mb-1">Access Denied</p>
           <p className="text-slate-500 text-sm">{error || "Ballot not found"}</p>
         </div>
       </div>
@@ -344,7 +344,7 @@ export default function BallotPage({ params }: { params: Promise<{ ballotId: str
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
       {/* Header */}
-      <div className="bg-[#06054e] text-white">
+      <div className="bg-[var(--brand-ink,#06054e)] text-white">
         <div className="max-w-3xl mx-auto px-6 py-8">
           <div className="flex items-center gap-2 text-white/60 text-xs font-bold uppercase mb-3">
             <Vote size={13} />
@@ -442,7 +442,7 @@ export default function BallotPage({ params }: { params: Promise<{ ballotId: str
             <button
               onClick={handleVote}
               disabled={!selected || voting}
-              className="w-full py-4 bg-[#06054e] text-white font-black uppercase text-sm rounded-2xl hover:bg-[#0a0870] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+              className="w-full py-4 bg-[var(--brand-ink,#06054e)] text-white font-black uppercase text-sm rounded-2xl hover:bg-[#0a0870] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
             >
               {voting ? <Loader2 size={16} className="animate-spin" /> : <Vote size={16} />}
               {selected ? "Confirm Vote" : "Select a Candidate"}
@@ -460,7 +460,7 @@ export default function BallotPage({ params }: { params: Promise<{ ballotId: str
             <div className="flex items-center gap-3 mb-2">
               <div className="flex-1 h-3 bg-slate-100 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#06054e] rounded-full transition-all"
+                  className="h-full bg-[var(--brand-ink,#06054e)] rounded-full transition-all"
                   style={{
                     width: ballot.totalEligibleVoters > 0
                       ? `${Math.round((ballot.totalVotesCast / ballot.totalEligibleVoters) * 100)}%`
@@ -468,7 +468,7 @@ export default function BallotPage({ params }: { params: Promise<{ ballotId: str
                   }}
                 />
               </div>
-              <span className="text-xs font-black text-[#06054e] w-10 text-right">
+              <span className="text-xs font-black text-[var(--brand-ink,#06054e)] w-10 text-right">
                 {ballot.totalEligibleVoters > 0
                   ? `${Math.round((ballot.totalVotesCast / ballot.totalEligibleVoters) * 100)}%`
                   : "0%"}

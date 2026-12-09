@@ -14,7 +14,7 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
   const accent = p.club ?? { primary: "#06054e", secondary: "#1a1870" };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
       <div className="mx-auto max-w-5xl">
         <BackLink tone="onDark" href="/competitions/standings">Back to standings</BackLink>
 
@@ -62,7 +62,7 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
             ].map(([label, value]) => (
               <div key={String(label)} className="bg-white px-4 py-5 text-center">
                 <dt className="text-xs font-semibold uppercase tracking-widest text-slate-500">{label}</dt>
-                <dd className="mt-1 text-3xl font-black tabular-nums text-[#06054e]">{value}</dd>
+                <dd className="mt-1 text-3xl font-black tabular-nums text-[var(--brand-ink,#06054e)]">{value}</dd>
               </div>
             ))}
           </dl>
@@ -93,7 +93,7 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
                       <td className="py-3">
                         <Link
                           href={`/competitions/standings?seasonCompetitionId=${encodeURIComponent(s.seasonCompetitionId)}`}
-                          className="font-semibold text-[#06054e] underline-offset-4 hover:underline"
+                          className="font-semibold text-[var(--brand-ink,#06054e)] underline-offset-4 hover:underline"
                         >
                           {s.competitionName}
                         </Link>
@@ -145,7 +145,7 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
                             : ""}
                         </span>
                       </span>
-                      <span className="text-xl font-black tabular-nums text-[#06054e]">
+                      <span className="text-xl font-black tabular-nums text-[var(--brand-ink,#06054e)]">
                         {m.teamScore ?? "-"} – {m.opponentScore ?? "-"}
                       </span>
                       <span className="flex w-28 justify-end gap-2 text-sm font-semibold text-slate-600">

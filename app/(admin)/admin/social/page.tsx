@@ -121,7 +121,7 @@ export default function SocialPage() {
                 <div><label className={labelCls}>Page ID</label><input className={inputCls} inputMode="numeric" value={connect.pageId} onChange={(e) => setConnect({ ...connect, pageId: e.target.value })} /></div>
                 <div><label className={labelCls}>Page access token</label><input className={inputCls} type="password" autoComplete="off" value={connect.accessToken} onChange={(e) => setConnect({ ...connect, accessToken: e.target.value })} /></div>
               </div>
-              <button onClick={doConnect} disabled={busy || !keyOk} className="rounded-xl bg-[#06054e] px-4 py-2 text-sm font-black text-white disabled:opacity-50">Connect</button>
+              <button onClick={doConnect} disabled={busy || !keyOk} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-white disabled:opacity-50">Connect</button>
             </div>
           </details>
         </section>

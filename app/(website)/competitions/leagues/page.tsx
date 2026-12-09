@@ -63,7 +63,7 @@ export default async function PublicLeaguesPage({
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-slate-900 to-slate-800 px-4 pb-16 pt-8 md:px-8 lg:px-12">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-slate-900 to-slate-800 px-4 pb-16 pt-8 md:px-8 lg:px-12">
       <div className="mx-auto max-w-6xl">
         <PageBanner title="League competitions" subtitle={<>Open competitions for the current and upcoming seasons. Narrow by year, competition or location, then open the hub for fixtures and standings.</>} back={{ href: "/competitions", label: "Match Centre" }} />
 
@@ -95,7 +95,7 @@ export default async function PublicLeaguesPage({
                 <li key={l.seasonCompetitionId}>
                   <Link
                     href={`/competitions/leagues/${l.seasonCompetitionId}`}
-                    className="block rounded-2xl border border-white/10 bg-[#06054e]/80 p-4 transition-colors hover:border-yellow-400/40 hover:bg-[#06054e]"
+                    className="block rounded-2xl border border-white/10 bg-[var(--brand-ink,#06054e)]/80 p-4 transition-colors hover:border-yellow-400/40 hover:bg-[var(--brand-ink,#06054e)]"
                   >
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                       <span className="text-lg font-bold text-white">

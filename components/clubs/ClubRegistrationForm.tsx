@@ -137,11 +137,11 @@ export default function ClubRegistrationForm({
       {/* Header */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-start gap-4 mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[#06054e] text-white flex items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
             <Building2 size={32} />
           </div>
           <div>
-            <h1 className="text-3xl font-black text-[#06054e]">
+            <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
               Register for {club.name}
             </h1>
             <p className="text-lg text-slate-600 font-bold mt-1">
@@ -204,7 +204,7 @@ export default function ClubRegistrationForm({
             <div className="space-y-1 text-sm">
               <div className="font-bold text-slate-600">
                 Primary:{" "}
-                <span className="text-[#06054e]">
+                <span className="text-[var(--brand-ink,#06054e)]">
                   {currentRegistrations.primaryClub?.clubName}
                 </span>
               </div>
@@ -255,7 +255,7 @@ export default function ClubRegistrationForm({
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Roles Selection */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6">
-          <h2 className="text-2xl font-black text-[#06054e] mb-4">
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-4">
             Select Your Roles <span className="text-red-500">*</span>
           </h2>
           <p className="text-sm font-bold text-slate-600 mb-6">
@@ -300,7 +300,7 @@ export default function ClubRegistrationForm({
 
         {/* Membership Type */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6">
-          <h2 className="text-2xl font-black text-[#06054e] mb-4">
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-4">
             Membership Type
           </h2>
           <p className="text-sm font-bold text-slate-600 mb-4">
@@ -315,7 +315,7 @@ export default function ClubRegistrationForm({
                 onClick={() => setMembershipType(type)}
                 className={`px-6 py-4 rounded-xl font-bold transition-all ${
                   membershipType === type
-                    ? "bg-[#06054e] text-white"
+                    ? "bg-[var(--brand-ink,#06054e)] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
@@ -327,7 +327,7 @@ export default function ClubRegistrationForm({
 
         {/* Notes */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6">
-          <h2 className="text-2xl font-black text-[#06054e] mb-4">
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-4">
             Additional Information
           </h2>
           <textarea
@@ -352,7 +352,7 @@ export default function ClubRegistrationForm({
             <button
               type="submit"
               disabled={isSubmitting || selectedRoles.length === 0}
-              className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 flex items-center justify-center gap-2 px-6 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>

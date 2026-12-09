@@ -95,7 +95,7 @@ export default function CompetitionTeamsTab({ seasonCompetitionId }: { seasonCom
               <button
                 onClick={() => setTeamId(t.teamId)}
                 aria-current={teamId === t.teamId}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition ${teamId === t.teamId ? "bg-[#06054e] text-white" : "text-slate-700 hover:bg-slate-100"}`}
+                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition ${teamId === t.teamId ? "bg-[var(--brand-ink,#06054e)] text-white" : "text-slate-700 hover:bg-slate-100"}`}
               >
                 <Shield size={14} className="shrink-0 opacity-60" /> {t.name}
               </button>
@@ -111,7 +111,7 @@ export default function CompetitionTeamsTab({ seasonCompetitionId }: { seasonCom
         {squad && (
           <>
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-lg font-black text-[#06054e]">{squad.team.name}</h2>
+              <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">{squad.team.name}</h2>
               <p className="text-xs text-slate-500">{squad.players.length} eligible players · {squad.matches.length} matches</p>
               <label className="mt-3 block text-xs font-bold uppercase tracking-wide text-slate-500" htmlFor="match-pick">Match</label>
               <select
@@ -145,9 +145,9 @@ export default function CompetitionTeamsTab({ seasonCompetitionId }: { seasonCom
                 <div className="relative w-full sm:w-64">
                   <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search players…" aria-label="Search players"
-                    className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[#06054e] focus:outline-none focus:ring-2 focus:ring-[#06054e]/20" />
+                    className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]/20" />
                 </div>
-                {match && <span className="text-sm font-bold text-[#06054e]">{sel.size} playing</span>}
+                {match && <span className="text-sm font-bold text-[var(--brand-ink,#06054e)]">{sel.size} playing</span>}
               </div>
 
               <div className="overflow-x-auto">
@@ -167,7 +167,7 @@ export default function CompetitionTeamsTab({ seasonCompetitionId }: { seasonCom
                         <tr key={p.memberId} className={row ? "bg-emerald-50/50" : "hover:bg-slate-50"}>
                           {match && (
                             <td className="px-3 py-2">
-                              <input type="checkbox" checked={!!row} disabled={locked} onChange={() => toggle(p.memberId)} aria-label={`${p.name} playing`} className="h-4 w-4 accent-[#06054e]" />
+                              <input type="checkbox" checked={!!row} disabled={locked} onChange={() => toggle(p.memberId)} aria-label={`${p.name} playing`} className="h-4 w-4 accent-[var(--brand-ink,#06054e)]" />
                             </td>
                           )}
                           <td className="px-3 py-2 font-semibold text-slate-800">
@@ -205,7 +205,7 @@ export default function CompetitionTeamsTab({ seasonCompetitionId }: { seasonCom
                       className="min-w-0 flex-1 rounded-xl border border-amber-300 px-3 py-2 text-sm" />
                   )}
                   <button onClick={save} disabled={busy || locked}
-                    className="rounded-xl bg-[#06054e] px-5 py-2 text-sm font-bold text-white disabled:opacity-40">
+                    className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-bold text-white disabled:opacity-40">
                     {busy ? "Saving…" : "Save roster"}
                   </button>
                   {msg && <span role="status" className={`text-sm font-semibold ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>{msg.text}</span>}

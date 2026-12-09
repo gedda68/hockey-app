@@ -85,7 +85,7 @@ export default function ColorsSection({
             <label
               className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-black text-xs uppercase transition-colors ${
                 clubIdForUpload && isEditMode
-                  ? "bg-slate-700 text-white hover:bg-yellow-400 hover:text-[#06054e]"
+                  ? "bg-slate-700 text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                   : "bg-slate-200 text-slate-400 cursor-not-allowed"
               }`}
             >
@@ -150,7 +150,7 @@ export default function ColorsSection({
             <label
               className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-black text-xs uppercase transition-colors ${
                 clubIdForUpload && isEditMode
-                  ? "bg-slate-700 text-white hover:bg-yellow-400 hover:text-[#06054e]"
+                  ? "bg-slate-700 text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                   : "bg-slate-200 text-slate-400 cursor-not-allowed"
               }`}
             >

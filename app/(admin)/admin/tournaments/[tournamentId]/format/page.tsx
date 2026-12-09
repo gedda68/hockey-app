@@ -9,7 +9,7 @@ import type { FormatOption, Placement } from "@/lib/tournaments/formatPlanner";
 import BackLink from "@/components/ui/BackLink";
 type Tour = { _id: string; tournamentId: string; name?: string; finalPlacings?: Record<string, number> };
 const inp = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800";
-const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[#06054e] text-white disabled:opacity-40";
+const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40";
 
 export default function FormatPlannerPage({ params }: { params: Promise<{ tournamentId: string }> }) {
   const { tournamentId } = use(params);

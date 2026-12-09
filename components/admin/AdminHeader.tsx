@@ -302,7 +302,7 @@ export default function AdminHeader() {
               className={`flex items-center gap-2 px-3 py-2 rounded-xl font-bold text-sm transition-all drop-shadow-sm ${
                 useBanner
                   ? "bg-white/10 hover:bg-red-500/80 text-white"
-                  : "bg-yellow-400 text-[#06054e] hover:bg-yellow-300"
+                  : "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] hover:brightness-110"
               }`}
               title="Logout"
             >

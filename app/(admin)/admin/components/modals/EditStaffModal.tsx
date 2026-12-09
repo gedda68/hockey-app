@@ -38,7 +38,7 @@ export default function EditStaffModal({
         className="bg-white rounded-3xl max-w-md w-full p-8"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-2xl font-black uppercase text-[#06054e] mb-2">
+        <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-2">
           {staff.name ? "Edit" : "Add"} Staff
         </h2>
         <p className="text-sm text-slate-500 mb-6">
@@ -55,7 +55,7 @@ export default function EditStaffModal({
               value={staff.name}
               onChange={(e) => onChange({ ...staff, name: e.target.value })}
               placeholder="John Smith"
-              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[#06054e] focus:outline-none"
+              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               autoFocus
             />
           </div>
@@ -69,7 +69,7 @@ export default function EditStaffModal({
               value={staff.club}
               onChange={(e) => onChange({ ...staff, club: e.target.value })}
               placeholder="Brisbane Hockey Club"
-              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[#06054e] focus:outline-none"
+              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             />
           </div>
 
@@ -82,7 +82,7 @@ export default function EditStaffModal({
               value={staff.icon}
               onChange={(e) => onChange({ ...staff, icon: e.target.value })}
               placeholder="/icons/club.png"
-              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[#06054e] focus:outline-none"
+              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             />
           </div>
 
@@ -97,7 +97,7 @@ export default function EditStaffModal({
             <button
               type="submit"
               disabled={!staff.name.trim()}
-              className="flex-1 px-6 py-3 bg-[#06054e] text-white rounded-full font-black uppercase hover:bg-[#0a0870] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-full font-black uppercase hover:bg-[#0a0870] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Save
             </button>

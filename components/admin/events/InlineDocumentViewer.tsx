@@ -185,7 +185,7 @@ export default function InlineDocumentViewer({
             download={document.name}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-[#06054e] text-xs font-black uppercase tracking-wide transition-colors duration-150"
+            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-[var(--brand-ink,#06054e)] text-xs font-black uppercase tracking-wide transition-colors duration-150"
             aria-label={`Download ${document.name}`}
           >
             <Download size={13} />
@@ -223,7 +223,7 @@ export default function InlineDocumentViewer({
                     download={document.name}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-[#06054e] font-black uppercase text-sm transition-colors"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-[var(--brand-ink,#06054e)] font-black uppercase text-sm transition-colors"
                   >
                     <Download size={15} />
                     Download PDF
@@ -268,7 +268,7 @@ export default function InlineDocumentViewer({
                 download={document.name}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-[#06054e] font-black uppercase text-sm tracking-wide transition-colors duration-150 shadow"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-[var(--brand-ink,#06054e)] font-black uppercase text-sm tracking-wide transition-colors duration-150 shadow"
               >
                 <Download size={16} />
                 Download File

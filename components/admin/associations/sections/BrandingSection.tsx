@@ -63,7 +63,7 @@ export default function BrandingSection({
             type="checkbox"
             checked={formData.useAccentColor}
             onChange={(e) => onChange("useAccentColor", e.target.checked)}
-            className="w-5 h-5 accent-[#06054e]"
+            className="w-5 h-5 accent-[var(--brand-ink,#06054e)]"
           />
           <span className="font-bold text-slate-700">
             Use Custom Accent Colour

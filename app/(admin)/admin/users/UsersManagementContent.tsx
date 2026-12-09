@@ -245,7 +245,7 @@ export default function UsersManagementContent() {
     return (
       <div className="p-6">
         <div className="text-center py-12">
-          <div className="w-16 h-16 border-4 border-[#06054e] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-[var(--brand-ink,#06054e)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-lg font-bold text-slate-600">Loading users...</p>
         </div>
       </div>
@@ -258,7 +258,7 @@ export default function UsersManagementContent() {
       <div className="mb-8">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-4xl font-black text-[#06054e] uppercase mb-2">
+            <h1 className="text-4xl font-black text-[var(--brand-ink,#06054e)] uppercase mb-2">
               User Management
             </h1>
             <p className="text-lg text-slate-600 font-bold">
@@ -267,7 +267,7 @@ export default function UsersManagementContent() {
           </div>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="px-6 py-3 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all flex items-center gap-2 shadow-lg"
+            className="px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center gap-2 shadow-lg"
           >
             <Plus size={20} />
             Create User
@@ -282,7 +282,7 @@ export default function UsersManagementContent() {
                 <p className="text-sm font-bold text-slate-500 uppercase">
                   Total Users
                 </p>
-                <p className="text-3xl font-black text-[#06054e] mt-1">
+                <p className="text-3xl font-black text-[var(--brand-ink,#06054e)] mt-1">
                   {stats.total}
                 </p>
               </div>
@@ -442,7 +442,7 @@ export default function UsersManagementContent() {
                       <p className="font-bold text-slate-900">
                         {user.firstName} {user.lastName}
                       </p>
-                      <div className="flex items-center gap-2 text-sm font-bold text-[#06054e] mt-1">
+                      <div className="flex items-center gap-2 text-sm font-bold text-[var(--brand-ink,#06054e)] mt-1">
                         <User size={14} />
                         <span>@{user.username}</span>
                       </div>
@@ -598,7 +598,7 @@ export default function UsersManagementContent() {
                           onClick={() => setCurrentPage(page)}
                           className={`px-4 py-2 rounded-lg font-bold transition-colors ${
                             currentPage === page
-                              ? "bg-[#06054e] text-white"
+                              ? "bg-[var(--brand-ink,#06054e)] text-white"
                               : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                           }`}
                         >

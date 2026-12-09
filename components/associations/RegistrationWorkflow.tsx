@@ -67,7 +67,7 @@ export default function RegistrationWorkflow({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-[#06054e]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-[var(--brand-ink,#06054e)]"></div>
       </div>
     );
   }
@@ -118,7 +118,7 @@ export default function RegistrationWorkflow({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-[#06054e] to-blue-900 rounded-[2rem] shadow-xl p-8 text-white">
+      <div className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-blue-900 rounded-[2rem] shadow-xl p-8 text-white">
         <div className="flex items-start gap-4">
           <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
             {workflow.canJoinTeams ? (
@@ -179,7 +179,7 @@ export default function RegistrationWorkflow({
 
       {/* Progress Steps */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8">
-        <h2 className="text-2xl font-black text-[#06054e] mb-6">
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6">
           Registration Steps
         </h2>
 
@@ -217,7 +217,7 @@ export default function RegistrationWorkflow({
                       step.complete
                         ? "bg-green-500 text-white"
                         : isActive
-                        ? "bg-yellow-400 text-[#06054e]"
+                        ? "bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)]"
                         : "bg-slate-200 text-slate-400"
                     }`}
                   >
@@ -270,7 +270,7 @@ export default function RegistrationWorkflow({
                         {workflow.nextAction.actionUrl ? (
                           <Link
                             href={workflow.nextAction.actionUrl}
-                            className="inline-flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+                            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
                           >
                             {workflow.nextAction.description}
                             <ChevronRight size={20} />

@@ -12,7 +12,7 @@ export default function ByeRow({ item, showDivision }: { item: ByeItem; showDivi
       <div className="flex flex-wrap items-center gap-4 p-4 sm:p-6">
         <div className="flex min-w-[120px] flex-col items-start">
           <Badge variant="default" size="sm">{item.round}</Badge>
-          {showDivision && item.division ? <Text variant="tiny" className="mt-1 font-black uppercase text-[#06054e]">{item.division}</Text> : null}
+          {showDivision && item.division ? <Text variant="tiny" className="mt-1 font-black uppercase text-[var(--brand-ink,#06054e)]">{item.division}</Text> : null}
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-center gap-3 md:gap-6">
           <div className="flex min-w-0 flex-1 items-center justify-end gap-3">

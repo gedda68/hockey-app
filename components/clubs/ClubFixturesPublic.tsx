@@ -34,7 +34,7 @@ export default async function ClubFixturesPublic({ clubKey }: { clubKey: string 
       {days.size === 0 && <p className="rounded-3xl bg-white p-6 text-sm text-slate-500 shadow-sm ring-1 ring-slate-100">No upcoming games are scheduled yet.</p>}
       {[...days].map(([day, games]) => (
         <section key={day} className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-          <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[#06054e]">{day}</h2>
+          <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">{day}</h2>
           <ul className="space-y-2">
             {games.map((m) => (
               <li key={m.id}>

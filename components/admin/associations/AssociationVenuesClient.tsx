@@ -226,7 +226,7 @@ export default function AssociationVenuesClient({
             <MapPin size={26} />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-[#06054e]">Venues &amp; pitches</h1>
+            <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Venues &amp; pitches</h1>
             <p className="text-sm font-bold text-slate-600 mt-1">
               {associationName} — master list for scheduling (Epic V). Use{" "}
               <code className="font-mono text-xs">venueId</code> on league fixtures once linked in
@@ -360,7 +360,7 @@ export default function AssociationVenuesClient({
           <span className="text-xs font-black uppercase text-slate-500">Pitches</span>
           <button
             type="button"
-            className="text-xs font-black text-[#06054e] underline"
+            className="text-xs font-black text-[var(--brand-ink,#06054e)] underline"
             onClick={() =>
               setDraft((d) => ({
                 ...d,
@@ -441,7 +441,7 @@ export default function AssociationVenuesClient({
             >
               <div className="flex flex-wrap justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-black text-[#06054e]">{v.name}</h3>
+                  <h3 className="text-lg font-black text-[var(--brand-ink,#06054e)]">{v.name}</h3>
                   <p className="text-xs font-mono text-slate-500">
                     venueId: {v.venueId}
                     {v.shortCode ? (
@@ -504,7 +504,7 @@ export default function AssociationVenuesClient({
       {editingId && editDraft ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/40">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
-            <h3 className="text-xl font-black text-[#06054e]">Edit venue</h3>
+            <h3 className="text-xl font-black text-[var(--brand-ink,#06054e)]">Edit venue</h3>
             <label className="block text-xs font-black uppercase text-slate-500">
               Name
               <input
@@ -551,7 +551,7 @@ export default function AssociationVenuesClient({
               <span className="text-xs font-black uppercase text-slate-500">Pitches</span>
               <button
                 type="button"
-                className="text-xs font-black underline text-[#06054e]"
+                className="text-xs font-black underline text-[var(--brand-ink,#06054e)]"
                 onClick={() =>
                   setEditDraft((d) =>
                     d
@@ -642,7 +642,7 @@ export default function AssociationVenuesClient({
         League setup:{" "}
         <Link
           href={`/admin/associations/${encodeURIComponent(associationId)}/competitions`}
-          className="underline text-[#06054e]"
+          className="underline text-[var(--brand-ink,#06054e)]"
         >
           Competitions wizard
         </Link>

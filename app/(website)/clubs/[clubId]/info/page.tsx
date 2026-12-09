@@ -39,9 +39,9 @@ export default async function ClubInfoPage({ params }: { params: Promise<{ clubI
         </p>
       </PageSections>
       <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-        <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[#06054e]">Good to know</h2>
+        <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">Good to know</h2>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {links.map((l) => <li key={l.label}><Link href={l.href} className="block rounded-2xl bg-slate-50 p-4 font-black text-[#06054e] ring-1 ring-slate-100 transition hover:bg-white hover:shadow-md">{l.label}</Link></li>)}
+          {links.map((l) => <li key={l.label}><Link href={l.href} className="block rounded-2xl bg-slate-50 p-4 font-black text-[var(--brand-ink,#06054e)] ring-1 ring-slate-100 transition hover:bg-white hover:shadow-md">{l.label}</Link></li>)}
         </ul>
       </section>
     </div>

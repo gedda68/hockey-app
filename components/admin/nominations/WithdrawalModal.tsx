@@ -37,7 +37,7 @@ export default function WithdrawalModal({ playerName, onConfirm, onCancel }: Wit
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl">
         <div className="px-6 py-4 border-b border-slate-200">
-          <h3 className="font-black text-[#06054e] text-lg uppercase">Withdraw from Squad</h3>
+          <h3 className="font-black text-[var(--brand-ink,#06054e)] text-lg uppercase">Withdraw from Squad</h3>
           <p className="text-sm text-slate-500 mt-0.5">{playerName}</p>
         </div>
 
@@ -52,7 +52,7 @@ export default function WithdrawalModal({ playerName, onConfirm, onCancel }: Wit
                   onClick={() => setReason(value)}
                   className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-sm font-bold transition-all text-left ${
                     reason === value
-                      ? "border-[#06054e] bg-[#06054e]/5 text-[#06054e]"
+                      ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/5 text-[var(--brand-ink,#06054e)]"
                       : "border-slate-200 text-slate-600 hover:border-slate-300"
                   }`}
                 >
@@ -72,7 +72,7 @@ export default function WithdrawalModal({ playerName, onConfirm, onCancel }: Wit
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={reason === "injury" ? "e.g. knee injury" : "Additional details"}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[#06054e] focus:border-transparent"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-[var(--brand-ink,#06054e)] focus:border-transparent"
             />
           </div>
         </div>

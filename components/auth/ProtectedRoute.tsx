@@ -44,7 +44,7 @@ export function ProtectedRoute({
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-[#06054e] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-[var(--brand-ink,#06054e)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-lg font-bold text-slate-600">Loading...</p>
         </div>
       </div>
@@ -152,21 +152,21 @@ function AccessDenied({
             </h3>
             <ul className="space-y-2 text-slate-600">
               <li className="flex items-start gap-2">
-                <span className="text-[#06054e] font-bold">•</span>
+                <span className="text-[var(--brand-ink,#06054e)] font-bold">•</span>
                 <span>
                   <strong>Contact your administrator</strong> if you believe you
                   should have access
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-[#06054e] font-bold">•</span>
+                <span className="text-[var(--brand-ink,#06054e)] font-bold">•</span>
                 <span>
                   <strong>Request role change</strong> if you need additional
                   permissions
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-[#06054e] font-bold">•</span>
+                <span className="text-[var(--brand-ink,#06054e)] font-bold">•</span>
                 <span>
                   <strong>Go back</strong> to a page you have access to
                 </span>
@@ -183,7 +183,7 @@ function AccessDenied({
             </button>
             <button
               onClick={() => (window.location.href = "/admin/dashboard")}
-              className="flex-1 px-6 py-3 bg-[#06054e] text-white hover:bg-yellow-400 hover:text-[#06054e] rounded-xl font-bold transition-colors"
+              className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] rounded-xl font-bold transition-colors"
             >
               Go to Dashboard
             </button>
@@ -196,7 +196,7 @@ function AccessDenied({
             Need help? Contact support at{" "}
             <a
               href="mailto:support@hockeyapp.com"
-              className="text-[#06054e] hover:underline"
+              className="text-[var(--brand-ink,#06054e)] hover:underline"
             >
               support@hockeyapp.com
             </a>

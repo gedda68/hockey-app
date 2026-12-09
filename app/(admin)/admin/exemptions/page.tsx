@@ -16,7 +16,7 @@ interface Exemption {
   status: string; ageGroup?: string; evidence?: Evidence[]; steps?: Step[]; secondAcceptance?: boolean;
 }
 
-const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
+const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide";
 const day = (s: string) => new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 const STATUS_LABEL: Record<string, string> = {
@@ -104,7 +104,7 @@ export default function ExemptionsPage() {
             onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, MAX_FILES))} />
           {rule.secondAcceptance && <p className="mt-1 font-normal text-amber-700">Holiday requests need a second reviewer to accept as well.</p>}
         </div>
-        <button disabled={busy} className={`${btn} bg-[#06054e] text-white disabled:opacity-50`}>{busy ? "Sending…" : "Send request"}</button>
+        <button disabled={busy} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-50`}>{busy ? "Sending…" : "Send request"}</button>
       </form>
 
       <div className="space-y-3">

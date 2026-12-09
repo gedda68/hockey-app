@@ -108,7 +108,7 @@ export function NewsAttachmentsBlocks({
                 </div>
                 <a
                   className={`text-xs font-black uppercase tracking-wide underline shrink-0 ${
-                    tone === "flowdownDark" ? "text-emerald-200" : "text-[#06054e]"
+                    tone === "flowdownDark" ? "text-emerald-200" : "text-[var(--brand-ink,#06054e)]"
                   }`}
                   href={a.url}
                   target="_blank"
@@ -132,7 +132,7 @@ export function NewsAttachmentsBlocks({
             <div className={`text-xs ${muted} mt-1`}>{a.mime || "Download"}</div>
             <a
               className={`mt-3 inline-flex text-xs font-black uppercase tracking-wide underline ${
-                tone === "flowdownDark" ? "text-emerald-200" : "text-[#06054e]"
+                tone === "flowdownDark" ? "text-emerald-200" : "text-[var(--brand-ink,#06054e)]"
               }`}
               href={a.url}
               download={a.filename}

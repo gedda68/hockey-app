@@ -223,7 +223,7 @@ export default function OfficialRegisterClient({
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-black text-[#06054e]">Add official</h2>
+          <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">Add official</h2>
           <button
             type="button"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold"
@@ -366,7 +366,7 @@ export default function OfficialRegisterClient({
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-2 text-lg font-black text-[#06054e]">Bulk import (JSON)</h2>
+        <h2 className="mb-2 text-lg font-black text-[var(--brand-ink,#06054e)]">Bulk import (JSON)</h2>
         <p className="mb-3 text-xs font-bold text-slate-600">
           Paste <code className="rounded bg-slate-100 px-1">{`{ "records": [ { "displayName", "memberId" | "umpireNumber", ... } ] }`}</code>{" "}
           (1–100 rows). Same fields as a single POST body per record.

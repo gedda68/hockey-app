@@ -16,7 +16,7 @@ interface Sus {
   steps?: { action: string; byName?: string; at: string; reason?: string }[];
 }
 
-const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
+const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide";
 const day = (s?: string) => (s ? new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "until lifted");
 
@@ -79,7 +79,7 @@ export default function SuspensionsPage() {
           <label className="block text-xs font-bold text-slate-600">Reason for the decision
             <textarea name="reason" required minLength={10} rows={2} className={input} />
           </label>
-          <button className={`${btn} bg-[#06054e] text-white`}>Record suspension</button>
+          <button className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`}>Record suspension</button>
         </form>
       )}
 

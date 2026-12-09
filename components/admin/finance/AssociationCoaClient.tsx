@@ -175,14 +175,14 @@ export function AssociationCoaClient({ associationId }: { associationId: string 
     <div className="p-6">
       <div className="flex items-center justify-between gap-4 mb-5">
         <div>
-          <h1 className="text-2xl font-black text-[#06054e]">Financials · Chart of accounts</h1>
+          <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Financials · Chart of accounts</h1>
           <p className="text-sm text-slate-600 mt-1">Codes are unique per association. Deleting just deactivates.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setTab("accounts")}
             className={`px-3 py-2 rounded-lg text-sm font-black border ${
-              tab === "accounts" ? "bg-[#06054e] text-white border-[#06054e]" : "bg-white text-[#06054e] border-slate-200"
+              tab === "accounts" ? "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)]" : "bg-white text-[var(--brand-ink,#06054e)] border-slate-200"
             }`}
           >
             Accounts
@@ -190,7 +190,7 @@ export function AssociationCoaClient({ associationId }: { associationId: string 
           <button
             onClick={() => setTab("costCentres")}
             className={`px-3 py-2 rounded-lg text-sm font-black border ${
-              tab === "costCentres" ? "bg-[#06054e] text-white border-[#06054e]" : "bg-white text-[#06054e] border-slate-200"
+              tab === "costCentres" ? "bg-[var(--brand-ink,#06054e)] text-white border-[var(--brand-ink,#06054e)]" : "bg-white text-[var(--brand-ink,#06054e)] border-slate-200"
             }`}
           >
             Cost centres
@@ -234,7 +234,7 @@ export function AssociationCoaClient({ associationId }: { associationId: string 
               </select>
             </div>
             <div className="mt-3">
-              <button onClick={createAccount} className="btn bg-[#06054e] text-[#FFD700] hover:bg-[#0b0a66] border-none">
+              <button onClick={createAccount} className="btn bg-[var(--brand-ink,#06054e)] text-[#FFD700] hover:bg-[#0b0a66] border-none">
                 Create account
               </button>
             </div>
@@ -342,7 +342,7 @@ export function AssociationCoaClient({ associationId }: { associationId: string 
               />
             </div>
             <div className="mt-3">
-              <button onClick={createCostCentre} className="btn bg-[#06054e] text-[#FFD700] hover:bg-[#0b0a66] border-none">
+              <button onClick={createCostCentre} className="btn bg-[var(--brand-ink,#06054e)] text-[#FFD700] hover:bg-[#0b0a66] border-none">
                 Create cost centre
               </button>
             </div>

@@ -63,7 +63,7 @@ function ForgotPasswordForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#06054e] via-[#0a0970] to-[#06054e] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-[#0a0970] to-[var(--brand-ink,#06054e)] flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Back to login */}
         <div className="mb-6">
@@ -73,9 +73,9 @@ function ForgotPasswordForm() {
         {/* Card */}
         <div className="bg-white rounded-[2rem] shadow-2xl overflow-hidden">
           {/* Card header */}
-          <div className="bg-[#06054e] px-8 pt-8 pb-6">
+          <div className="bg-[var(--brand-ink,#06054e)] px-8 pt-8 pb-6">
             <div className="w-14 h-14 rounded-2xl bg-yellow-400 flex items-center justify-center mb-4">
-              <KeyRound size={28} className="text-[#06054e]" />
+              <KeyRound size={28} className="text-[var(--brand-ink,#06054e)]" />
             </div>
             <h1 className="text-white font-black uppercase text-2xl leading-tight">
               Forgot Password?
@@ -115,7 +115,7 @@ function ForgotPasswordForm() {
                       setSubmitted(false);
                       setEmail("");
                     }}
-                    className="w-full py-3 border-2 border-slate-200 rounded-xl font-bold text-slate-600 hover:border-[#06054e] hover:text-[#06054e] transition-all text-sm"
+                    className="w-full py-3 border-2 border-slate-200 rounded-xl font-bold text-slate-600 hover:border-[var(--brand-ink,#06054e)] hover:text-[var(--brand-ink,#06054e)] transition-all text-sm"
                   >
                     Try a different email
                   </button>
@@ -158,7 +158,7 @@ function ForgotPasswordForm() {
                       autoComplete="email"
                       placeholder="you@example.com"
                       disabled={isLoading}
-                      className="w-full pl-11 pr-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors disabled:opacity-60 placeholder:font-normal"
+                      className="w-full pl-11 pr-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors disabled:opacity-60 placeholder:font-normal"
                     />
                   </div>
                   <p className="text-[11px] text-slate-500 font-semibold mt-1.5 ml-1">
@@ -170,7 +170,7 @@ function ForgotPasswordForm() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-3.5 bg-[#06054e] text-white rounded-xl font-black uppercase text-sm tracking-wide hover:bg-yellow-400 hover:text-[#06054e] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg"
+                  className="w-full py-3.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm tracking-wide hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg"
                 >
                   {isLoading ? (
                     <>
@@ -191,7 +191,7 @@ function ForgotPasswordForm() {
                     Remember your password?{" "}
                     <Link
                       href="/login"
-                      className="text-[#06054e] font-black hover:text-yellow-600 transition-colors"
+                      className="text-[var(--brand-ink,#06054e)] font-black hover:text-yellow-600 transition-colors"
                     >
                       Sign in
                     </Link>
@@ -200,7 +200,7 @@ function ForgotPasswordForm() {
               <div className="border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
                   {usernameSent
                     ? "If that address is used by a login, we've emailed the username to it."
-                    : <>Don&apos;t remember your username?{" "}<button type="button" onClick={sendUsername} className="font-bold text-[#06054e] underline">Email it to me</button></>}
+                    : <>Don&apos;t remember your username?{" "}<button type="button" onClick={sendUsername} className="font-bold text-[var(--brand-ink,#06054e)] underline">Email it to me</button></>}
                 </div>
               </form>
             )}
@@ -217,7 +217,7 @@ export default function ForgotPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#06054e] flex items-center justify-center">
+        <div className="min-h-screen bg-[var(--brand-ink,#06054e)] flex items-center justify-center">
           <Loader2 size={32} className="text-yellow-400 animate-spin" />
         </div>
       }

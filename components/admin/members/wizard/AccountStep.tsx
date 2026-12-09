@@ -109,11 +109,11 @@ export default function AccountStep({
       {/* Toggle: Create login account */}
       <div className="flex items-start justify-between gap-4 p-5 bg-slate-50 rounded-2xl border border-slate-200">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#06054e] flex items-center justify-center flex-shrink-0 mt-0.5">
+          <div className="w-10 h-10 rounded-xl bg-[var(--brand-ink,#06054e)] flex items-center justify-center flex-shrink-0 mt-0.5">
             <KeyRound size={20} className="text-yellow-400" />
           </div>
           <div>
-            <div className="font-black text-[#06054e] uppercase text-sm">
+            <div className="font-black text-[var(--brand-ink,#06054e)] uppercase text-sm">
               Create Login Account
             </div>
             <div className="text-slate-500 text-sm mt-0.5">
@@ -125,7 +125,7 @@ export default function AccountStep({
           type="button"
           onClick={() => update({ createAccount: !data.createAccount })}
           className={`relative inline-flex h-7 w-14 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-            data.createAccount ? "bg-[#06054e]" : "bg-slate-300"
+            data.createAccount ? "bg-[var(--brand-ink,#06054e)]" : "bg-slate-300"
           }`}
           role="switch"
           aria-checked={data.createAccount}
@@ -157,12 +157,12 @@ export default function AccountStep({
           <div className="flex items-center gap-3 p-4 bg-yellow-50 border border-yellow-300 rounded-xl">
             <User size={18} className="text-yellow-600 flex-shrink-0" />
             <div className="text-sm">
-              <span className="font-black text-[#06054e] uppercase text-xs block">
+              <span className="font-black text-[var(--brand-ink,#06054e)] uppercase text-xs block">
                 Auto-generated Username
               </span>
               <span className="text-slate-700">
                 Username will be generated as{" "}
-                <span className="font-black text-[#06054e]">
+                <span className="font-black text-[var(--brand-ink,#06054e)]">
                   {usernamePreview}
                 </span>{" "}
                 (first initial + last name + counter)
@@ -172,7 +172,7 @@ export default function AccountStep({
 
           {/* Role selector */}
           <div>
-            <label className="block text-sm font-black text-[#06054e] uppercase mb-3">
+            <label className="block text-sm font-black text-[var(--brand-ink,#06054e)] uppercase mb-3">
               Account Role <span className="text-red-500">*</span>
             </label>
 
@@ -192,14 +192,14 @@ export default function AccountStep({
                       onClick={() => update({ role: roleKey })}
                       className={`flex items-start gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                         isSelected
-                          ? "border-[#06054e] bg-[#06054e]/5"
+                          ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/5"
                           : "border-slate-200 bg-white hover:border-slate-300"
                       }`}
                     >
                       <span className="text-xl flex-shrink-0">{def.icon}</span>
                       <div className="min-w-0">
                         <div
-                          className={`text-xs font-black uppercase ${isSelected ? "text-[#06054e]" : "text-slate-700"}`}
+                          className={`text-xs font-black uppercase ${isSelected ? "text-[var(--brand-ink,#06054e)]" : "text-slate-700"}`}
                         >
                           {def.label}
                         </div>
@@ -236,14 +236,14 @@ export default function AccountStep({
                       onClick={() => update({ role: roleKey })}
                       className={`flex items-start gap-3 p-3 rounded-xl border-2 text-left transition-all ${
                         isSelected
-                          ? "border-[#06054e] bg-[#06054e]/5"
+                          ? "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/5"
                           : "border-slate-200 bg-white hover:border-slate-300"
                       }`}
                     >
                       <span className="text-xl flex-shrink-0">{def.icon}</span>
                       <div className="min-w-0">
                         <div
-                          className={`text-xs font-black uppercase ${isSelected ? "text-[#06054e]" : "text-slate-700"}`}
+                          className={`text-xs font-black uppercase ${isSelected ? "text-[var(--brand-ink,#06054e)]" : "text-slate-700"}`}
                         >
                           {def.label}
                         </div>
@@ -274,7 +274,7 @@ export default function AccountStep({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* New password */}
             <div>
-              <label className="block text-sm font-black text-[#06054e] uppercase mb-2">
+              <label className="block text-sm font-black text-[var(--brand-ink,#06054e)] uppercase mb-2">
                 Password <span className="text-red-500">*</span>
               </label>
               <div className="relative">
@@ -283,7 +283,7 @@ export default function AccountStep({
                   value={data.password}
                   onChange={(e) => update({ password: e.target.value })}
                   placeholder="Min. 8 characters"
-                  className={`w-full px-4 py-3 pr-12 rounded-xl border-2 font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#06054e] transition-colors ${
+                  className={`w-full px-4 py-3 pr-12 rounded-xl border-2 font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[var(--brand-ink,#06054e)] transition-colors ${
                     errors.password
                       ? "border-red-400 bg-red-50"
                       : "border-slate-200 bg-white"
@@ -342,7 +342,7 @@ export default function AccountStep({
 
             {/* Confirm password */}
             <div>
-              <label className="block text-sm font-black text-[#06054e] uppercase mb-2">
+              <label className="block text-sm font-black text-[var(--brand-ink,#06054e)] uppercase mb-2">
                 Confirm Password <span className="text-red-500">*</span>
               </label>
               <div className="relative">
@@ -351,7 +351,7 @@ export default function AccountStep({
                   value={data.confirmPassword}
                   onChange={(e) => update({ confirmPassword: e.target.value })}
                   placeholder="Re-enter password"
-                  className={`w-full px-4 py-3 pr-12 rounded-xl border-2 font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#06054e] transition-colors ${
+                  className={`w-full px-4 py-3 pr-12 rounded-xl border-2 font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[var(--brand-ink,#06054e)] transition-colors ${
                     errors.confirmPassword
                       ? "border-red-400 bg-red-50"
                       : passwordsMatch === false
@@ -398,11 +398,11 @@ export default function AccountStep({
                 onChange={(e) =>
                   update({ forcePasswordChange: e.target.checked })
                 }
-                className="w-5 h-5 rounded border-2 border-slate-300 text-[#06054e] focus:ring-[#06054e] cursor-pointer"
+                className="w-5 h-5 rounded border-2 border-slate-300 text-[var(--brand-ink,#06054e)] focus:ring-[var(--brand-ink,#06054e)] cursor-pointer"
               />
             </div>
             <div>
-              <span className="font-black text-[#06054e] uppercase text-sm group-hover:text-yellow-600 transition-colors">
+              <span className="font-black text-[var(--brand-ink,#06054e)] uppercase text-sm group-hover:text-yellow-600 transition-colors">
                 Force password change on first login
               </span>
               <p className="text-slate-500 text-xs mt-0.5">

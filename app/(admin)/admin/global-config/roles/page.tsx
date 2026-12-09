@@ -210,7 +210,7 @@ export default function ConfigRolesPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-4xl font-black uppercase text-[#06054e] flex items-center gap-3">
+            <h1 className="text-4xl font-black uppercase text-[var(--brand-ink,#06054e)] flex items-center gap-3">
               <UserCog className="text-yellow-500" />
               Member Roles
             </h1>
@@ -220,7 +220,7 @@ export default function ConfigRolesPage() {
           </div>
           <button
             onClick={handleAdd}
-            className="flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all shadow-lg"
+            className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all shadow-lg"
           >
             <Plus size={20} />
             Add Role
@@ -230,7 +230,7 @@ export default function ConfigRolesPage() {
         {/* Add New Form */}
         {isAdding && (
           <div className="bg-white p-6 rounded-[2rem] shadow-xl border-2 border-yellow-400">
-            <h2 className="text-xl font-black uppercase text-[#06054e] mb-4">
+            <h2 className="text-xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-4">
               New Role
             </h2>
 
@@ -333,7 +333,7 @@ export default function ConfigRolesPage() {
             <div className="flex gap-3">
               <button
                 onClick={handleSaveNew}
-                className="flex items-center gap-2 px-4 py-2 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
               >
                 <Save size={18} />
                 Save
@@ -352,7 +352,7 @@ export default function ConfigRolesPage() {
         {/* Roles by Category */}
         {isLoading ? (
           <div className="bg-white p-12 rounded-[2rem] shadow-xl text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#06054e]"></div>
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--brand-ink,#06054e)]"></div>
             <p className="mt-4 text-slate-600 font-bold">Loading...</p>
           </div>
         ) : (
@@ -362,7 +362,7 @@ export default function ConfigRolesPage() {
                 key={category}
                 className="bg-white rounded-[2rem] shadow-xl border border-slate-100 overflow-hidden"
               >
-                <div className="bg-gradient-to-r from-[#06054e] to-[#090836] p-4">
+                <div className="bg-gradient-to-r from-[var(--brand-ink,#06054e)] to-[#090836] p-4">
                   <h2 className="text-xl font-black uppercase text-white flex items-center gap-2">
                     {category} ({groupedRoles[category]?.length || 0})
                   </h2>

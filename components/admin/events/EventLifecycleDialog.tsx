@@ -45,7 +45,7 @@ export default function EventLifecycleDialog({ mode, event, onClose, onDone }: P
   return (
     <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-        <h2 className="text-lg font-black uppercase text-[#06054e]">{mode === "postpone" ? "Postpone" : "Cancel"} “{event.name}”</h2>
+        <h2 className="text-lg font-black uppercase text-[var(--brand-ink,#06054e)]">{mode === "postpone" ? "Postpone" : "Cancel"} “{event.name}”</h2>
         {mode === "postpone" && (
           <label className="mt-4 block text-xs font-black uppercase tracking-wider text-slate-500">New date
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={FIELD} />

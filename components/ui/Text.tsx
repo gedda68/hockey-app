@@ -4,9 +4,9 @@ import { cn } from "../../lib/utils";
 const textVariants = cva("", {
   variants: {
     variant: {
-      h1: "text-4xl font-black text-[#06054e] uppercase italic tracking-tighter",
-      h2: "text-2xl font-black text-[#06054e] uppercase italic tracking-tight",
-      h3: "text-xl font-black text-[#06054e] uppercase italic",
+      h1: "text-4xl font-black text-[var(--brand-ink,#06054e)] uppercase italic tracking-tighter",
+      h2: "text-2xl font-black text-[var(--brand-ink,#06054e)] uppercase italic tracking-tight",
+      h3: "text-xl font-black text-[var(--brand-ink,#06054e)] uppercase italic",
       h4: "text-lg font-black text-slate-900 uppercase",
       body: "text-base text-slate-900",
       small: "text-sm text-slate-600",

@@ -219,13 +219,13 @@ export default function RepresentativeSection({ formData }: BaseSectionProps) {
   return (
     <div className="space-y-6">
       {/* Info banner */}
-      <div className="flex items-start gap-3 bg-[#06054e]/5 border border-[#06054e]/10 rounded-2xl px-4 py-3">
-        <Info size={15} className="text-[#06054e] flex-shrink-0 mt-0.5" />
-        <div className="text-xs text-[#06054e]/80 font-semibold">
+      <div className="flex items-start gap-3 bg-[var(--brand-ink,#06054e)]/5 border border-[var(--brand-ink,#06054e)]/10 rounded-2xl px-4 py-3">
+        <Info size={15} className="text-[var(--brand-ink,#06054e)] flex-shrink-0 mt-0.5" />
+        <div className="text-xs text-[var(--brand-ink,#06054e)]/80 font-semibold">
           <p>
             <strong>{firstName} {lastName}</strong> — Season {season}
             {playerAge !== null && (
-              <span className="ml-2 px-2 py-0.5 bg-[#06054e]/10 text-[#06054e] rounded-full text-[10px] font-black uppercase">
+              <span className="ml-2 px-2 py-0.5 bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)] rounded-full text-[10px] font-black uppercase">
                 Age {playerAge} (hockey)
               </span>
             )}
@@ -239,15 +239,15 @@ export default function RepresentativeSection({ formData }: BaseSectionProps) {
           onClick={() => setSub("player")}
           className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-black uppercase transition-all ${
             sub === "player"
-              ? "bg-[#06054e] text-white shadow"
-              : "text-slate-500 hover:text-[#06054e]"
+              ? "bg-[var(--brand-ink,#06054e)] text-white shadow"
+              : "text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
           }`}
         >
           <Trophy size={16} />
           Player Nominations
           {playerEligible.length > 0 && (
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-              sub === "player" ? "bg-white/20 text-white" : "bg-[#06054e]/10 text-[#06054e]"
+              sub === "player" ? "bg-white/20 text-white" : "bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)]"
             }`}>
               {playerEligible.filter((o) => !isAlreadyNominated(o.ageGroup)).length} open
             </span>
@@ -257,15 +257,15 @@ export default function RepresentativeSection({ formData }: BaseSectionProps) {
           onClick={() => setSub("official")}
           className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-black uppercase transition-all ${
             sub === "official"
-              ? "bg-[#06054e] text-white shadow"
-              : "text-slate-500 hover:text-[#06054e]"
+              ? "bg-[var(--brand-ink,#06054e)] text-white shadow"
+              : "text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
           }`}
         >
           <UserCog size={16} />
           Official Roles
           {officialEligible.length > 0 && (
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-              sub === "official" ? "bg-white/20 text-white" : "bg-[#06054e]/10 text-[#06054e]"
+              sub === "official" ? "bg-white/20 text-white" : "bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)]"
             }`}>
               {officialEligible.length} eligible
             </span>
@@ -316,13 +316,13 @@ export default function RepresentativeSection({ formData }: BaseSectionProps) {
                     className={`rounded-2xl border-2 p-5 transition-all ${
                       nominated
                         ? "border-green-200 bg-green-50"
-                        : "border-slate-200 hover:border-[#06054e]/30 hover:shadow-md bg-white"
+                        : "border-slate-200 hover:border-[var(--brand-ink,#06054e)]/30 hover:shadow-md bg-white"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <span className="px-2.5 py-0.5 bg-[#06054e] text-white rounded-lg text-xs font-black uppercase">
+                          <span className="px-2.5 py-0.5 bg-[var(--brand-ink,#06054e)] text-white rounded-lg text-xs font-black uppercase">
                             {opp.ageGroup}
                           </span>
                           <span className={`px-2.5 py-0.5 rounded-lg text-xs font-black uppercase ${
@@ -334,7 +334,7 @@ export default function RepresentativeSection({ formData }: BaseSectionProps) {
                           </span>
                           <DaysChip days={opp.daysRemaining} />
                         </div>
-                        <p className="font-black text-[#06054e] text-base leading-tight">
+                        <p className="font-black text-[var(--brand-ink,#06054e)] text-base leading-tight">
                           {opp.tournamentTitle}
                         </p>
                         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5 text-xs font-bold text-slate-500">
@@ -366,7 +366,7 @@ export default function RepresentativeSection({ formData }: BaseSectionProps) {
                       ) : (
                         <button
                           onClick={() => setActiveOpp(opp)}
-                          className="flex items-center gap-2 px-4 py-2.5 bg-[#06054e] hover:bg-[#0a0870] text-white rounded-xl font-black uppercase text-xs transition-colors flex-shrink-0 shadow-md"
+                          className="flex items-center gap-2 px-4 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white rounded-xl font-black uppercase text-xs transition-colors flex-shrink-0 shadow-md"
                         >
                           Nominate
                           <ChevronRight size={14} />
@@ -430,21 +430,21 @@ export default function RepresentativeSection({ formData }: BaseSectionProps) {
                   {officialEligible.map((opp) => (
                     <div
                       key={opp.ageGroup}
-                      className="rounded-2xl border-2 border-slate-200 bg-white hover:border-[#06054e]/30 p-5 transition-all"
+                      className="rounded-2xl border-2 border-slate-200 bg-white hover:border-[var(--brand-ink,#06054e)]/30 p-5 transition-all"
                     >
                       {/* Header */}
                       <div className="flex items-start gap-3 mb-4">
-                        <div className="w-9 h-9 bg-[#06054e]/10 rounded-xl flex items-center justify-center flex-shrink-0">
-                          <UserCog size={16} className="text-[#06054e]" />
+                        <div className="w-9 h-9 bg-[var(--brand-ink,#06054e)]/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                          <UserCog size={16} className="text-[var(--brand-ink,#06054e)]" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <span className="px-2.5 py-0.5 bg-[#06054e] text-white rounded-lg text-xs font-black uppercase">
+                            <span className="px-2.5 py-0.5 bg-[var(--brand-ink,#06054e)] text-white rounded-lg text-xs font-black uppercase">
                               {opp.ageGroup}
                             </span>
                             <DaysChip days={opp.daysRemaining} />
                           </div>
-                          <p className="font-black text-[#06054e] text-base leading-tight">
+                          <p className="font-black text-[var(--brand-ink,#06054e)] text-base leading-tight">
                             {opp.tournamentTitle}
                           </p>
                           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs font-bold text-slate-500">
@@ -483,7 +483,7 @@ export default function RepresentativeSection({ formData }: BaseSectionProps) {
                               className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-black uppercase transition-all border-2 ${
                                 submitted
                                   ? "bg-green-50 border-green-200 text-green-700 cursor-default"
-                                  : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-[#06054e] hover:text-white hover:border-[#06054e] disabled:opacity-40"
+                                  : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-[var(--brand-ink,#06054e)] hover:text-white hover:border-[var(--brand-ink,#06054e)] disabled:opacity-40"
                               }`}
                             >
                               {isSubmitting ? (

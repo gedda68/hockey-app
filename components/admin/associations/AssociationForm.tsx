@@ -1049,7 +1049,7 @@ export default function AssociationForm({
             <label
               className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-black text-xs uppercase transition-colors ${
                 associationId
-                  ? "bg-[#06054e] text-white hover:bg-yellow-400 hover:text-[#06054e]"
+                  ? "bg-[var(--brand-ink,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                   : "bg-slate-200 text-slate-400 cursor-not-allowed"
               }`}
             >
@@ -1107,7 +1107,7 @@ export default function AssociationForm({
             <label
               className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-black text-xs uppercase transition-colors ${
                 associationId
-                  ? "bg-slate-700 text-white hover:bg-yellow-400 hover:text-[#06054e]"
+                  ? "bg-slate-700 text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                   : "bg-slate-200 text-slate-400 cursor-not-allowed"
               }`}
             >
@@ -1159,7 +1159,7 @@ export default function AssociationForm({
             <label
               className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-black text-xs uppercase transition-colors ${
                 associationId
-                  ? "bg-slate-700 text-white hover:bg-yellow-400 hover:text-[#06054e]"
+                  ? "bg-slate-700 text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                   : "bg-slate-200 text-slate-400 cursor-not-allowed"
               }`}
             >
@@ -1219,7 +1219,7 @@ export default function AssociationForm({
             <label
               className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-black text-xs uppercase transition-colors ${
                 associationId
-                  ? "bg-slate-700 text-white hover:bg-yellow-400 hover:text-[#06054e]"
+                  ? "bg-slate-700 text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                   : "bg-slate-200 text-slate-400 cursor-not-allowed"
               }`}
             >
@@ -1329,7 +1329,7 @@ export default function AssociationForm({
                 <label
                   className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black uppercase transition-colors ${
                     associationId
-                      ? "bg-[#06054e] text-white hover:bg-yellow-400 hover:text-[#06054e]"
+                      ? "bg-[var(--brand-ink,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)]"
                       : "cursor-not-allowed bg-slate-200 text-slate-400"
                   }`}
                 >
@@ -1387,7 +1387,7 @@ export default function AssociationForm({
               ])
             }
             disabled={(formData.brandingPartners || []).length >= 20}
-            className="mt-1 inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-4 py-2 text-xs font-black uppercase text-slate-600 hover:border-yellow-400 hover:text-[#06054e] disabled:opacity-40"
+            className="mt-1 inline-flex items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-4 py-2 text-xs font-black uppercase text-slate-600 hover:border-yellow-400 hover:text-[var(--brand-ink,#06054e)] disabled:opacity-40"
           >
             <Plus size={14} />
             Add partner
@@ -1501,7 +1501,7 @@ export default function AssociationForm({
           <button
             type="button"
             onClick={addFee}
-            className="flex items-center gap-2 px-4 py-2 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
           >
             <Plus size={18} />
             Add Fee
@@ -1639,7 +1639,7 @@ export default function AssociationForm({
           <button
             type="button"
             onClick={addPosition}
-            className="flex items-center gap-2 px-4 py-2 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
           >
             <Plus size={18} />
             Add Position
@@ -1765,10 +1765,10 @@ export default function AssociationForm({
                 type="checkbox"
                 checked={(formData as any)[item.id]}
                 onChange={(e) => handleChange(item.id, e.target.checked)}
-                className="mt-1 w-5 h-5 accent-[#06054e]"
+                className="mt-1 w-5 h-5 accent-[var(--brand-ink,#06054e)]"
               />
               <div>
-                <span className="block font-black text-[#06054e] text-sm">
+                <span className="block font-black text-[var(--brand-ink,#06054e)] text-sm">
                   {item.title}
                 </span>
                 <span className="text-xs font-bold text-slate-400">
@@ -1844,11 +1844,11 @@ export default function AssociationForm({
       <div className="max-w-5xl mx-auto space-y-6 pb-32">
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8">
           <div className="flex items-center gap-6">
-            <div className="w-20 h-20 rounded-3xl bg-[#06054e] text-white flex items-center justify-center">
+            <div className="w-20 h-20 rounded-3xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
               <Building2 size={40} />
             </div>
             <div>
-              <h1 className="text-4xl font-black text-[#06054e] tracking-tight">
+              <h1 className="text-4xl font-black text-[var(--brand-ink,#06054e)] tracking-tight">
                 {isEdit ? "Edit Association" : "New Association"}
               </h1>
               <p className="text-slate-500 font-bold">
@@ -1883,7 +1883,7 @@ export default function AssociationForm({
                   disabled={!isReachable}
                   className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all ${
                     isActive
-                      ? "bg-[#06054e] text-white shadow-lg"
+                      ? "bg-[var(--brand-ink,#06054e)] text-white shadow-lg"
                       : hasError
                         ? "bg-red-50 text-red-700 border-2 border-red-200"
                         : isDone
@@ -1916,7 +1916,7 @@ export default function AssociationForm({
                 <>
                   <div className="w-2 h-8 bg-yellow-400 rounded-full" />
                   <div>
-                    <h2 className="text-2xl font-black text-[#06054e]">
+                    <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                       {s.label}
                     </h2>
                     <p className="text-sm font-bold text-slate-400">{s.desc}</p>
@@ -1941,7 +1941,7 @@ export default function AssociationForm({
             </div>
             <div className="w-full bg-slate-100 rounded-full h-2">
               <div
-                className="bg-[#06054e] h-2 rounded-full transition-all duration-500"
+                className="bg-[var(--brand-ink,#06054e)] h-2 rounded-full transition-all duration-500"
                 style={{
                   width: `${(completedSections.size / SECTIONS.length) * 100}%`,
                 }}
@@ -1979,7 +1979,7 @@ export default function AssociationForm({
             <button
               type="button"
               onClick={handleNext}
-              className="flex items-center gap-2 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+              className="flex items-center gap-2 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
             >
               Next
               <ChevronRight size={18} />
@@ -1995,7 +1995,7 @@ export default function AssociationForm({
                 editingScope.savesBlocked ||
                 (!isEdit && !allSectionsComplete())
               }
-              className="flex items-center gap-2 px-8 py-3 bg-yellow-400 text-[#06054e] rounded-xl font-black hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-8 py-3 bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] rounded-xl font-black hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSaving ? (
                 <Loader2 className="animate-spin" size={20} />

@@ -151,7 +151,7 @@ export default function AdminPanel() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-[#06054e] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-16 h-16 border-4 border-[var(--brand-ink,#06054e)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-600 font-bold tracking-widest uppercase text-xs">
             Loading {selectedYear} Season...
           </p>
@@ -167,12 +167,12 @@ export default function AdminPanel() {
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-black uppercase text-[#06054e]">
+              <h1 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
                 Roster Management
               </h1>
               <p className="text-sm text-slate-500 mt-1">
                 Managing Season:{" "}
-                <span className="font-bold text-[#06054e]">{selectedYear}</span>
+                <span className="font-bold text-[var(--brand-ink,#06054e)]">{selectedYear}</span>
               </p>
             </div>
           </div>
@@ -419,7 +419,7 @@ export default function AdminPanel() {
         <div
           className={`px-6 py-3 rounded-full shadow-2xl flex items-center gap-3 border border-white/20 text-white font-black uppercase tracking-wider text-sm ${
             saveStatus === "saving"
-              ? "bg-[#06054e]"
+              ? "bg-[var(--brand-ink,#06054e)]"
               : saveStatus === "saved"
                 ? "bg-green-600"
                 : "bg-red-600"

@@ -104,7 +104,7 @@ export function AssociationIncomeLedgerClient({ associationId }: { associationId
       <div className="max-w-6xl mx-auto px-6 py-8">
         <div className="flex items-start justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-2xl font-black text-[#06054e]">Financials · Income ledger</h1>
+            <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Financials · Income ledger</h1>
             <p className="text-sm text-slate-600 mt-1">
               Stripe role-request fees and manual income are recorded here (F2).
             </p>
@@ -180,7 +180,7 @@ export function AssociationIncomeLedgerClient({ associationId }: { associationId
                 onChange={(e) => setForm((s) => ({ ...s, referenceId: e.target.value }))}
               />
             </div>
-            <button onClick={createManual} className="btn bg-[#06054e] text-[#FFD700] hover:bg-[#0b0a66] border-none">
+            <button onClick={createManual} className="btn bg-[var(--brand-ink,#06054e)] text-[#FFD700] hover:bg-[#0b0a66] border-none">
               Create entry
             </button>
           </div>

@@ -48,7 +48,7 @@ export default async function ClubTeamPage({ params }: PageProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-4 text-sm font-bold text-slate-500">
           <BackLink href={`/clubs/${clubId}/teams${team.season ? `?season=${encodeURIComponent(team.season)}` : ""}`}>All teams</BackLink>
-          <Link href={`/clubs/${clubId}/coaches`} className="hover:text-[#06054e]">
+          <Link href={`/clubs/${clubId}/coaches`} className="hover:text-[var(--brand-ink,#06054e)]">
             Coaches
           </Link>
         </div>
@@ -58,7 +58,7 @@ export default async function ClubTeamPage({ params }: PageProps) {
           </span>
           <Link
             href={`/clubs/${clubId}/teams/${encodeURIComponent(team.teamId)}/manage`}
-            className="rounded-full bg-yellow-400 px-4 py-1.5 text-sm font-bold text-[#06054e] hover:bg-yellow-500"
+            className="rounded-full bg-yellow-400 px-4 py-1.5 text-sm font-bold text-[var(--brand-ink,#06054e)] hover:bg-yellow-500"
           >
             Manage team
           </Link>

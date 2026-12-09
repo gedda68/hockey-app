@@ -12,7 +12,7 @@ export default function ShopPage() {
       {/* Page Header */}
       <div className="max-w-7xl mx-auto px-4 py-12">
         <div className="mb-12 text-center">
-          <div className="inline-flex items-center justify-center w-24 h-24 bg-[#06054e] rounded-full mb-6">
+          <div className="inline-flex items-center justify-center w-24 h-24 bg-[var(--brand-ink,#06054e)] rounded-full mb-6">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="48"
@@ -29,7 +29,7 @@ export default function ShopPage() {
               <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
             </svg>
           </div>
-          <h1 className="text-5xl font-black uppercase italic text-[#06054e] mb-4">
+          <h1 className="text-5xl font-black uppercase italic text-[var(--brand-ink,#06054e)] mb-4">
             BHL Shop
           </h1>
           <p className="text-lg text-slate-600 max-w-2xl mx-auto">
@@ -57,7 +57,7 @@ export default function ShopPage() {
                   <polyline points="12 6 12 12 16 14" />
                 </svg>
               </div>
-              <h2 className="text-3xl font-black uppercase text-[#06054e] mb-4">
+              <h2 className="text-3xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-4">
                 Coming Soon!
               </h2>
               <p className="text-lg text-slate-600 mb-8">
@@ -104,13 +104,13 @@ export default function ShopPage() {
             <div className="flex flex-wrap gap-4 justify-center">
               <Link
                 href="/clubs"
-                className="px-8 py-4 bg-[#06054e] text-white rounded-full font-black uppercase text-sm hover:bg-[#0a0870] transition-all"
+                className="px-8 py-4 bg-[var(--brand-ink,#06054e)] text-white rounded-full font-black uppercase text-sm hover:bg-[#0a0870] transition-all"
               >
                 Contact Your Club
               </Link>
               <Link
                 href="/about/contact"
-                className="px-8 py-4 border-2 border-[#06054e] text-[#06054e] rounded-full font-black uppercase text-sm hover:bg-slate-50 transition-all"
+                className="px-8 py-4 border-2 border-[var(--brand-ink,#06054e)] text-[var(--brand-ink,#06054e)] rounded-full font-black uppercase text-sm hover:bg-slate-50 transition-all"
               >
                 Get Updates
               </Link>
@@ -123,7 +123,7 @@ export default function ShopPage() {
               For urgent merchandise inquiries, please email:{" "}
               <a
                 href="mailto:shop@brisbanehockey.com"
-                className="font-bold text-[#06054e] hover:underline"
+                className="font-bold text-[var(--brand-ink,#06054e)] hover:underline"
               >
                 shop@brisbanehockey.com
               </a>
@@ -133,7 +133,7 @@ export default function ShopPage() {
 
         {/* Club Links */}
         <div className="mt-16">
-          <h2 className="text-2xl font-black uppercase text-[#06054e] mb-8 text-center">
+          <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-8 text-center">
             Shop at Your Club
           </h2>
 
@@ -170,7 +170,7 @@ export default function ShopPage() {
               </Link>
               <Link
                 href="/clubs"
-                className="px-6 py-3 bg-[#06054e] text-white hover:bg-[#0a0870] rounded-full text-sm font-bold transition-all"
+                className="px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white hover:bg-[#0a0870] rounded-full text-sm font-bold transition-all"
               >
                 View All Clubs →
               </Link>

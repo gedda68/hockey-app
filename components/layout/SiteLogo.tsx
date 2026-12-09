@@ -28,7 +28,7 @@ export default function SiteLogo() {
 
       {/* Site Name */}
       <div>
-        <h1 className="text-lg font-black text-[#06054e] uppercase tracking-tight leading-tight">
+        <h1 className="text-lg font-black text-[var(--brand-ink,#06054e)] uppercase tracking-tight leading-tight">
           Brisbane Hockey
         </h1>
         <p className="text-xs font-bold text-slate-600 uppercase tracking-wide">

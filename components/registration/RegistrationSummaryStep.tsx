@@ -53,11 +53,11 @@ export default function RegistrationSummaryStep({
       {/* Header */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-start gap-4 mb-6">
-          <div className="w-16 h-16 rounded-2xl bg-[#06054e] text-white flex items-center justify-center">
+          <div className="w-16 h-16 rounded-2xl bg-[var(--brand-ink,#06054e)] text-white flex items-center justify-center">
             <FileText size={32} />
           </div>
           <div>
-            <h1 className="text-3xl font-black text-[#06054e]">
+            <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
               Review Your Registration
             </h1>
             <p className="text-lg text-slate-600 font-bold mt-1">
@@ -76,8 +76,8 @@ export default function RegistrationSummaryStep({
       {/* Member Details */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-center gap-3 mb-6">
-          <User size={24} className="text-[#06054e]" />
-          <h2 className="text-2xl font-black text-[#06054e]">Member Details</h2>
+          <User size={24} className="text-[var(--brand-ink,#06054e)]" />
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Member Details</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -119,8 +119,8 @@ export default function RegistrationSummaryStep({
       {/* Registration Hierarchy */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-center gap-3 mb-6">
-          <Building2 size={24} className="text-[#06054e]" />
-          <h2 className="text-2xl font-black text-[#06054e]">
+          <Building2 size={24} className="text-[var(--brand-ink,#06054e)]" />
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
             Your Registrations
           </h2>
         </div>
@@ -186,7 +186,7 @@ export default function RegistrationSummaryStep({
 
           {/* Club */}
           <div className="flex items-center gap-3 p-4 bg-yellow-50 rounded-xl border-2 border-yellow-400">
-            <div className="w-10 h-10 rounded-lg bg-yellow-400 text-[#06054e] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-[var(--brand-accent,#facc15)] text-[var(--brand-on-accent,#06054e)] flex items-center justify-center">
               <Building2 size={20} />
             </div>
             <div className="flex-1">
@@ -203,8 +203,8 @@ export default function RegistrationSummaryStep({
       {/* Roles */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-center gap-3 mb-6">
-          <Shield size={24} className="text-[#06054e]" />
-          <h2 className="text-2xl font-black text-[#06054e]">Your Roles</h2>
+          <Shield size={24} className="text-[var(--brand-ink,#06054e)]" />
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Your Roles</h2>
         </div>
 
         <div className="flex flex-wrap gap-3">
@@ -222,8 +222,8 @@ export default function RegistrationSummaryStep({
       {/* Fee Breakdown */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
         <div className="flex items-center gap-3 mb-6">
-          <DollarSign size={24} className="text-[#06054e]" />
-          <h2 className="text-2xl font-black text-[#06054e]">Fee Breakdown</h2>
+          <DollarSign size={24} className="text-[var(--brand-ink,#06054e)]" />
+          <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Fee Breakdown</h2>
         </div>
 
         <div className="space-y-6">
@@ -294,10 +294,10 @@ export default function RegistrationSummaryStep({
           )}
 
           {/* Total */}
-          <div className="pt-4 border-t-4 border-[#06054e]">
+          <div className="pt-4 border-t-4 border-[var(--brand-ink,#06054e)]">
             <div className="flex justify-between items-center mb-2">
               <span className="text-2xl font-black text-slate-900">TOTAL</span>
-              <span className="text-4xl font-black text-[#06054e]">
+              <span className="text-4xl font-black text-[var(--brand-ink,#06054e)]">
                 ${summary.fees.summary.total.toFixed(2)}
               </span>
             </div>
@@ -339,7 +339,7 @@ export default function RegistrationSummaryStep({
 
       {/* Agreements */}
       <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-8 mb-6">
-        <h2 className="text-2xl font-black text-[#06054e] mb-6">Agreements</h2>
+        <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] mb-6">Agreements</h2>
 
         <div className="space-y-4">
           <label className="flex items-start gap-3 cursor-pointer">
@@ -354,7 +354,7 @@ export default function RegistrationSummaryStep({
               <a
                 href="/terms"
                 target="_blank"
-                className="text-[#06054e] hover:underline font-black"
+                className="text-[var(--brand-ink,#06054e)] hover:underline font-black"
               >
                 Terms and Conditions
               </a>{" "}
@@ -374,7 +374,7 @@ export default function RegistrationSummaryStep({
               <a
                 href="/code-of-conduct"
                 target="_blank"
-                className="text-[#06054e] hover:underline font-black"
+                className="text-[var(--brand-ink,#06054e)] hover:underline font-black"
               >
                 Code of Conduct
               </a>{" "}
@@ -394,7 +394,7 @@ export default function RegistrationSummaryStep({
               <a
                 href="/privacy"
                 target="_blank"
-                className="text-[#06054e] hover:underline font-black"
+                className="text-[var(--brand-ink,#06054e)] hover:underline font-black"
               >
                 Privacy Policy
               </a>{" "}

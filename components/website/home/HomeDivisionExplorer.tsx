@@ -58,7 +58,7 @@ export default function HomeDivisionExplorer({
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <h2 className="text-2xl font-black uppercase text-[#06054e]">
+        <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
           Fixtures & ladder
         </h2>
         <div className="flex flex-col gap-1">
@@ -87,7 +87,7 @@ export default function HomeDivisionExplorer({
             </h3>
             <Link
               href="/competitions/matches"
-              className="text-xs font-black uppercase text-slate-500 hover:text-[#06054e]"
+              className="text-xs font-black uppercase text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
             >
               All fixtures →
             </Link>
@@ -131,7 +131,7 @@ export default function HomeDivisionExplorer({
             </h3>
             <Link
               href="/competitions/standings"
-              className="text-xs font-black uppercase text-slate-500 hover:text-[#06054e]"
+              className="text-xs font-black uppercase text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
             >
               Full ladder →
             </Link>
@@ -157,7 +157,7 @@ export default function HomeDivisionExplorer({
                   <div className="flex-1 min-w-0 text-sm font-bold truncate">
                     {team.club}
                   </div>
-                  <div className="text-sm font-black text-[#06054e]">{team.pts}</div>
+                  <div className="text-sm font-black text-[var(--brand-ink,#06054e)]">{team.pts}</div>
                 </div>
               ))}
             </div>

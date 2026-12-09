@@ -36,7 +36,7 @@ export default function CelebrationAlerts({
   return (
     <div className="mb-6 rounded-[2rem] border border-amber-200 bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50 p-6 shadow-sm">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-black uppercase tracking-widest text-[#06054e]">
+        <h2 className="text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">
           Celebrations
         </h2>
         <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
@@ -52,7 +52,7 @@ export default function CelebrationAlerts({
               className="rounded-2xl border border-white/60 bg-white/70 p-4 shadow-sm"
             >
               <div className="flex items-start gap-3">
-                <div className="mt-0.5 rounded-xl bg-yellow-400/20 p-2 text-[#06054e]">
+                <div className="mt-0.5 rounded-xl bg-yellow-400/20 p-2 text-[var(--brand-ink,#06054e)]">
                   <Icon size={18} />
                 </div>
                 <div className="min-w-0">

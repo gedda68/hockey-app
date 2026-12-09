@@ -169,7 +169,7 @@ export default function PublicTournamentPage() {
           <>
             <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h1 className="text-3xl font-black text-[#06054e] tracking-tight">
+                <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)] tracking-tight">
                   {data.title}
                 </h1>
                 <p className="text-sm text-slate-500 font-mono mt-1">{data.tournamentId}</p>
@@ -194,7 +194,7 @@ export default function PublicTournamentPage() {
                   onClick={() => setView("bracket")}
                   className={`px-4 py-2 rounded-xl text-xs font-black uppercase flex items-center gap-2 transition-colors ${
                     view === "bracket"
-                      ? "bg-[#06054e] text-white"
+                      ? "bg-[var(--brand-ink,#06054e)] text-white"
                       : "text-slate-600 hover:bg-slate-50"
                   }`}
                 >
@@ -206,7 +206,7 @@ export default function PublicTournamentPage() {
                   onClick={() => setView("schedule")}
                   className={`px-4 py-2 rounded-xl text-xs font-black uppercase flex items-center gap-2 transition-colors ${
                     view === "schedule"
-                      ? "bg-[#06054e] text-white"
+                      ? "bg-[var(--brand-ink,#06054e)] text-white"
                       : "text-slate-600 hover:bg-slate-50"
                   }`}
                 >
@@ -240,7 +240,7 @@ export default function PublicTournamentPage() {
                                 onClick={() => setSelectedId(m.fixtureId)}
                                 className={`text-left rounded-2xl border-2 transition-all p-3 shadow-sm ${
                                   selectedId === m.fixtureId
-                                    ? "border-[#06054e] bg-indigo-50/50 ring-2 ring-[#06054e]/20"
+                                    ? "border-[var(--brand-ink,#06054e)] bg-indigo-50/50 ring-2 ring-[var(--brand-ink,#06054e)]/20"
                                     : "border-slate-200 bg-white hover:border-slate-300"
                                 }`}
                               >
@@ -254,7 +254,7 @@ export default function PublicTournamentPage() {
                                   {sideName(m, "away")}
                                 </div>
                                 {m.result && (
-                                  <div className="mt-2 text-center text-sm font-black text-[#06054e]">
+                                  <div className="mt-2 text-center text-sm font-black text-[var(--brand-ink,#06054e)]">
                                     {m.result.homeScore ?? "—"} – {m.result.awayScore ?? "—"}
                                   </div>
                                 )}
@@ -287,7 +287,7 @@ export default function PublicTournamentPage() {
                                 onClick={() => setSelectedId(m.fixtureId)}
                                 className={`w-full flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 px-4 py-3 text-left transition-all ${
                                   selectedId === m.fixtureId
-                                    ? "border-[#06054e] bg-indigo-50/40"
+                                    ? "border-[var(--brand-ink,#06054e)] bg-indigo-50/40"
                                     : "border-slate-200 bg-white hover:border-slate-300"
                                 }`}
                               >
@@ -316,7 +316,7 @@ export default function PublicTournamentPage() {
 
               <aside className="lg:col-span-1">
                 <div className="sticky top-6 rounded-3xl border-2 border-slate-200 bg-white shadow-sm overflow-hidden">
-                  <div className="bg-[#06054e] text-white px-5 py-3 text-xs font-black uppercase tracking-wider">
+                  <div className="bg-[var(--brand-ink,#06054e)] text-white px-5 py-3 text-xs font-black uppercase tracking-wider">
                     Match detail
                   </div>
                   {selected ? (
@@ -365,7 +365,7 @@ export default function PublicTournamentPage() {
                           Result
                         </p>
                         {selected.result ? (
-                          <p className="text-2xl font-black text-[#06054e]">
+                          <p className="text-2xl font-black text-[var(--brand-ink,#06054e)]">
                             {selected.result.homeScore ?? "—"} – {selected.result.awayScore ?? "—"}
                             <span className="block text-xs font-semibold text-slate-500 mt-1 normal-case">
                               {selected.resultStatus === "approved"

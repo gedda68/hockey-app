@@ -241,7 +241,7 @@ function LoginFormInner() {
       className={`min-h-screen flex items-center justify-center p-4 ${
         portalTenant
           ? ""
-          : "bg-gradient-to-br from-[#06054e] via-[#0a0970] to-[#06054e]"
+          : "bg-gradient-to-br from-[var(--brand-ink,#06054e)] via-[#0a0970] to-[var(--brand-ink,#06054e)]"
       }`}
       style={
         portalTenant
@@ -294,7 +294,7 @@ function LoginFormInner() {
                 />
               </div>
             )}
-            <h1 className="text-3xl font-black text-[#06054e] uppercase mb-2">
+            <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)] uppercase mb-2">
               Sign in
               {portalTenant ? (
                 <span className="block text-lg font-black text-slate-600 normal-case mt-1">
@@ -344,7 +344,7 @@ function LoginFormInner() {
             <div className="mb-6">
               <a
                 href={ssoContinueHref}
-                className="flex w-full items-center justify-center gap-2 py-3.5 px-4 rounded-xl border-2 border-slate-200 bg-white font-black uppercase text-sm text-[#06054e] hover:border-[#06054e] hover:bg-slate-50 transition-all shadow-sm"
+                className="flex w-full items-center justify-center gap-2 py-3.5 px-4 rounded-xl border-2 border-slate-200 bg-white font-black uppercase text-sm text-[var(--brand-ink,#06054e)] hover:border-[var(--brand-ink,#06054e)] hover:bg-slate-50 transition-all shadow-sm"
               >
                 Continue with organisation account
               </a>
@@ -376,7 +376,7 @@ function LoginFormInner() {
                   value={formData.username}
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                   required
-                  className="w-full pl-11 pr-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+                  className="w-full pl-11 pr-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
                   placeholder="e.g. sjohnson001"
                   autoComplete="username"
                 />
@@ -398,7 +398,7 @@ function LoginFormInner() {
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   required
-                  className="w-full pl-11 pr-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+                  className="w-full pl-11 pr-4 py-3 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
                   placeholder="••••••••"
                   autoComplete="current-password"
                 />
@@ -421,14 +421,14 @@ function LoginFormInner() {
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   required
-                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold tracking-widest focus:border-[#06054e] outline-none text-slate-900 transition-colors"
+                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl font-bold tracking-widest focus:border-[var(--brand-ink,#06054e)] outline-none text-slate-900 transition-colors"
                   placeholder="123456"
                 />
                 <p className="text-[11px] text-slate-600 font-semibold mt-1.5 ml-1">
                   {step.method === "email" ? "Enter the 6-digit code we emailed you." : "Enter the 6-digit code from your authenticator app."} Lost your phone? Use one of your backup codes instead.
                 </p>
                 <div className="mt-2 flex gap-4 text-xs font-bold">
-                  {step.method === "email" && <button type="button" onClick={resendCode} className="text-[#06054e] underline">Email me a new code</button>}
+                  {step.method === "email" && <button type="button" onClick={resendCode} className="text-[var(--brand-ink,#06054e)] underline">Email me a new code</button>}
                   <button type="button" onClick={() => { setStep(null); setCode(""); setError(null); }} className="text-slate-600 underline">Start again</button>
                 </div>
               </div>
@@ -451,7 +451,7 @@ function LoginFormInner() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3.5 bg-[#06054e] text-white rounded-xl font-black uppercase text-sm tracking-wide hover:bg-yellow-400 hover:text-[#06054e] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg"
+              className="w-full py-3.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm tracking-wide hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg"
             >
               {isLoading ? (
                 <><Loader size={18} className="animate-spin" /> Signing in...</>
@@ -466,7 +466,7 @@ function LoginFormInner() {
             {/* Forgot password */}
             <a
               href="/login/forgot-password"
-              className="block text-sm font-black text-[#06054e] hover:text-yellow-600 transition-colors"
+              className="block text-sm font-black text-[var(--brand-ink,#06054e)] hover:text-yellow-600 transition-colors"
             >
               Forgot your password?
             </a>
@@ -477,7 +477,7 @@ function LoginFormInner() {
             <div className="pt-1">
               <a
                 href="/nominate"
-                className="inline-flex items-center gap-1.5 text-xs font-black text-[#06054e]/60 hover:text-[#06054e] transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-black text-[var(--brand-ink,#06054e)]/60 hover:text-[var(--brand-ink,#06054e)] transition-colors"
               >
                 <Trophy size={12} />
                 Nominate without an account →

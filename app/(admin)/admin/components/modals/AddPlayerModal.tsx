@@ -38,7 +38,7 @@ export default function AddPlayerModal({
         className="bg-white rounded-3xl max-w-md w-full p-8"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-2xl font-black uppercase text-[#06054e] mb-2">
+        <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-2">
           Add Player
         </h2>
         <p className="text-sm text-slate-500 mb-6">
@@ -55,7 +55,7 @@ export default function AddPlayerModal({
               value={player.name}
               onChange={(e) => setPlayer({ ...player, name: e.target.value })}
               placeholder="John Smith"
-              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[#06054e] focus:outline-none"
+              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               autoFocus
             />
           </div>
@@ -69,7 +69,7 @@ export default function AddPlayerModal({
               value={player.club}
               onChange={(e) => setPlayer({ ...player, club: e.target.value })}
               placeholder="Brisbane Hockey Club"
-              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[#06054e] focus:outline-none"
+              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             />
           </div>
 
@@ -82,7 +82,7 @@ export default function AddPlayerModal({
               value={player.icon}
               onChange={(e) => setPlayer({ ...player, icon: e.target.value })}
               placeholder="/icons/club.png"
-              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[#06054e] focus:outline-none"
+              className="w-full px-4 py-3 border-2 border-slate-300 rounded-xl focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             />
           </div>
 

@@ -54,7 +54,7 @@ function StatCard({
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-black uppercase text-slate-400 tracking-wide leading-tight break-words">{label}</p>
-        <p className="text-2xl font-black text-[#06054e] mt-1 leading-none break-words">{typeof value === "number" ? value.toLocaleString() : value}</p>
+        <p className="text-2xl font-black text-[var(--brand-ink,#06054e)] mt-1 leading-none break-words">{typeof value === "number" ? value.toLocaleString() : value}</p>
         {sub && <p className="text-xs text-slate-400 font-bold mt-1">{sub}</p>}
       </div>
     </div>
@@ -85,16 +85,16 @@ function QuickTile({ item }: { item: { label: string; href: string; icon: string
   return (
     <Link
       href={item.href}
-      className="group bg-white rounded-2xl shadow-sm border-2 border-slate-100 hover:border-[#06054e] p-5 flex items-start gap-4 transition-all hover:shadow-md"
+      className="group bg-white rounded-2xl shadow-sm border-2 border-slate-100 hover:border-[var(--brand-ink,#06054e)] p-5 flex items-start gap-4 transition-all hover:shadow-md"
     >
       <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-2xl -shrink-0 bg-linear-to-br ${item.color ?? "from-slate-400 to-slate-500"}`}>
         {item.icon}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-black text-sm text-[#06054e] group-hover:text-yellow-600 transition-colors">{item.label}</p>
+        <p className="font-black text-sm text-[var(--brand-ink,#06054e)] group-hover:text-yellow-600 transition-colors">{item.label}</p>
         {item.description && <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{item.description}</p>}
       </div>
-      <ChevronRight size={16} className="text-slate-300 group-hover:text-[#06054e] transition-colors mt-0.5 shrink-0" />
+      <ChevronRight size={16} className="text-slate-300 group-hover:text-[var(--brand-ink,#06054e)] transition-colors mt-0.5 shrink-0" />
     </Link>
   );
 }
@@ -199,7 +199,7 @@ export default function DashboardPage() {
 
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="animate-spin text-[#06054e]" size={40} />
+            <Loader2 className="animate-spin text-[var(--brand-ink,#06054e)]" size={40} />
           </div>
         ) : (
           <>
@@ -316,7 +316,7 @@ export default function DashboardPage() {
                       <Building2 size={14} />
                       Top Clubs
                     </h3>
-                    <Link href="/admin/reports?scope=club" className="text-xs text-[#06054e] font-bold hover:underline">
+                    <Link href="/admin/reports?scope=club" className="text-xs text-[var(--brand-ink,#06054e)] font-bold hover:underline">
                       All →
                     </Link>
                   </div>
@@ -347,7 +347,7 @@ export default function DashboardPage() {
                     <Trophy size={14} />
                     Player Breakdown by Age Group · {season}
                   </h3>
-                  <Link href="/admin/reports" className="text-xs text-[#06054e] font-bold hover:underline">
+                  <Link href="/admin/reports" className="text-xs text-[var(--brand-ink,#06054e)] font-bold hover:underline">
                     Full report →
                   </Link>
                 </div>

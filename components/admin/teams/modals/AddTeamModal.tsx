@@ -50,7 +50,7 @@ export default function AddTeamModal({
             <div className="bg-white border-b border-slate-200 px-8 py-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-black uppercase text-[#06054e]">
+                  <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
                     Add Team
                   </h2>
                   <p className="text-sm text-slate-500 mt-1">
@@ -132,7 +132,7 @@ export default function AddTeamModal({
                       ? `${roster.division} (default)`
                       : "e.g., Gold, Silver, Division 1"
                   }
-                  className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[#06054e] outline-none"
+                  className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl font-bold focus:border-[var(--brand-ink,#06054e)] outline-none"
                 />
 
                 {isFirstTeam ? (
@@ -198,7 +198,7 @@ export default function AddTeamModal({
               </button>
               <button
                 type="submit"
-                className="flex-1 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg"
+                className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg"
               >
                 {isFirstTeam
                   ? `Create ${teamName.trim() || roster.division} Team`

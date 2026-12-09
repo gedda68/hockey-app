@@ -18,7 +18,7 @@ interface Row {
 }
 interface Cand { memberId: string; name: string; lastPeriodEnd: string; blockers: string[]; openRequest: boolean }
 
-const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
+const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide";
 const day = (s?: string) => (s ? new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "");
 const CLOCK: Record<string, string> = { overdue: "bg-red-100 text-red-700", due_soon: "bg-amber-100 text-amber-800", on_track: "bg-emerald-100 text-emerald-800", closed: "bg-slate-100 text-slate-600" };
@@ -107,11 +107,11 @@ export default function PrivacyRequestsPage() {
             <select name="requesterRelation" className={input} defaultValue="self">{RELATIONS.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select></label>
           <label className="text-xs font-bold text-slate-600 md:col-span-3">Details (what is wrong and what it should say, or why use should pause)<input name="details" className={input} /></label>
         </div>
-        <button className={`${btn} bg-[#06054e] text-white`}>Log request</button>
+        <button className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`}>Log request</button>
       </form>
 
       <div className="flex gap-2">
-        {(["open", "closed"] as const).map((s) => <button key={s} onClick={() => setScope(s)} className={`${btn} ${scope === s ? "bg-[#06054e] text-white" : "bg-slate-100 text-slate-700"}`}>{s}</button>)}
+        {(["open", "closed"] as const).map((s) => <button key={s} onClick={() => setScope(s)} className={`${btn} ${scope === s ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-slate-100 text-slate-700"}`}>{s}</button>)}
       </div>
 
       <div className="space-y-3">
@@ -147,7 +147,7 @@ export default function PrivacyRequestsPage() {
                         <button className={`${btn} bg-emerald-100 text-emerald-800`} onClick={() => act(r.requestId, "verify_identity", { method: f.method, note: f.idnote })}>Confirm identity</button>
                       </div>
                     )}
-                    {detail.identityVerified && detail.type === "access" && <button className={`${btn} bg-[#06054e] text-white`} onClick={() => window.location.assign(`/api/admin/privacy-requests/${r.requestId}/export`)}>Download their information</button>}
+                    {detail.identityVerified && detail.type === "access" && <button className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`} onClick={() => window.location.assign(`/api/admin/privacy-requests/${r.requestId}/export`)}>Download their information</button>}
                     {detail.type === "restriction" && detail.status === "completed" && !detail.liftedAt && (
                       <>
                         <input className={input} placeholder="Why is the restriction being lifted? The person is told." value={f.lift ?? ""} onChange={(e) => setF({ ...f, lift: e.target.value })} />
@@ -196,7 +196,7 @@ export default function PrivacyRequestsPage() {
                   </li>
                 ))}
               </ul>
-              <button disabled={!picked.size} onClick={startRetention} className={`${btn} bg-[#06054e] text-white disabled:opacity-40`}>Start erasure requests ({picked.size})</button>
+              <button disabled={!picked.size} onClick={startRetention} className={`${btn} bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40`}>Start erasure requests ({picked.size})</button>
             </>
           )}
         </section>

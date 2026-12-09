@@ -164,7 +164,7 @@ export default function RosterCard({
               onClick={() => onTabChange("teams")}
               className={`px-6 py-3 font-black uppercase text-sm transition-all relative ${
                 activeTab === "teams"
-                  ? "text-[#06054e]"
+                  ? "text-[var(--brand-ink,#06054e)]"
                   : "text-slate-400 hover:text-slate-600"
               }`}
             >
@@ -181,7 +181,7 @@ export default function RosterCard({
               onClick={() => onTabChange("emergency")}
               className={`px-6 py-3 font-black uppercase text-sm transition-all relative ${
                 activeTab === "emergency"
-                  ? "text-[#06054e]"
+                  ? "text-[var(--brand-ink,#06054e)]"
                   : "text-slate-400 hover:text-slate-600"
               }`}
             >
@@ -198,7 +198,7 @@ export default function RosterCard({
               onClick={() => onTabChange("unavailable")}
               className={`px-6 py-3 font-black uppercase text-sm transition-all relative ${
                 activeTab === "unavailable"
-                  ? "text-[#06054e]"
+                  ? "text-[var(--brand-ink,#06054e)]"
                   : "text-slate-400 hover:text-slate-600"
               }`}
             >

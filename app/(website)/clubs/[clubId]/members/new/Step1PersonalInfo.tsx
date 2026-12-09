@@ -30,7 +30,7 @@ export function Step1PersonalInfo({
 }: Step1PersonalInfoProps) {
   return (
     <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6 sm:p-8">
-      <h2 className="text-2xl font-black uppercase text-[#06054e] mb-6 flex items-center gap-2">
+      <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-2">
         <User size={24} />
         Personal Information
       </h2>

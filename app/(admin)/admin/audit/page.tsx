@@ -24,7 +24,7 @@ interface Entry {
   actorScope?: { role?: string; associationId?: string; clubId?: string };
 }
 
-const inputCls = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
+const inputCls = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
 
 function when(iso: string) {
   return new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -120,7 +120,7 @@ export default function AuditHistoryPage() {
 
       {loading && <p className="text-center text-sm font-bold text-slate-500">Loading…</p>}
       {next && !loading && (
-        <div className="text-center"><button onClick={() => load(next)} className="rounded-xl bg-[#06054e] px-5 py-2 text-sm font-bold text-white">Load older changes</button></div>
+        <div className="text-center"><button onClick={() => load(next)} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-2 text-sm font-bold text-white">Load older changes</button></div>
       )}
     </div>
   );

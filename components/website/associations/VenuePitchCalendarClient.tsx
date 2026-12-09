@@ -58,7 +58,7 @@ function EventBlock({ ev }: { ev: PublicCalendarEvent }) {
   if (ev.kind === "match") {
     return (
       <div className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 shadow-sm">
-        <div className="text-[11px] font-black text-[#06054e] leading-snug">{ev.summary}</div>
+        <div className="text-[11px] font-black text-[var(--brand-ink,#06054e)] leading-snug">{ev.summary}</div>
         {ev.competitionLabel ? (
           <div className="text-[10px] font-bold text-slate-500 mt-0.5 truncate">{ev.competitionLabel}</div>
         ) : null}
@@ -198,7 +198,7 @@ export default function VenuePitchCalendarClient({
 
       <div className="flex flex-wrap items-end gap-4 justify-between">
         <div>
-          <h1 className="text-2xl font-black text-[#06054e]">Pitch calendar</h1>
+          <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Pitch calendar</h1>
           <p className="text-sm font-bold text-slate-600 mt-1">{associationName}</p>
         </div>
         <div className="flex flex-wrap gap-2 items-center">
@@ -206,7 +206,7 @@ export default function VenuePitchCalendarClient({
             <button
               type="button"
               className={`px-3 py-2 text-xs font-black ${
-                viewMode === "week" ? "bg-[#06054e] text-white" : "bg-white text-slate-700"
+                viewMode === "week" ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-700"
               }`}
               onClick={() => setViewMode("week")}
             >
@@ -215,7 +215,7 @@ export default function VenuePitchCalendarClient({
             <button
               type="button"
               className={`px-3 py-2 text-xs font-black ${
-                viewMode === "month" ? "bg-[#06054e] text-white" : "bg-white text-slate-700"
+                viewMode === "month" ? "bg-[var(--brand-ink,#06054e)] text-white" : "bg-white text-slate-700"
               }`}
               onClick={() => {
                 setViewMode("month");
@@ -317,7 +317,7 @@ export default function VenuePitchCalendarClient({
         <button
           type="button"
           onClick={() => void load()}
-          className="rounded-xl bg-[#06054e] text-white px-4 py-2 text-sm font-black"
+          className="rounded-xl bg-[var(--brand-ink,#06054e)] text-white px-4 py-2 text-sm font-black"
         >
           Refresh
         </button>

@@ -143,7 +143,7 @@ export default function PartnerStripClickable({
                   className={
                     layout === "footer"
                       ? "block opacity-90 transition hover:opacity-100"
-                      : "inline-block rounded-xl border border-slate-100 p-3 transition hover:border-[#06054e]/25 hover:shadow-sm"
+                      : "inline-block rounded-xl border border-slate-100 p-3 transition hover:border-[var(--brand-ink,#06054e)]/25 hover:shadow-sm"
                   }
                 >
                   {inner}

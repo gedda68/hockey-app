@@ -119,7 +119,7 @@ export default function StandingsTableFull({ division, currentYear }: StandingsT
                           {href ? (
                             <Link
                               href={href}
-                              className="truncate text-lg font-bold text-slate-900 underline-offset-4 hover:text-[#06054e] hover:underline focus-visible:underline"
+                              className="truncate text-lg font-bold text-slate-900 underline-offset-4 hover:text-[var(--brand-ink,#06054e)] hover:underline focus-visible:underline"
                               title={`See ${t.club}'s ${currentYear} matches`}
                             >
                               {t.club}
@@ -142,7 +142,7 @@ export default function StandingsTableFull({ division, currentYear }: StandingsT
                       >
                         {gd > 0 ? `+${gd}` : gd}
                       </td>
-                      <td className="py-4 pr-6 text-right text-xl font-black tabular-nums text-[#06054e]">{t.pts}</td>
+                      <td className="py-4 pr-6 text-right text-xl font-black tabular-nums text-[var(--brand-ink,#06054e)]">{t.pts}</td>
                     </tr>
                   );
                 })}
@@ -160,7 +160,7 @@ export default function StandingsTableFull({ division, currentYear }: StandingsT
             ].map(([label, value]) => (
               <div key={String(label)} className="bg-white px-6 py-5 text-center">
                 <dt className="text-xs font-semibold uppercase tracking-widest text-slate-500">{label}</dt>
-                <dd className="mt-1 text-3xl font-black tabular-nums text-[#06054e]">{value}</dd>
+                <dd className="mt-1 text-3xl font-black tabular-nums text-[var(--brand-ink,#06054e)]">{value}</dd>
               </div>
             ))}
           </dl>

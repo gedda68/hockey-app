@@ -44,7 +44,7 @@ export default function EditSelectorModal({
             </div>
           )}
           <div>
-            <h2 className="text-2xl font-black uppercase text-[#06054e]">
+            <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
               {isAddMode ? "Add Selector" : "Edit Selector"}
             </h2>
             {selector.isChair && (

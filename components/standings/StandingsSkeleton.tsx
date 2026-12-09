@@ -1,6 +1,6 @@
 export default function StandingsSkeleton() {
   return (
-    <div className="sticky top-8 bg-[#06054e] rounded-3xl p-6 shadow-2xl text-white">
+    <div className="sticky top-8 bg-[var(--brand-ink,#06054e)] rounded-3xl p-6 shadow-2xl text-white">
       <div className="flex justify-between items-center mb-6">
         <div className="h-5 w-24 bg-white/20 rounded animate-pulse"></div>
       </div>

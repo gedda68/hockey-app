@@ -205,7 +205,7 @@ export default async function EditAssociationPage({
 
             <Link
               href={`/admin/associations/${associationId}`}
-              className="text-sm text-slate-600 hover:text-[#06054e] font-bold transition-colors"
+              className="text-sm text-slate-600 hover:text-[var(--brand-ink,#06054e)] font-bold transition-colors"
             >
               View Details
             </Link>

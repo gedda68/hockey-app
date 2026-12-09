@@ -30,7 +30,7 @@ function Question({ q, n }: { q: QuestionResult; n: number }) {
       {q.otherAnswers && <ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-medium text-slate-600">{q.otherAnswers.map((t, i) => <li key={i}>Other: {t}</li>)}</ul>}
       {q.distribution && (
         <>
-          <p className="mb-2 text-2xl font-black text-[#06054e]">{q.average ?? "–"}{q.type === "rating" ? " / 5" : " / 10"}{q.nps !== undefined && <span className="ml-3 text-sm font-bold text-slate-500">Net promoter score {q.nps > 0 ? "+" : ""}{q.nps}</span>}</p>
+          <p className="mb-2 text-2xl font-black text-[var(--brand-ink,#06054e)]">{q.average ?? "–"}{q.type === "rating" ? " / 5" : " / 10"}{q.nps !== undefined && <span className="ml-3 text-sm font-bold text-slate-500">Net promoter score {q.nps > 0 ? "+" : ""}{q.nps}</span>}</p>
           <div className="flex h-24 items-end gap-1.5">
             {q.distribution.map((d) => (
               <div key={d.value} className="flex flex-1 flex-col items-center justify-end gap-1">
@@ -46,7 +46,7 @@ function Question({ q, n }: { q: QuestionResult; n: number }) {
         <ol className="space-y-1.5">
           {q.ranking.map((r, i) => (
             <li key={r.id} className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#06054e] text-xs font-black text-white">{i + 1}</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-ink,#06054e)] text-xs font-black text-white">{i + 1}</span>
               <span className="flex-1">{r.label}</span>
               <span className="text-xs font-bold text-slate-500">avg position {r.averagePosition || "–"} · {r.firstChoices} first</span>
             </li>
@@ -96,9 +96,9 @@ export default function SurveyResultsPage({ params }: { params: Promise<{ id: st
         subtitle={<><BackLink href="/admin/surveys">All surveys</BackLink>{sub ? ` · ${sub}` : ""}</>}
         aside={head && (
           <div className="flex flex-wrap gap-2">
-            {head.status !== "closed" && <Link href={`/admin/surveys/${id}/edit`} className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-2 text-sm font-black text-[#06054e]"><Pencil size={14} /> Edit</Link>}
+            {head.status !== "closed" && <Link href={`/admin/surveys/${id}/edit`} className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-2 text-sm font-black text-[var(--brand-ink,#06054e)]"><Pencil size={14} /> Edit</Link>}
             {head.status === "open" && <button type="button" disabled={busy} onClick={close} className="rounded-xl bg-white/95 px-3 py-2 text-sm font-black text-red-700">Close now</button>}
-            <a href={`/api/admin/surveys/${encodeURIComponent(id)}/results?format=csv`} className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-2 text-sm font-black text-[#06054e]"><Download size={14} /> Download CSV</a>
+            <a href={`/api/admin/surveys/${encodeURIComponent(id)}/results?format=csv`} className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-2 text-sm font-black text-[var(--brand-ink,#06054e)]"><Download size={14} /> Download CSV</a>
           </div>
         )}
       />
@@ -108,7 +108,7 @@ export default function SurveyResultsPage({ params }: { params: Promise<{ id: st
         <>
           <div className="grid gap-3 sm:grid-cols-3">
             {[["Answered", results.responses.toLocaleString()], ["Asked", results.invited.toLocaleString()], ["Response rate", results.responseRate === null ? "–" : `${results.responseRate}%`]].map(([k, v]) => (
-              <div key={k} className="rounded-2xl border-2 border-slate-100 bg-white p-4"><p className="text-xs font-black uppercase tracking-wide text-slate-500">{k}</p><p className="text-3xl font-black text-[#06054e]">{v}</p></div>
+              <div key={k} className="rounded-2xl border-2 border-slate-100 bg-white p-4"><p className="text-xs font-black uppercase tracking-wide text-slate-500">{k}</p><p className="text-3xl font-black text-[var(--brand-ink,#06054e)]">{v}</p></div>
             ))}
           </div>
           <p className="text-xs font-bold text-slate-500">{head.status === "open" ? "Open" : head.status === "scheduled" ? "Scheduled" : "Closed"} · {head.anonymous ? "Anonymous" : "Answers are linked to names"}</p>

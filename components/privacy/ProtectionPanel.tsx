@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 interface P { memberId: string; name: string; protected: boolean; status: string | null; reviewed: boolean; self: boolean }
 const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800";
-const btn = "rounded-xl bg-[#06054e] px-4 py-2 text-xs font-black uppercase text-white disabled:opacity-40";
+const btn = "rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-xs font-black uppercase text-white disabled:opacity-40";
 
 export default function ProtectionPanel() {
   const [people, setPeople] = useState<P[]>([]);

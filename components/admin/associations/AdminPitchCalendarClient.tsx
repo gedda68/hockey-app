@@ -175,7 +175,7 @@ export default function AdminPitchCalendarClient({
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       <div>
-        <h1 className="text-2xl font-black text-[#06054e]">Pitch calendar blocks</h1>
+        <h1 className="text-2xl font-black text-[var(--brand-ink,#06054e)]">Pitch calendar blocks</h1>
         <p className="text-sm font-bold text-slate-600 mt-1">
           {associationName} — use <strong>Venue hire</strong> for commercial / facility hire so it
           appears in admin lists; the{" "}
@@ -307,7 +307,7 @@ export default function AdminPitchCalendarClient({
           type="button"
           disabled={busy}
           onClick={() => void submitCreate()}
-          className="rounded-xl bg-[#06054e] text-white px-5 py-3 font-black disabled:opacity-40"
+          className="rounded-xl bg-[var(--brand-ink,#06054e)] text-white px-5 py-3 font-black disabled:opacity-40"
         >
           {busy ? <Loader2 className="inline h-4 w-4 animate-spin" /> : null} Save block
         </button>

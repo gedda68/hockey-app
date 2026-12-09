@@ -72,7 +72,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
         <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-slate-100">
-          <h2 className="font-black text-[#06054e] text-lg uppercase">{title}</h2>
+          <h2 className="font-black text-[var(--brand-ink,#06054e)] text-lg uppercase">{title}</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-xl font-bold leading-none">✕</button>
         </div>
         <div className="px-6 py-5">{children}</div>
@@ -180,7 +180,7 @@ function ApproveModal({
             onChange={e => setReviewNotes(e.target.value)}
             rows={2}
             placeholder="Any additional notes for this approval…"
-            className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:border-[#06054e] resize-none"
+            className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:border-[var(--brand-ink,#06054e)] resize-none"
           />
         </div>
 
@@ -291,20 +291,20 @@ function PaymentModal({ req, onClose, onDone }: { req: RoleRequest; onClose: () 
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
             <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">Payment Reference / Receipt No. <span className="text-red-500">*</span></label>
-            <input value={paymentId} onChange={e => setPaymentId(e.target.value)} placeholder="e.g. STRIPE-abc123 or RCPT-001" className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-[#06054e]" />
+            <input value={paymentId} onChange={e => setPaymentId(e.target.value)} placeholder="e.g. STRIPE-abc123 or RCPT-001" className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-[var(--brand-ink,#06054e)]" />
           </div>
           <div>
             <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">Amount ($) <span className="text-red-500">*</span></label>
-            <input type="number" step="0.01" min="0" value={amountCents} onChange={e => setAmountCents(e.target.value)} placeholder="0.00" className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-[#06054e]" />
+            <input type="number" step="0.01" min="0" value={amountCents} onChange={e => setAmountCents(e.target.value)} placeholder="0.00" className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-[var(--brand-ink,#06054e)]" />
           </div>
           <div>
             <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">Date Paid <span className="text-red-500">*</span></label>
-            <input type="date" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-[#06054e]" />
+            <input type="date" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} className="w-full px-3 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-[var(--brand-ink,#06054e)]" />
           </div>
         </div>
         <div className="flex gap-3 pt-1">
           <button onClick={onClose} disabled={loading} className="flex-1 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-black text-slate-600 hover:border-slate-400 transition-colors disabled:opacity-50">Cancel</button>
-          <button onClick={submit} disabled={loading} className="flex-1 py-2.5 bg-[#06054e] text-white rounded-xl text-sm font-black hover:bg-yellow-400 hover:text-[#06054e] transition-all flex items-center justify-center gap-2 disabled:opacity-50">
+          <button onClick={submit} disabled={loading} className="flex-1 py-2.5 bg-[var(--brand-ink,#06054e)] text-white rounded-xl text-sm font-black hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center justify-center gap-2 disabled:opacity-50">
             {loading ? <RefreshCw size={15} className="animate-spin" /> : <CreditCard size={15} />}
             Record Payment
           </button>
@@ -334,7 +334,7 @@ function RequestCard({
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap mb-1">
-              <span className="font-black text-[#06054e] text-base truncate">{req.memberName}</span>
+              <span className="font-black text-[var(--brand-ink,#06054e)] text-base truncate">{req.memberName}</span>
               <StatusBadge status={req.status} />
               {req.guardianApproval && req.guardianApproval.status === "pending" && (
                 <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-700">Waiting for parent/guardian</span>
@@ -564,7 +564,7 @@ export default function RoleRequestsPage() {
                 onClick={() => { setActiveTab(t.key); }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase transition-all ${
                   activeTab === t.key
-                    ? "bg-[#06054e] text-white shadow"
+                    ? "bg-[var(--brand-ink,#06054e)] text-white shadow"
                     : "bg-white text-slate-600 border border-slate-200 hover:border-slate-400"
                 }`}
               >
@@ -591,7 +591,7 @@ export default function RoleRequestsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name, role, scope…"
-              className="pl-8 pr-4 py-2 border-2 border-slate-200 rounded-xl text-sm font-medium w-60 focus:outline-none focus:border-[#06054e]"
+              className="pl-8 pr-4 py-2 border-2 border-slate-200 rounded-xl text-sm font-medium w-60 focus:outline-none focus:border-[var(--brand-ink,#06054e)]"
             />
           </div>
         </div>

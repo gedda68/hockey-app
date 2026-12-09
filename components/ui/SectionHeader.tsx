@@ -22,7 +22,7 @@ export function SectionHeader({
   variant = "default",
 }: SectionHeaderProps) {
   const colorStyles = {
-    default: "text-[#06054e]",
+    default: "text-[var(--brand-ink,#06054e)]",
     primary: "text-purple-600",
     secondary: "text-slate-700",
   };
@@ -59,7 +59,7 @@ export function SubsectionHeader({
 }) {
   return (
     <div className="flex items-center justify-between mb-4">
-      <h3 className="text-xl font-black text-[#06054e] flex items-center gap-2">
+      <h3 className="text-xl font-black text-[var(--brand-ink,#06054e)] flex items-center gap-2">
         {Icon && <Icon size={iconSize} />}
         {title}
       </h3>

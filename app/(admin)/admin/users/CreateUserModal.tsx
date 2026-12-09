@@ -237,7 +237,7 @@ export default function CreateUserModal({
         {/* Header */}
         <div className="sticky top-0 bg-white border-b border-slate-200 px-8 py-6 flex items-center justify-between rounded-t-[2rem] z-10">
           <div>
-            <h2 className="text-2xl font-black text-[#06054e] uppercase">
+            <h2 className="text-2xl font-black text-[var(--brand-ink,#06054e)] uppercase">
               Create New User
             </h2>
             <p className="text-sm text-slate-600 font-bold mt-1">
@@ -717,7 +717,7 @@ export default function CreateUserModal({
             <button
               type="submit"
               disabled={isLoading || !passwordValid || !passwordsMatch}
-              className="flex-1 px-6 py-3 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading ? (
                 <>

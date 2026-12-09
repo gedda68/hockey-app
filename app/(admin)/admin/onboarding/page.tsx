@@ -8,8 +8,8 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { slugify, validateOnboard, type Kind } from "@/lib/onboarding/rules";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const inp = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#06054e] focus:outline-none";
-const btn = "rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wide bg-[#06054e] text-white disabled:opacity-40";
+const inp = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
+const btn = "rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wide bg-[var(--brand-ink,#06054e)] text-white disabled:opacity-40";
 const ghost = "rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wide border-2 border-slate-300 text-slate-700 disabled:opacity-40";
 const label = "block text-xs font-black uppercase text-slate-500";
 const STEPS = ["Type", "Details", "First administrator", "Review"];
@@ -63,7 +63,7 @@ export default function OnboardingPage() {
           <section className="rounded-2xl border-2 border-slate-200 bg-white p-4">
             <h2 className="text-lg font-black text-slate-900">Next</h2>
             <p className="text-sm font-semibold text-slate-600">Selection policy and fees are inherited from the parent body. Key committee positions have been added, vacant, for the administrator to fill.</p>
-            <ul className="mt-2 space-y-1 text-sm font-bold">{(result.next as Doc[]).map((n) => <li key={n.href}><Link className="text-[#06054e] underline" href={n.href}>{n.label}</Link></li>)}</ul>
+            <ul className="mt-2 space-y-1 text-sm font-bold">{(result.next as Doc[]).map((n) => <li key={n.href}><Link className="text-[var(--brand-ink,#06054e)] underline" href={n.href}>{n.label}</Link></li>)}</ul>
             <button className={ghost + " mt-4"} onClick={() => { setResult(null); setStep(0); setF({ ...f, name: "", id: "", code: "", logoUrl: "", firstName: "", lastName: "", email: "", username: "" }); setIdTouched(false); setCopied(false); }}>Set up another</button>
           </section>
         </div>
@@ -76,7 +76,7 @@ export default function OnboardingPage() {
     <div className="min-h-screen bg-slate-50 pb-16">
       <PageHeader eyebrow="Onboarding" title="Set up a new organisation" subtitle="An association or club, with its branding, web address, first administrator and starting positions, in one go." />
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-6">
-        <ol className="flex gap-2 text-xs font-black uppercase" aria-label="Steps">{STEPS.map((s, i) => <li key={s} aria-current={i === step ? "step" : undefined} className={`rounded-lg px-2 py-1 ${i === step ? "bg-[#06054e] text-white" : i < step ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"}`}>{i + 1}. {s}</li>)}</ol>
+        <ol className="flex gap-2 text-xs font-black uppercase" aria-label="Steps">{STEPS.map((s, i) => <li key={s} aria-current={i === step ? "step" : undefined} className={`rounded-lg px-2 py-1 ${i === step ? "bg-[var(--brand-ink,#06054e)] text-white" : i < step ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"}`}>{i + 1}. {s}</li>)}</ol>
         {err && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{err}</p>}
 
         <section className="space-y-3 rounded-2xl border-2 border-slate-200 bg-white p-4">

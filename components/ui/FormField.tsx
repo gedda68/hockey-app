@@ -125,7 +125,7 @@ export function Checkbox({
       <input
         type="checkbox"
         id={checkboxId}
-        className={`w-4 h-4 rounded border-slate-300 text-[#06054e] focus:ring-yellow-400 ${className}`}
+        className={`w-4 h-4 rounded border-slate-300 text-[var(--brand-ink,#06054e)] focus:ring-yellow-400 ${className}`}
         {...props}
       />
       <label

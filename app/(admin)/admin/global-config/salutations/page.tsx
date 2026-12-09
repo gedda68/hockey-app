@@ -177,7 +177,7 @@ export default function SalutationsPage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-black text-[#06054e]">
+            <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">
               Salutations / Titles
             </h1>
             <p className="text-slate-600 mt-2">
@@ -186,7 +186,7 @@ export default function SalutationsPage() {
           </div>
           <button
             onClick={() => handleOpenModal()}
-            className="flex items-center gap-2 px-4 py-2 bg-[#06054e] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[#06054e] transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-bold hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] transition-all"
           >
             <Plus size={20} />
             Add Salutation
@@ -229,7 +229,7 @@ export default function SalutationsPage() {
         {/* List */}
         {isLoading ? (
           <div className="bg-white rounded-2xl shadow-lg border border-slate-100 p-12 text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-[#06054e] mx-auto"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-[var(--brand-ink,#06054e)] mx-auto"></div>
             <p className="text-slate-600 mt-4">Loading salutations...</p>
           </div>
         ) : (
@@ -317,7 +317,7 @@ export default function SalutationsPage() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-black text-[#06054e]">
+                <h2 className="text-xl font-black text-[var(--brand-ink,#06054e)]">
                   {editingSalutation ? "Edit Salutation" : "Add Salutation"}
                 </h2>
                 <button
@@ -405,7 +405,7 @@ export default function SalutationsPage() {
                     onChange={(e) =>
                       setFormData({ ...formData, isActive: e.target.checked })
                     }
-                    className="w-4 h-4 rounded border-slate-300 text-[#06054e] focus:ring-yellow-400"
+                    className="w-4 h-4 rounded border-slate-300 text-[var(--brand-ink,#06054e)] focus:ring-yellow-400"
                   />
                   <label
                     htmlFor="isActive"
@@ -425,7 +425,7 @@ export default function SalutationsPage() {
                 </button>
                 <button
                   onClick={handleSave}
-                  className="flex-1 px-4 py-2 bg-[#06054e] text-white hover:bg-yellow-400 hover:text-[#06054e] rounded-xl font-bold transition-all"
+                  className="flex-1 px-4 py-2 bg-[var(--brand-ink,#06054e)] text-white hover:bg-yellow-400 hover:text-[var(--brand-ink,#06054e)] rounded-xl font-bold transition-all"
                 >
                   {editingSalutation ? "Update" : "Create"}
                 </button>

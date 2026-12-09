@@ -724,10 +724,10 @@ function TournamentModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal header */}
-        <div className="flex items-center justify-between px-8 py-6 border-b-4 border-[#06054e] rounded-t-3xl">
+        <div className="flex items-center justify-between px-8 py-6 border-b-4 border-[var(--brand-ink,#06054e)] rounded-t-3xl">
           <div className="flex items-center gap-3">
             <Trophy size={22} className="text-yellow-500" />
-            <h2 className="text-xl font-black uppercase text-[#06054e]">
+            <h2 className="text-xl font-black uppercase text-[var(--brand-ink,#06054e)]">
               {isEdit ? "Edit Tournament" : "Add Tournament"}
             </h2>
           </div>
@@ -772,7 +772,7 @@ function TournamentModal({
                       brandingAssociationId: ht === "association" ? "" : "",
                     }));
                   }}
-                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[#06054e]"
+                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)]"
                 >
                   <option value="association">Association</option>
                   <option value="club">Club</option>
@@ -793,7 +793,7 @@ function TournamentModal({
                         f.hostType === "association" ? id : f.brandingAssociationId,
                     }));
                   }}
-                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[#06054e]"
+                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)]"
                 >
                   <option value="">Select…</option>
                   {(form.hostType === "association" ? assocOptions : clubOptions).map(
@@ -827,7 +827,7 @@ function TournamentModal({
                       brandingAssociationId: v || f.hostId,
                     }));
                   }}
-                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[#06054e]"
+                  className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)]"
                 >
                   <option value="">Same as host</option>
                   {assocOptions.map((o) => (
@@ -848,7 +848,7 @@ function TournamentModal({
             <select
               value={form.ageGroup}
               onChange={(e) => chooseAgeGroup(e.target.value)}
-              className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-[#06054e] focus:border-[#06054e] focus:outline-none"
+              className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)] focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             >
               <option value="">Select age group…</option>
               {ageGroups.map((g) => (
@@ -865,12 +865,12 @@ function TournamentModal({
               <div>
                 <label className="block text-xs font-black uppercase text-slate-500 mb-1">Age from (in {season})</label>
                 <input type="number" min={5} max={99} value={ageFrom} onChange={(e) => setAgeFrom(e.target.value)}
-                  className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none" />
+                  className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none" />
               </div>
               <div>
                 <label className="block text-xs font-black uppercase text-slate-500 mb-1">Age to (blank = no upper limit)</label>
                 <input type="number" min={5} max={99} value={ageTo} onChange={(e) => setAgeTo(e.target.value)}
-                  className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none" />
+                  className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none" />
               </div>
               <p className="col-span-2 -mt-2 text-[11px] text-slate-400">Women&apos;s and men&apos;s masters can use different bands; this tournament&apos;s band decides who can nominate.</p>
             </div>
@@ -893,7 +893,7 @@ function TournamentModal({
                         ? "border-blue-500 bg-blue-50 text-blue-700"
                         : g === "female"
                           ? "border-pink-500 bg-pink-50 text-pink-700"
-                          : "border-[#06054e] bg-[#06054e]/10 text-[#06054e]"
+                          : "border-[var(--brand-ink,#06054e)] bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)]"
                       : "border-slate-200 text-slate-400 hover:border-slate-300"
                   }`}
                 >
@@ -909,7 +909,7 @@ function TournamentModal({
             <label className="block text-xs font-black uppercase text-slate-500 mb-1">
               Competition / Tournament Title <span className="text-red-500">*</span>
               {titleEdited && form.ageGroup && (
-                <button type="button" onClick={() => setTitleEdited(false)} className="ml-3 normal-case font-bold text-[#06054e] underline">Use standard title</button>
+                <button type="button" onClick={() => setTitleEdited(false)} className="ml-3 normal-case font-bold text-[var(--brand-ink,#06054e)] underline">Use standard title</button>
               )}
             </label>
             <input
@@ -917,7 +917,7 @@ function TournamentModal({
               value={form.title}
               onChange={(e) => { setTitleEdited(true); setForm({ ...form, title: e.target.value }); }}
               placeholder="e.g. 2027 U14 Girls Championships - Townsville"
-              className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+              className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             />
           </div>
 
@@ -931,7 +931,7 @@ function TournamentModal({
                 type="date"
                 value={form.startDate}
                 onChange={(e) => handleStartDateChange(e.target.value)}
-                className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               />
             </div>
             <div>
@@ -943,7 +943,7 @@ function TournamentModal({
                 value={form.endDate}
                 onChange={(e) => setForm({ ...form, endDate: e.target.value })}
                 min={form.startDate}
-                className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               />
             </div>
           </div>
@@ -970,7 +970,7 @@ function TournamentModal({
               value={form.location}
               onChange={(e) => setForm({ ...form, location: e.target.value })}
               placeholder="e.g. Hockey World, Gold Coast QLD"
-              className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+              className="w-full px-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
             />
           </div>
 
@@ -994,7 +994,7 @@ function TournamentModal({
                 value={form.nominationFee}
                 onChange={(e) => setForm({ ...form, nominationFee: parseFloat(e.target.value) || 0 })}
                 placeholder="0.00"
-                className="w-full pl-8 pr-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[#06054e] focus:outline-none"
+                className="w-full pl-8 pr-4 py-2.5 border-2 border-slate-200 rounded-xl text-sm focus:border-[var(--brand-ink,#06054e)] focus:outline-none"
               />
             </div>
             <p className="text-xs text-slate-400 mt-1">Enter 0 if there is no nomination fee.</p>
@@ -1022,7 +1022,7 @@ function TournamentModal({
                     entryEligibility: e.target.value as TournamentEntryEligibility,
                   }))
                 }
-                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[#06054e]"
+                className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)]"
               >
                 <option value="branding_association_clubs">
                   Clubs under branding association
@@ -1297,7 +1297,7 @@ function TournamentModal({
                   <select
                     value={genKind}
                     onChange={(e) => setGenKind(e.target.value as DrawGenKind)}
-                    className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[#06054e]"
+                    className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)]"
                   >
                     <option value="snake_pools">Snake pools (single table)</option>
                     <option value="single_elimination">Single elimination (single table)</option>
@@ -1337,7 +1337,7 @@ function TournamentModal({
                     <select
                       value={playoffDivisionId}
                       onChange={(e) => setPlayoffDivisionId(e.target.value)}
-                      className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[#06054e]"
+                      className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)]"
                     >
                       <option value="">Select…</option>
                       {divRows
@@ -1358,7 +1358,7 @@ function TournamentModal({
                       onChange={(e) =>
                         setPlayoffTpl(e.target.value as typeof playoffTpl)
                       }
-                      className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[#06054e]"
+                      className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)]"
                     >
                       <option value="none">None (clear skeleton)</option>
                       <option value="same_place_parallel">
@@ -1533,7 +1533,7 @@ function TournamentModal({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-8 py-2.5 bg-[#06054e] hover:bg-[#0a0870] text-white text-sm font-black uppercase rounded-xl transition-all disabled:opacity-50 flex items-center gap-2"
+            className="px-8 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white text-sm font-black uppercase rounded-xl transition-all disabled:opacity-50 flex items-center gap-2"
           >
             {saving && <Loader2 size={14} className="animate-spin" />}
             {isEdit ? "Save Changes" : "Create Tournament"}
@@ -1582,7 +1582,7 @@ function TournamentCard({
               >
                 {status}
               </span>
-              <span className="px-2.5 py-0.5 bg-[#06054e]/10 text-[#06054e] rounded-full text-[10px] font-black uppercase">
+              <span className="px-2.5 py-0.5 bg-[var(--brand-ink,#06054e)]/10 text-[var(--brand-ink,#06054e)] rounded-full text-[10px] font-black uppercase">
                 {tournament.ageGroup}
               </span>
               {tournament.gender && (
@@ -1618,7 +1618,7 @@ function TournamentCard({
             </div>
 
             {/* Title */}
-            <h3 className="font-black text-[#06054e] text-base leading-tight mb-3">
+            <h3 className="font-black text-[var(--brand-ink,#06054e)] text-base leading-tight mb-3">
               {tournament.title}
             </h3>
 
@@ -1693,7 +1693,7 @@ function TournamentCard({
             </Link>
             <button
               onClick={onEdit}
-              className="p-2 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-[#06054e] transition-colors"
+              className="p-2 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-[var(--brand-ink,#06054e)] transition-colors"
               title="Edit"
             >
               <Pencil size={15} />
@@ -1713,7 +1713,7 @@ function TournamentCard({
           <div className="mt-4 border-t border-slate-100 pt-4">
             <button
               onClick={() => setShowInfo((v) => !v)}
-              className="flex items-center gap-2 text-xs font-black uppercase text-slate-400 hover:text-[#06054e] transition-colors"
+              className="flex items-center gap-2 text-xs font-black uppercase text-slate-400 hover:text-[var(--brand-ink,#06054e)] transition-colors"
             >
               <ChevronDown
                 size={14}
@@ -1810,7 +1810,7 @@ export default function TournamentsPage() {
       <div className="bg-white border-b border-slate-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-black uppercase text-[#06054e] flex items-center gap-3">
+            <h1 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] flex items-center gap-3">
               <Trophy size={22} className="text-yellow-500" />
               Tournaments & Competitions
             </h1>
@@ -1823,7 +1823,7 @@ export default function TournamentsPage() {
             <select
               value={season}
               onChange={(e) => setSeason(e.target.value)}
-              className="px-3 py-2 bg-slate-100 rounded-xl text-sm font-bold text-[#06054e] border-0 focus:ring-2 focus:ring-[#06054e]"
+              className="px-3 py-2 bg-slate-100 rounded-xl text-sm font-bold text-[var(--brand-ink,#06054e)] border-0 focus:ring-2 focus:ring-[var(--brand-ink,#06054e)]"
             >
               {(availableSeasons.length > 0 ? availableSeasons : [CURRENT_YEAR]).map(
                 (s) => (
@@ -1838,7 +1838,7 @@ export default function TournamentsPage() {
                 setEditingTournament(null);
                 setShowModal(true);
               }}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[#06054e] hover:bg-[#0a0870] text-white text-xs font-black uppercase rounded-xl transition-all shadow-lg shadow-[#06054e]/20"
+              className="flex items-center gap-2 px-5 py-2.5 bg-[var(--brand-ink,#06054e)] hover:bg-[#0a0870] text-white text-xs font-black uppercase rounded-xl transition-all shadow-lg shadow-[var(--brand-ink,#06054e)]/20"
             >
               <Plus size={15} />
               Add Tournament
@@ -1850,7 +1850,7 @@ export default function TournamentsPage() {
       <div className="max-w-7xl mx-auto px-6 py-8">
         {loading && (
           <div className="flex justify-center py-20">
-            <Loader2 className="w-8 h-8 text-[#06054e] animate-spin" />
+            <Loader2 className="w-8 h-8 text-[var(--brand-ink,#06054e)] animate-spin" />
           </div>
         )}
 
@@ -1868,7 +1868,7 @@ export default function TournamentsPage() {
                 setEditingTournament(null);
                 setShowModal(true);
               }}
-              className="px-8 py-3 bg-[#06054e] text-white font-black uppercase text-xs rounded-2xl hover:bg-[#0a0870] transition-all"
+              className="px-8 py-3 bg-[var(--brand-ink,#06054e)] text-white font-black uppercase text-xs rounded-2xl hover:bg-[#0a0870] transition-all"
             >
               <Plus size={14} className="inline mr-2" />
               Add First Tournament
@@ -1919,7 +1919,7 @@ export default function TournamentsPage() {
                       setEditingTournament(null);
                       setShowModal(true);
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-white border-2 border-dashed border-slate-200 rounded-2xl text-xs font-black uppercase text-slate-400 hover:border-[#06054e] hover:text-[#06054e] transition-all"
+                    className="flex items-center gap-2 px-4 py-2 bg-white border-2 border-dashed border-slate-200 rounded-2xl text-xs font-black uppercase text-slate-400 hover:border-[var(--brand-ink,#06054e)] hover:text-[var(--brand-ink,#06054e)] transition-all"
                   >
                     <Plus size={12} />
                     {ag}

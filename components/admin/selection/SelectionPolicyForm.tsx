@@ -164,7 +164,7 @@ export default function SelectionPolicyForm({
   if (loading || !policy) {
     return (
       <div className="rounded-2xl border-2 border-slate-200 bg-white p-12 text-center">
-        <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-[#06054e] border-t-transparent" />
+        <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-[var(--brand-ink,#06054e)] border-t-transparent" />
         <p className="mt-4 font-bold text-slate-600">Loading policy…</p>
         {message && <p className="mt-2 text-sm text-red-600">{message}</p>}
       </div>
@@ -180,7 +180,7 @@ export default function SelectionPolicyForm({
       className="space-y-8 rounded-2xl border-2 border-slate-200 bg-white p-8 shadow-sm"
     >
       <div>
-        <h1 className="text-3xl font-black uppercase text-[#06054e]">{title}</h1>
+        <h1 className="text-3xl font-black uppercase text-[var(--brand-ink,#06054e)]">{title}</h1>
         {subtitle && <p className="mt-2 font-bold text-slate-600">{subtitle}</p>}
         {tierHint && (
           <p className="mt-1 text-sm text-slate-500">
@@ -561,7 +561,7 @@ export default function SelectionPolicyForm({
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-[#06054e] px-8 py-3 font-black uppercase text-sm text-white shadow-lg disabled:opacity-50"
+            className="rounded-xl bg-[var(--brand-ink,#06054e)] px-8 py-3 font-black uppercase text-sm text-white shadow-lg disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save policy"}
           </button>

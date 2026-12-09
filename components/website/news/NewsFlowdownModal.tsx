@@ -49,7 +49,7 @@ export default function NewsFlowdownModal({
     : "border-slate-200 bg-white text-slate-900";
   const line = isDark
     ? "border-white/10 bg-white/5 text-white hover:border-yellow-400/25"
-    : "border-slate-200 bg-slate-50 text-slate-900 hover:border-[#06054e]/30";
+    : "border-slate-200 bg-slate-50 text-slate-900 hover:border-[var(--brand-ink,#06054e)]/30";
   const muted = isDark ? "text-white/55" : "text-slate-500";
   const attachTone = isDark ? "flowdownDark" : "flowdownLight";
 
@@ -76,7 +76,7 @@ export default function NewsFlowdownModal({
             >
               <h3
                 className={`text-[10px] font-black uppercase tracking-[0.28em] ${
-                  isDark ? "text-emerald-200" : "text-[#06054e]"
+                  isDark ? "text-emerald-200" : "text-[var(--brand-ink,#06054e)]"
                 }`}
               >
                 {section.title}

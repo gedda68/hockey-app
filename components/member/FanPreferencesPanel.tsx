@@ -383,7 +383,7 @@ export default function FanPreferencesPanel() {
           type="button"
           onClick={() => void save()}
           disabled={saving}
-          className="rounded-xl bg-yellow-400 px-6 py-3 text-xs font-black uppercase tracking-widest text-[#06054e] hover:bg-yellow-300 disabled:opacity-50"
+          className="rounded-xl bg-yellow-400 px-6 py-3 text-xs font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)] hover:bg-yellow-300 disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save preferences"}
         </button>

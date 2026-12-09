@@ -50,7 +50,7 @@ export function Step4Healthcare({
 }: Step4HealthcareProps) {
   return (
     <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6 sm:p-8">
-      <h2 className="text-2xl font-black uppercase text-[#06054e] mb-6 flex items-center gap-2">
+      <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)] mb-6 flex items-center gap-2">
         <Heart size={24} />
         Healthcare & Medical
       </h2>
@@ -85,7 +85,7 @@ export function Step4Healthcare({
                   });
                 }
               }}
-              className="w-4 h-4 rounded border-slate-300 text-[#06054e] focus:ring-yellow-400"
+              className="w-4 h-4 rounded border-slate-300 text-[var(--brand-ink,#06054e)] focus:ring-yellow-400"
             />
             <label
               htmlFor="hasMedicare"
@@ -254,7 +254,7 @@ export function Step4Healthcare({
                   });
                 }
               }}
-              className="w-4 h-4 rounded border-slate-300 text-[#06054e] focus:ring-yellow-400"
+              className="w-4 h-4 rounded border-slate-300 text-[var(--brand-ink,#06054e)] focus:ring-yellow-400"
             />
             <label
               htmlFor="hasPrivateHealth"

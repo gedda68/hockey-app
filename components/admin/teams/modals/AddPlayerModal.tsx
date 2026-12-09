@@ -232,7 +232,7 @@ export default function AddPlayerModal({
             <div className="shrink-0 bg-white border-b border-slate-200 px-8 py-5">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <h2 className="text-2xl font-black uppercase text-[#06054e]">
+                  <h2 className="text-2xl font-black uppercase text-[var(--brand-ink,#06054e)]">
                     Add Players to Team
                   </h2>
                   <p className="text-sm text-slate-500 mt-1">
@@ -352,7 +352,7 @@ export default function AddPlayerModal({
                           value={pick.number}
                           onChange={(e) => setPick(id, { number: e.target.value })}
                           placeholder="No."
-                          className={`w-full rounded-xl border-2 bg-white px-3 py-3 text-sm font-bold outline-none focus:border-[#06054e] ${
+                          className={`w-full rounded-xl border-2 bg-white px-3 py-3 text-sm font-bold outline-none focus:border-[var(--brand-ink,#06054e)] ${
                             dup ? "border-red-400" : "border-slate-300"
                           }`}
                         />
@@ -396,7 +396,7 @@ export default function AddPlayerModal({
               <button
                 type="submit"
                 disabled={!selected.length || submitting}
-                className="flex-1 px-6 py-3 bg-[#06054e] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-6 py-3 bg-[var(--brand-ink,#06054e)] text-white rounded-xl font-black uppercase text-sm hover:bg-blue-900 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting
                   ? "Adding…"
