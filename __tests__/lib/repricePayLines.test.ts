@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/officiating/payTier", async (orig) => ({ ...(await orig<typeof import("@/lib/officiating/payTier")>()), credentialTiers: vi.fn(async () => new Map([["u1", "level_2"], ["u2", "level_2"], ["u3", "level_2"]])) }));
+// What each official currently holds (rank 2 = level_2); anyone not listed holds nothing current.
+const held: Record<string, string | null> = { u1: "level_2", u2: "level_2", u3: null };
+vi.mock("@/lib/officiating/payTier", async (orig) => {
+  const real = await orig<typeof import("@/lib/officiating/payTier")>();
+  return { ...real, resolveTiers: vi.fn(async (_db: unknown, _a: string, people: { umpireId: string; slotTier?: string | null }[], _c: string[], defaultTier: string) => new Map(people.map((p) => {
+    const cred = held[p.umpireId] ?? null;
+    const rank = (t?: string | null) => (t === "level_2" ? 2 : 0);
+    return [p.umpireId, real.chooseTier({ slotTier: p.slotTier, credentialTier: cred, defaultTier, slotRank: rank(p.slotTier), heldRank: rank(cred) })];
+  }))) };
+});
 vi.mock("@/lib/officiating/resolveUmpireDisplay", () => ({ loadUmpireHomes: vi.fn(async () => new Map()), guestUmpireIds: vi.fn(() => new Set<string>()) }));
 
 import { eligibleForReprice, repricePendingLines } from "@/lib/officiating/repricePayLines";
@@ -39,14 +48,30 @@ describe("re-pricing pending lines", () => {
     expect(r.changes).toHaveLength(1);
     expect(d.updates).toEqual([]);
   });
-  it("leaves hand-edited, slot-pinned, manual and already-correct lines alone", async () => {
+  it("leaves hand-edited, manual, unpriced and already-correct lines alone", async () => {
     expect(eligibleForReprice(line({ amountManual: true }))).toBe(false);
-    expect(eligibleForReprice(line({ tierSource: "slot" }))).toBe(false);
+    expect(eligibleForReprice(line({ tierSource: "slot" }))).toBe(true);
     expect(eligibleForReprice(line({ auto: false }))).toBe(false);
     expect(eligibleForReprice(line({ status: "approved" }))).toBe(false);
     const d = db([line({ umpireId: "u2", qualificationTier: "level_2", amountCents: 5000 })]);
     const r = await repricePendingLines(d.database, "bha", { apply: true, by: "admin" });
     expect(r.changes).toEqual([]);
     expect(r.unchanged).toBe(1);
+  });
+  it("lowers a line to the default when the credential has lapsed", async () => {
+    const d = db([line({ umpireId: "u3", qualificationTier: "level_2", tierSource: "credential", amountCents: 5000 })]);
+    const r = await repricePendingLines(d.database, "bha", { apply: true, by: "admin" });
+    expect(r.changes).toEqual([expect.objectContaining({ fromTier: "level_2", toTier: "community", fromCents: 5000, toCents: 3000 })]);
+    expect(d.updates[0].set).toMatchObject({ qualificationTier: "community", tierSource: "default", amountCents: 3000 });
+  });
+  it("caps a tier set on the allocation at what the official holds", async () => {
+    const d = db([line({ umpireId: "u3", qualificationTier: "level_2", tierSource: "slot", amountCents: 5000 })]);
+    const r = await repricePendingLines(d.database, "bha", { apply: true, by: "admin" });
+    expect(r.changes[0]).toMatchObject({ toTier: "community", toCents: 3000 });
+    expect(d.updates[0].set).toMatchObject({ tierSource: "capped" });
+  });
+  it("keeps an allocation tier the official does hold", async () => {
+    const d = db([line({ umpireId: "u1", qualificationTier: "level_2", tierSource: "slot", amountCents: 5000 })]);
+    expect((await repricePendingLines(d.database, "bha", { apply: true, by: "admin" })).changes).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 // POST .../umpire-payments/lines — create pending ledger rows from fixture + schedule.
 
-import { chooseTier, credentialTiers } from "@/lib/officiating/payTier";
+import { resolveTiers } from "@/lib/officiating/payTier";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -104,8 +104,8 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
 
     // Paid at the level they hold: a tier set on the allocation wins, then their verified credential, then the default.
-    const earned = await credentialTiers(db, owningAssociationId, umpires.map((u) => u.umpireId), [...new Set((rates as { qualificationTier: string }[]).map((r) => r.qualificationTier))]);
-    for (const u of umpires) u.qualificationTier = chooseTier({ slotTier: u.qualificationTier, credentialTier: earned.get(u.umpireId) ?? null, defaultTier: defaultQualificationTier }).tier;
+    const tiers = await resolveTiers(db, owningAssociationId, umpires.map((u) => ({ umpireId: u.umpireId, slotTier: u.qualificationTier })), [...new Set((rates as { qualificationTier: string }[]).map((r) => r.qualificationTier))], defaultQualificationTier);
+    for (const u of umpires) u.qualificationTier = tiers.get(u.umpireId)?.tier ?? defaultQualificationTier;
     const homes = await loadUmpireHomes(db, umpires.map((u) => u.umpireId));
     const previewLines = previewUmpirePaymentsForFixture({
       guestUmpireIds: guestUmpireIds(homes, owningAssociationId),

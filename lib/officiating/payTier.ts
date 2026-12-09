@@ -35,18 +35,36 @@ export function tierOnCard(held: { key: string; label: string; rank: number } | 
   return pick?.tier ?? null;
 }
 
-export type TierSource = "slot" | "credential" | "default";
-/** A tier someone set on the allocation wins; then the level they hold; then the association's default. */
-export function chooseTier(o: { slotTier?: string | null; credentialTier?: string | null; defaultTier: string }): { tier: string; source: TierSource } {
+export type TierSource = "slot" | "credential" | "default" | "capped";
+/**
+ * A tier someone set on the allocation wins, but never above what the official currently holds (verified and in date);
+ * then the level they hold; then the association's default. An official whose credential has lapsed is paid at the default.
+ * `slotRank` and `heldRank` are ladder ranks (0 when the tier is not a ladder level or nothing is held).
+ */
+export function chooseTier(o: { slotTier?: string | null; credentialTier?: string | null; defaultTier: string; slotRank?: number; heldRank?: number }): { tier: string; source: TierSource } {
   const s = o.slotTier?.trim();
-  if (s) return { tier: s, source: "slot" };
+  if (s) {
+    if (o.slotRank !== undefined && o.heldRank !== undefined && o.slotRank > o.heldRank) {
+      return { tier: o.credentialTier || o.defaultTier, source: "capped" };
+    }
+    return { tier: s, source: "slot" };
+  }
   if (o.credentialTier) return { tier: o.credentialTier, source: "credential" };
   return { tier: o.defaultTier, source: "default" };
 }
 
-/** For each official, the rate-card tier their verified credentials earn (null when none). One round of queries. */
-export async function credentialTiers(db: Db, associationId: string, umpireIds: string[], cardTiers: string[], now = new Date()): Promise<Map<string, string | null>> {
-  const out = new Map<string, string | null>();
+/** The ladder rank of a rate-card tier name, 0 when it is not a ladder level (e.g. "community"). */
+export function tierRank(ladder: Ladder, tier: string | null | undefined): number {
+  if (!tier) return 0;
+  const lv = ladder.find((l) => norm(l.label) === norm(tier) || norm(l.key) === norm(tier));
+  return lv?.rank ?? 0;
+}
+
+export interface Standing { tier: string | null; rank: number; ladder: Ladder }
+
+/** For each official, the rate-card tier their verified, in-date credentials earn and the ladder rank they hold. */
+export async function credentialStanding(db: Db, associationId: string, umpireIds: string[], cardTiers: string[], now = new Date()): Promise<Map<string, Standing>> {
+  const out = new Map<string, Standing>();
   if (!umpireIds.length) return out;
   const ladder = await loadLadder(db, associationId, "umpire");
   const memberOf = new Map<string, string>();
@@ -54,7 +72,24 @@ export async function credentialTiers(db: Db, associationId: string, umpireIds: 
   const creds = (await db.collection("member_credentials").find({ memberId: { $in: [...new Set(memberOf.values())] }, kind: "umpire", status: "verified" }).toArray()) as unknown as (CredentialLike & { memberId: string })[];
   for (const id of umpireIds) {
     const mine = creds.filter((c) => c.memberId === memberOf.get(id));
-    out.set(id, tierOnCard(heldLevel(mine, ladder, now), ladder, cardTiers));
+    const held = heldLevel(mine, ladder, now);
+    out.set(id, { tier: tierOnCard(held, ladder, cardTiers), rank: held?.rank ?? 0, ladder });
+  }
+  return out;
+}
+
+/** The rate-card tier each official has earned (null when none). */
+export async function credentialTiers(db: Db, associationId: string, umpireIds: string[], cardTiers: string[], now = new Date()): Promise<Map<string, string | null>> {
+  return new Map([...(await credentialStanding(db, associationId, umpireIds, cardTiers, now))].map(([id, s]) => [id, s.tier]));
+}
+
+/** The tier each official is paid at for this association: the allocation's tier capped by what they hold, else what they hold, else the default. */
+export async function resolveTiers(db: Db, associationId: string, people: { umpireId: string; slotTier?: string | null }[], cardTiers: string[], defaultTier: string, now = new Date()): Promise<Map<string, { tier: string; source: TierSource }>> {
+  const standing = await credentialStanding(db, associationId, [...new Set(people.map((p) => p.umpireId))], cardTiers, now);
+  const out = new Map<string, { tier: string; source: TierSource }>();
+  for (const p of people) {
+    const st = standing.get(p.umpireId);
+    out.set(p.umpireId, chooseTier({ slotTier: p.slotTier, credentialTier: st?.tier ?? null, defaultTier, slotRank: st ? tierRank(st.ladder, p.slotTier) : undefined, heldRank: st?.rank }));
   }
   return out;
 }
