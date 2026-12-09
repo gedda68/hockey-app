@@ -16,6 +16,7 @@ import { getMatrixRole } from "@/lib/access/matrix";
 import { allows, mergePrefs, type NotificationPrefs } from "@/lib/notifications/prefs";
 import { dispatchExtraChannels } from "@/lib/notifications/channels";
 import { logDelivery } from "@/lib/notifications/deliveryLog";
+import { allocatorAlertRows } from "@/lib/officiating/allocatorAlerts";
 import { umpireIdKeysFromRegister } from "@/lib/member/umpireSelfService";
 import { surveyCandidates, type SurveyInviteLike } from "@/lib/surveys/candidates";
 import { rsvpCandidates, type RsvpPendingLike } from "@/lib/rsvp/candidates";
@@ -25,7 +26,7 @@ import { overdueFor } from "@/lib/fees/service";
 import { awardProgramCandidates, voteCandidates, type OpenVoteLike, type ProgramLike } from "@/lib/awards/candidates";
 import { money } from "@/lib/fees/plans";
 import {
-  announcementCandidates, approvalCandidates, dutyCandidates, eventCandidates, matchCandidates, nominationCandidates,
+  allocatorAlertCandidates, announcementCandidates, approvalCandidates, dutyCandidates, eventCandidates, matchCandidates, nominationCandidates,
   type AnnouncementLike, type Candidate, type EventLike, type FixtureLike, type WaitingOnMe, type WindowLike,
 } from "@/lib/notifications/candidates";
 
@@ -244,6 +245,9 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
   const dutyIds = [...umpireIdKeysFromRegister(memberId, regs as { umpireNumber?: unknown }[])];
   const dutyFixtures = (await db.collection("league_fixtures").find({ umpires: { $elemMatch: { umpireId: { $in: dutyIds } } }, scheduledStart: { $gte: now.toISOString(), $lte: new Date(now.getTime() + 21 * DAY).toISOString() }, status: { $nin: ["cancelled", "completed"] } }, { projection: { fixtureId: 1, scheduledStart: 1, venueName: 1, round: 1, status: 1, umpires: 1, owningAssociationId: 1 } }).limit(100).toArray()) as unknown as (FixtureLike & { umpires?: { umpireId?: string; umpireType?: string; allocationStatus?: string; isStandby?: boolean; dateAllocated?: string }[] })[];
   out.push(...dutyCandidates(dutyFixtures.flatMap((f) => (f.umpires ?? []).filter((u) => dutyIds.includes(String(u.umpireId))).map((u) => ({ fixtureId: f.fixtureId, scheduledStart: f.scheduledStart ?? null, venueName: f.venueName ?? null, round: f.round, role: String(u.umpireType ?? "umpire"), allocationStatus: u.allocationStatus, dateAllocated: u.dateAllocated, isStandby: u.isStandby === true, fixtureStatus: f.status }))), now));
+
+  // If I allocate officials: matches that lost one, or have volunteers, and still need someone.
+  out.push(...allocatorAlertCandidates(await allocatorAlertRows(db, memberId, now).catch(() => []), now));
 
   const contact = (member.contact ?? {}) as Record<string, unknown>;
   // Credentials about to lapse (coach accreditation, umpire level, safety): reminders at 90, 30 and 7 days, then expired.

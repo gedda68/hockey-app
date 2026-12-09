@@ -241,3 +241,41 @@ export function dutyCandidates(duties: DutyLike[], now: Date, remindWithinHours 
   }
   return out;
 }
+
+// ── Officials needed (for the people who allocate them) ──────────────────────
+
+export interface AllocatorAlertLike {
+  fixtureId: string; seasonCompetitionId: string; associationId: string; round?: number; scheduledStart: string | null;
+  open: number; declined: string[]; lapsed: string[]; keen: string[];
+}
+
+const nameList = (names: string[]) => (names.length <= 2 ? names.join(" and ") : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`);
+
+/**
+ * One alert per match that has lost an official or has volunteers and still needs someone: who declined, who did not
+ * reply by the deadline, and who has said they can do it. It clears itself once the match is full.
+ */
+export function allocatorAlertCandidates(rows: AllocatorAlertLike[], now: Date): Candidate[] {
+  const out: Candidate[] = [];
+  for (const r of rows) {
+    if (!r.scheduledStart || r.open <= 0) continue;
+    const t = Date.parse(r.scheduledStart);
+    if (Number.isNaN(t) || t < now.getTime()) continue;
+    const parts = [
+      r.declined.length ? `${nameList(r.declined)} declined` : "",
+      r.lapsed.length ? `no reply from ${nameList(r.lapsed)} by the deadline` : "",
+      r.keen.length ? `${nameList(r.keen)} ${r.keen.length === 1 ? "says" : "say"} they can do it` : "",
+    ].filter(Boolean);
+    if (!parts.length) continue;
+    const needsReplacement = r.declined.length > 0 || r.lapsed.length > 0;
+    out.push({
+      dedupeKey: `officials-needed:${r.fixtureId}`,
+      level: "association", category: "officiating", type: needsReplacement ? "officials_replacement" : "officials_keen",
+      title: `${needsReplacement ? "Replacement needed" : "Officials keen"}: ${r.round ? `Round ${r.round}, ` : ""}${whenText(r.scheduledStart)}`,
+      message: `${parts.join("; ")}. ${r.open} ${r.open === 1 ? "spot" : "spots"} open.`,
+      link: `/admin/associations/${encodeURIComponent(r.associationId)}/competition-panel/${encodeURIComponent(r.seasonCompetitionId)}`,
+      eventAt: r.scheduledStart, expiresAt: iso(t + 6 * HOUR),
+    });
+  }
+  return out;
+}
