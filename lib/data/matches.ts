@@ -5,6 +5,7 @@
  */
 
 import { dbName } from "@/lib/dbName";
+import { ambientAssociationId } from "@/lib/public/ambientScope";
 import type {
   Match as PublicMatch,
   FixtureMatchEventPublic,
@@ -151,7 +152,8 @@ export async function getMatches(opts?: GetMatchesOptions): Promise<Match[]> {
     const scFilter: Record<string, unknown> = {
       status: { $in: [...PUBLIC_SC_STATUSES] },
     };
-    const assoc = opts?.owningAssociationId?.trim();
+    // On an association's portal only that association's matches are listed unless a specific one was asked for.
+    const assoc = opts?.owningAssociationId?.trim() || (await ambientAssociationId()) || undefined;
     if (assoc) {
       scFilter.owningAssociationId = assoc;
     }
@@ -767,9 +769,10 @@ export async function getSeasonCompetitionOptions(): Promise<SeasonCompetitionOp
   const client = await clientPromise;
   const db = client.db(dbName());
 
+  const owner = await ambientAssociationId();
   const scs = await db
     .collection("season_competitions")
-    .find({ status: { $in: [...PUBLIC_SC_STATUSES] } })
+    .find({ status: { $in: [...PUBLIC_SC_STATUSES] }, ...(owner ? { owningAssociationId: owner } : {}) })
     .project({ seasonCompetitionId: 1, season: 1, competitionId: 1 })
     .toArray();
 
