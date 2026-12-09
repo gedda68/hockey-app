@@ -25,6 +25,9 @@
 !/scripts/create-member-logins.ts
 !/scripts/check-member-login.ts
 !/scripts/seed-org-admins.ts
+!/scripts/seed-association-colours.ts
+!/scripts/seed-gold-coast-demo.ts
+!/scripts/scope-rosters.ts
 
 # scraped data with personal information (players incl. juniors) — keep local
 /data/altius/
