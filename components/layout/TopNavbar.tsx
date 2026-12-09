@@ -21,6 +21,7 @@ import type { PublicSitePartner } from "@/lib/tenant/tenantPartners";
 import { PUBLIC_NAV } from "@/lib/public/publicNav";
 import { usePublicTenant } from "@/lib/contexts/PublicTenantContext";
 import { LinkButton } from "@/components/ui/LinkButton";
+import { portalPalette, textOnBlend } from "@/lib/brand/portalPalette";
 import ClubsDrawer from "@/components/ui/ClubsDrawer";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
@@ -144,7 +145,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
           }
           style={{
             // The dropdown group captions pick up the club's accent colour
-            ...(portalTenant ? ({ "--club-accent": portalTenant.accentColor } as React.CSSProperties) : {}),
+            ...(portalTenant ? ({ "--club-accent": portalTenant.accentColor, ...portalPalette(portalTenant) } as React.CSSProperties) : {}),
             ...(portalTenant && !usePublicHeaderBanner
               ? { background: `linear-gradient(90deg, ${portalTenant.primaryColor} 0%, ${portalTenant.accentColor} 42%, ${portalTenant.secondaryColor} 100%)` }
               : {}),
@@ -175,7 +176,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- association logo (falls back to the BHA mark) */}
               <img src={portalTenant?.logo || "/icons/BHA-bg.png"} alt="" className="h-12 w-auto max-w-[30vw] shrink-0 rounded-lg object-contain drop-shadow sm:h-14 md:h-[4.5rem]" />
-              <span className="truncate text-xl font-black uppercase leading-tight tracking-wide text-white drop-shadow sm:text-3xl md:text-4xl lg:text-5xl">
+              <span style={portalTenant && !usePublicHeaderBanner ? { color: textOnBlend([portalTenant.primaryColor, portalTenant.accentColor, portalTenant.secondaryColor]) } : undefined} className="truncate text-xl font-black uppercase leading-tight tracking-wide text-white drop-shadow sm:text-3xl md:text-4xl lg:text-5xl">
                 {headerTitle}
               </span>
             </Link>
@@ -192,7 +193,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
               </button>
               <div className="hidden shrink-0 items-center gap-1 md:flex">
                 <ThemeToggle className="ml-1" />
-                <LinkButton href="/login" bgColor="bg-yellow-400" textColor="text-[#06054e]" hoverBgColor="hover:bg-yellow-300" hoverTextColor="hover:text-slate-800">
+                <LinkButton href="/login" bgColor={portalTenant ? "bg-[var(--brand-accent)]" : "bg-yellow-400"} textColor={portalTenant ? "text-[var(--brand-on-accent)]" : "text-[#06054e]"} hoverBgColor="hover:brightness-110" hoverTextColor="hover:text-[var(--brand-on-accent)]">
                   <LogIn className="h-4 w-4" />
                   Login
                 </LinkButton>
@@ -340,10 +341,10 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
                 {/* The public site always looks signed out; people sign in (or carry on to their dashboard) from /login */}
                 <LinkButton
                   href="/login"
-                  bgColor="bg-yellow-400"
-                  textColor="text-[#06054e]"
-                  hoverBgColor="hover:bg-yellow-300"
-                  hoverTextColor="hover:text-slate-800"
+                  bgColor={portalTenant ? "bg-[var(--brand-accent)]" : "bg-yellow-400"}
+                  textColor={portalTenant ? "text-[var(--brand-on-accent)]" : "text-[#06054e]"}
+                  hoverBgColor={portalTenant ? "hover:brightness-110" : "hover:bg-yellow-300"}
+                  hoverTextColor={portalTenant ? "hover:text-[var(--brand-on-accent)]" : "hover:text-slate-800"}
                 >
                   <LogIn className="h-4 w-4" />
                   Login
@@ -383,7 +384,8 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
         aria-modal="true"
         aria-labelledby={mobileNavTitleId}
         inert={!isOpen}
-        className={`fixed inset-y-0 right-0 left-auto w-[280px] bg-[#06054e] z-[10000] shadow-2xl rounded-bl-3xl border-l border-b border-white/10 transform transition-transform duration-300 ease-out ${
+        style={portalTenant ? (portalPalette(portalTenant) as React.CSSProperties) : undefined}
+        className={`fixed inset-y-0 right-0 left-auto w-[280px] ${portalTenant ? "bg-[var(--brand-frame)]" : "bg-[#06054e]"} z-[10000] shadow-2xl rounded-bl-3xl border-l border-b border-white/10 transform transition-transform duration-300 ease-out ${
           isOpen ? "translate-x-0" : "translate-x-full"
         } md:hidden outline-none`}
       >
@@ -484,7 +486,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
             <Link
               href="/login"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-4 px-6 py-4 rounded-2xl bg-yellow-400 text-[#06054e] hover:bg-yellow-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#06054e]"
+              className={`flex items-center gap-4 px-6 py-4 rounded-2xl hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 ${portalTenant ? "bg-[var(--brand-accent)] text-[var(--brand-on-accent)] focus-visible:ring-offset-[var(--brand-frame)]" : "bg-yellow-400 text-[#06054e] hover:bg-yellow-300 focus-visible:ring-offset-[#06054e]"}`}
             >
               <LogIn className="h-5 w-5" />
               <span className="uppercase text-[11px] font-bold tracking-widest">Login</span>

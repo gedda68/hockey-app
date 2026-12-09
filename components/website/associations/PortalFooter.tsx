@@ -14,15 +14,15 @@ export function PortalClubs({ clubs, directoryHref }: { clubs: PortalClub[]; dir
   return (
     <section aria-label="Member clubs" className="border-t border-white/15 bg-black/25 px-4 py-4 backdrop-blur-sm">
       <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-4 gap-y-3">
-        <Link href={directoryHref} className="text-[10px] font-black uppercase tracking-[0.25em] text-white/80 hover:text-yellow-300">Clubs →</Link>
+        <Link href={directoryHref} className="text-[10px] font-black uppercase tracking-[0.25em] text-white/80 hover:text-[var(--brand-accent)]">Clubs →</Link>
         <ul className="flex flex-1 flex-wrap items-center gap-2.5">
           {clubs.map((c) => (
             <li key={c.slug}>
-              <a href={clubPortalHomeUrl({ shortName: c.shortName, slug: c.slug })} title={c.name} className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-white/30 transition hover:scale-105 hover:ring-yellow-300">
+              <a href={clubPortalHomeUrl({ shortName: c.shortName, slug: c.slug })} title={c.name} className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-white/30 transition hover:scale-105 hover:ring-[var(--brand-accent)]">
                 {c.logo
                   // eslint-disable-next-line @next/next/no-img-element -- club logo URL
                   ? <img src={c.logo} alt={c.name} className="h-full w-full object-contain" />
-                  : <span className="text-xs font-black text-[#06054e]">{(c.shortName || c.name).slice(0, 3).toUpperCase()}</span>}
+                  : <span className="text-xs font-black text-[var(--brand-ink)]">{(c.shortName || c.name).slice(0, 3).toUpperCase()}</span>}
               </a>
             </li>
           ))}
@@ -77,7 +77,7 @@ export function PortalPartnerBar({ partners, associationId }: { partners: Public
   }, [count, associationId]);
   if (count === 0) return null;
   return (
-    <aside aria-label="Partners and sponsors" className="sticky bottom-0 z-20 border-t border-white/20 bg-[#06054e]/95 px-4 py-2 backdrop-blur">
+    <aside aria-label="Partners and sponsors" className="sticky bottom-0 z-20 border-t border-white/20 bg-[var(--brand-frame)]/95 px-4 py-2 backdrop-blur">
       <div className="mx-auto flex max-w-[96rem] items-center gap-4">
         <span className="hidden shrink-0 text-[10px] font-black uppercase tracking-[0.25em] text-white/70 sm:block">Partners &amp; sponsors</span>
         <ul className="flex flex-1 items-center gap-3 overflow-x-auto py-0.5 [scrollbar-width:none]">

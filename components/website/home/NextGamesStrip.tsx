@@ -49,17 +49,17 @@ export default function NextGamesStrip({ games, divisions = [], allHref }: { gam
     <section aria-label="Next games" className="rounded-3xl border border-white/20 bg-white/10 p-4 text-white shadow-lg backdrop-blur-md">
       <div className="flex flex-col gap-4 md:flex-row md:items-stretch">
         <div className="w-full shrink-0 md:w-56">
-          <h2 className="text-xs font-black uppercase tracking-[0.25em] text-yellow-300">Next games</h2>
+          <h2 className="text-xs font-black uppercase tracking-[0.25em] text-[var(--brand-accent)]">Next games</h2>
           <p className="mt-1 text-[11px] font-semibold text-white/70">{picked ? `Forthcoming games · ${picked}` : "The coming week, all divisions"}</p>
           <div className="mt-3">
             <DivisionCombobox options={options} selectedId={picked} onSelect={(d) => choose(d)} />
           </div>
           {picked && (
-            <button type="button" onClick={() => choose(null)} className="mt-2 inline-flex items-center gap-1 rounded-full bg-yellow-400 px-3 py-1 text-[11px] font-black uppercase text-[#06054e]">
+            <button type="button" onClick={() => choose(null)} className="mt-2 inline-flex items-center gap-1 rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-black uppercase text-[var(--brand-ink)]">
               {picked} <X className="h-3 w-3" aria-label="Show all divisions" />
             </button>
           )}
-          <Link href={allHref} className="mt-3 inline-block text-[10px] font-black uppercase tracking-widest text-yellow-300 hover:underline">All fixtures →</Link>
+          <Link href={allHref} className="mt-3 inline-block text-[10px] font-black uppercase tracking-widest text-[var(--brand-accent)] hover:underline">All fixtures →</Link>
         </div>
 
         <div className="relative min-w-0 flex-1">
@@ -74,7 +74,7 @@ export default function NextGamesStrip({ games, divisions = [], allHref }: { gam
                   const d = new Date(g.dateTime);
                   return (
                     <Link key={g.matchId} href={`/competitions/matches/${encodeURIComponent(g.matchId)}`} className="w-60 shrink-0 snap-start rounded-2xl bg-white p-3 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                      <p className="truncate text-[10px] font-black uppercase tracking-widest text-[#06054e]">{g.division}</p>
+                      <p className="truncate text-[10px] font-black uppercase tracking-widest text-[var(--brand-ink)]">{g.division}</p>
                       <p className="mt-0.5 text-[11px] font-bold text-slate-500">
                         {d.toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                       </p>
@@ -86,8 +86,8 @@ export default function NextGamesStrip({ games, divisions = [], allHref }: { gam
                   );
                 })}
               </div>
-              <button type="button" onClick={() => nudge(-1)} aria-label="Scroll games left" className="absolute left-1 top-1/2 hidden -translate-y-1/2 rounded-full bg-yellow-400 p-1.5 text-[#06054e] shadow md:block"><ChevronLeft className="h-4 w-4" /></button>
-              <button type="button" onClick={() => nudge(1)} aria-label="Scroll games right" className="absolute right-1 top-1/2 hidden -translate-y-1/2 rounded-full bg-yellow-400 p-1.5 text-[#06054e] shadow md:block"><ChevronRight className="h-4 w-4" /></button>
+              <button type="button" onClick={() => nudge(-1)} aria-label="Scroll games left" className="absolute left-1 top-1/2 hidden -translate-y-1/2 rounded-full bg-[var(--brand-accent)] p-1.5 text-[var(--brand-ink)] shadow md:block"><ChevronLeft className="h-4 w-4" /></button>
+              <button type="button" onClick={() => nudge(1)} aria-label="Scroll games right" className="absolute right-1 top-1/2 hidden -translate-y-1/2 rounded-full bg-[var(--brand-accent)] p-1.5 text-[var(--brand-ink)] shadow md:block"><ChevronRight className="h-4 w-4" /></button>
             </>
           )}
         </div>

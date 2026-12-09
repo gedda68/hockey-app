@@ -31,14 +31,14 @@ export default function PortalMenu({ items }: { items: PortalMenuItem[] }) {
           const current = pathname === it.href.split("#")[0];
           const tile = (
             <>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-yellow-400 text-[#06054e] shadow-sm ring-1 ring-black/10"><Icon className="h-4 w-4" aria-hidden /></span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-accent)] text-[var(--brand-on-accent)] shadow-sm ring-1 ring-black/10"><Icon className="h-4 w-4" aria-hidden /></span>
               <span className="min-w-0 flex-1 text-left">
                 <span className="block truncate text-[11px] font-black uppercase leading-tight tracking-wide text-white">{it.label}</span>
                 {it.desc && <span className="block truncate text-[9px] font-bold leading-snug text-white/70">{it.desc}</span>}
               </span>
             </>
           );
-          const row = `flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 transition-colors ${current || isOpen ? "border-yellow-300/60 bg-white/20" : "border-white/20 bg-white/10 hover:bg-white/20"}`;
+          const row = `flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 transition-colors ${current || isOpen ? "border-[var(--brand-accent)]/60 bg-white/20" : "border-white/20 bg-white/10 hover:bg-white/20"}`;
           return (
             <li key={it.label}>
               {expandable ? (
@@ -53,7 +53,7 @@ export default function PortalMenu({ items }: { items: PortalMenuItem[] }) {
                         const on = pathname === c.href.split("#")[0] && !c.href.includes("#");
                         return (
                           <li key={c.href + c.label}>
-                            <Link href={c.href} aria-current={on ? "page" : undefined} className={`block rounded-lg px-3 py-1.5 text-xs font-bold ${on ? "bg-yellow-400 text-[#06054e]" : "text-white/90 hover:bg-white/15"}`}>{c.label}</Link>
+                            <Link href={c.href} aria-current={on ? "page" : undefined} className={`block rounded-lg px-3 py-1.5 text-xs font-bold ${on ? "bg-[var(--brand-accent)] text-[var(--brand-on-accent)]" : "text-white/90 hover:bg-white/15"}`}>{c.label}</Link>
                           </li>
                         );
                       })}
