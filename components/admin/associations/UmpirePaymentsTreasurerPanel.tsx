@@ -384,6 +384,28 @@ export default function UmpirePaymentsTreasurerPanel({
     });
   }
 
+  function repriceLines() {
+    startTransition(async () => {
+      const post = async (apply: boolean) => {
+        const res = await fetch(`${base}/umpire-payment-lines/reprice`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apply }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error ?? "Could not re-price");
+        return data as { changes: { fromCents: number; toCents: number; fromTier: string; toTier: string }[] };
+      };
+      try {
+        const dry = await post(false);
+        if (!dry.changes.length) { toast.success("Every pending line already matches the officials' current levels"); return; }
+        const net = dry.changes.reduce((s, c) => s + c.toCents - c.fromCents, 0) / 100;
+        if (!window.confirm(`Re-price ${dry.changes.length} pending line(s) to the officials' current levels? Net change: ${net >= 0 ? "+" : "-"}$${Math.abs(net).toFixed(2)}. Approved, paid and hand-edited lines are not touched.`)) return;
+        await post(true);
+        toast.success(`${dry.changes.length} line(s) re-priced`);
+        await loadLines();
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Could not re-price");
+      }
+    });
+  }
+
   function deletePendingLine(paymentLineId: string) {
     if (!window.confirm("Delete this pending payment line? This can't be undone.")) return;
     startTransition(async () => {
@@ -442,6 +464,15 @@ export default function UmpirePaymentsTreasurerPanel({
           >
             <RefreshCw size={16} />
             Reload
+          </button>
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 disabled:opacity-50"
+            disabled={isPending}
+            onClick={repriceLines}
+            title="Re-price pending lines to what each official now holds"
+          >
+            Re-price pending lines
           </button>
         </div>
 
