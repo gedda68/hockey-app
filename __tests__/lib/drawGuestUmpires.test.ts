@@ -42,3 +42,17 @@ describe("guest umpires in draw suggestions", () => {
     expect(r.suggestions).toHaveLength(0);
   });
 });
+
+describe("minimum gap in the draw", () => {
+  it("won't give an official two matches closer than the gap", async () => {
+    const { suggestUmpires } = await import("@/lib/draw/umpires");
+    const H = 3600_000, t0 = Date.parse("2026-06-06T09:00:00+10:00");
+    const m = (id: string, hours: number) => ({ id, start: t0 + hours * H, end: t0 + hours * H + 1.2 * H, venueId: "v", homeTeamId: `h${id}`, awayTeamId: `a${id}`, slots: 1 });
+    const official = { id: "u1", name: "U One", clubId: null, tier: 1, unavailable: false, unavailableDays: [], conflictTeamIds: [] };
+    const run = (gap: number) => suggestUmpires([m("a", 0), m("b", 1.5)], [official], { clubOf: {}, minGapMinutes: gap, maxPerDay: 5 });
+    expect(run(0).suggestions).toHaveLength(2);
+    const r = run(120);
+    expect(r.suggestions).toHaveLength(1);
+    expect(r.gaps).toHaveLength(1);
+  });
+});

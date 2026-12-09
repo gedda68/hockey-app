@@ -37,6 +37,8 @@ const UpdateSeasonCompetitionSchema = z.object({
   logoUrl: z.union([z.string().max(2048), z.null()]).optional(),
   displayName: z.union([z.string().max(160), z.null()]).optional(),
   homeAndAway: z.boolean().optional(),
+  /** A carnival: officials who work it that day work only it (see the association's official rules). */
+  isTournament: z.boolean().optional(),
   blockoutPeriods: z.array(SeasonBlockoutPeriodSchema).max(40).optional(),
   specialMatchPeriods: z.array(SeasonBlockoutPeriodSchema).max(20).optional(),
   finalsSeries: FinalsSeriesConfigSchema.optional(),
@@ -158,6 +160,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           : validated.displayName.trim();
     }
     if (validated.homeAndAway !== undefined) update.homeAndAway = validated.homeAndAway;
+    if (validated.isTournament !== undefined) update.isTournament = validated.isTournament;
     if (validated.blockoutPeriods !== undefined)
       update.blockoutPeriods = validated.blockoutPeriods;
     if (validated.specialMatchPeriods !== undefined)

@@ -49,6 +49,8 @@ export interface UmpOptions {
   offset?: string;
   travelMinutes?: number;
   maxPerDay?: number;
+  /** Least time between the start of one match and the start of the next for the same official (their association's rule). */
+  minGapMinutes?: number;
   /** Matches already allocated elsewhere (other competitions) as busy windows by official. */
   busy?: Record<string, { start: number; end: number; venueId?: string | null }[]>;
   /** Count of matches already given this season, so the load stays even. */
@@ -88,6 +90,7 @@ export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: Um
     const sameDay = mine.filter((w) => dayOf(w.start, off) === day);
     if (sameDay.length >= (u.maxPerDay ?? o.maxPerDay ?? 3)) return { ok: false, why: "daily limit" };
     for (const w of sameDay) {
+      if (o.minGapMinutes && Math.abs(m.start - w.start) < o.minGapMinutes * 60_000) return { ok: false, why: `needs ${o.minGapMinutes} minutes between matches` };
       const gap = m.start >= w.end ? m.start - w.end : w.start >= m.end ? w.start - m.end : -1;
       if (gap < 0) return { ok: false, why: "already allocated then" };
       if (w.venueId !== m.venueId && gap < travel) return { ok: false, why: "not enough travel time" };
