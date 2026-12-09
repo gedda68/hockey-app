@@ -1,6 +1,7 @@
 // PATCH /api/admin/clubs/[id]/status  { active: boolean, reason?: string }
 // Deactivate or reactivate a club. History is kept; only administrators of the club's association may do this.
 
+import { invalidatePortalFrames } from "@/lib/public/portalFrame";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { dbName } from "@/lib/dbName";
@@ -42,6 +43,7 @@ async function PATCH_handler(req: NextRequest, ctx: Ctx) {
     kind: "club", targetId: String(club.id ?? club.slug), name: club.name, active: body.active, by, reason: reason ?? null, at: set.updatedAt,
   }).catch(() => undefined);
 
+  invalidatePortalFrames();
   return NextResponse.json({ ok: true, active: body.active });
 }
 

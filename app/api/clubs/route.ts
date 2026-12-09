@@ -5,6 +5,7 @@
 //
 // Public club directory (name, slug, logo only) → GET /api/public/clubs
 
+import { invalidatePortalFrames } from "@/lib/public/portalFrame";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard } from "@/lib/access/enforce";
@@ -67,6 +68,7 @@ async function POST_handler(request: NextRequest) {
     const slug = slugOf(body.name);
     const db = (await clientPromise).db(dbName());
     const result = await db.collection("clubs").insertOne({ ...body, parentAssociationId: parent, slug, active: body.active !== false });
+    invalidatePortalFrames();
     return NextResponse.json({ success: true, id: result.insertedId, slug }, { status: 201 });
   } catch (error) {
     console.error("❌ Error creating club:", error);
@@ -103,6 +105,7 @@ async function PUT_handler(request: NextRequest) {
     const db = (await clientPromise).db(dbName());
     const result = await db.collection("clubs").updateOne({ id }, { $set: { ...updateData, updatedAt: new Date().toISOString() } });
     if (result.matchedCount === 0) return NextResponse.json({ error: "Club not found" }, { status: 404 });
+    invalidatePortalFrames();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("❌ Error updating club:", error);

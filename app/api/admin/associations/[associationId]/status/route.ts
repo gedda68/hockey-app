@@ -3,6 +3,7 @@
 // so an association cannot switch itself off. Deactivating one that still has active clubs or child associations needs
 // cascade: true, which deactivates those too. Nothing is deleted.
 
+import { invalidatePortalFrames } from "@/lib/public/portalFrame";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { dbName } from "@/lib/dbName";
@@ -69,6 +70,7 @@ async function PATCH_handler(req: NextRequest, ctx: Ctx) {
   await db.collection("associations").updateOne({ associationId }, { $set: lifecycleFields({ active: body.active, by, reason, at }, "association") });
   await db.collection("lifecycle_events").insertOne({ kind: "association", targetId: associationId, name: assoc.name, active: body.active, by, reason: reason ?? null, cascade: body.cascade === true, at }).catch(() => undefined);
 
+  invalidatePortalFrames();
   return NextResponse.json({ ok: true, active: body.active });
 }
 

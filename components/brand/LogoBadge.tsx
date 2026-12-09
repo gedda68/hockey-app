@@ -37,7 +37,8 @@ export function LogoBadge({ urls, name, initials, className = "h-11 w-11", textC
             }}
             className={`h-full w-full ${fill ? "object-cover" : "object-contain p-0.5"}`}
           />
-        : <span className={`${textClass} font-black text-[var(--brand-ink,#06054e)]`}>{initials}</span>}
+        // The initials are only a picture of the name, so say the name.
+        : <span role="img" aria-label={name} className={`${textClass} font-black text-[var(--brand-ink,#06054e)]`}><span aria-hidden>{initials}</span></span>}
     </span>
   );
 }
