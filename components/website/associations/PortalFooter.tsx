@@ -9,17 +9,37 @@ import type { PublicSitePartner } from "@/lib/tenant/tenantPartners";
 import type { PortalClub, RelatedAssociations, RelatedAssociation } from "@/lib/public/portalFrame";
 import { clubPortalHomeUrl } from "@/lib/tenant/subdomainUrls";
 
-/** A round badge with a logo; falls back to initials when there is no logo or it can't be loaded. */
-function Badge({ logo, logos, name, initials }: { logo?: string; logos?: string[]; name: string; initials: string }) {
-  const list = logos?.length ? logos : logo ? [logo] : [];
-  const [i, setI] = useState(0);
-  return i < list.length
-    // eslint-disable-next-line @next/next/no-img-element -- logo URL
-    ? <img src={list[i]} alt={name} onError={() => setI(i + 1)} className="h-full w-full object-contain" />
-    : <span className="text-xs font-black text-[var(--brand-ink)]">{initials}</span>;
+/** True when most visible pixels are light, so the logo would disappear on a white badge. */
+function isLightLogo(img: HTMLImageElement): boolean {
+  try {
+    const c = document.createElement("canvas"); c.width = c.height = 24;
+    const ctx = c.getContext("2d"); if (!ctx) return false;
+    ctx.drawImage(img, 0, 0, 24, 24);
+    const d = ctx.getImageData(0, 0, 24, 24).data;
+    let n = 0, sum = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { n++; sum += (d[i] + d[i + 1] + d[i + 2]) / 3; }
+    return n > 20 && sum / n > 200;
+  } catch { return false; } // cross-origin image: can't inspect, keep the white badge
 }
 
-const badge = "flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-white/30 transition hover:scale-105 hover:ring-[var(--brand-accent)]";
+/** A round badge with a logo (tries each format in turn); light logos get a dark backing; initials when none load. */
+function Badge({ logo, logos, name, initials, size = "full" }: { logo?: string; logos?: string[]; name: string; initials: string; size?: "full" | "sm" }) {
+  const list = logos?.length ? logos : logo ? [logo] : [];
+  const [i, setI] = useState(0);
+  const [light, setLight] = useState(false);
+  const shown = i < list.length;
+  const wrap = size === "sm" ? "h-5 w-5" : "h-full w-full";
+  return (
+    <span className={`flex ${wrap} items-center justify-center overflow-hidden rounded-full ${light ? "bg-[var(--brand-frame,#06054e)]" : "bg-white"} ${size === "sm" ? "" : "p-0"}`}>
+      {shown
+        // eslint-disable-next-line @next/next/no-img-element -- logo URL
+        ? <img src={list[i]} alt={name} onError={() => setI(i + 1)} onLoad={(e) => setLight(isLightLogo(e.currentTarget))} className="h-full w-full object-contain p-0.5" />
+        : <span className={`${size === "sm" ? "text-[7px]" : "text-xs"} font-black text-[var(--brand-ink,#06054e)]`}>{initials}</span>}
+    </span>
+  );
+}
+
+const badge = "flex h-11 w-11 items-center justify-center overflow-hidden rounded-full ring-1 ring-white/30 transition hover:scale-105 hover:ring-[var(--brand-accent)]";
 
 /**
  * The row of logos above the partners bar: the association's clubs, or, when it has none, the associations that
@@ -60,15 +80,7 @@ function AssocLink({ a }: { a: RelatedAssociation }) {
   return (
     <li>
       <a href={a.href} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">
-        {a.logo
-          // eslint-disable-next-line @next/next/no-img-element -- association logo URL
-          ? <img src={a.logo} alt="" onError={(e) => {
-            const el = e.currentTarget;
-            const list = a.logos ?? [];
-            const next = Number(el.dataset.i ?? "0") + 1;
-            if (next < list.length) { el.dataset.i = String(next); el.src = list[next]; } else el.style.display = "none";
-          }} className="h-5 w-5 rounded-full bg-white object-contain" />
-          : null}
+        <Badge logo={a.logo} logos={a.logos} name={a.name} initials={(a.code || a.name).slice(0, 3).toUpperCase()} size="sm" />
         {a.name}
         <span aria-hidden className="text-white/60">↗</span>
       </a>
