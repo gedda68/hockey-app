@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { evaluateFixtureUmpireAssignments } from "@/lib/officiating/umpireCoiAndAvailability";
 
-type Row = Record<string, any>;
+type Row = Record<string, unknown>;
+type Chain = { project: () => Chain; limit: () => Chain; sort: () => Chain; toArray: () => Promise<Row[]> };
 function db(fixtures: Row[], comps: Row[], rules: Row | null = null) {
   return {
     collection: (n: string) => ({
-      find: () => { const rows = n === "league_fixtures" ? fixtures : n === "season_competitions" ? comps : []; const c: any = { project: () => c, limit: () => c, sort: () => c, toArray: async () => rows }; return c; },
+      find: () => { const rows = n === "league_fixtures" ? fixtures : n === "season_competitions" ? comps : []; const c: Chain = { project: () => c, limit: () => c, sort: () => c, toArray: async () => rows }; return c; },
       findOne: async () => (n === "association_official_rules" ? rules : null),
     }),
   } as never;
