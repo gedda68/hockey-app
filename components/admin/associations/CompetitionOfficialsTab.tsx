@@ -6,6 +6,7 @@ import { AlertTriangle, Plus, X } from "lucide-react";
 import { hasLapsed } from "@/lib/officiating/acceptDeadline";
 import OfficialRulesPanel from "@/components/admin/associations/OfficialRulesPanel";
 import TechnicalPositionsPanel from "@/components/admin/associations/TechnicalPositionsPanel";
+import SupplyObligationsPanel from "@/components/admin/associations/SupplyObligationsPanel";
 
 interface Slot { umpireType: string; umpireId: string; name: string; allocationStatus?: string; attendance?: string; isStandby?: boolean; [k: string]: unknown }
 interface Match { fixtureId: string; round: number; scheduledStart: string | null; status: string; home: string; away: string; umpires: Slot[]; interested?: { umpireId: string; name: string }[]; reserveNeeded?: boolean }
@@ -99,6 +100,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
     <div className="space-y-4">
       <OfficialRulesPanel associationId={associationId} seasonCompetitionId={seasonCompetitionId} />
       <TechnicalPositionsPanel seasonCompetitionId={seasonCompetitionId} />
+      <SupplyObligationsPanel seasonCompetitionId={seasonCompetitionId} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           {([["all", `All matches (${matches.length})`], ["unassigned", `Needs officials (${withNone})`]] as const).map(([k, l]) => (
