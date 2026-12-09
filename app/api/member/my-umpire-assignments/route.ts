@@ -16,6 +16,8 @@ import {
   PatchMyUmpireAssignmentBodySchema,
   type PatchMyUmpireAssignmentBody,
 } from "@/lib/db/schemas/memberUmpireAssignments.schema";
+import { hasLapsed } from "@/lib/officiating/acceptDeadline";
+import { notifyDecline } from "@/lib/officiating/coordinators";
 import {
   flattenAssignmentsFromFixtures,
   mergeUmpireSlotAllocationStatus,
@@ -131,6 +133,11 @@ async function PATCH_handler(request: NextRequest) {
     return NextResponse.json({ error: "Not your assignment" }, { status: 403 });
   }
 
+  // Acceptance closes two days before the match; declining is always allowed.
+  if (body.allocationStatus === "accepted" && hasLapsed(slot as { allocationStatus?: string; dateAllocated?: string | null }, (fixture.scheduledStart as string | null | undefined) ?? null)) {
+    return NextResponse.json({ error: "The time to accept this match has passed. Please contact your coordinator." }, { status: 409 });
+  }
+
   const nowIso = new Date().toISOString();
   umpires[body.slotIndex] = mergeUmpireSlotAllocationStatus(
     slot,
@@ -172,6 +179,15 @@ async function PATCH_handler(request: NextRequest) {
     );
   }
 
+  if (body.allocationStatus === "declined") {
+    await notifyDecline(db, {
+      associationId: String(fixture.owningAssociationId ?? ""),
+      official: (await db.collection("members").findOne({ memberId }, { projection: { firstName: 1, lastName: 1 } }).then((m) => [m?.firstName, m?.lastName].filter(Boolean).join(" ")).catch(() => "")) || "An official",
+      role: String(slot.umpireType ?? "official"),
+      fixtureLabel: `round ${fixture.round ?? "?"}`,
+      when: fixture.scheduledStart ? new Date(String(fixture.scheduledStart)).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" }) : "time to be confirmed",
+    });
+  }
   return NextResponse.json({ ok: true, allocationStatus: body.allocationStatus });
 }
 

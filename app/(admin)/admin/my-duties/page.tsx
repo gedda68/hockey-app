@@ -8,10 +8,11 @@ import { Loader2, MapPin } from "lucide-react";
 
 import PageHeader from "@/components/admin/PageHeader";
 import { dutyOutcome, OUTCOME_LABEL } from "@/lib/member/umpireSelfService";
+import { acceptDeadline } from "@/lib/officiating/acceptDeadline";
 import OpenMatches from "@/components/member/OpenMatches";
 interface Duty {
   fixtureId: string; seasonCompetitionId: string; slotIndex: number; umpireType: string;
-  allocationStatus?: string; isStandby?: boolean; fixtureStatus?: string; attendance?: string; scheduledStart?: string | null; venueName?: string | null; round?: number;
+  allocationStatus?: string; isStandby?: boolean; fixtureStatus?: string; attendance?: string; dateAllocated?: string; scheduledStart?: string | null; venueName?: string | null; round?: number;
 }
 
 const when = (iso?: string | null) =>
@@ -47,7 +48,8 @@ export default function MyDutiesPage() {
   };
 
   const upcoming = (duties ?? []).filter((d) => dutyOutcome(d) === "upcoming");
-  const earlier = (duties ?? []).filter((d) => !upcoming.includes(d));
+  const lapsed = (duties ?? []).filter((d) => dutyOutcome(d) === "lapsed");
+  const earlier = (duties ?? []).filter((d) => !upcoming.includes(d) && !lapsed.includes(d));
 
   const card = (d: Duty, actions: boolean) => {
     const key = `${d.fixtureId}-${d.slotIndex}`;
@@ -59,6 +61,7 @@ export default function MyDutiesPage() {
             {d.umpireType || "Official"}{d.isStandby ? " (standby)" : ""}{d.round ? ` · Round ${d.round}` : ""}
           </p>
           <p className="text-xs font-semibold text-slate-500">{when(d.scheduledStart)}</p>
+          {status !== "accepted" && actions && acceptDeadline(d.scheduledStart, d.dateAllocated) && <p className="text-xs font-semibold text-amber-700">Reply by {when(acceptDeadline(d.scheduledStart, d.dateAllocated)!.toISOString())}</p>}
           {d.venueName && <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-slate-400"><MapPin size={12} />{d.venueName}</p>}
         </div>
         {actions && status !== "declined" ? (
@@ -88,7 +91,7 @@ export default function MyDutiesPage() {
         </div>
       ) : (
         <>
-          <div className="space-y-3">{upcoming.map((d) => card(d, true))}</div>
+          <div className="space-y-3">{upcoming.map((d) => card(d, true))}{lapsed.map((d) => card(d, false))}</div>
           {earlier.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-xs font-black uppercase tracking-widest text-slate-400">Earlier</h2>

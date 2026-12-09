@@ -1,3 +1,4 @@
+import { hasLapsed } from "@/lib/officiating/acceptDeadline";
 // Helpers for member umpire self-service (GET/PATCH my-umpire-assignments).
 
 export type UmpireAssignmentRow = {
@@ -14,6 +15,7 @@ export type UmpireAssignmentRow = {
   round?: number;
   fixtureStatus?: string;
   attendance?: string;
+  dateAllocated?: string;
 };
 
 /**
@@ -50,6 +52,7 @@ export function flattenAssignmentsFromFixtures(
         allocationStatus?: string;
         isStandby?: boolean;
         attendance?: string;
+        dateAllocated?: string;
       };
       if (!s?.umpireId || !idSet.has(String(s.umpireId))) return;
       assignments.push({
@@ -66,6 +69,7 @@ export function flattenAssignmentsFromFixtures(
         round: typeof doc.round === "number" ? doc.round : undefined,
         fixtureStatus: typeof doc.status === "string" ? doc.status : undefined,
         attendance: s.attendance,
+        dateAllocated: s.dateAllocated,
       });
     });
   }
@@ -87,19 +91,20 @@ export function mergeUmpireSlotAllocationStatus(
   };
 }
 
-export type DutyOutcome = "upcoming" | "completed" | "cancelled" | "no_show" | "declined" | "past_unconfirmed";
+export type DutyOutcome = "lapsed" | "upcoming" | "completed" | "cancelled" | "no_show" | "declined" | "past_unconfirmed";
 
 /** What happened to this duty: the match was cancelled, they declined, they didn't attend, it was done, or it is still ahead. */
-export function dutyOutcome(d: { allocationStatus?: string; fixtureStatus?: string; attendance?: string; scheduledStart?: string | null }, now: Date = new Date()): DutyOutcome {
+export function dutyOutcome(d: { allocationStatus?: string; fixtureStatus?: string; attendance?: string; scheduledStart?: string | null; dateAllocated?: string }, now: Date = new Date()): DutyOutcome {
   if (d.fixtureStatus === "cancelled") return "cancelled";
   if (d.allocationStatus === "declined") return "declined";
   if (d.attendance === "no_show") return "no_show";
   if (d.attendance === "attended" || d.fixtureStatus === "completed") return "completed";
+  if (hasLapsed(d, d.scheduledStart, now) && !(d.scheduledStart && Date.parse(d.scheduledStart) < now.getTime())) return "lapsed";
   const t = d.scheduledStart ? Date.parse(d.scheduledStart) : NaN;
   if (Number.isFinite(t) && t < now.getTime() - 6 * 3600_000) return "past_unconfirmed";
   return "upcoming";
 }
 
 export const OUTCOME_LABEL: Record<DutyOutcome, string> = {
-  upcoming: "Upcoming", completed: "Completed", cancelled: "Match cancelled", no_show: "Did not attend", declined: "Declined", past_unconfirmed: "Played, awaiting confirmation",
+  lapsed: "Reply window closed", upcoming: "Upcoming", completed: "Completed", cancelled: "Match cancelled", no_show: "Did not attend", declined: "Declined", past_unconfirmed: "Played, awaiting confirmation",
 };

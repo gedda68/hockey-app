@@ -16,7 +16,7 @@ describe("dutyCandidates", () => {
     expect(c.link).toBe("/admin/my-duties");
   });
   it("makes the reply more urgent inside three days", () => {
-    expect(dutyCandidates([duty({})], now)[0].title).toContain("reply needed");
+    expect(dutyCandidates([duty({ dateAllocated: now.toISOString() })], now)[0].title).toContain("reply needed");
   });
   it("reminds someone who accepted only in the three days before", () => {
     expect(dutyCandidates([duty({ allocationStatus: "accepted" })], now)[0].type).toBe("duty_reminder");

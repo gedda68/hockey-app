@@ -1,3 +1,4 @@
+import { acceptDeadline } from "@/lib/officiating/acceptDeadline";
 // lib/notifications/candidates.ts
 // Turns what's coming up (matches, nomination deadlines, events, things waiting on you) into notifications.
 // Pure: the engine loads the data and stores what comes out.
@@ -209,7 +210,7 @@ export function approvalCandidates(w: WaitingOnMe, now: Date): Candidate[] {
 export interface DutyLike {
   fixtureId: string; scheduledStart: string | null; venueName?: string | null; round?: number;
   /** "umpire", "technical official", "scorer"... */
-  role: string; allocationStatus?: string; isStandby?: boolean; fixtureStatus?: string;
+  role: string; allocationStatus?: string; isStandby?: boolean; fixtureStatus?: string; dateAllocated?: string | null;
 }
 
 const roleText = (r: string) => { const t = r.replace(/[_-]+/g, " ").trim().toLowerCase() || "official"; return t === "umpire" ? "umpire" : t; };
@@ -232,8 +233,10 @@ export function dutyCandidates(duties: DutyLike[], now: Date, remindWithinHours 
       if (t - now.getTime() > remindWithinHours * HOUR) continue;
       out.push({ ...base, dedupeKey: `duty-reminder:${d.fixtureId}:${role}`, type: "duty_reminder", title: `Upcoming match: ${role}`, message: `${whenText(d.scheduledStart)}${where}` });
     } else {
+      const deadline = acceptDeadline(d.scheduledStart, d.dateAllocated);
+      if (deadline && now.getTime() > deadline.getTime()) continue; // the reply window has closed; the coordinator has been told
       const soon = t - now.getTime() <= remindWithinHours * HOUR;
-      out.push({ ...base, dedupeKey: `duty-offer:${d.fixtureId}:${role}`, type: "duty_offer", title: `You have been allocated as ${role}${soon ? ": reply needed" : ""}`, message: `${whenText(d.scheduledStart)}${where}. Accept or decline.` });
+      out.push({ ...base, dedupeKey: `duty-offer:${d.fixtureId}:${role}`, type: "duty_offer", title: `You have been allocated as ${role}${soon ? ": reply needed" : ""}`, message: `${whenText(d.scheduledStart)}${where}. Accept or decline${deadline ? ` by ${whenText(deadline.toISOString())}` : ""}.` });
     }
   }
   return out;
