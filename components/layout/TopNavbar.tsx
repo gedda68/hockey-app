@@ -3,7 +3,6 @@
 
 import { useState, useEffect, useRef, useId, useSyncExternalStore } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   Calendar,
@@ -16,6 +15,8 @@ import {
   Play,
   LogIn,
 } from "lucide-react";
+import { LogoBadge } from "@/components/brand/LogoBadge";
+import { associationLogoUrls, clubLogoUrls } from "@/lib/brand/logoCandidates";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 import type { PublicSitePartner } from "@/lib/tenant/tenantPartners";
 import { PUBLIC_NAV } from "@/lib/public/publicNav";
@@ -69,6 +70,18 @@ function SponsorRail({ partners, align }: { partners: PublicSitePartner[]; align
         );
       })}
     </ul>
+  );
+}
+
+/** The current association/club logo, shown at the left of the header; falls back to files in public/icons, then initials. */
+function TenantMark({ tenant, className }: { tenant: PublicTenantPayload | null | undefined; className: string }) {
+  if (!tenant) return <LogoBadge urls={["/icons/BHA-bg.png"]} name="Brisbane Hockey Association" initials="BHA" className={className} />;
+  const urls = tenant.kind === "association"
+    ? associationLogoUrls(tenant.id, tenant.logo)
+    : clubLogoUrls([tenant.shortName, tenant.portalSlug, tenant.pathSlug, tenant.id], tenant.logo);
+  return (
+    <LogoBadge key={tenant.id} urls={urls} name={tenant.displayName} initials={(tenant.shortName || tenant.displayName).slice(0, 3).toUpperCase()}
+      className={`${className} ring-2 ring-white/40 shadow`} textClass="text-sm" />
   );
 }
 
@@ -174,8 +187,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
               aria-label={`${headerTitle} home`}
               className="flex min-w-0 items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:gap-4"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- association logo (falls back to the BHA mark) */}
-              <img src={portalTenant?.logo || "/icons/BHA-bg.png"} alt="" className="h-12 w-auto max-w-[30vw] shrink-0 rounded-lg object-contain drop-shadow sm:h-14 md:h-[4.5rem]" />
+              <TenantMark tenant={portalTenant} className="h-12 w-12 sm:h-14 sm:w-14 md:h-[4.5rem] md:w-[4.5rem]" />
               <span style={portalTenant && !usePublicHeaderBanner ? { color: textOnBlend([portalTenant.primaryColor, portalTenant.accentColor, portalTenant.secondaryColor]) } : undefined} className="truncate text-xl font-black uppercase leading-tight tracking-wide text-white drop-shadow sm:text-3xl md:text-4xl lg:text-5xl">
                 {headerTitle}
               </span>
@@ -210,23 +222,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
                 aria-label="Home"
                 className="flex shrink-0 items-center self-stretch py-0.5 -ml-0.5 sm:-ml-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-lg"
               >
-                {portalTenant?.logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- remote club/assoc logos
-                  <img
-                    src={portalTenant.logo}
-                    alt={portalTenant.displayName}
-                    className="h-12 w-auto max-h-[calc(var(--public-header-height)-3.25rem)] sm:h-14 md:h-[3.75rem] max-w-[min(320px,46vw)] object-contain object-left rounded-lg bg-white/10 px-1 sm:px-1.5 py-0.5"
-                  />
-                ) : (
-                  <Image
-                    src="/icons/BHA-bg.png"
-                    alt="Brisbane Hockey Association"
-                    width={160}
-                    height={64}
-                    className="object-contain object-left h-12 w-auto max-h-[calc(var(--public-header-height)-3.25rem)] sm:h-14 md:h-[3.75rem] max-w-[min(280px,46vw)]"
-                    priority
-                  />
-                )}
+                <TenantMark tenant={portalTenant} className="h-12 w-12 sm:h-14 sm:w-14 md:h-[3.75rem] md:w-[3.75rem]" />
               </Link>
               <span className="hidden sm:inline font-extrabold text-white text-[10px] sm:text-xs md:text-sm uppercase tracking-wide leading-tight min-w-0 flex-1 md:max-w-[14rem] lg:max-w-[20rem] truncate">
                 {portalTenant?.displayName ?? "Brisbane Hockey Association"}

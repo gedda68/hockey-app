@@ -10,6 +10,7 @@ import { associationEventConditions, associationChain } from "@/lib/events/visib
 import { queryEvents, type SiteEvent, type SiteNomination } from "@/lib/public/clubSite";
 import { listPublicClubsByAssociation } from "@/lib/public/publicClubs";
 import { listPublicLeagues } from "@/lib/public/publicLeagues";
+import { associationLogoUrls } from "@/lib/brand/logoCandidates";
 import { associationPortalPageUrl } from "@/lib/tenant/subdomainUrls";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 import type { UpcomingLite } from "@/components/website/home/HomeDivisionExplorer";
@@ -37,14 +38,11 @@ async function part<T>(fallback: T, fn: () => Promise<T>): Promise<T> {
 }
 
 /** A logo for an association: what it has saved, else the file named after it in public/icons/associations (id.png). */
-export const LOGO_EXTENSIONS = ["png", "jpg", "jpeg", "svg", "webp", "gif"] as const;
-
-/** Every logo to try for an association: the one it saved, then public/icons/associations/<id>.<ext> for each format. */
+/** Every logo to try for an association: the one it saved, then public/icons/associations/<id>.<ext>. */
 export function associationLogoCandidates(d: Record<string, unknown>): string[] {
   const b = (d.branding ?? {}) as Record<string, unknown>;
   const saved = [b.logo, b.logoUrl, d.logo].find((v) => typeof v === "string" && v.trim()) as string | undefined;
-  const id = encodeURIComponent(String(d.associationId));
-  return [...(saved?.trim() ? [saved.trim()] : []), ...LOGO_EXTENSIONS.map((e) => `/icons/associations/${id}.${e}`)];
+  return associationLogoUrls(String(d.associationId), saved);
 }
 
 export function associationLogo(d: Record<string, unknown>): string {
