@@ -2,11 +2,12 @@
 // An official can put their hand up ("I can do this"); the coordinator sees the interest and makes the allocation.
 import type { Db } from "mongodb";
 import { hasLapsed } from "@/lib/officiating/acceptDeadline";
+import { FIELD_UMPIRES, hasReserve, reserveRequirementFor } from "@/lib/officiating/reserveRule";
 import { evaluateFixtureUmpireAssignments } from "@/lib/officiating/umpireCoiAndAvailability";
 
 type Doc = Record<string, unknown>;
 export const INTEREST_COL = "umpire_interest";
-export const DEFAULT_UMPIRES_PER_MATCH = 2;
+export const DEFAULT_UMPIRES_PER_MATCH = FIELD_UMPIRES;
 
 /** Slots that still count: not declined and not standby. */
 export function filledSlots(umpires: unknown, scheduledStart?: string | null, now: Date = new Date()): number {
@@ -27,7 +28,7 @@ export function alreadyOn(umpires: unknown, ids: Set<string>): boolean {
 
 export interface OpenMatch {
   fixtureId: string; seasonCompetitionId: string; owningAssociationId: string; scheduledStart: string | null;
-  venueName: string | null; round?: number; open: number; canDo: boolean; reasons: string[]; interested: boolean;
+  venueName: string | null; round?: number; open: number; reserveNeeded: boolean; canDo: boolean; reasons: string[]; interested: boolean;
 }
 
 /**
@@ -41,21 +42,17 @@ export async function openMatchesFor(db: Db, input: { memberId: string; ids: Set
     owningAssociationId: { $in: input.associationIds },
     scheduledStart: { $gte: now.toISOString(), $lte: new Date(now.getTime() + (input.days ?? 45) * 86400000).toISOString() },
     status: { $nin: ["cancelled", "completed"] },
-  }, { projection: { fixtureId: 1, seasonCompetitionId: 1, owningAssociationId: 1, scheduledStart: 1, venueName: 1, round: 1, umpires: 1, homeTeamId: 1, awayTeamId: 1 } }).sort({ scheduledStart: 1 }).limit(300).toArray()) as Doc[];
+  }, { projection: { fixtureId: 1, seasonCompetitionId: 1, owningAssociationId: 1, scheduledStart: 1, venueName: 1, round: 1, matchLevel: 1, stage: 1, roundType: 1, roundName: 1, umpires: 1, homeTeamId: 1, awayTeamId: 1 } }).sort({ scheduledStart: 1 }).limit(300).toArray()) as Doc[];
 
-  const rulesByAssoc = new Map<string, number>();
+  const needsReserve = await reserveRequirementFor(db, fixtures);
   const mine = (await db.collection(INTEREST_COL).find({ umpireId: input.memberId, withdrawnAt: null }).limit(500).toArray()) as Doc[];
   const interested = new Set(mine.map((i) => String(i.fixtureId)));
 
   const out: OpenMatch[] = [];
   for (const f of fixtures) {
     const aid = String(f.owningAssociationId ?? "");
-    if (!rulesByAssoc.has(aid)) {
-      const r = (await db.collection("association_official_rules").findOne({ associationId: aid })) as Doc | null;
-      const n = Number(r?.umpiresPerMatch);
-      rulesByAssoc.set(aid, Number.isInteger(n) && n >= 1 && n <= 6 ? n : DEFAULT_UMPIRES_PER_MATCH);
-    }
-    const open = openSlots(f.umpires, rulesByAssoc.get(aid), (f.scheduledStart as string) ?? null, now);
+    const reserveNeeded = needsReserve(f) && !hasReserve(f.umpires);
+    const open = openSlots(f.umpires, FIELD_UMPIRES, (f.scheduledStart as string) ?? null, now) + (reserveNeeded ? 1 : 0);
     if (open === 0 || alreadyOn(f.umpires, input.ids)) continue;
     if (out.length >= 50) break;
     const check = await evaluateFixtureUmpireAssignments(db, {
@@ -68,7 +65,7 @@ export async function openMatchesFor(db: Db, input: { memberId: string; ids: Set
     out.push({
       fixtureId: String(f.fixtureId), seasonCompetitionId: String(f.seasonCompetitionId ?? ""), owningAssociationId: aid,
       scheduledStart: (f.scheduledStart as string) ?? null, venueName: (f.venueName as string) ?? null,
-      round: typeof f.round === "number" ? f.round : undefined, open, canDo: reasons.length === 0, reasons, interested: interested.has(String(f.fixtureId)),
+      round: typeof f.round === "number" ? f.round : undefined, open, reserveNeeded, canDo: reasons.length === 0, reasons, interested: interested.has(String(f.fixtureId)),
     });
   }
   return out;

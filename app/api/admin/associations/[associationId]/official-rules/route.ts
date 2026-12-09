@@ -19,7 +19,7 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   const scope = await requireResourceAccess(request, "association", associationId);
   if (scope.response) return scope.response;
   const d = await (await clientPromise).db().collection(COL).findOne({ associationId });
-  return NextResponse.json({ rules: d ? { minGapMinutes: d.minGapMinutes, tournamentExclusive: d.tournamentExclusive !== false, enforcement: d.enforcement === "warn" ? "warn" : "block" } : DEFAULT_RULES, isDefault: !d });
+  return NextResponse.json({ rules: d ? { minGapMinutes: d.minGapMinutes, tournamentExclusive: d.tournamentExclusive !== false, enforcement: d.enforcement === "warn" ? "warn" : "block", reserveRequiredTournament: d.reserveRequiredTournament === true, reserveRequiredFinals: d.reserveRequiredFinals === true } : DEFAULT_RULES, isDefault: !d });
 }
 
 async function PUT_handler(request: NextRequest, ctx: Ctx) {

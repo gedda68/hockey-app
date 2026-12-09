@@ -65,7 +65,7 @@ export interface UmpOptions {
   /** Count of matches already given this season, so the load stays even. */
   priorLoad?: Record<string, number>;
 }
-export interface Suggestion { matchId: string; slotIndex: number; umpireId: string; umpireName: string; umpireType: string; notes: string[]; guest?: boolean; homeAssociationId?: string }
+export interface Suggestion { matchId: string; slotIndex: number; umpireId: string; umpireName: string; umpireType: string; reserve?: boolean; notes: string[]; guest?: boolean; homeAssociationId?: string }
 export interface Gap { matchId: string; slotIndex: number; reason: string }
 
 /** Qualification tier from the register's level text. */
@@ -149,7 +149,7 @@ export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: Um
       if ((o.priorLoad?.[pick.id] ?? 0) + (load[pick.id] ?? 0) === 0) notes.push("no matches yet");
       if (pick.guest) notes.push(`guest${pick.homeAssociationId ? ` from ${pick.homeAssociationId}` : ""}`);
       add(pick.id, { start: m.start, end: m.end, venueId: m.venueId, competitionId: m.competitionId });
-      suggestions.push({ matchId: m.id, slotIndex: s, umpireId: pick.id, umpireName: pick.name, umpireType: `Match Umpire ${s + 1}`, notes, ...(pick.guest ? { guest: true, homeAssociationId: pick.homeAssociationId } : {}) });
+      suggestions.push({ matchId: m.id, slotIndex: s, umpireId: pick.id, umpireName: pick.name, umpireType: s >= 2 ? "Reserve Umpire" : `Match Umpire ${s + 1}`, ...(s >= 2 ? { reserve: true } : {}), notes, ...(pick.guest ? { guest: true, homeAssociationId: pick.homeAssociationId } : {}) });
     }
   }
   return { suggestions, gaps, load };

@@ -43,7 +43,7 @@ describe("tournaments and settings", () => {
     expect(isTournamentCompetition(null)).toBe(false);
   });
   it("validates settings", () => {
-    expect(validRules({ minGapMinutes: 90, enforcement: "warn" })).toEqual({ ok: true, value: { minGapMinutes: 90, tournamentExclusive: true, enforcement: "warn" } });
+    expect(validRules({ minGapMinutes: 90, enforcement: "warn" })).toEqual({ ok: true, value: { minGapMinutes: 90, tournamentExclusive: true, enforcement: "warn", reserveRequiredTournament: false, reserveRequiredFinals: false } });
     expect(validRules({ minGapMinutes: 900 }).ok).toBe(false);
     expect(validRules({ enforcement: "ignore" }).ok).toBe(false);
   });

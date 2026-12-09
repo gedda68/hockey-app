@@ -3,15 +3,19 @@
 import { dayInZone } from "@/lib/member/availability";
 
 export type Enforcement = "block" | "warn";
-export interface OfficialRules { minGapMinutes: number; tournamentExclusive: boolean; enforcement: Enforcement }
-export const DEFAULT_RULES: OfficialRules = { minGapMinutes: 120, tournamentExclusive: true, enforcement: "block" };
+export interface OfficialRules {
+  minGapMinutes: number; tournamentExclusive: boolean; enforcement: Enforcement;
+  /** Every match has two umpires; a third, the reserve umpire, is optional unless these say otherwise. */
+  reserveRequiredTournament: boolean; reserveRequiredFinals: boolean;
+}
+export const DEFAULT_RULES: OfficialRules = { minGapMinutes: 120, tournamentExclusive: true, enforcement: "block", reserveRequiredTournament: false, reserveRequiredFinals: false };
 
 export function validRules(raw: Record<string, unknown>): { ok: true; value: OfficialRules } | { ok: false; error: string } {
   const gap = Math.round(Number(raw.minGapMinutes ?? DEFAULT_RULES.minGapMinutes));
   if (!Number.isFinite(gap) || gap < 0 || gap > 480) return { ok: false, error: "The gap between matches must be 0 to 480 minutes." };
   const enforcement = raw.enforcement === "warn" ? "warn" : raw.enforcement === "block" || raw.enforcement === undefined ? "block" : null;
   if (!enforcement) return { ok: false, error: "Enforcement is either block or warn." };
-  return { ok: true, value: { minGapMinutes: gap, tournamentExclusive: raw.tournamentExclusive !== false, enforcement } };
+  return { ok: true, value: { minGapMinutes: gap, tournamentExclusive: raw.tournamentExclusive !== false, enforcement, reserveRequiredTournament: raw.reserveRequiredTournament === true, reserveRequiredFinals: raw.reserveRequiredFinals === true } };
 }
 
 /** A competition is a tournament when flagged, or when it calls itself one. */

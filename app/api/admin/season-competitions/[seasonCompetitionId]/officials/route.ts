@@ -6,6 +6,7 @@ import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
+import { hasReserve, reserveRequirementFor } from "@/lib/officiating/reserveRule";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
 
 type Params = { params: Promise<{ seasonCompetitionId: string }> };
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const [fixtures, register] = await Promise.all([
       db.collection("league_fixtures").find({ seasonCompetitionId })
-        .project({ _id: 0, fixtureId: 1, round: 1, homeTeamId: 1, awayTeamId: 1, scheduledStart: 1, status: 1, umpires: 1 }).toArray(),
+        .project({ _id: 0, fixtureId: 1, round: 1, homeTeamId: 1, awayTeamId: 1, scheduledStart: 1, status: 1, matchLevel: 1, stage: 1, roundType: 1, roundName: 1, umpires: 1 }).toArray(),
       db.collection("association_official_register").find({ associationId })
         .project({ _id: 0, officialRecordId: 1, displayName: 1, memberId: 1, umpireNumber: 1, levelLabel: 1, allocationAvailability: 1, unavailableUntil: 1 }).toArray(),
     ]);
@@ -65,6 +66,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     }
     officials.sort((a, b) => a.displayName.localeCompare(b.displayName));
 
+    const needsReserve = await reserveRequirementFor(db, fixtures.map((f) => ({ ...f, owningAssociationId: associationId, seasonCompetitionId })));
     const matches = fixtures
       .map((f) => ({
         fixtureId: f.fixtureId as string,
@@ -73,6 +75,7 @@ export async function GET(request: NextRequest, { params }: Params) {
         status: (f.status as string) ?? "scheduled",
         home: teamName.get(f.homeTeamId as string) ?? (f.homeTeamId as string),
         away: teamName.get(f.awayTeamId as string) ?? (f.awayTeamId as string),
+        reserveNeeded: needsReserve({ ...f, owningAssociationId: associationId, seasonCompetitionId }) && !hasReserve(f.umpires),
         interested: (interestByFixture.get(f.fixtureId as string) ?? []).map((i) => ({ umpireId: i.umpireId, name: nameByUmpireId.get(i.umpireId) ?? i.umpireId })),
         umpires: ((f.umpires as Record<string, unknown>[] | null) ?? []).map((u) => ({
           ...u,
