@@ -327,7 +327,9 @@ export async function GET(request: NextRequest) {
       query.state = state;
     }
 
-    if (status) {
+    if (status === "all") {
+      // Every club, whatever its status
+    } else if (status) {
       query.active = status === "active";
     } else {
       // Default to active clubs only

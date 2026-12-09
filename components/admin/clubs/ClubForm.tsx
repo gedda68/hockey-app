@@ -24,6 +24,7 @@ import Link from "next/link";
 import { ToastContainer, useToast } from "@/components/ui/Toast";
 import { useAdminEditingScope } from "@/components/admin/AdminEditingScopeProvider";
 import { useAuth } from "@/lib/auth/AuthContext";
+import ClubStatusPanel from "@/components/admin/clubs/ClubStatusPanel";
 import { getErrorMessage } from "@/lib/utils/errors";
 
 // Types
@@ -618,6 +619,16 @@ export default function ClubForm({
             ) : null}
           </div>
         </div>
+
+        {isEdit && clubId && initialData ? (
+          <ClubStatusPanel
+            clubRef={clubId}
+            name={initialData.name || "this club"}
+            active={initialData.active}
+            deactivatedAt={initialData.deactivatedAt}
+            deactivatedReason={initialData.deactivatedReason}
+          />
+        ) : null}
 
         {/* Section Nav */}
         <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 p-6">

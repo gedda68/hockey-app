@@ -141,7 +141,7 @@ export default function ClubsList() {
 
   const canToggleActive = canChangeLifecycle(user?.role);
   const toggleActive = async (club: Club) => {
-    const next = !club.active;
+    const next = club.active === false;
     const msg = next
       ? `Reactivate ${club.name}? It will appear in the association again.`
       : `Deactivate ${club.name}? Its history is kept, but it will no longer appear in the association's clubs, menus or pickers.`;
@@ -280,7 +280,7 @@ export default function ClubsList() {
                 onChange={(e) => setFilterStatus(e.target.value)}
                 className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-100 rounded-xl font-bold focus:border-yellow-400 outline-none"
               >
-                <option value="">All Status</option>
+                <option value="all">All Status</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
@@ -344,9 +344,18 @@ export default function ClubsList() {
             {filteredClubs.map((club) => (
               <div
                 key={club.id}
-                className="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden hover:shadow-2xl transition-all cursor-pointer group"
+                className={`relative rounded-2xl overflow-hidden transition-all cursor-pointer group ${
+                  club.active !== false
+                    ? "bg-white shadow-xl border border-slate-100 hover:shadow-2xl"
+                    : "bg-slate-100 border-2 border-dashed border-slate-300 grayscale opacity-80 hover:opacity-100 hover:grayscale-0"
+                }`}
                 onClick={() => router.push(`/admin/clubs/${club.slug || club.id}/edit`)}
               >
+                {club.active === false && (
+                  <span className="absolute left-0 top-4 z-10 -rotate-0 rounded-r-full bg-slate-700 px-4 py-1 text-xs font-black uppercase tracking-widest text-white shadow">
+                    Deactivated
+                  </span>
+                )}
                 {/* Header with club colors */}
                 <div
                   className="h-24 relative"
@@ -410,20 +419,20 @@ export default function ClubsList() {
                   <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-black ${
-                        club.active
+                        club.active !== false
                           ? "bg-green-100 text-green-700"
                           : "bg-slate-100 text-slate-600"
                       }`}
                     >
-                      {club.active ? "Active" : "Inactive"}
+                      {club.active !== false ? "Active" : "Inactive"}
                     </span>
                     {canToggleActive && (
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); void toggleActive(club); }}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition ${club.active ? "bg-red-50 text-red-700 hover:bg-red-100" : "bg-green-50 text-green-700 hover:bg-green-100"}`}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition ${club.active !== false ? "bg-red-50 text-red-700 hover:bg-red-100" : "bg-green-50 text-green-700 hover:bg-green-100"}`}
                       >
-                        <Power size={14} /> {club.active ? "Deactivate" : "Reactivate"}
+                        <Power size={14} /> {club.active !== false ? "Deactivate" : "Reactivate"}
                       </button>
                     )}
                   </div>
