@@ -1039,6 +1039,14 @@ export const menuConfig: MenuItem[] = [
     section: "participation",
   },
   {
+    label: "My Pay",
+    href: "/admin/my-pay",
+    icon: "💵",
+    description: "What you've been paid, what's pending and what's still to be worked",
+    color: "from-lime-400 to-lime-500",
+    section: "participation",
+  },
+  {
     label: "My Surveys",
     href: "/admin/my-surveys",
     icon: "📝",

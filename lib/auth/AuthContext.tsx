@@ -44,6 +44,8 @@ export interface User {
   activePersonaKey?: string;
   /** Whether this person is a recorded parent/guardian (decides if the family pages are offered). */
   family?: { hasChildren: boolean };
+  /** Whether this person is an official / is paid (decides if My Duties and My Pay are offered). */
+  officiating?: { isOfficial: boolean; paid: boolean };
   /** How many clubs and associations report to the association being worked in. */
   orgBelow?: { clubs: number; associations: number };
   associationId?: string | null;
@@ -93,6 +95,7 @@ function mapMePayload(raw: Record<string, unknown>): User {
       : undefined,
     activePersonaKey: (raw.activePersonaKey as string) || undefined,
     family: raw.family && typeof (raw.family as { hasChildren?: unknown }).hasChildren === "boolean" ? { hasChildren: (raw.family as { hasChildren: boolean }).hasChildren } : undefined,
+    officiating: raw.officiating && typeof (raw.officiating as { isOfficial?: unknown }).isOfficial === "boolean" ? { isOfficial: (raw.officiating as { isOfficial: boolean }).isOfficial, paid: (raw.officiating as { paid?: unknown }).paid === true } : undefined,
     access: (raw.access as AccessPayload | null) ?? null,
     orgBelow: raw.orgBelow && typeof (raw.orgBelow as { clubs?: unknown }).clubs === "number" ? (raw.orgBelow as { clubs: number; associations: number }) : undefined,
     associationId: (raw.associationId as string) ?? null,
