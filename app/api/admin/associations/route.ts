@@ -97,6 +97,7 @@ const AssociationSchema = z.object({
       publicHeaderBannerUrl: z
         .union([z.string().max(2048), z.null()])
         .optional(),
+      headerTitle: z.union([z.string().max(80), z.null()]).optional(),
       partners: PublicPartnerRowsSchema.optional(),
     })
     .optional(),
@@ -393,6 +394,9 @@ async function POST_handler(request: NextRequest) {
                 validated.branding.publicHeaderBannerUrl,
               ).trim(),
             }
+          : {}),
+        ...(validated.branding?.headerTitle?.trim()
+          ? { headerTitle: validated.branding.headerTitle.trim() }
           : {}),
         ...(validated.branding?.partners?.length
           ? { partners: validated.branding.partners }

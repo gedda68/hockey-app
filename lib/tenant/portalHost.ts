@@ -26,6 +26,7 @@ import {
   normalizePublicPartners,
   type PublicSitePartner,
 } from "@/lib/tenant/tenantPartners";
+import { headerTitleFor } from "@/lib/brand/siteNames";
 import { alignLocalHostPort, localDevHost } from "@/lib/utils/devServerOrigin";
 
 export type PublicTenantPayload = {
@@ -37,6 +38,8 @@ export type PublicTenantPayload = {
   /** Club URL segment for /clubs/[pathSlug]/… (canonical slug) */
   pathSlug?: string;
   displayName: string;
+  /** What the site header calls the organisation (the association's own "site header name" setting). */
+  headerTitle?: string;
   shortName?: string;
   logo?: string;
   primaryColor: string;
@@ -230,6 +233,7 @@ export async function resolveTenantByPortalSlug(
       id,
       portalSlug: key,
       displayName: String(assoc.name ?? assoc.fullName ?? "Association"),
+      headerTitle: headerTitleFor({ associationId: id, displayName: String(assoc.name ?? assoc.fullName ?? "Association"), saved: b.headerTitle }),
       shortName: assoc.acronym
         ? String(assoc.acronym)
         : assoc.code

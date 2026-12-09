@@ -136,6 +136,8 @@ const AssociationSchema = z.object({
       publicHeaderBannerUrl: z
         .union([z.string().max(2048), z.null()])
         .optional(),
+      /** What the public site header calls this association; null clears (falls back to the association name). */
+      headerTitle: z.union([z.string().max(80), z.null()]).optional(),
       /** Public footer + home partners strip (B5) */
       partners: PublicPartnerRowsSchema.optional(),
     })

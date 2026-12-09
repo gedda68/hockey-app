@@ -5,6 +5,8 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { X, Shield } from "lucide-react";
 import ClubIcon from "@/components/ui/ClubIcon";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
+import { usePublicTenant } from "@/lib/contexts/PublicTenantContext";
+import { DEFAULT_SITE_NAME } from "@/lib/brand/siteNames";
 
 interface ClubsDrawerProps {
   open: boolean;
@@ -30,6 +32,7 @@ export default function ClubsDrawer({
   onClose,
   clubs,
 }: ClubsDrawerProps) {
+  const { tenant } = usePublicTenant();
   const panelRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
 
@@ -124,7 +127,7 @@ export default function ClubsDrawer({
             <div className="p-4 border-t border-slate-200 bg-slate-50">
               <p className="text-xs text-slate-600 text-center">
                 {clubs.length} {clubs.length === 1 ? "Club" : "Clubs"} in
-                Brisbane Hockey Association
+                {tenant?.displayName ?? DEFAULT_SITE_NAME}
               </p>
             </div>
           </motion.div>

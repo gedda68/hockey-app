@@ -87,6 +87,7 @@ interface AssociationInitialData {
     bannerUrl?: string;
     adminHeaderBannerUrl?: string;
     publicHeaderBannerUrl?: string;
+    headerTitle?: string;
   };
   fees?: AssociationFee[];
   feeSchedule?: FeeScheduleEntry[];
@@ -216,6 +217,7 @@ const defaultFormData = {
   brandingAdminHeaderBannerUrl: "",
   /** Public site top bar — full-width image instead of tenant gradient when set */
   brandingPublicHeaderBannerUrl: "",
+  brandingHeaderTitle: "",
   /** Public footer + portal home (B5) */
   brandingPartners: [] as { name: string; url: string; logoUrl: string }[],
 
@@ -352,6 +354,7 @@ export default function AssociationForm({
         brandingAdminHeaderBannerUrl:
           (initialData.branding as { adminHeaderBannerUrl?: string } | undefined)
             ?.adminHeaderBannerUrl?.trim() || "",
+        brandingHeaderTitle: (initialData.branding as { headerTitle?: string } | undefined)?.headerTitle?.trim() || "",
         brandingPublicHeaderBannerUrl:
           (initialData.branding as { publicHeaderBannerUrl?: string } | undefined)
             ?.publicHeaderBannerUrl?.trim() || "",
@@ -589,6 +592,7 @@ export default function AssociationForm({
             formData.brandingAdminHeaderBannerUrl.trim() || null,
           publicHeaderBannerUrl:
             formData.brandingPublicHeaderBannerUrl.trim() || null,
+          headerTitle: formData.brandingHeaderTitle.trim() || null,
           partners: (formData.brandingPartners || [])
             .filter((p) => p.name.trim())
             .slice(0, 20)
@@ -1195,6 +1199,24 @@ export default function AssociationForm({
               </button>
             </div>
           ) : null}
+        </div>
+
+        <div>
+          <label className="block text-xs font-black uppercase text-slate-400 mb-2 ml-1">
+            Site header name (optional)
+          </label>
+          <p className="text-xs text-slate-500 font-semibold mb-3">
+            The name shown in the public site header, e.g. &quot;Hockey Brisbane&quot;. Leave empty to use the
+            association&apos;s name.
+          </p>
+          <input
+            type="text"
+            maxLength={80}
+            value={formData.brandingHeaderTitle}
+            onChange={(e) => handleChange("brandingHeaderTitle", e.target.value)}
+            className="w-full px-4 py-3 bg-white border-2 border-slate-200 rounded-xl font-bold text-sm focus:border-yellow-400 outline-none"
+            placeholder="Hockey Brisbane"
+          />
         </div>
 
         <div>
