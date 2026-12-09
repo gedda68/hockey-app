@@ -17,6 +17,9 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { Power } from "lucide-react";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { canChangeLifecycle } from "@/lib/access/lifecycle";
 import { ToastContainer, useToast } from "@/components/ui/Toast";
 import EntityColorBar, { EntityColorDot } from "@/components/ui/EntityColorBar";
 import { LEVEL_MAP } from "@/lib/domain/associationLevelDisplay";
@@ -121,6 +124,8 @@ export default function AssociationsList() {
   const [deleteTarget, setDeleteTarget] = useState<Association | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const { toasts, dismiss, success, error: toastError } = useToast();
+  const { user } = useAuth();
+  const canToggleActive = canChangeLifecycle(user?.role);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
@@ -174,6 +179,24 @@ export default function AssociationsList() {
       ),
     );
   }, [searchTerm, associations]);
+
+  const toggleActive = async (assoc: Association) => {
+    const next = assoc.status !== "active";
+    const send = (cascade: boolean) => fetch(`/api/admin/associations/${assoc.associationId}/status`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active: next, cascade }),
+    });
+    if (!window.confirm(next ? `Reactivate ${assoc.name}?` : `Deactivate ${assoc.name}? Its history is kept, but it will no longer appear on the site.`)) return;
+    let res = await send(false);
+    let data = (await res.json().catch(() => ({}))) as { error?: string; activeAssociations?: number; activeClubs?: number };
+    if (res.status === 409) {
+      if (!window.confirm(`${assoc.name} still has ${data.activeClubs ?? 0} active club(s) and ${data.activeAssociations ?? 0} active child association(s). Deactivate those as well?`)) return;
+      res = await send(true);
+      data = (await res.json().catch(() => ({}))) as typeof data;
+    }
+    if (!res.ok) { toastError("Could not change status", data.error || "Request failed"); return; }
+    success(next ? "Association reactivated" : "Association deactivated", assoc.name);
+    fetchAssociations();
+  };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
@@ -506,6 +529,15 @@ export default function AssociationsList() {
                           >
                             <Edit size={18} className="text-yellow-600" />
                           </Link>
+                          {canToggleActive && (
+                            <button
+                              onClick={() => void toggleActive(assoc)}
+                              className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                              title={assoc.status === "active" ? "Deactivate" : "Reactivate"}
+                            >
+                              <Power size={18} className={assoc.status === "active" ? "text-red-600" : "text-green-600"} />
+                            </button>
+                          )}
                           <button
                             onClick={() => setDeleteTarget(assoc)}
                             className="p-2 hover:bg-red-50 rounded-lg transition-colors"

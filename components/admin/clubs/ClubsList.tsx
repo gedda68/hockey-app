@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { canChangeLifecycle } from "@/lib/access/lifecycle";
+import { Power } from "lucide-react";
 import { shouldDefaultClubListToAssociation } from "@/lib/auth/clubListScope";
 import { toast } from "sonner";
 import {
@@ -135,6 +137,22 @@ export default function ClubsList() {
     } catch (error) {
       console.error("Error fetching associations:", error);
     }
+  };
+
+  const canToggleActive = canChangeLifecycle(user?.role);
+  const toggleActive = async (club: Club) => {
+    const next = !club.active;
+    const msg = next
+      ? `Reactivate ${club.name}? It will appear in the association again.`
+      : `Deactivate ${club.name}? Its history is kept, but it will no longer appear in the association's clubs, menus or pickers.`;
+    if (!window.confirm(msg)) return;
+    const res = await fetch(`/api/admin/clubs/${encodeURIComponent(club.slug || club.id)}/status`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active: next }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { toast.error((data as { error?: string }).error || "Could not change the club's status"); return; }
+    toast.success(next ? `${club.name} reactivated` : `${club.name} deactivated`);
+    void fetchClubs();
   };
 
   const fetchClubs = async () => {
@@ -399,6 +417,15 @@ export default function ClubsList() {
                     >
                       {club.active ? "Active" : "Inactive"}
                     </span>
+                    {canToggleActive && (
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); void toggleActive(club); }}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-black transition ${club.active ? "bg-red-50 text-red-700 hover:bg-red-100" : "bg-green-50 text-green-700 hover:bg-green-100"}`}
+                      >
+                        <Power size={14} /> {club.active ? "Deactivate" : "Reactivate"}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
