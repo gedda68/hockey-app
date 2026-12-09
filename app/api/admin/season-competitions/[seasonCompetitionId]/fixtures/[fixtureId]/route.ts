@@ -95,6 +95,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         homeTeamId,
         awayTeamId,
         proposedUmpires,
+        fixtureId,
+        seasonCompetitionId: String(existing.seasonCompetitionId ?? ""),
         scheduledStart: (body.scheduledStart as string | undefined) ?? (existing.scheduledStart as string | null | undefined) ?? null,
       });
       const conflicts = slots.filter((s) => s.blockingIssues.length > 0);

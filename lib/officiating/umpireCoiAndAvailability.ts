@@ -5,6 +5,7 @@ import { dayInZone } from "@/lib/member/availability";
 import { unavailableOnDay } from "@/lib/member/availabilityLookup";
 
 import { findRegisterRow } from "@/lib/officiating/findRegisterRow";
+import { DEFAULT_RULES, isTournamentCompetition, timeRuleIssues, type OfficialRules, type OtherMatch } from "@/lib/officiating/officialRules";
 
 export type CoiIssueCode =
   | "own_club"
@@ -13,7 +14,10 @@ export type CoiIssueCode =
   | "limited_availability"
   | "member_marked_unavailable"
   | "no_register_match"
-  | "family_check_skipped";
+  | "family_check_skipped"
+  | "too_close_to_other_match"
+  | "double_booked"
+  | "tournament_exclusive";
 
 export type CoiIssueSeverity = "block" | "warn";
 
@@ -145,6 +149,9 @@ export async function evaluateFixtureUmpireAssignments(
     proposedUmpires: ProposedUmpireSlot[];
     /** The match's start; when given, officials who marked themselves unavailable that day get a warning. */
     scheduledStart?: string | null;
+    /** The fixture being allocated, so it isn't counted against itself, and its competition (for tournament rules). */
+    fixtureId?: string;
+    seasonCompetitionId?: string;
     now?: Date;
   },
 ): Promise<{ slots: SlotEvaluation[] }> {
@@ -188,6 +195,28 @@ export async function evaluateFixtureUmpireAssignments(
     message: `Marked themselves unavailable on this date${e.note ? ` (“${e.note}”)` : ""}.`,
   });
 
+  // Time rules: the association's minimum gap and tournament exclusivity, against everything else these officials are on.
+  const rulesDoc = await db.collection("association_official_rules").findOne({ associationId });
+  const rules: OfficialRules = { ...DEFAULT_RULES, ...(rulesDoc ? { minGapMinutes: Number(rulesDoc.minGapMinutes ?? DEFAULT_RULES.minGapMinutes), tournamentExclusive: rulesDoc.tournamentExclusive !== false, enforcement: rulesDoc.enforcement === "warn" ? "warn" as const : "block" as const } : {}) };
+  const othersByOfficial = new Map<string, OtherMatch[]>();
+  let thisIsTournament = false;
+  if (input.scheduledStart && Number.isFinite(Date.parse(input.scheduledStart))) {
+    const t0 = Date.parse(input.scheduledStart);
+    const ids = [...new Set(proposedUmpires.filter((u) => !u.isStandby).map((u) => u.umpireId?.trim() ?? "").filter(Boolean))];
+    const near = ids.length ? await db.collection("league_fixtures").find({ "umpires.umpireId": { $in: ids }, scheduledStart: { $gte: new Date(t0 - 36 * 3600_000).toISOString(), $lte: new Date(t0 + 36 * 3600_000).toISOString() }, status: { $nin: ["cancelled"] }, ...(input.fixtureId ? { fixtureId: { $ne: input.fixtureId } } : {}) }, { projection: { fixtureId: 1, seasonCompetitionId: 1, scheduledStart: 1, umpires: 1 } }).limit(500).toArray() : [];
+    const compIds = [...new Set([...near.map((f) => String(f.seasonCompetitionId)), ...(input.seasonCompetitionId ? [input.seasonCompetitionId] : [])])];
+    const comps = compIds.length ? await db.collection("season_competitions").find({ seasonCompetitionId: { $in: compIds } }, { projection: { seasonCompetitionId: 1, isTournament: 1, name: 1, displayName: 1 } }).toArray() : [];
+    const tourney = new Map(comps.map((c) => [String(c.seasonCompetitionId), isTournamentCompetition(c as { isTournament?: unknown; name?: unknown; displayName?: unknown })]));
+    thisIsTournament = input.seasonCompetitionId ? tourney.get(input.seasonCompetitionId) === true : false;
+    for (const f of near) {
+      for (const u of (f.umpires as { umpireId?: string; isStandby?: boolean; allocationStatus?: string }[] | undefined) ?? []) {
+        const id = String(u.umpireId ?? "");
+        if (!id || !ids.includes(id) || u.isStandby || u.allocationStatus === "declined") continue;
+        othersByOfficial.set(id, [...(othersByOfficial.get(id) ?? []), { fixtureId: String(f.fixtureId), seasonCompetitionId: String(f.seasonCompetitionId), start: String(f.scheduledStart), tournament: tourney.get(String(f.seasonCompetitionId)) === true }]);
+      }
+    }
+  }
+
   const slots: SlotEvaluation[] = [];
 
   for (let index = 0; index < proposedUmpires.length; index++) {
@@ -204,6 +233,12 @@ export async function evaluateFixtureUmpireAssignments(
     if (slot.isStandby) {
       slots.push({ index, umpireId, blockingIssues, warnings });
       continue;
+    }
+
+    if (input.scheduledStart) {
+      for (const i of timeRuleIssues({ start: input.scheduledStart, seasonCompetitionId: input.seasonCompetitionId ?? "", tournament: thisIsTournament, others: othersByOfficial.get(umpireId) ?? [], rules })) {
+        (rules.enforcement === "block" ? blockingIssues : warnings).push({ code: i.code, severity: rules.enforcement, message: i.message });
+      }
     }
 
     const register = await findActiveRegister(db, associationId, umpireId);

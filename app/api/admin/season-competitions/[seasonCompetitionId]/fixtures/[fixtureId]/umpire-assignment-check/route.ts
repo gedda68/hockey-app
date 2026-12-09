@@ -69,6 +69,8 @@ async function POST_handler(request: NextRequest, { params }: Params) {
       homeTeamId: fixture.homeTeamId as string,
       awayTeamId: fixture.awayTeamId as string,
       proposedUmpires: body.umpires,
+      fixtureId,
+      seasonCompetitionId,
       scheduledStart: (fixture.scheduledStart as string | null | undefined) ?? null,
     });
 

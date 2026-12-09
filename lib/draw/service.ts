@@ -189,7 +189,8 @@ export async function buildPlan(db: Db, input: DrawInput): Promise<PlanResult> {
       }
     }
     const matches: UmpMatch[] = fixtures.filter((f) => f.start && f.end).map((f) => ({ id: f.key, start: Date.parse(f.start!), end: Date.parse(f.end!), venueId: f.venueId, homeTeamId: f.homeTeamId, awayTeamId: f.awayTeamId, slots: input.umpireSlots ?? 2 }));
-    const r = suggestUmpires(matches, officials, { clubOf, offset: DEFAULT_OFFSET, busy: officialBusy, guestPolicy: policy });
+    const rulesDoc = await db.collection("association_official_rules").findOne({ associationId });
+    const r = suggestUmpires(matches, officials, { clubOf, offset: DEFAULT_OFFSET, busy: officialBusy, guestPolicy: policy, minGapMinutes: Number(rulesDoc?.minGapMinutes ?? 120) });
     for (const s of r.suggestions) fixtures.find((f) => f.key === s.matchId)?.umpires.push(s);
     for (const f of fixtures) f.umpires.sort((a, b) => a.slotIndex - b.slotIndex);
     umpireGaps = r.gaps.map((g) => ({ ...g, key: g.matchId }));

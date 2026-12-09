@@ -15,7 +15,7 @@ function fakeDb(avail: Row[], members: Row[] = [], register: Row[] = []) {
     collection: (n: string) => ({
       find: (q: Row) => {
         const rows = n === "member_availability" ? avail.filter((r) => cover(r, q)) : n === "members" ? members.filter((m) => q.memberId.$in.includes(m.memberId) && (m.clubId === q.$or?.[1]?.clubId || m.membership?.clubId === q.$or?.[0]?.["membership.clubId"])) : [];
-        const c: any = { sort: () => { rows.sort((x: Row, y: Row) => String(x.from).localeCompare(String(y.from))); return c; }, toArray: async () => rows };
+        const c: any = { limit: () => c, project: () => c, sort: () => { rows.sort((x: Row, y: Row) => String(x.from).localeCompare(String(y.from))); return c; }, toArray: async () => rows };
         return c;
       },
       findOne: async (q: Row) => {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Plus, X } from "lucide-react";
+import OfficialRulesPanel from "@/components/admin/associations/OfficialRulesPanel";
 
 interface Slot { umpireType: string; umpireId: string; name: string; allocationStatus?: string; attendance?: string; isStandby?: boolean; [k: string]: unknown }
 interface Match { fixtureId: string; round: number; scheduledStart: string | null; status: string; home: string; away: string; umpires: Slot[] }
@@ -89,6 +90,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
 
   return (
     <div className="space-y-4">
+      <OfficialRulesPanel associationId={associationId} seasonCompetitionId={seasonCompetitionId} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           {([["all", `All matches (${matches.length})`], ["unassigned", `Needs officials (${withNone})`]] as const).map(([k, l]) => (
