@@ -18,6 +18,7 @@
     "seed:gold-coast": "tsx scripts/seed-gold-coast-demo.ts",
     "scope:rosters": "tsx scripts/scope-rosters.ts",
     "check:scoping": "tsx scripts/check-scoping.ts",
+    "assign:clubs": "tsx scripts/assign-club-association.ts",
     "privacy:coverage": "tsx scripts/privacy-coverage.ts",
     "setup:schema": "tsx scripts/setup-schema.ts",
     "reset:passwords": "tsx scripts/reset-passwords.ts",
