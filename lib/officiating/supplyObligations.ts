@@ -10,6 +10,7 @@ import { isCurrent, type CredentialLike } from "@/lib/credentials/rules";
 
 type Doc = Record<string, unknown>;
 export const PENALTIES_COL = "association_supply_penalties";
+export const INVOICES_COL = "association_invoices";
 
 export interface SupplyRequirements { umpires: number; technical: number; umpireMinLevel?: string | null; technicalMinLevel?: string | null }
 export const NO_SUPPLY: SupplyRequirements = { umpires: 0, technical: 0, umpireMinLevel: null, technicalMinLevel: null };

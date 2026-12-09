@@ -18,6 +18,7 @@ import {
   normalizeResultForCompare,
   parsePriorResult,
 } from "@/lib/competitions/resultCorrection";
+import { suspensionCovering, type TeamSuspension } from "@/lib/competitions/suspensions";
 import { createPayLinesForFixture } from "@/lib/officiating/autoPayLines";
 import { invalidateStandingsBundleCache } from "@/lib/competitions/standingsReadCache";
 
@@ -96,6 +97,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           { status: 403 },
         );
       }
+    }
+
+    // A team under a decided suspension forfeits its matches in that period.
+    const suspended = await suspendedSide(db, sc as Record<string, unknown>, fixture as Record<string, unknown>);
+    if (suspended) {
+      body.result = { ...body.result, resultType: "forfeit", forfeitingTeamId: suspended.teamId, notes: `${body.result.notes ? `${body.result.notes} ` : ""}Forfeit: team suspended (${suspended.reason}).`.trim() };
     }
 
     const mergedResult = mergeResultPatch(
@@ -211,4 +218,18 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       { status: 500 },
     );
   }
+}
+
+/** The suspended team (if any) among the two playing this fixture. */
+async function suspendedSide(db: import("mongodb").Db, sc: Record<string, unknown>, fixture: Record<string, unknown>): Promise<TeamSuspension | null> {
+  const list = sc.teamSuspensions as TeamSuspension[] | undefined;
+  if (!list?.length) return null;
+  const f = { fixtureId: String(fixture.fixtureId), scheduledStart: (fixture.scheduledStart as string | null | undefined) ?? null };
+  for (const teamId of [String(fixture.homeTeamId ?? ""), String(fixture.awayTeamId ?? "")]) {
+    if (!teamId || !list.some((s) => s.teamId === teamId)) continue;
+    const mine = (await db.collection("league_fixtures").find({ seasonCompetitionId: String(sc.seasonCompetitionId), status: { $ne: "cancelled" }, $or: [{ homeTeamId: teamId }, { awayTeamId: teamId }] }, { projection: { fixtureId: 1, scheduledStart: 1 } }).limit(500).toArray()) as unknown as { fixtureId: string; scheduledStart?: string | null }[];
+    const hit = suspensionCovering(list, teamId, f, mine);
+    if (hit) return hit;
+  }
+  return null;
 }
