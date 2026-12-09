@@ -6,8 +6,11 @@
 
 import { dayOf } from "@/lib/draw/time";
 
+export interface UmpWindow { start: number; end: number; venueId?: string | null; competitionId?: string | null }
 export interface UmpMatch {
   id: string;
+  /** The competition this match belongs to, for tournament exclusivity. */
+  competitionId?: string | null;
   start: number;
   end: number;
   venueId?: string | null;
@@ -52,7 +55,11 @@ export interface UmpOptions {
   /** Least time between the start of one match and the start of the next for the same official (their association's rule). */
   minGapMinutes?: number;
   /** Matches already allocated elsewhere (other competitions) as busy windows by official. */
-  busy?: Record<string, { start: number; end: number; venueId?: string | null }[]>;
+  busy?: Record<string, UmpWindow[]>;
+  /** Competitions that are tournaments. */
+  tournamentCompetitions?: ReadonlySet<string>;
+  /** An official working a tournament that day works only that tournament (default on). */
+  tournamentExclusive?: boolean;
   /** Count of matches already given this season, so the load stays even. */
   priorLoad?: Record<string, number>;
 }
@@ -71,10 +78,12 @@ export function tierFromLabel(label: string | null | undefined, codes: string[] 
 export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: UmpOptions): { suggestions: Suggestion[]; gaps: Gap[]; load: Record<string, number> } {
   const travel = (o.travelMinutes ?? 30) * 60_000, off = o.offset;
   const load: Record<string, number> = {};
-  const given = new Map<string, { start: number; end: number; venueId?: string | null }[]>();
-  const add = (id: string, w: { start: number; end: number; venueId?: string | null }) => { given.set(id, [...(given.get(id) ?? []), w]); load[id] = (load[id] ?? 0) + 1; };
+  const given = new Map<string, UmpWindow[]>();
+  const isT = (c?: string | null) => !!c && !!o.tournamentCompetitions?.has(c);
+  const exclusive = o.tournamentExclusive !== false;
+  const add = (id: string, w: UmpWindow) => { given.set(id, [...(given.get(id) ?? []), w]); load[id] = (load[id] ?? 0) + 1; };
   for (const [id, ws] of Object.entries(o.busy ?? {})) for (const w of ws) given.set(id, [...(given.get(id) ?? []), w]);
-  for (const m of matches) for (const id of m.existing ?? []) add(id, { start: m.start, end: m.end, venueId: m.venueId });
+  for (const m of matches) for (const id of m.existing ?? []) add(id, { start: m.start, end: m.end, venueId: m.venueId, competitionId: m.competitionId });
 
   const policy: GuestPolicy = o.guestPolicy ?? "fill-gaps";
   const eligible = (u: Official, m: UmpMatch, slot: number): { ok: boolean; why?: string } => {
@@ -90,7 +99,9 @@ export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: Um
     const sameDay = mine.filter((w) => dayOf(w.start, off) === day);
     if (sameDay.length >= (u.maxPerDay ?? o.maxPerDay ?? 3)) return { ok: false, why: "daily limit" };
     for (const w of sameDay) {
-      if (o.minGapMinutes && Math.abs(m.start - w.start) < o.minGapMinutes * 60_000) return { ok: false, why: `needs ${o.minGapMinutes} minutes between matches` };
+      const sameTournament = isT(m.competitionId) && w.competitionId === m.competitionId;
+      if (exclusive && (isT(m.competitionId) || isT(w.competitionId)) && !sameTournament) return { ok: false, why: isT(m.competitionId) ? "already working another match that day (this is a tournament)" : "working a tournament that day" };
+      if (o.minGapMinutes && !sameTournament && Math.abs(m.start - w.start) < o.minGapMinutes * 60_000) return { ok: false, why: `needs ${o.minGapMinutes} minutes between matches` };
       const gap = m.start >= w.end ? m.start - w.end : w.start >= m.end ? w.start - m.end : -1;
       if (gap < 0) return { ok: false, why: "already allocated then" };
       if (w.venueId !== m.venueId && gap < travel) return { ok: false, why: "not enough travel time" };
@@ -121,6 +132,7 @@ export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: Um
         if (u.guest) v -= 25; // home officials first; a guest only wins when the home pool is empty (or far busier)
         const need = s === 0 ? m.requiredTier ?? 0 : 0;
         v -= Math.max(0, u.tier - Math.max(need, 1)) * 2; // keep the top officials for the matches that need them
+        if (isT(m.competitionId) && mine.some((w) => w.competitionId === m.competitionId)) v += 6; // keep a tournament official in the tournament
         if (mine.some((w) => w.venueId === m.venueId)) v += 4; // already at this ground that day
         else if (mine.length) v -= 3;
         return v;
@@ -130,7 +142,7 @@ export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: Um
       if ((given.get(pick.id) ?? []).some((w) => w.venueId === m.venueId && dayOf(w.start, off) === dayOf(m.start, off))) notes.push("already at this ground");
       if ((o.priorLoad?.[pick.id] ?? 0) + (load[pick.id] ?? 0) === 0) notes.push("no matches yet");
       if (pick.guest) notes.push(`guest${pick.homeAssociationId ? ` from ${pick.homeAssociationId}` : ""}`);
-      add(pick.id, { start: m.start, end: m.end, venueId: m.venueId });
+      add(pick.id, { start: m.start, end: m.end, venueId: m.venueId, competitionId: m.competitionId });
       suggestions.push({ matchId: m.id, slotIndex: s, umpireId: pick.id, umpireName: pick.name, umpireType: `Match Umpire ${s + 1}`, notes, ...(pick.guest ? { guest: true, homeAssociationId: pick.homeAssociationId } : {}) });
     }
   }
