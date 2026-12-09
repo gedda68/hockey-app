@@ -40,7 +40,8 @@ export function associationHubGroups(id: string): HubGroup[] {
       links: [
         { label: "Call for coach nominations", desc: "Choose whether clubs and/or associations below see it", href: "/admin/nomination-windows?new=assoc-position" },
         { label: "Call for selector nominations", desc: "Same options: associations and/or clubs below", href: "/admin/nomination-windows?new=assoc-position" },
-        { label: "Official register", desc: "Umpires and technical officials", href: a("/official-register") },
+        { label: "Official register", desc: "Umpires", href: a("/official-register") },
+        { label: "Technical officials register", desc: "Directors, managers, timing judges and other roles", href: a("/technical-register") },
         { label: "Officiating report", desc: "Appointments and workload", href: a("/officiating-report") },
         { label: "Umpire honoraria", desc: "Payments to officials", href: a("/umpire-payments") },
       ],

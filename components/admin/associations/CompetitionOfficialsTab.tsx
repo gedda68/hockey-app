@@ -22,6 +22,9 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
   const base = `/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}`;
   const [matches, setMatches] = useState<Match[] | null>(null);
   const [officials, setOfficials] = useState<Official[]>([]);
+  const [technical, setTechnical] = useState<{ umpireId: string; displayName: string; roleKeys: string[] }[]>([]);
+  const [techRoles, setTechRoles] = useState<{ key: string; label: string }[]>([]);
+  const [techRole, setTechRole] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "unassigned">("all");
   const [adding, setAdding] = useState<string | null>(null);
@@ -36,7 +39,7 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
       const r = await fetch(`${base}/officials`);
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Failed to load");
-      setMatches(j.matches); setOfficials(j.officials);
+      setMatches(j.matches); setOfficials(j.officials); setTechnical(j.technical ?? []); setTechRoles(j.technicalRoles ?? []);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   }, [base]);
   useEffect(() => { void load(); }, [load]);
@@ -160,14 +163,21 @@ export default function CompetitionOfficialsTab({ associationId, seasonCompetiti
                     </ul>
                   )}
                 </div>
+                {type === "technical" && (
+                  <select value={techRole} onChange={(e) => { setTechRole(e.target.value); setPick(""); }} aria-label="Technical role" className="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Technical role…</option>
+                    {techRoles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                  </select>
+                )}
                 <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Official" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                  <option value="">Choose an official…</option>
-                  {officials.map((o) => <option key={o.umpireId} value={o.umpireId}>{o.displayName}{o.levelLabel ? ` · ${o.levelLabel}` : ""}{o.available ? "" : " (unavailable)"}</option>)}
+                  <option value="">{type === "technical" ? (techRole ? "Choose a technical official…" : "Choose a role first") : "Choose an official…"}</option>
+                  {type === "technical" && technical.filter((t) => techRole && t.roleKeys.includes(techRole)).map((t) => <option key={t.umpireId} value={t.umpireId}>{t.displayName}</option>)}
+                  {type !== "technical" && officials.map((o) => <option key={o.umpireId} value={o.umpireId}>{o.displayName}{o.levelLabel ? ` · ${o.levelLabel}` : ""}{o.available ? "" : " (unavailable)"}</option>)}
                 </select>
-                <select value={type} onChange={(e) => setType(e.target.value)} aria-label="Role" className="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                <select value={type} onChange={(e) => { setType(e.target.value); setPick(""); }} aria-label="Role" className="rounded-xl border border-slate-300 px-3 py-2 text-sm">
                   {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
-                <button disabled={!pick || busy} onClick={() => void save(m, [...m.umpires, { umpireType: type, umpireId: pick, name: "", isStandby: type === "reserve" }])}
+                <button disabled={!pick || busy} onClick={() => void save(m, [...m.umpires, { umpireType: type === "technical" ? (techRoles.find((r) => r.key === techRole)?.label ?? "technical") : type, umpireId: pick, name: "", isStandby: type === "reserve" }])}
                   className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Assign</button>
               </div>
             )}
