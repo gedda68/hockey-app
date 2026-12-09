@@ -45,3 +45,15 @@ describe("payout details", () => {
     expect(maskedPayout(null)).toBe("Not set up");
   });
 });
+
+import { paidSlots } from "@/lib/officiating/autoPayLines";
+describe("attendance and who is paid", () => {
+  it("a no-show is not paid and shows as did not attend", () => {
+    expect(stageOf({ allocationStatus: "accepted", fixtureStatus: "completed", attendance: "no_show" })).toBe("no_show");
+    expect(stageOf({ allocationStatus: "accepted", fixtureStatus: "completed", attendance: "no_show", lineStatus: "paid" })).toBe("paid");
+  });
+  it("pays everyone who worked it, not standbys, decliners or no-shows", () => {
+    const slots = [{ umpireId: "a" }, { umpireId: "b", isStandby: true }, { umpireId: "c", allocationStatus: "declined" }, { umpireId: "d", attendance: "no_show" }, { umpireId: "e", allocationStatus: "accepted", attendance: "attended" }];
+    expect(paidSlots(slots).map((s) => s.umpireId)).toEqual(["a", "e"]);
+  });
+});

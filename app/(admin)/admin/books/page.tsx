@@ -9,7 +9,8 @@ import { Download, Loader2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import { CATEGORIES, type BasQuarter, type Direction, type GstCode, type PlLine, type Report } from "@/lib/finance/books";
 
-type Tab = "report" | "entries" | "budget" | "payments" | "methods";
+import PaidServicesPanel from "@/components/admin/finance/PaidServicesPanel";
+type Tab = "report" | "entries" | "budget" | "payments" | "methods" | "services";
 interface Pay { paymentId: string; description: string; amountCents: number; status: string; method?: string; reference?: string; refundedCents: number }
 interface Settings { stripe?: { accountId?: string; disabled?: boolean }; paypal?: { email?: string; disabled?: boolean }; other?: { label: string; instructions: string }; payid?: { id: string; name: string }; transfer?: { accountName: string; bsb: string; accountNumber: string }; cash?: { note: string } }
 interface TxRow { id: string; date: string; direction: Direction; categoryId: string; description: string; payee?: string; grossCents: number; gstCents: number; source: string }
@@ -131,7 +132,7 @@ function Books() {
         <div><label className={labelCls} htmlFor="bk-year">Financial year</label><select id="bk-year" className={inputCls} value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>{y - 1}/{String(y).slice(2)}</option>)}</select></div>
         <p className="pb-2 text-xs font-bold text-slate-500">{label}. Amounts exclude GST. Counted on the day paid.</p>
       </div>
-      <div role="tablist" className="flex gap-2">{(["report", "entries", "budget", "payments", "methods"] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-sm font-black ${tab === t ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white text-slate-700 border-2 border-slate-200"}`}>{t === "report" ? "Profit and loss" : t === "entries" ? "Transactions" : t === "budget" ? "Budget" : t === "payments" ? `Payments${waiting.length ? ` (${waiting.length} to confirm)` : ""}` : "Ways to pay"}</button>)}</div>
+      <div role="tablist" className="flex gap-2">{(["report", "entries", "budget", "payments", "methods", "services"] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-sm font-black ${tab === t ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white text-slate-700 border-2 border-slate-200"}`}>{t === "report" ? "Profit and loss" : t === "entries" ? "Transactions" : t === "budget" ? "Budget" : t === "payments" ? `Payments${waiting.length ? ` (${waiting.length} to confirm)` : ""}` : t === "methods" ? "Ways to pay" : "Paid people"}</button>)}</div>
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
       {!report && !error && <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-label="Loading" />}
 
@@ -182,6 +183,8 @@ function Books() {
             <tbody>{recent.map((p) => <tr key={p.paymentId} className="border-t border-slate-100"><td className="py-1.5 font-semibold">{p.description}</td><td>{p.method}</td><td>{p.status.replace("_", " ")}{p.refundedCents ? ` (${money(p.refundedCents)} back)` : ""}</td><td className="text-right">{money(p.amountCents)}</td><td className="text-right">{p.status !== "refunded" && <button type="button" className="text-xs font-black uppercase text-red-700 underline" onClick={() => { const v = window.prompt("Refund how many dollars? Leave empty to refund everything left. Card and PayPal go back automatically; for cash, PayID or transfer you pay the person back yourself.", ""); if (v === null) return; const n = v.trim() === "" ? undefined : Math.round(Number(v) * 100); if (n !== undefined && !(n > 0)) { toast.error("Enter an amount"); return; } void payAction(p.paymentId, "refund", n === undefined ? {} : { amountCents: n }); }}>Refund</button>}</td></tr>)}
               {recent.length === 0 && <tr><td colSpan={5} className="py-3 text-center font-semibold text-slate-500">No payments yet.</td></tr>}</tbody></table></div>
       </>}
+
+      {tab === "services" && <PaidServicesPanel base={base} />}
 
       {tab === "methods" && (
         <form onSubmit={saveMethods} className={`${card} space-y-4`}>

@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { priceUmpireForMatch } from "@/lib/officiating/umpireMatchPayment";
+import { groupOf } from "@/lib/officiating/suitability";
 import { stageOf, totalsByOrg, totalsOf, type PayItem } from "@/lib/officiating/payLifecycle";
 import { maskedPayout, type PayoutDetails } from "@/lib/payments/payee";
 
@@ -26,7 +27,8 @@ export async function GET() {
     db.collection("umpire_match_payment_lines").find({ $or: [{ payeePersonId: { $in: ids } }, { umpireId: { $in: ids } }] }, { projection: { _id: 0 } }).limit(1000).toArray() as Promise<Doc[]>,
   ]);
 
-  const assocIds = [...new Set([...fixtures.map((f) => String(f.owningAssociationId ?? "")), ...lines.map((l) => String(l.associationId ?? ""))].filter(Boolean))];
+  const services = (await db.collection("payee_service_lines").find({ payeePersonId: { $in: ids } }, { projection: { _id: 0 } }).sort({ serviceDate: -1 }).limit(500).toArray()) as Doc[];
+  const assocIds = [...new Set([...services.filter((x) => x.scopeType === "association").map((x) => String(x.scopeId)), ...fixtures.map((f) => String(f.owningAssociationId ?? "")), ...lines.map((l) => String(l.associationId ?? ""))].filter(Boolean))];
   const [assocs, schedules, profile] = await Promise.all([
     db.collection("associations").find({ associationId: { $in: assocIds } }, { projection: { associationId: 1, name: 1, code: 1 } }).toArray() as Promise<Doc[]>,
     db.collection("association_umpire_payment_schedules").find({ associationId: { $in: assocIds } }).toArray() as Promise<Doc[]>,
@@ -54,7 +56,7 @@ export async function GET() {
       }
       const key = `${f.fixtureId}|${uid}`;
       seen.add(key);
-      items.push({ key, fixtureId: String(f.fixtureId), associationId: assoc, associationName: nameOf.get(assoc), description: `${f.round ? `Round ${f.round}` : "Match"}${f.venueName ? ` at ${f.venueName}` : ""}`, role: String(s.umpireType ?? "umpire"), matchLevel: level, scheduledStart: (f.scheduledStart as string) ?? null, stage: stageOf({ allocationStatus: s.allocationStatus as string, fixtureStatus: f.status as string, lineStatus: line?.status as string }), amountCents, estimated, paidAt: (line?.paidAt as string) ?? null });
+      items.push({ key, fixtureId: String(f.fixtureId), associationId: assoc, associationName: nameOf.get(assoc), description: `${f.round ? `Round ${f.round}` : "Match"}${f.venueName ? ` at ${f.venueName}` : ""}`, role: String(s.umpireType ?? "umpire"), matchLevel: level, scheduledStart: (f.scheduledStart as string) ?? null, attended: s.attendance === "attended", kind: groupOf(String(s.umpireType ?? "")) === "technical" ? "technical" : "umpire", stage: stageOf({ allocationStatus: s.allocationStatus as string, fixtureStatus: f.status as string, lineStatus: line?.status as string, attendance: s.attendance as string }), amountCents, estimated, paidAt: (line?.paidAt as string) ?? null });
     }
   }
   // Pay lines whose fixture is no longer listed (older seasons) still count.
@@ -63,6 +65,15 @@ export async function GET() {
     if (seen.has(key)) continue;
     const assoc = String(l.associationId ?? "");
     items.push({ key, fixtureId: String(l.fixtureId), associationId: assoc, associationName: nameOf.get(assoc), description: `Match ${l.fixtureId}`, role: String(l.umpireType ?? "umpire"), matchLevel: String(l.matchLevel ?? ""), scheduledStart: null, stage: stageOf({ lineStatus: l.status as string, fixtureStatus: "completed", allocationStatus: "accepted" }), amountCents: (l.amountCents as number | null) ?? null, estimated: false, paidAt: (l.paidAt as string) ?? null });
+  }
+  // Paid work that isn't a match (coaching, a tournament shift...), from an association or a club.
+  const clubIds = [...new Set(services.filter((x) => x.scopeType === "club").map((x) => String(x.scopeId)))];
+  const clubs = clubIds.length ? ((await db.collection("clubs").find({ $or: [{ id: { $in: clubIds } }, { clubId: { $in: clubIds } }] }, { projection: { id: 1, clubId: 1, name: 1 } }).toArray()) as Doc[]) : [];
+  const clubName = new Map(clubs.flatMap((c) => [[String(c.id ?? ""), String(c.name ?? "")], [String(c.clubId ?? ""), String(c.name ?? "")]] as [string, string][]));
+  for (const x of services) {
+    if (x.status === "cancelled") continue;
+    const sid = String(x.scopeId);
+    items.push({ key: `svc|${x.serviceLineId}`, fixtureId: String(x.serviceLineId), associationId: sid, associationName: (x.scopeType === "club" ? clubName.get(sid) : nameOf.get(sid)) || sid, description: String(x.description ?? "Paid service"), role: String(x.kind ?? "service"), scheduledStart: String(x.serviceDate ?? ""), kind: "service", stage: x.status === "paid" ? "paid" : x.status === "approved" ? "approved" : Date.parse(String(x.serviceDate)) > Date.now() ? "accepted" : "completed", amountCents: Number(x.amountCents ?? 0), estimated: false, paidAt: (x.paidAt as string) ?? null });
   }
   items.sort((a, b) => String(b.scheduledStart ?? "").localeCompare(String(a.scheduledStart ?? "")));
   const payout = (profile?.payout as PayoutDetails | undefined) ?? null;
