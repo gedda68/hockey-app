@@ -25,7 +25,7 @@ export default async function AssociationPortalFrame({ tenant, children }: { ten
       right={<PortalRightRail news={data.news} events={data.events} nominations={data.nominations} ladders={data.ladders} />}
       bottom={
         <>
-          <PortalClubs clubs={data.clubs} directoryHref={directory} />
+          <PortalClubs clubs={data.clubs} members={data.members} directoryHref={directory} />
           <PortalRelated related={data.related} />
           <PortalPartnerBar partners={tenant.partners ?? []} associationId={tenant.id} />
         </>

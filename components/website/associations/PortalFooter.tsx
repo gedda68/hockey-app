@@ -2,30 +2,53 @@
 
 // Bottom of every association page: club logos, then a slim partners-and-sponsors bar that stays at the bottom of the screen.
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { recordPartnerImpressions, recordPartnerStripClick } from "@/components/website/PartnerStripClickable";
 import type { PublicSitePartner } from "@/lib/tenant/tenantPartners";
 import type { PortalClub, RelatedAssociations, RelatedAssociation } from "@/lib/public/portalFrame";
 import { clubPortalHomeUrl } from "@/lib/tenant/subdomainUrls";
 
-export function PortalClubs({ clubs, directoryHref }: { clubs: PortalClub[]; directoryHref: string }) {
-  if (clubs.length === 0) return null;
+/** A round badge with a logo; falls back to initials when there is no logo or it can't be loaded. */
+function Badge({ logo, name, initials }: { logo?: string; name: string; initials: string }) {
+  const [broken, setBroken] = useState(false);
+  return logo && !broken
+    // eslint-disable-next-line @next/next/no-img-element -- logo URL
+    ? <img src={logo} alt={name} onError={() => setBroken(true)} className="h-full w-full object-contain" />
+    : <span className="text-xs font-black text-[var(--brand-ink)]">{initials}</span>;
+}
+
+const badge = "flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-white/30 transition hover:scale-105 hover:ring-[var(--brand-accent)]";
+
+/**
+ * The row of logos above the partners bar: the association's clubs, or, when it has none, the associations that
+ * report to it (Hockey Queensland shows Brisbane, Gold Coast and Rockhampton).
+ */
+export function PortalClubs({ clubs, members = [], directoryHref }: { clubs: PortalClub[]; members?: RelatedAssociation[]; directoryHref: string }) {
+  const showClubs = clubs.length > 0;
+  if (!showClubs && members.length === 0) return null;
   return (
-    <section aria-label="Member clubs" className="border-t border-white/15 bg-black/25 px-4 py-4 backdrop-blur-sm">
+    <section aria-label={showClubs ? "Member clubs" : "Member associations"} className="border-t border-white/15 bg-black/25 px-4 py-4 backdrop-blur-sm">
       <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-4 gap-y-3">
-        <Link href={directoryHref} className="text-[10px] font-black uppercase tracking-[0.25em] text-white/80 hover:text-[var(--brand-accent)]">Clubs →</Link>
+        {showClubs
+          ? <Link href={directoryHref} className="text-[10px] font-black uppercase tracking-[0.25em] text-white/80 hover:text-[var(--brand-accent)]">Clubs →</Link>
+          : <span className="text-[10px] font-black uppercase tracking-[0.25em] text-white/80">Associations →</span>}
         <ul className="flex flex-1 flex-wrap items-center gap-2.5">
-          {clubs.map((c) => (
-            <li key={c.slug}>
-              <a href={clubPortalHomeUrl({ shortName: c.shortName, slug: c.slug })} title={c.name} className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-white/30 transition hover:scale-105 hover:ring-[var(--brand-accent)]">
-                {c.logo
-                  // eslint-disable-next-line @next/next/no-img-element -- club logo URL
-                  ? <img src={c.logo} alt={c.name} className="h-full w-full object-contain" />
-                  : <span className="text-xs font-black text-[var(--brand-ink)]">{(c.shortName || c.name).slice(0, 3).toUpperCase()}</span>}
-              </a>
-            </li>
-          ))}
+          {showClubs
+            ? clubs.map((c) => (
+                <li key={c.slug}>
+                  <a href={clubPortalHomeUrl({ shortName: c.shortName, slug: c.slug })} title={c.name} className={badge}>
+                    <Badge logo={c.logo} name={c.name} initials={(c.shortName || c.name).slice(0, 3).toUpperCase()} />
+                  </a>
+                </li>
+              ))
+            : members.map((m) => (
+                <li key={m.id}>
+                  <a href={m.href} title={m.name} className={badge}>
+                    <Badge logo={m.logo} name={m.name} initials={(m.code || m.name).slice(0, 3).toUpperCase()} />
+                  </a>
+                </li>
+              ))}
         </ul>
       </div>
     </section>
@@ -38,7 +61,7 @@ function AssocLink({ a }: { a: RelatedAssociation }) {
       <a href={a.href} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">
         {a.logo
           // eslint-disable-next-line @next/next/no-img-element -- association logo URL
-          ? <img src={a.logo} alt="" className="h-5 w-5 rounded-full bg-white object-contain" />
+          ? <img src={a.logo} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="h-5 w-5 rounded-full bg-white object-contain" />
           : null}
         {a.name}
         <span aria-hidden className="text-white/60">↗</span>
