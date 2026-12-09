@@ -1,6 +1,7 @@
 // lib/officiating/openMatches.ts — matches still short of officials, and whether a given official could take one.
 // An official can put their hand up ("I can do this"); the coordinator sees the interest and makes the allocation.
 import type { Db } from "mongodb";
+import { hasLapsed } from "@/lib/officiating/acceptDeadline";
 import { evaluateFixtureUmpireAssignments } from "@/lib/officiating/umpireCoiAndAvailability";
 
 type Doc = Record<string, unknown>;
@@ -8,13 +9,15 @@ export const INTEREST_COL = "umpire_interest";
 export const DEFAULT_UMPIRES_PER_MATCH = 2;
 
 /** Slots that still count: not declined and not standby. */
-export function filledSlots(umpires: unknown): number {
+export function filledSlots(umpires: unknown, scheduledStart?: string | null, now: Date = new Date()): number {
   if (!Array.isArray(umpires)) return 0;
-  return umpires.filter((u) => u && typeof u === "object" && (u as Doc).allocationStatus !== "declined" && (u as Doc).isStandby !== true && String((u as Doc).umpireId ?? "").trim()).length;
+  return umpires.filter((u) => u && typeof u === "object" && (u as Doc).allocationStatus !== "declined" && (u as Doc).isStandby !== true && String((u as Doc).umpireId ?? "").trim()
+    && !hasLapsed(u as { allocationStatus?: string; dateAllocated?: string | null }, scheduledStart, now)).length;
 }
 
-export function openSlots(umpires: unknown, perMatch: number = DEFAULT_UMPIRES_PER_MATCH): number {
-  return Math.max(0, perMatch - filledSlots(umpires));
+/** A slot that nobody answered by the deadline counts as open again. */
+export function openSlots(umpires: unknown, perMatch: number = DEFAULT_UMPIRES_PER_MATCH, scheduledStart?: string | null, now: Date = new Date()): number {
+  return Math.max(0, perMatch - filledSlots(umpires, scheduledStart, now));
 }
 
 /** Whether this person is already on the match in any capacity. */
@@ -52,7 +55,7 @@ export async function openMatchesFor(db: Db, input: { memberId: string; ids: Set
       const n = Number(r?.umpiresPerMatch);
       rulesByAssoc.set(aid, Number.isInteger(n) && n >= 1 && n <= 6 ? n : DEFAULT_UMPIRES_PER_MATCH);
     }
-    const open = openSlots(f.umpires, rulesByAssoc.get(aid));
+    const open = openSlots(f.umpires, rulesByAssoc.get(aid), (f.scheduledStart as string) ?? null, now);
     if (open === 0 || alreadyOn(f.umpires, input.ids)) continue;
     if (out.length >= 50) break;
     const check = await evaluateFixtureUmpireAssignments(db, {
