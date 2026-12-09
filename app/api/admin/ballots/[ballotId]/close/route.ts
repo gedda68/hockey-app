@@ -27,7 +27,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
-import { requirePermission } from "@/lib/auth/middleware";
+import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { sendBallotInvites } from "@/lib/ballots/sendBallotInvites";
 import type { Ballot, NominationWindow } from "@/types/nominations";
 import type { UserRole } from "@/lib/types/roles";
@@ -52,6 +52,12 @@ async function POST_handler(req: NextRequest, { params }: Params) {
 
   const ballot = await db.collection("ballots").findOne({ ballotId }) as Ballot | null;
   if (!ballot) return NextResponse.json({ error: "Ballot not found" }, { status: 404 });
+
+  // A ballot belongs to its nomination window's club or association; only people covering that one may close it.
+  const scopeWin = await db.collection("nomination_windows").findOne({ windowId: ballot.windowId }) as { scopeType: "club" | "association"; scopeId: string } | null;
+  if (!scopeWin) return NextResponse.json({ error: "Nomination window not found" }, { status: 404 });
+  const scopeCheck = await requireResourceAccess(req, scopeWin.scopeType, scopeWin.scopeId);
+  if (scopeCheck.response) return scopeCheck.response;
 
   if (ballot.status !== "open") {
     return NextResponse.json(

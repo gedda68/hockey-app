@@ -3,7 +3,7 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "../../../../lib/mongodb";
-import { requirePermission } from "@/lib/auth/middleware";
+import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
 
 async function POST_handler(request: NextRequest) {
   const areaDenied = await areaGuard("reports", "POST");
@@ -35,6 +35,21 @@ async function POST_handler(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // The player must belong to a club or association the caller covers.
+    const player = await db.collection("members").findOne(
+      { $or: [{ memberId: playerId }, { id: playerId }] },
+      { projection: { clubId: 1, associationId: 1, "membership.clubId": 1 } },
+    );
+    if (!player) return NextResponse.json({ error: "Player not found" }, { status: 404 });
+    const clubRef = String(player.membership?.clubId ?? player.clubId ?? "").trim();
+    const assocRef = String(player.associationId ?? "").trim();
+    const scope = clubRef
+      ? await requireResourceAccess(request, "club", clubRef)
+      : assocRef
+        ? await requireResourceAccess(request, "association", assocRef)
+        : { response: NextResponse.json({ error: "Forbidden - this player is not in your organisation" }, { status: 403 }) };
+    if (scope.response) return scope.response;
 
     // Upsert statistics for that player in that specific season
     const result = await db.collection("statistics").updateOne(

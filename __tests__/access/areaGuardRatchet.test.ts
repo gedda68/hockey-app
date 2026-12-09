@@ -13,6 +13,25 @@ const ROOT = join(process.cwd(), "app", "api");
 const BASELINE = join(process.cwd(), "__tests__", "access", "areaGuardBaseline.json");
 // Not organisation data: sign-in flows, public forms, provider callbacks, jobs, a person's own records, uploads.
 const OUT_OF_SCOPE = ["auth", "public", "webhooks", "cron", "test-level", "registration", "upload", "uploadthing", "member", "checkout", "payments", "nominations", "events", "search", "export", "config", "calendar", "fixtures", "standings", "news", "role-requests"];
+// Write handlers that are not organisation data, each with why the matrix does not apply. Matched by route prefix.
+// A change to this list should be reviewed: an entry here means a role set to "view" is not stopped by the matrix.
+export const EXEMPT: Record<string, string> = {
+  "account/two-step": "a person managing their own sign-in",
+  "admin/accounts": "account hierarchy rules (requireAccountAdmin) decide who may act on whom",
+  "admin/config": "platform configuration: needs system.settings, held only by a super administrator",
+  "admin/global-config": "platform configuration: system.settings (super administrator only)",
+  "admin/club-membership-types": "platform lists: system.settings (super administrator only)",
+  "admin/private-health-providers": "platform lists: system.settings (super administrator only)",
+  "admin/relationship-types": "platform lists: system.settings (super administrator only)",
+  "admin/deleted-records": "restoring deleted records: system.manage (super administrator only)",
+  "admin/users": "user accounts: system.users (super administrator only)",
+  "admin/upload": "file upload: each target is permission-checked inside the handler",
+  "clubs/[clubId]/register": "public registration: the invite token is the authority",
+  "clubs/[clubId]/registration-fees": "public fee quote for an open registration",
+  "clubs/[clubId]/registration-photo": "public registration photo, rate-limited and type-checked",
+  "umpire/respond": "emailed link: possession of the token is the authority",
+};
+const exempt = (route: string) => Object.keys(EXEMPT).some((p) => route === p || route.startsWith(p + "/"));
 const GUARD = /areaGuard|scopeGuard|rosterScopeGuard|memberRecordGuard/;
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -29,6 +48,7 @@ function unguardedWrites(): string[] {
   for (const f of walk(ROOT)) {
     const r = f.slice(ROOT.length + 1).replace(/\\/g, "/");
     if (OUT_OF_SCOPE.includes(r.split("/")[0])) continue;
+    if (exempt(r.replace(/\/route\.ts$/, ""))) continue;
     const parts = readFileSync(f, "utf8").split(/^(?=export\s+(?:async\s+function|const)\s+(?:POST|PUT|PATCH|DELETE)\b|async function (?:POST|PUT|PATCH|DELETE)_handler)/m);
     for (const part of parts.slice(1)) {
       const m = /^(?:export\s+(?:async\s+function|const)\s+|async function )(POST|PUT|PATCH|DELETE)/.exec(part);

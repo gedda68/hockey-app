@@ -1,18 +1,21 @@
 // app/api/clubs/route.ts
-// ADMIN API — Returns clubs for the admin panel.
-// ALL methods require authentication and at minimum the club.view permission.
-// Write methods (POST, PUT, DELETE) require club.edit or system.manage.
+// ADMIN API — clubs for the admin panel (legacy path; /api/admin/clubs is the current one).
+// Every method needs a sign-in and the matching club permission, and only ever touches clubs inside the caller's
+// own association(s) or their own club. A super administrator sees everything.
 //
 // Public club directory (name, slug, logo only) → GET /api/public/clubs
 
 import { archiveDelete } from "@/lib/audit/archiveDelete";
+import { auditedRoute } from "@/lib/audit/auditedRoute";
+import { areaGuard } from "@/lib/access/enforce";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
-import { MongoClient } from "mongodb";
-import { requirePermission, requireAnyPermission } from "@/lib/auth/middleware";
+import clientPromise from "@/lib/mongodb";
+import { getSession } from "@/lib/auth/session";
+import { getClubListScope } from "@/lib/auth/clubListScope";
+import { requirePermission, requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
 
-const uri = process.env.MONGODB_URI!;
-const DB_NAME = dbName();
+const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
 // ── GET ───────────────────────────────────────────────────────────────────────
 
@@ -20,130 +23,118 @@ export async function GET(request: NextRequest) {
   const { response } = await requirePermission(request, "club.view");
   if (response) return response;
 
-  const client = new MongoClient(uri);
   try {
-    await client.connect();
-    const db = client.db(DB_NAME);
+    const session = await getSession();
+    const scope = getClubListScope(session);
+    if (scope.kind === "none") return NextResponse.json({ clubs: [] });
 
-    const clubs = await db
-      .collection("clubs")
-      .find({})
-      .sort({ name: 1 })
-      .toArray();
+    const filter: Record<string, unknown> = {};
+    if (scope.kind === "associations") {
+      filter.$or = [{ associationId: { $in: scope.associationIds } }, { parentAssociationId: { $in: scope.associationIds } }];
+    } else if (scope.kind === "clubs") {
+      filter.$or = [{ id: { $in: scope.clubRefs } }, { slug: { $in: scope.clubRefs } }];
+    }
+    // Deactivated clubs are kept but not listed unless asked for.
+    if (new URL(request.url).searchParams.get("status") !== "all") filter.active = { $ne: false };
 
+    const db = (await clientPromise).db(dbName());
+    const clubs = await db.collection("clubs").find(filter).sort({ name: 1 }).toArray();
     return NextResponse.json({ clubs });
   } catch (error) {
     console.error("❌ Error fetching clubs:", error);
     return NextResponse.json({ error: "Failed to fetch clubs" }, { status: 500 });
-  } finally {
-    await client.close();
   }
 }
 
 // ── POST ──────────────────────────────────────────────────────────────────────
 
-export async function POST(request: NextRequest) {
-  const { response } = await requireAnyPermission(request, [
-    "club.create",
-    "system.manage",
-  ]);
+async function POST_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("settings", "POST");
+  if (areaDenied) return areaDenied;
+  const { response } = await requireAnyPermission(request, ["club.create", "system.manage"]);
   if (response) return response;
 
-  const client = new MongoClient(uri);
   try {
     const body = await request.json();
-    await client.connect();
-    const db = client.db(DB_NAME);
+    if (!body?.name || typeof body.name !== "string") return NextResponse.json({ error: "Club name is required" }, { status: 400 });
 
-    const slug = body.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
+    // A new club must be placed inside an association the caller can manage.
+    const parent = String(body.parentAssociationId ?? body.associationId ?? "").trim();
+    if (!parent) return NextResponse.json({ error: "parentAssociationId is required" }, { status: 400 });
+    const scope = await requireResourceAccess(request, "association", parent);
+    if (scope.response) return scope.response;
 
-    const result = await db.collection("clubs").insertOne({ ...body, slug });
-
+    const slug = slugOf(body.name);
+    const db = (await clientPromise).db(dbName());
+    const result = await db.collection("clubs").insertOne({ ...body, parentAssociationId: parent, slug, active: body.active !== false });
     return NextResponse.json({ success: true, id: result.insertedId, slug }, { status: 201 });
   } catch (error) {
     console.error("❌ Error creating club:", error);
     return NextResponse.json({ error: "Failed to create club" }, { status: 500 });
-  } finally {
-    await client.close();
   }
 }
 
 // ── PUT ───────────────────────────────────────────────────────────────────────
 
-export async function PUT(request: NextRequest) {
-  const { response } = await requireAnyPermission(request, [
-    "club.edit",
-    "system.manage",
-  ]);
+async function PUT_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("settings", "PUT");
+  if (areaDenied) return areaDenied;
+  const { response } = await requireAnyPermission(request, ["club.edit", "system.manage"]);
   if (response) return response;
 
-  const client = new MongoClient(uri);
   try {
     const body = await request.json();
-    const { id, ...updateData } = body;
+    const { id, _id, active, deactivatedAt, deactivatedBy, ...updateData } = body ?? {};
+    void _id; void active; void deactivatedAt; void deactivatedBy; // status changes go through /api/admin/clubs/[id]/status
+    if (!id) return NextResponse.json({ error: "Club ID required" }, { status: 400 });
 
-    await client.connect();
-    const db = client.db(DB_NAME);
+    const scope = await requireResourceAccess(request, "club", String(id));
+    if (scope.response) return scope.response;
 
-    if (updateData.name) {
-      updateData.slug = updateData.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
+    // Moving a club to another association needs access to that one too.
+    const newParent = String(updateData.parentAssociationId ?? updateData.associationId ?? "").trim();
+    if (newParent) {
+      const to = await requireResourceAccess(request, "association", newParent);
+      if (to.response) return to.response;
     }
 
-    const result = await db
-      .collection("clubs")
-      .updateOne({ id }, { $set: { ...updateData, updatedAt: new Date().toISOString() } });
+    if (updateData.name) updateData.slug = slugOf(updateData.name);
 
-    if (result.matchedCount === 0) {
-      return NextResponse.json({ error: "Club not found" }, { status: 404 });
-    }
-
+    const db = (await clientPromise).db(dbName());
+    const result = await db.collection("clubs").updateOne({ id }, { $set: { ...updateData, updatedAt: new Date().toISOString() } });
+    if (result.matchedCount === 0) return NextResponse.json({ error: "Club not found" }, { status: 404 });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("❌ Error updating club:", error);
     return NextResponse.json({ error: "Failed to update club" }, { status: 500 });
-  } finally {
-    await client.close();
   }
 }
 
 // ── DELETE ────────────────────────────────────────────────────────────────────
 
-export async function DELETE(request: NextRequest) {
-  const { response } = await requireAnyPermission(request, [
-    "club.delete",
-    "system.manage",
-  ]);
+async function DELETE_handler(request: NextRequest) {
+  const areaDenied = await areaGuard("settings", "DELETE");
+  if (areaDenied) return areaDenied;
+  const { response } = await requireAnyPermission(request, ["club.delete", "system.manage"]);
   if (response) return response;
 
-  const client = new MongoClient(uri);
   try {
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
+    const id = new URL(request.url).searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "Club ID required" }, { status: 400 });
 
-    if (!id) {
-      return NextResponse.json({ error: "Club ID required" }, { status: 400 });
-    }
+    const scope = await requireResourceAccess(request, "club", id);
+    if (scope.response) return scope.response;
 
-    await client.connect();
-    const db = client.db(DB_NAME);
-
+    const db = (await clientPromise).db(dbName());
     const result = await archiveDelete(db.collection("clubs"), { id });
-
-    if (result.deletedCount === 0) {
-      return NextResponse.json({ error: "Club not found" }, { status: 404 });
-    }
-
+    if (result.deletedCount === 0) return NextResponse.json({ error: "Club not found" }, { status: 404 });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("❌ Error deleting club:", error);
     return NextResponse.json({ error: "Failed to delete club" }, { status: 500 });
-  } finally {
-    await client.close();
   }
 }
+
+export const POST = auditedRoute(POST_handler);
+export const PUT = auditedRoute(PUT_handler);
+export const DELETE = auditedRoute(DELETE_handler);

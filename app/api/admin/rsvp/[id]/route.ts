@@ -8,6 +8,7 @@ import { archiveDelete, archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
+import { areaGuard } from "@/lib/access/enforce";
 import { INVITES, REQUESTS, canManageTeam } from "@/lib/rsvp/access";
 import { summarise, matchStartMs, type SummaryRow } from "@/lib/rsvp/logic";
 import { createInvites, remindNow, sendFirstAsk } from "@/lib/rsvp/process";
@@ -43,6 +44,8 @@ export async function GET(_r: NextRequest, { params }: Ctx): Promise<NextRespons
 }
 
 export async function POST(request: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("teams", "POST");
+  if (areaDenied) return areaDenied;
   try {
     const l = await load((await params).id);
     if (!l.ok) return l.res;
@@ -68,6 +71,8 @@ export async function POST(request: NextRequest, { params }: Ctx): Promise<NextR
 }
 
 export async function DELETE(_r: NextRequest, { params }: Ctx): Promise<NextResponse> {
+  const areaDenied = await areaGuard("teams", "DELETE");
+  if (areaDenied) return areaDenied;
   try {
     const l = await load((await params).id);
     if (!l.ok) return l.res;
