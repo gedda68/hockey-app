@@ -22,10 +22,11 @@ async function call<T>(path: string, body?: unknown, requestId?: string): Promis
 
 export const dollars = (cents: number): string => (cents / 100).toFixed(2);
 
-export async function createOrder(o: { attemptId: string; totalCents: number; description: string; returnUrl: string; cancelUrl: string }): Promise<{ id: string; approveUrl: string }> {
+/** `payeeEmail`: the organisation's own PayPal business account to be paid (needs the platform's PayPal app to be allowed to take payments for it). */
+export async function createOrder(o: { attemptId: string; totalCents: number; description: string; returnUrl: string; cancelUrl: string; payeeEmail?: string }): Promise<{ id: string; approveUrl: string }> {
   const j = await call<{ id: string; links: { rel: string; href: string }[] }>("/v2/checkout/orders", {
     intent: "CAPTURE",
-    purchase_units: [{ reference_id: o.attemptId, custom_id: o.attemptId, description: o.description.slice(0, 120), amount: { currency_code: "AUD", value: dollars(o.totalCents) } }],
+    purchase_units: [{ ...(o.payeeEmail ? { payee: { email_address: o.payeeEmail } } : {}), reference_id: o.attemptId, custom_id: o.attemptId, description: o.description.slice(0, 120), amount: { currency_code: "AUD", value: dollars(o.totalCents) } }],
     payment_source: { paypal: { experience_context: { return_url: o.returnUrl, cancel_url: o.cancelUrl, user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING" } } },
   }, o.attemptId);
   const approveUrl = j.links.find((l) => l.rel === "payer-action" || l.rel === "approve")?.href;
