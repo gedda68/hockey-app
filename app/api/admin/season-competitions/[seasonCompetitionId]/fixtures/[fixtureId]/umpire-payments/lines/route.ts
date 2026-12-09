@@ -163,6 +163,7 @@ export async function POST(request: NextRequest, { params }: Params) {
         baseAmountCents: line.baseAmountCents ?? line.amountCents,
         guest: line.guest ?? false,
         payeePersonId: homes.get(line.umpireId)?.[0]?.personId ?? line.umpireId,
+        payoutMethod: scheduleDoc?.payoutMethod === "central" ? "central" : "association",
         currency: line.currency,
         status: "pending" as const,
         createdAt: nowIso,

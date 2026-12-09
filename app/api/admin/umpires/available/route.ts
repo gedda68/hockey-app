@@ -55,6 +55,9 @@ export interface OfficialEntry {
   /** The id value as it should be stored on fixture slots (memberId preferred). */
   umpireId: string;
   issues: CoiIssue[];
+  /** Registered with another association: a guest here (ranked behind home umpires). */
+  guest?: boolean;
+  homeAssociationId?: string;
   /** Credential and level check for this match (never blocks the list; the assign step enforces it). */
   suitability: "suitable" | "warning" | "blocked";
   suitabilityIssues: string[];
@@ -106,11 +109,23 @@ export async function GET(request: NextRequest) {
   if (scope.response) return scope.response;
 
   // ── Load all active officials for the association ────────────────────────────
-  const registerRows = await db
+  const homeRows = await db
     .collection(REGISTER_COL)
     .find({ associationId, isActive: { $ne: false } })
     .sort({ displayName: 1 })
     .toArray();
+
+  // Guests: officials registered with another association who are willing to travel (unless ?guests=0).
+  let guestRows: typeof homeRows = [];
+  if (searchParams.get("guests") !== "0") {
+    const ours = new Set(homeRows.flatMap((r) => [String(r.memberId ?? ""), String(r.umpireNumber ?? "")]).filter(Boolean));
+    guestRows = (await db.collection(REGISTER_COL)
+      .find({ associationId: { $ne: associationId }, isActive: { $ne: false }, guestAvailable: { $ne: false }, allocationAvailability: { $ne: "unavailable" } })
+      .sort({ displayName: 1 }).limit(300).toArray())
+      .filter((r) => ![String(r.memberId ?? ""), String(r.umpireNumber ?? "")].some((k) => k && ours.has(k)));
+  }
+  const guestIdx = new Set(guestRows.map((r) => String(r._id)));
+  const registerRows = [...homeRows, ...guestRows];
 
   if (registerRows.length === 0) {
     return NextResponse.json({
@@ -212,6 +227,7 @@ export async function GET(request: NextRequest) {
           ? row.allocationAvailability
           : "available",
       umpireId: proposed.umpireId,
+      ...(guestIdx.has(String(row._id)) ? { guest: true, homeAssociationId: String(row.associationId ?? "") } : {}),
       issues,
       suitability: "suitable",
       suitabilityIssues: [],
@@ -251,7 +267,9 @@ export async function GET(request: NextRequest) {
     allocationAvailability: e.allocationAvailability,
   })));
   const byId = new Map(ranked.map((r) => [r.id, r]));
-  for (const e of all) { const r = byId.get(e.umpireId); if (r) { e.score = r.score; e.tier = r.tier; } }
+  for (const e of all) { const r = byId.get(e.umpireId); if (r) { e.score = r.score - (e.guest ? 25 : 0); e.tier = r.tier; } }
+  // Home umpires first: a guest ranks behind them unless they are clearly the better fit.
+  ranked.sort((a, b) => ((all.find((e) => e.umpireId === b.id)?.score ?? 0) - (all.find((e) => e.umpireId === a.id)?.score ?? 0)));
 
   return NextResponse.json({
     fixtureId,

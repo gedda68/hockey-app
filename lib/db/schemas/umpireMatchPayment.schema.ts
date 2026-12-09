@@ -86,6 +86,10 @@ export const UmpirePaymentLineDocSchema = z.object({
   baseAmountCents: z.number().int().min(0).nullable().optional(),
   /** The umpire's central person id, so every association's payments for one person line up. */
   payeePersonId: z.string().optional(),
+  /** Copied from the association's schedule when the line is made: who settles it. */
+  payoutMethod: z.enum(["association", "central"]).optional(),
+  /** Set when a central payout batch has picked the line up. */
+  batchId: z.string().nullable().optional(),
   status: UmpirePaymentLineStatusSchema,
   createdAt: z.string(),
   createdBy: z.string(),

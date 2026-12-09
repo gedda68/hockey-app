@@ -180,6 +180,7 @@ beforeEach(() => {
   mockFind.mockReset();
   mockFind.mockReturnValue({
     sort:    vi.fn().mockReturnThis(),
+    limit:   vi.fn().mockReturnThis(),
     toArray: vi.fn().mockResolvedValue([]),
   });
   mockEvaluate.mockResolvedValue({
@@ -212,6 +213,7 @@ describe("GET /api/admin/umpires/available", () => {
     // register find returns empty
     mockFind.mockReturnValue({
       sort:    vi.fn().mockReturnThis(),
+      limit:   vi.fn().mockReturnThis(),
       toArray: vi.fn().mockResolvedValue([]),
     });
     const req = makeReq(
@@ -229,6 +231,7 @@ describe("GET /api/admin/umpires/available", () => {
     mockFindOne.mockResolvedValueOnce(FIXTURE_DOC);
     mockFind.mockReturnValue({
       sort:    vi.fn().mockReturnThis(),
+      limit:   vi.fn().mockReturnThis(),
       project: vi.fn().mockReturnThis(),
       toArray: vi.fn().mockResolvedValue([OFFICIAL_DOC]),
     });

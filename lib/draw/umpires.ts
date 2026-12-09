@@ -33,8 +33,18 @@ export interface Official {
   /** Teams where a close relative plays. */
   conflictTeamIds?: string[];
   maxPerDay?: number;
+  /** Registered with another association: a guest here. */
+  guest?: boolean;
+  /** The association a guest is registered with. */
+  homeAssociationId?: string;
 }
+export type GuestPolicy = "never" | "fill-gaps" | "any";
 export interface UmpOptions {
+  /**
+   * Guests (umpires from other associations). "never": home officials only. "fill-gaps" (default): a guest is only
+   * suggested for a slot nobody at home can take. "any": guests compete with home officials but rank behind them.
+   */
+  guestPolicy?: GuestPolicy;
   clubOf: Record<string, string | null | undefined>;
   offset?: string;
   travelMinutes?: number;
@@ -44,7 +54,7 @@ export interface UmpOptions {
   /** Count of matches already given this season, so the load stays even. */
   priorLoad?: Record<string, number>;
 }
-export interface Suggestion { matchId: string; slotIndex: number; umpireId: string; umpireName: string; umpireType: string; notes: string[] }
+export interface Suggestion { matchId: string; slotIndex: number; umpireId: string; umpireName: string; umpireType: string; notes: string[]; guest?: boolean; homeAssociationId?: string }
 export interface Gap { matchId: string; slotIndex: number; reason: string }
 
 /** Qualification tier from the register's level text. */
@@ -64,6 +74,7 @@ export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: Um
   for (const [id, ws] of Object.entries(o.busy ?? {})) for (const w of ws) given.set(id, [...(given.get(id) ?? []), w]);
   for (const m of matches) for (const id of m.existing ?? []) add(id, { start: m.start, end: m.end, venueId: m.venueId });
 
+  const policy: GuestPolicy = o.guestPolicy ?? "fill-gaps";
   const eligible = (u: Official, m: UmpMatch, slot: number): { ok: boolean; why?: string } => {
     if (u.unavailable) return { ok: false, why: "not taking matches" };
     if (m.existing?.includes(u.id)) return { ok: false, why: "already on this match" };
@@ -90,7 +101,10 @@ export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: Um
   for (const m of order) {
     const want = m.slots ?? 2, have = (m.existing ?? []).length;
     for (let s = have; s < want; s++) {
-      const pool = officials.filter((u) => eligible(u, m, s).ok && !suggestions.some((x) => x.matchId === m.id && x.umpireId === u.id));
+      const free = (u: Official) => eligible(u, m, s).ok && !suggestions.some((x) => x.matchId === m.id && x.umpireId === u.id);
+      const home = officials.filter((u) => !u.guest && free(u));
+      const guests = policy === "never" ? [] : officials.filter((u) => u.guest && free(u));
+      const pool = policy === "any" ? [...home, ...guests] : home.length ? home : guests;
       if (!pool.length) {
         const reasons = new Map<string, number>();
         for (const u of officials) { const r = eligible(u, m, s); if (!r.ok && r.why) reasons.set(r.why, (reasons.get(r.why) ?? 0) + 1); }
@@ -101,6 +115,7 @@ export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: Um
       const score = (u: Official) => {
         const day = dayOf(m.start, off), mine = (given.get(u.id) ?? []).filter((w) => dayOf(w.start, off) === day);
         let v = -((load[u.id] ?? 0) + (o.priorLoad?.[u.id] ?? 0)) * 10;
+        if (u.guest) v -= 25; // home officials first; a guest only wins when the home pool is empty (or far busier)
         const need = s === 0 ? m.requiredTier ?? 0 : 0;
         v -= Math.max(0, u.tier - Math.max(need, 1)) * 2; // keep the top officials for the matches that need them
         if (mine.some((w) => w.venueId === m.venueId)) v += 4; // already at this ground that day
@@ -111,8 +126,9 @@ export function suggestUmpires(matches: UmpMatch[], officials: Official[], o: Um
       const pick = pool[0], notes: string[] = [];
       if ((given.get(pick.id) ?? []).some((w) => w.venueId === m.venueId && dayOf(w.start, off) === dayOf(m.start, off))) notes.push("already at this ground");
       if ((o.priorLoad?.[pick.id] ?? 0) + (load[pick.id] ?? 0) === 0) notes.push("no matches yet");
+      if (pick.guest) notes.push(`guest${pick.homeAssociationId ? ` from ${pick.homeAssociationId}` : ""}`);
       add(pick.id, { start: m.start, end: m.end, venueId: m.venueId });
-      suggestions.push({ matchId: m.id, slotIndex: s, umpireId: pick.id, umpireName: pick.name, umpireType: `Match Umpire ${s + 1}`, notes });
+      suggestions.push({ matchId: m.id, slotIndex: s, umpireId: pick.id, umpireName: pick.name, umpireType: `Match Umpire ${s + 1}`, notes, ...(pick.guest ? { guest: true, homeAssociationId: pick.homeAssociationId } : {}) });
     }
   }
   return { suggestions, gaps, load };

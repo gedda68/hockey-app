@@ -7,7 +7,7 @@ import { randomBytes, randomUUID } from "crypto";
 import type { Busy, DrawPitch } from "@/lib/draw/generate";
 import { generateMultiDraw, type MultiDrawResult } from "@/lib/draw/multi";
 import { findClashes, type Clash, type SchedFixture } from "@/lib/draw/clashes";
-import { suggestUmpires, tierFromLabel, type Gap, type Official, type Suggestion, type UmpMatch } from "@/lib/draw/umpires";
+import { suggestUmpires, tierFromLabel, type Gap, type GuestPolicy, type Official, type Suggestion, type UmpMatch } from "@/lib/draw/umpires";
 import { DEFAULT_OFFSET, addDays, isClock, isDay, slotGrid } from "@/lib/draw/time";
 import { activeRosterMemberIds, immediateFamilyRelatedMemberIds, memberPrimaryClubIdFromDoc } from "@/lib/officiating/umpireCoiAndAvailability";
 
@@ -40,6 +40,8 @@ export interface DrawInput {
   blackoutDates?: string[];
   suggestUmpires?: boolean;
   umpireSlots?: number;
+  /** Umpires from other associations: "never", "fill-gaps" (default: only where nobody at home is free) or "any". */
+  guestUmpires?: GuestPolicy;
   replace?: boolean;
 }
 export interface PlanFixture {
@@ -88,7 +90,7 @@ export function cleanDrawInput(raw: unknown): { ok: true; value: DrawInput } | {
     divisions, alignClubs: b.alignClubs !== false, homeVenueByClub: cleanMap(b.homeVenueByClub), sharedVenueIds: [...new Set(list(b.sharedVenueIds))], doubleRound: !!b.doubleRound, startDate: b.startDate, roundGapDays: num(b.roundGapDays, 7, 1, 28), slotTimes,
     slotMinutes: num(b.slotMinutes, 90, 30, 240), bufferMinutes: num(b.bufferMinutes, 15, 0, 120),
     pitchIds: list(b.pitchIds), blackoutDates: list(b.blackoutDates).filter(isDay), suggestUmpires: b.suggestUmpires !== false,
-    umpireSlots: num(b.umpireSlots, 2, 0, 4), replace: !!b.replace,
+    umpireSlots: num(b.umpireSlots, 2, 0, 4), guestUmpires: (["never", "fill-gaps", "any"] as const).find((x) => x === b.guestUmpires) ?? "fill-gaps", replace: !!b.replace,
   } };
 }
 
@@ -164,8 +166,30 @@ export async function buildPlan(db: Db, input: DrawInput): Promise<PlanResult> {
       officialNames[id] = String(r.displayName ?? id); officialClub[id] = clubId;
       return { id, name: String(r.displayName ?? id), clubId, tier: tierFromLabel(r.levelLabel as string, (r.qualificationCodes as string[]) ?? []), unavailable: r.allocationAvailability === "unavailable", unavailableDays, conflictTeamIds };
     });
+    // Guests: officials registered with other associations who are willing to travel and not already on our register.
+    const policy: GuestPolicy = input.guestUmpires ?? "fill-gaps";
+    if (policy !== "never") {
+      const ours = new Set(reg.flatMap((r) => [String(r.memberId ?? ""), String(r.umpireNumber ?? "")]).filter(Boolean));
+      const gRows = (await db.collection(REGISTER).find({ associationId: { $ne: associationId }, isActive: { $ne: false }, guestAvailable: { $ne: false }, allocationAvailability: { $ne: "unavailable" } }).limit(500).toArray())
+        .filter((r) => ![String(r.memberId ?? ""), String(r.umpireNumber ?? "")].some((k) => k && ours.has(k)));
+      const gIds = [...new Set(gRows.map((r) => String(r.memberId || r.umpireNumber || r._id)))];
+      const gMemberIds = gRows.map((r) => String(r.memberId ?? "")).filter(Boolean);
+      const gAway = gMemberIds.length && days.length ? await db.collection("member_availability").find({ memberId: { $in: gMemberIds }, kind: "unavailable", from: { $lte: days[days.length - 1] }, to: { $gte: days[0] } }).toArray() : [];
+      // Their other matches (for any association) in the window, so a guest is never double-booked.
+      const gBusy = gIds.length ? await db.collection(FIXTURES).find({ owningAssociationId: { $ne: associationId }, "umpires.umpireId": { $in: gIds }, scheduledStart: { $gte: from, $lte: `${to}T23:59` }, status: { $nin: ["cancelled"] } }).toArray() : [];
+      for (const f of gBusy) {
+        const w = win(f); if (!w) continue;
+        for (const u of (f.umpires ?? []) as { umpireId?: string; isStandby?: boolean }[]) if (u.umpireId && !u.isStandby && gIds.includes(u.umpireId)) (officialBusy[u.umpireId] ??= []).push({ ...w, venueId: (f.venueId as string) ?? null });
+      }
+      for (const r of gRows) {
+        const id = String(r.memberId || r.umpireNumber || r._id), mid = String(r.memberId ?? "");
+        const blocked = gAway.filter((a) => a.memberId === mid);
+        officialNames[id] = String(r.displayName ?? id); officialClub[id] = (r.primaryClubId as string) || null;
+        officials.push({ id, name: String(r.displayName ?? id), clubId: (r.primaryClubId as string) || null, tier: tierFromLabel(r.levelLabel as string, (r.qualificationCodes as string[]) ?? []), unavailable: false, unavailableDays: days.filter((d) => blocked.some((a) => String(a.from) <= d && String(a.to) >= d)), conflictTeamIds: [], guest: true, homeAssociationId: String(r.associationId ?? "") });
+      }
+    }
     const matches: UmpMatch[] = fixtures.filter((f) => f.start && f.end).map((f) => ({ id: f.key, start: Date.parse(f.start!), end: Date.parse(f.end!), venueId: f.venueId, homeTeamId: f.homeTeamId, awayTeamId: f.awayTeamId, slots: input.umpireSlots ?? 2 }));
-    const r = suggestUmpires(matches, officials, { clubOf, offset: DEFAULT_OFFSET, busy: officialBusy });
+    const r = suggestUmpires(matches, officials, { clubOf, offset: DEFAULT_OFFSET, busy: officialBusy, guestPolicy: policy });
     for (const s of r.suggestions) fixtures.find((f) => f.key === s.matchId)?.umpires.push(s);
     for (const f of fixtures) f.umpires.sort((a, b) => a.slotIndex - b.slotIndex);
     umpireGaps = r.gaps.map((g) => ({ ...g, key: g.matchId }));
@@ -199,7 +223,7 @@ export async function savePlan(db: Db, scope: { associationId: string }, plan: D
       assignmentId: `ua-${randomUUID()}`, fixtureId: docs[i].fixtureId, seasonCompetitionId: f.seasonCompetitionId, associationId: scope.associationId, slotIndex, umpireId: u.umpireId, umpireType: u.umpireType,
       qualificationTier: null, isStandby: false, allocationStatus: "assigned", dateNotified: null, dateAccepted: null, dateDeclined: null,
       responseToken: randomBytes(32).toString("hex"), tokenExpiresAt: new Date(Date.now() + 14 * 86_400_000).toISOString(), coiOverride: false, coiOverrideReason: null,
-      assignedBy: o.userId, round: f.round, scheduledStart: f.start, venueName: f.venueName, umpireDisplayName: u.umpireName, createdAt: now, updatedAt: now,
+      assignedBy: o.userId, round: f.round, scheduledStart: f.start, venueName: f.venueName, umpireDisplayName: u.umpireName, ...(u.guest ? { guest: true, homeAssociationId: u.homeAssociationId } : {}), createdAt: now, updatedAt: now,
     })));
     if (rows.length) await db.collection("umpire_assignments").insertMany(rows);
     assignments = rows.length;

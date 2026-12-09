@@ -1212,6 +1212,17 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: ["super-admin", "association-admin", "club-admin"],
   },
 
+  // ── Central umpire payments (super-admin only) ───────────────────────────────────────────────
+  {
+    label: "Central umpire payments",
+    href: "/admin/umpire-payments",
+    icon: "💸",
+    description: "What every umpire is owed across associations that pay centrally; payout batches and payment files",
+    color: "from-emerald-500 to-green-600",
+    section: "platform",
+    allowedRoles: ["super-admin"],
+  },
+
   // ── Users (super-admin only) ─────────────────────────────────────────────────
   {
     label: "Users",
