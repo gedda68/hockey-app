@@ -24,9 +24,12 @@ import { groupCounts, targetsReport, type Baseline } from "@/lib/insights/target
 import { channelsReport, leavingReport, lapsedPeople } from "@/lib/insights/journey";
 import { channelSheets, leavingSheets } from "@/lib/insights/files";
 import { assocMoneyReport, competitionReport, officiatingCover } from "@/lib/insights/assoc";
+import { siteStatsReport } from "@/lib/insights/sitestats";
+import { SITE_STATS_COLLECTION } from "@/lib/analytics/siteStats";
+import { PARTNER_STRIP_CLICK_COLLECTION } from "@/lib/analytics/partnerStripClick";
 import { matchStatsReport } from "@/lib/insights/matchstats";
 import { namesFor } from "@/lib/awards/service";
-import { matchStatsSheets, competitionSheets, assocMoneySheets, officiatingSheets } from "@/lib/insights/files";
+import { siteStatsSheets, matchStatsSheets, competitionSheets, assocMoneySheets, officiatingSheets } from "@/lib/insights/files";
 import { catchmentReport, engagementReport, familyReport, safetyReport, type AddressPerson, type FamilyPerson } from "@/lib/insights/community";
 import { catchmentSheets, engagementSheets, familySheets, safetySheets, forecastSheets, cashSheets, officialsSheets, squadSheets, targetsSheets } from "@/lib/insights/files";
 import { countsSheets, leagueSheets, moneySheets, salesSheets, type Sheet } from "@/lib/insights/files";
@@ -34,9 +37,9 @@ import { countsSheets, leagueSheets, moneySheets, salesSheets, type Sheet } from
 export const SNAPSHOTS = "report_snapshots";
 export const TARGETS = "report_targets";
 export const LEAVING = "member_leaving";
-export const KINDS = ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats"] as const;
+export const KINDS = ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats", "sitestats"] as const;
 export type Kind = (typeof KINDS)[number];
-export const KIND_LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash forecast", counts: "Member and player counts", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels and dates", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injury trends", squads: "Squad health", officials: "Officials and credentials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table", matchstats: "Match statistics" };
+export const KIND_LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash forecast", counts: "Member and player counts", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels and dates", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injury trends", squads: "Squad health", officials: "Officials and credentials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table", matchstats: "Match statistics", sitestats: "Site statistics" };
 /** Money and sales need treasurer-level access; counts and the league need report access. */
 export const needsFinance = (k: Kind) => k === "sales" || k === "money" || k === "cash" || k === "assocmoney";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -303,6 +306,19 @@ export async function loadCompetition(db: Db, scope: Scope, p: ReportParams) {
   return competitionReport({ fixtures, names, season: p.season });
 }
 
+export async function loadSiteStats(db: Db, scope: Scope, p: ReportParams) {
+  const { clubs } = scope.type === "association" ? await clubRefsOf(db, scope) : { clubs: [] as Doc[] };
+  const clubIds = new Map<string, string>();
+  for (const c of clubs) for (const k of [c.id, c.clubId, c.slug]) if (k) clubIds.set(String(k), String(c.name ?? k));
+  const scopes: { scopeType: string; scopeId: string }[] = [{ scopeType: scope.type, scopeId: scope.id }, ...[...clubIds.keys()].map((id) => ({ scopeType: "club", scopeId: id }))];
+  const q = { $or: scopes.map((s) => ({ scopeType: s.scopeType, scopeId: s.scopeId })), day: { $gte: p.from, $lte: p.to } };
+  const [rows, sponsorRows] = await Promise.all([
+    db.collection(SITE_STATS_COLLECTION).find(q).limit(100000).toArray(),
+    db.collection(PARTNER_STRIP_CLICK_COLLECTION).find(q).limit(100000).toArray(),
+  ]);
+  return siteStatsReport({ from: p.from, to: p.to, rows, sponsorRows, clubName: scope.type === "association" ? (id) => clubIds.get(id) ?? null : undefined });
+}
+
 export async function loadMatchStats(db: Db, scope: Scope, p: ReportParams) {
   const { ids, fixtures, names } = await assocScope(db, scope, p);
   const scIds = [...names.keys()];
@@ -387,6 +403,7 @@ export async function buildReport(db: Db, scope: Scope, kind: Kind, p: ReportPar
   if (kind === "catchment") { const d = await loadCatchment(db, scope, p); return { data: d, sheets: catchmentSheets(d) }; }
   if (kind === "safety") { const d = await loadSafety(db, scope, p); return { data: d, sheets: safetySheets(d) }; }
   if (kind === "engagement") { const d = await loadEngagement(db, scope, p); return { data: d, sheets: engagementSheets(d) }; }
+  if (kind === "sitestats") { const d = await loadSiteStats(db, scope, p); return { data: d, sheets: siteStatsSheets(d) }; }
   if (kind === "matchstats") { const d = await loadMatchStats(db, scope, p); return { data: d, sheets: matchStatsSheets(d) }; }
   if (kind === "competition") { const d = await loadCompetition(db, scope, p); return { data: d, sheets: competitionSheets(d) }; }
   if (kind === "assocmoney") { const d = await loadAssocMoney(db, scope, p); return { data: d, sheets: assocMoneySheets(d) }; }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicPlayerProfile } from "@/lib/data/publicPlayer";
 
+import { PlayerViewBeacon } from "@/components/website/SiteTracker";
 import BackLink from "@/components/ui/BackLink";
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
   return (
     <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 py-10 md:px-8">
       <div className="mx-auto max-w-5xl">
+        <PlayerViewBeacon memberId={decodeURIComponent(memberId)} name={p.name} division={p.seasons[0]?.competitionName} />
         <BackLink tone="onDark" href="/competitions/standings">Back to standings</BackLink>
 
         {/* Profile header */}
