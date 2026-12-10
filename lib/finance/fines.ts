@@ -22,13 +22,48 @@ export async function issueFine(db: Db, f: FineInput): Promise<{ invoiceId: stri
   const now = (f.now ?? new Date()).toISOString();
   const invoiceId = `inv-${randomUUID()}`;
   await db.collection(INVOICES_COL).insertOne({ invoiceId, issuerAssociationId: f.issuerAssociationId, billedAssociationId: f.billedAssociationId, kind: "fine", amountCents: f.amountCents, description: f.description, seasonCompetitionId: f.seasonCompetitionId ?? null, tournamentId: f.tournamentId ?? null, penaltyId: f.penaltyId ?? null, entryId: f.entryId ?? null, status: "issued", issuedAt: now, issuedBy: f.by });
-  const entry = (scopeId: string, direction: "income" | "expense", categoryId: string, description: string, payee: string) => ({ entryId: `fin-${randomUUID()}`, scopeType: "association", scopeId, direction, date: now.slice(0, 10), grossCents: f.amountCents, gst: "FRE", categoryId, description: description.slice(0, 300), payee, reference: invoiceId, status: "active", createdAt: now, createdBy: f.by });
+  const entry = (scopeId: string, direction: "income" | "expense", categoryId: string, description: string, payee: string) => ({ entryId: `fin-${randomUUID()}`, scopeType: "association", scopeId, direction, date: now.slice(0, 10), grossCents: f.amountCents, gst: "FRE", categoryId, description: description.slice(0, 300), payee, reference: invoiceId, status: "pending", createdAt: now, createdBy: f.by }); // cash basis: it counts when it is paid
   if (f.issuerAssociationId !== f.billedAssociationId) {
     await db.collection(ENTRIES).insertOne(entry(f.issuerAssociationId, "income", "inc-fines", `Fine invoiced to ${f.billedAssociationId}: ${f.description}`, f.billedAssociationId));
   }
   await db.collection(ENTRIES).insertOne(entry(f.billedAssociationId, "expense", "exp-fines", `Fine from ${f.issuerAssociationId}: ${f.description}`, f.issuerAssociationId));
   await notifyAssociation(db, f.billedAssociationId, { kind: "fine", title: `Fine of ${money(f.amountCents)}`, message: f.description, link: "/admin/finance-summary", refId: invoiceId, now: f.now });
   return { invoiceId };
+}
+
+export type SettleAction = "paid" | "waived";
+export type SettleResult = { ok: true; invoice: Doc } | { ok: false; error: string; status: number };
+
+/** Mark a fine invoice paid (the cash is booked on the paid date on both sides) or waived (the entries are voided).
+ *  Only the association that issued the invoice may settle it, and only while it is still unpaid. */
+export async function settleFine(db: Db, o: { invoiceId: string; issuerAssociationId: string; action: SettleAction; by: string; paidDate?: string; note?: string; now?: Date }): Promise<SettleResult> {
+  const now = (o.now ?? new Date()).toISOString();
+  const inv = (await db.collection(INVOICES_COL).findOne({ invoiceId: o.invoiceId, kind: "fine" })) as Doc | null;
+  if (!inv || inv.issuerAssociationId !== o.issuerAssociationId) return { ok: false, error: "Invoice not found", status: 404 };
+  if (inv.status !== "issued") return { ok: false, error: `This fine is already ${String(inv.status)}.`, status: 409 };
+  const paidDate = o.paidDate && /^\d{4}-\d{2}-\d{2}$/.test(o.paidDate) && o.paidDate <= now.slice(0, 10) ? o.paidDate : now.slice(0, 10);
+  const note = (o.note ?? "").trim().slice(0, 300);
+  if (o.action === "waived" && !note) return { ok: false, error: "Give a reason for waiving the fine.", status: 400 };
+  const claimed = await db.collection(INVOICES_COL).updateOne({ invoiceId: o.invoiceId, status: "issued" }, { $set: o.action === "paid" ? { status: "paid", paidAt: now, paidDate, paidBy: o.by, ...(note ? { note } : {}) } : { status: "waived", waivedAt: now, waivedBy: o.by, note } });
+  if (!claimed.matchedCount) return { ok: false, error: "This fine has already been settled.", status: 409 };
+  await db.collection(ENTRIES).updateMany({ reference: o.invoiceId, status: { $in: ["pending", "active"] } }, { $set: o.action === "paid" ? { status: "active", date: paidDate } : { status: "voided", voidedAt: now, voidedBy: o.by } });
+  const billed = String(inv.billedAssociationId), amount = Number(inv.amountCents ?? 0);
+  await notifyAssociation(db, billed, o.action === "paid"
+    ? { kind: "fine", title: `Fine of ${money(amount)} marked paid`, message: String(inv.description ?? ""), link: "/admin/finance-summary", refId: `${o.invoiceId}-paid`, now: o.now }
+    : { kind: "fine", title: `Fine of ${money(amount)} waived`, message: `${String(inv.description ?? "")} — ${note}`, link: "/admin/finance-summary", refId: `${o.invoiceId}-waived`, now: o.now });
+  return { ok: true, invoice: { ...inv, status: o.action } };
+}
+
+/** Totals for an association's fine invoices: what it is owed and what it owes. */
+export function fineTotals(invoices: Doc[], associationId: string) {
+  const sum = { owedToUsCents: 0, weOweCents: 0, collectedCents: 0, paidByUsCents: 0, waivedCents: 0 };
+  for (const i of invoices) {
+    const c = Number(i.amountCents ?? 0), ours = i.issuerAssociationId === associationId;
+    if (i.status === "issued") { if (ours) sum.owedToUsCents += c; else sum.weOweCents += c; }
+    else if (i.status === "paid") { if (ours) sum.collectedCents += c; else sum.paidByUsCents += c; }
+    else if (i.status === "waived") sum.waivedCents += c;
+  }
+  return sum;
 }
 
 export interface Notice { kind: string; title: string; message: string; link: string; refId: string; now?: Date }
