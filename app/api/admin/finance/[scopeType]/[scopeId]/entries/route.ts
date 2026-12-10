@@ -17,7 +17,15 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   const f = await financeScope(request, ctx.params);
   if (!f.ok) return f.res;
   const rows = (await loadRows(f.db, f.scope, yearParam(request))).sort((a, b) => b.date.localeCompare(a.date));
-  return NextResponse.json({ rows: rows.slice(0, 1000), truncated: rows.length > 1000 });
+  // A club's teams, so an expense can be tagged to the team it was for.
+  let teams: { teamId: string; name: string }[] = [];
+  if (f.scope.type === "club") {
+    const club = await f.db.collection("clubs").findOne({ $or: [{ id: f.scope.id }, { clubId: f.scope.id }, { slug: f.scope.id }] }, { projection: { id: 1, clubId: 1, slug: 1 } });
+    const refs = [...new Set([club?.id, club?.clubId, club?.slug, f.scope.id].filter(Boolean).map(String))];
+    const docs = await f.db.collection("teams").find({ clubId: { $in: refs } }, { projection: { teamId: 1, name: 1, displayName: 1 } }).limit(300).toArray();
+    teams = docs.map((t) => ({ teamId: String(t.teamId), name: String(t.displayName || t.name || t.teamId) })).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  return NextResponse.json({ rows: rows.slice(0, 1000), truncated: rows.length > 1000, teams });
 }
 
 async function POST_handler(request: NextRequest, ctx: Ctx) {

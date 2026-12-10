@@ -50,6 +50,8 @@ export interface Row {
   gstCents: number;
   source: "fee_payment" | "ledger" | "manual";
   reference?: string;
+  /** The team an entry is for (set by hand on manual entries), so cost per grade can be worked out. */
+  teamId?: string;
 }
 
 export const GST_RATE_DIVISOR = 11; // GST is 1/11 of a GST-inclusive amount
@@ -74,10 +76,10 @@ export function quarterOf(date: string): 1 | 2 | 3 | 4 {
 // ── Manual entries ───────────────────────────────────────────────────────────
 
 const MAX_CENTS = 1_000_000_000; // $10 million
-export interface NewEntry { direction: Direction; date: string; amount: number; gst: GstCode; categoryId: string; description: string; payee?: string; reference?: string }
+export interface NewEntry { direction: Direction; date: string; amount: number; gst: GstCode; categoryId: string; description: string; payee?: string; reference?: string; teamId?: string }
 export type Checked<T> = { ok: true; value: T } | { ok: false; error: string };
 
-export function validEntry(b: Record<string, unknown>): Checked<{ direction: Direction; date: string; grossCents: number; gst: GstCode; categoryId: string; description: string; payee?: string; reference?: string }> {
+export function validEntry(b: Record<string, unknown>): Checked<{ direction: Direction; date: string; grossCents: number; gst: GstCode; categoryId: string; description: string; payee?: string; reference?: string; teamId?: string }> {
   const direction = b.direction === "income" || b.direction === "expense" ? b.direction : null;
   if (!direction) return { ok: false, error: "Choose income or expense." };
   const date = typeof b.date === "string" ? b.date.slice(0, 10) : "";
@@ -94,7 +96,8 @@ export function validEntry(b: Record<string, unknown>): Checked<{ direction: Dir
   if (!description || description.length > 200) return { ok: false, error: "Describe it in up to 200 characters." };
   const payee = String(b.payee ?? "").trim().slice(0, 100) || undefined;
   const reference = String(b.reference ?? "").trim().slice(0, 100) || undefined;
-  return { ok: true, value: { direction, date, grossCents, gst, categoryId: cat.id, description, payee, reference } };
+  const teamId = direction === "expense" ? String(b.teamId ?? "").trim().slice(0, 64) || undefined : undefined;
+  return { ok: true, value: { direction, date, grossCents, gst, categoryId: cat.id, description, payee, reference, teamId } };
 }
 
 // ── Turning existing records into rows ───────────────────────────────────────
@@ -161,9 +164,9 @@ export function rowsFromLedger(entries: LedgerLike[]): Row[] {
   return out;
 }
 
-type EntryDoc = { entryId: string; status?: string; direction: Direction; date: string; grossCents: number; gst: GstCode; categoryId: string; description: string; payee?: string; reference?: string };
+type EntryDoc = { entryId: string; status?: string; direction: Direction; date: string; grossCents: number; gst: GstCode; categoryId: string; description: string; payee?: string; reference?: string; teamId?: string };
 export function rowsFromManual(entries: EntryDoc[]): Row[] {
-  return entries.filter((e) => e.status !== "voided" && e.status !== "pending") /* an unpaid fine is not cash yet */.map((e) => ({ id: e.entryId, date: e.date, direction: e.direction, categoryId: e.categoryId, description: e.description, payee: e.payee, grossCents: e.grossCents, gstCents: gstOf(e.grossCents, e.gst), source: "manual" as const, reference: e.reference }));
+  return entries.filter((e) => e.status !== "voided" && e.status !== "pending") /* an unpaid fine is not cash yet */.map((e) => ({ id: e.entryId, date: e.date, direction: e.direction, categoryId: e.categoryId, description: e.description, payee: e.payee, grossCents: e.grossCents, gstCents: gstOf(e.grossCents, e.gst), source: "manual" as const, reference: e.reference, ...(e.teamId ? { teamId: e.teamId } : {}) }));
 }
 
 export const inYear = (rows: Row[], fy: number): Row[] => { const { from, to } = yearRange(fy); return rows.filter((r) => r.date >= from && r.date <= to); };

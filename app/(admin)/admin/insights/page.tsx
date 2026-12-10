@@ -132,10 +132,17 @@ function MoneyView({ d }: { d: Money }) {
               <Tile label="Cost per team" value={money(p.costPerTeamCents)} />
             </div>
             {d.feesCoverCostPct != null && <p className="mt-3 text-sm font-semibold text-slate-700">Fees collected per player cover {d.feesCoverCostPct}% of the cost of playing{d.feesCoverCostPct < 100 ? `; the rest comes from other income.` : "."}</p>}
-            <p className="mt-1 text-xs text-slate-500">Costs are not yet assigned to grades, so per-grade figures aren&apos;t shown. Tag costs by team in the books to get them.</p>
+            {!d.teamCosts && <p className="mt-1 text-xs text-slate-500">Tag costs by team in the books (club books, add an expense, choose the team) to see cost per grade.</p>}
           </>
         )}
       </section>
+      {d.teamCosts && d.teamCosts.rows.length > 0 && (
+        <section className={card}>
+          <h3 className="mb-2 font-black text-slate-800">Cost per team</h3>
+          <Table head={["Team", "Players", "Tagged to team", "Share of club costs", "Total cost", "Cost per player", "Est. fees", "Result"]} rows={d.teamCosts.rows.map((t) => [t.name, t.players, money(t.taggedCents), money(t.sharedCents), money(t.totalCents), money(t.costPerPlayerCents), money(t.feeIncomeCents), t.resultCents == null ? "–" : <span key="r" className={t.resultCents < 0 ? "font-bold text-red-700" : "font-bold text-emerald-700"}>{money(t.resultCents)}</span>])} empty="" />
+          <p className="mt-2 text-xs text-slate-500">{money(d.teamCosts.taggedCents)} of costs are tagged to a team and {money(d.teamCosts.untaggedCents)} is shared by players. {d.teamCosts.notes.join(" ")}</p>
+        </section>
+      )}
       <div className="grid gap-5 md:grid-cols-2">
         <section className={card}><h3 className="mb-2 font-black text-slate-800">Income by category</h3><Table head={["Category", "$", "Share"]} rows={d.income.map((s) => [s.label, money2(s.cents), `${s.sharePct}%`])} /></section>
         <section className={card}><h3 className="mb-2 font-black text-slate-800">Costs by category</h3><Table head={["Category", "$", "Share"]} rows={d.expenses.map((s) => [s.label, money2(s.cents), `${s.sharePct}%`])} /></section>
