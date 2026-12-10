@@ -27,6 +27,10 @@ export const DEFAULT_TOURNAMENT_ENTRY_RULES: TournamentEntryRules = {
   minTeamsPerAssociation: 1,
   playersDueDaysBefore: 4,
   allowPlayerChanges: true,
+  social: false,
+  playersRequired: 11,
+  enforceFullComplement: true,
+  fineIssuerAssociationId: "",
 };
 
 /** Calendar YYYY-MM-DD from ISO or date string. */
@@ -81,6 +85,10 @@ export function mergeEntryRules(
     minTeamsPerAssociation: parsed.minTeamsPerAssociation ?? DEFAULT_TOURNAMENT_ENTRY_RULES.minTeamsPerAssociation,
     playersDueDaysBefore: parsed.playersDueDaysBefore ?? DEFAULT_TOURNAMENT_ENTRY_RULES.playersDueDaysBefore,
     allowPlayerChanges: parsed.allowPlayerChanges ?? true,
+    social: parsed.social ?? false,
+    playersRequired: parsed.playersRequired ?? DEFAULT_TOURNAMENT_ENTRY_RULES.playersRequired,
+    enforceFullComplement: parsed.enforceFullComplement ?? true,
+    fineIssuerAssociationId: parsed.fineIssuerAssociationId ?? "",
   };
 }
 
@@ -266,7 +274,8 @@ export function daysUntilStart(startDate: string, today: string = todayCalendarK
 }
 
 /** A team withdrawn within `lateWithdrawalDays` of the start (and before it has begun) is fined, when a fine is set. */
-export function lateWithdrawalFineCents(rules: Pick<TournamentEntryRules, "lateWithdrawalDays" | "lateWithdrawalFineCents">, startDate: string, today?: string): number {
+export function lateWithdrawalFineCents(rules: Pick<TournamentEntryRules, "lateWithdrawalDays" | "lateWithdrawalFineCents"> & { social?: boolean }, startDate: string, today?: string): number {
+  if (rules.social) return 0; // social tournaments do not fine
   if (!(rules.lateWithdrawalDays > 0) || !(rules.lateWithdrawalFineCents > 0)) return 0;
   const d = daysUntilStart(startDate, today);
   return d <= rules.lateWithdrawalDays ? rules.lateWithdrawalFineCents : 0;
@@ -283,10 +292,21 @@ export type PlayerChangeVerdict = { ok: true; needsReason: boolean } | { ok: fal
  * Players can be named or changed freely until the due date; after it, up to the start, only for a stated reason.
  * Once the tournament has started (or if changes are switched off after the due date) they are closed.
  */
-export function playerChangeVerdict(rules: Pick<TournamentEntryRules, "playersDueDaysBefore" | "allowPlayerChanges">, startDate: string, today: string = todayCalendarKey()): PlayerChangeVerdict {
+export function playerChangeVerdict(rules: Pick<TournamentEntryRules, "playersDueDaysBefore" | "allowPlayerChanges"> & { social?: boolean }, startDate: string, today: string = todayCalendarKey()): PlayerChangeVerdict {
   if (daysUntilStart(startDate, today) < 0) return { ok: false, error: "The tournament has started, so players can no longer be changed." };
+  if (rules.social) return { ok: true, needsReason: false }; // social: change freely until the start
   const afterDue = today > playersDueDate(startDate, rules.playersDueDaysBefore);
   if (!afterDue) return { ok: true, needsReason: false };
   if (!rules.allowPlayerChanges) return { ok: false, error: "The player list is now locked." };
   return { ok: true, needsReason: true };
+}
+
+/** Where the player count stands for a team. Not short before the list is due, or in a social tournament. */
+export function squadShort(rules: Pick<TournamentEntryRules, "playersRequired" | "social">, players: number): number {
+  return rules.social ? 0 : Math.max(0, rules.playersRequired - players);
+}
+
+/** The association that invoices fines: the one named in setup (the parent body), else the branding association, else the host. */
+export function fineIssuer(tournament: { brandingAssociationId?: string | null; hostId?: string | null; hostType?: string | null }, rules: Pick<TournamentEntryRules, "fineIssuerAssociationId">): string {
+  return rules.fineIssuerAssociationId.trim() || String(tournament.brandingAssociationId ?? (tournament.hostType === "association" ? tournament.hostId : "") ?? "");
 }

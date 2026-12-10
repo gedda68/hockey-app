@@ -7,16 +7,17 @@ type Doc = Record<string, unknown>;
 
 export interface NominationRow {
   associationId: string; name: string; required: number; nominated: number; short: number;
-  /** Nominated teams with no players named (only a problem once the due date has passed). */
-  teamsWithoutPlayers: { entryId: string; teamName: string }[];
+  /** Nominated teams short of the full complement (only a problem once the due date has passed). */
+  teamsShort: ShortTeam[];
 }
-export interface NominationStatus { playersDueBy: string; playersOverdue: boolean; rows: NominationRow[] }
+export interface ShortTeam { entryId: string; teamName: string; clubId: string; associationId?: string; players: number; needed: number }
+export interface NominationStatus { playersDueBy: string; playersOverdue: boolean; playersRequired: number; social: boolean; rows: NominationRow[]; shortTeams: ShortTeam[] }
 
 /** Pure: the shortfalls given each association's nominated teams. */
-export function nominationRows(required: number, associations: { associationId: string; name: string }[], entries: { entryId: string; teamName: string; associationId: string; players: number }[]): NominationRow[] {
+export function nominationRows(required: number, associations: { associationId: string; name: string }[], entries: { entryId: string; teamName: string; associationId: string; clubId?: string; players: number }[], playersRequired = 1): NominationRow[] {
   return associations.map((a) => {
     const mine = entries.filter((e) => e.associationId === a.associationId);
-    return { associationId: a.associationId, name: a.name, required, nominated: mine.length, short: Math.max(0, required - mine.length), teamsWithoutPlayers: mine.filter((e) => e.players === 0).map((e) => ({ entryId: e.entryId, teamName: e.teamName })) };
+    return { associationId: a.associationId, name: a.name, required, nominated: mine.length, short: Math.max(0, required - mine.length), teamsShort: mine.filter((e) => e.players < playersRequired).map((e) => ({ entryId: e.entryId, teamName: e.teamName, clubId: e.clubId ?? "", players: e.players, needed: playersRequired - e.players })) };
   });
 }
 
@@ -25,7 +26,9 @@ export async function nominationStatus(db: Db, tournament: Doc, today: string = 
   const tournamentId = String(tournament.tournamentId);
   const playersDueBy = playersDueDate(String(tournament.startDate ?? today), rules.playersDueDaysBefore);
   const assocIds = rules.participatingAssociationIds;
-  if (!assocIds.length) return { playersDueBy, playersOverdue: today > playersDueBy, rows: [] };
+  const base = { playersDueBy, playersOverdue: today > playersDueBy, playersRequired: rules.playersRequired, social: rules.social };
+  // A social tournament does not chase nominations or squads.
+  if (rules.social) return { ...base, rows: [], shortTeams: [] };
   const [assocs, entries] = await Promise.all([
     db.collection("associations").find({ associationId: { $in: assocIds } }, { projection: { associationId: 1, name: 1 } }).toArray() as Promise<Doc[]>,
     db.collection("team_tournament_entries").find({ tournamentId, status: { $nin: ["withdrawn", "draft"] } }, { projection: { entryId: 1, teamName: 1, clubId: 1, attendingMemberIds: 1 } }).limit(2000).toArray() as Promise<Doc[]>,
@@ -34,6 +37,7 @@ export async function nominationStatus(db: Db, tournament: Doc, today: string = 
   const clubs = clubIds.length ? ((await db.collection("clubs").find({ $or: [{ id: { $in: clubIds } }, { clubId: { $in: clubIds } }] }, { projection: { id: 1, clubId: 1, parentAssociationId: 1 } }).toArray()) as Doc[]) : [];
   const parentOf = new Map<string, string>();
   for (const c of clubs) for (const k of [c.id, c.clubId]) if (typeof k === "string") parentOf.set(k, String(c.parentAssociationId ?? ""));
-  const rows = nominationRows(rules.minTeamsPerAssociation, assocIds.map((id) => ({ associationId: id, name: String(assocs.find((a) => a.associationId === id)?.name ?? id) })), entries.map((e) => ({ entryId: String(e.entryId), teamName: String(e.teamName ?? "Team"), associationId: parentOf.get(String(e.clubId)) ?? "", players: Array.isArray(e.attendingMemberIds) ? e.attendingMemberIds.length : 0 })));
-  return { playersDueBy, playersOverdue: today > playersDueBy, rows };
+  const rows = nominationRows(rules.minTeamsPerAssociation, assocIds.map((id) => ({ associationId: id, name: String(assocs.find((a) => a.associationId === id)?.name ?? id) })), entries.map((e) => ({ entryId: String(e.entryId), teamName: String(e.teamName ?? "Team"), associationId: parentOf.get(String(e.clubId)) ?? "", clubId: String(e.clubId), players: Array.isArray(e.attendingMemberIds) ? e.attendingMemberIds.length : 0 })), rules.playersRequired);
+  const shortTeams = entries.map((e) => ({ entryId: String(e.entryId), teamName: String(e.teamName ?? "Team"), clubId: String(e.clubId), associationId: parentOf.get(String(e.clubId)) ?? "", players: Array.isArray(e.attendingMemberIds) ? e.attendingMemberIds.length : 0 })).filter((e) => e.players < rules.playersRequired).map((e) => ({ ...e, needed: rules.playersRequired - e.players }));
+  return { ...base, rows, shortTeams };
 }

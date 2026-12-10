@@ -15,7 +15,7 @@ import {
 } from "@/lib/auth/middleware";
 import type { TeamTournamentEntry, UpdateEntryBody } from "@/types/teamTournament";
 import type { RepTournamentDoc } from "@/lib/tournaments/tournamentEntryRules";
-import { lateWithdrawalFineCents, playerChangeVerdict } from "@/lib/tournaments/tournamentEntryRules";
+import { fineIssuer, lateWithdrawalFineCents, playerChangeVerdict } from "@/lib/tournaments/tournamentEntryRules";
 import { issueFine } from "@/lib/finance/fines";
 import {
   effectiveEntryRules,
@@ -176,7 +176,7 @@ export async function PUT(
   if (body.status === "withdrawn" && entry.status !== "withdrawn" && entry.status !== "draft" && startDate && !(entry as unknown as Record<string, unknown>).lateWithdrawalFine) {
     const cents = lateWithdrawalFineCents(rules, startDate);
     const club = cents > 0 ? ((await db.collection("clubs").findOne({ $or: [{ id: entry.clubId }, { clubId: entry.clubId }] }, { projection: { parentAssociationId: 1, name: 1 } })) as Record<string, unknown> | null) : null;
-    const billed = String(club?.parentAssociationId ?? ""), issuer = String(tournament?.brandingAssociationId ?? tournament?.hostId ?? "");
+    const billed = String(club?.parentAssociationId ?? ""), issuer = fineIssuer(tournament ?? {}, rules);
     if (cents > 0 && billed && issuer) {
       const { invoiceId } = await issueFine(db, { issuerAssociationId: issuer, billedAssociationId: billed, amountCents: cents, description: `Late withdrawal of ${entry.teamName ?? "a team"} from ${String(tournament?.title ?? "the tournament")}`, tournamentId: entry.tournamentId, entryId, by: user.userId });
       fine = { invoiceId, amountCents: cents };
