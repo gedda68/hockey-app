@@ -225,7 +225,7 @@ export async function processOverdueFees(db: Db, now: Date = new Date(), budgetM
     for (const it of list) done.add(`${it.key}|${it.stage}`);
   }
   // Marked for everything handled, even when there was no address to use, so nobody is retried every hour.
-  for (const d of done) { const [key, stage] = d.split("|"); await db.collection(REMINDERS).updateOne({ key }, { $addToSet: { stages: Number(stage) }, $set: { lastSentAt: now.toISOString() } }, { upsert: true }); }
+  for (const d of done) { const [key, stage] = d.split("|"); await db.collection(REMINDERS).updateOne({ key }, { $addToSet: { stages: Number(stage) }, $push: { history: { stage: Number(stage), at: now.toISOString() } } as never, $set: { lastSentAt: now.toISOString() } }, { upsert: true }); }
   return out;
 }
 

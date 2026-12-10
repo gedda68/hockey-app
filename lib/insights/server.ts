@@ -389,24 +389,24 @@ export async function loadCheckouts(db: Db, scope: Scope, p: ReportParams) {
 export async function loadReminders(db: Db, scope: Scope, p: ReportParams) {
   const { refs } = await clubRefsOf(db, scope);
   if (!refs.length) return reminderReport({ from: p.from, to: p.to, items: [] });
-  const rows = await db.collection("fee_reminders").find({ lastSentAt: { $gte: `${p.from}T00:00:00`, $lte: `${p.to}T23:59:59.999Z` } }, { projection: { key: 1, stages: 1, lastSentAt: 1 } }).limit(30000).toArray();
+  const rows = await db.collection("fee_reminders").find({ lastSentAt: { $gte: `${p.from}T00:00:00`, $lte: `${p.to}T23:59:59.999Z` } }, { projection: { key: 1, stages: 1, lastSentAt: 1, history: 1 } }).limit(30000).toArray();
   const payIds = rows.map((r) => String(r.key)).filter((k) => k.startsWith("pay:")).map((k) => k.slice(4));
   const planIds = [...new Set(rows.map((r) => String(r.key)).filter((k) => k.startsWith("inst:")).map((k) => k.split(":")[1]))];
   const pays = new Map<string, Doc>(), plans = new Map<string, Doc>();
   for (const c of chunks(payIds)) for (const x of await db.collection("payments").find({ paymentId: { $in: c }, clubId: { $in: refs } }, { projection: { paymentId: 1, status: 1, paidDate: 1, amount: 1, amountCents: 1 } }).toArray()) pays.set(String(x.paymentId), x);
   for (const c of chunks(planIds)) for (const x of await db.collection("fee_plans").find({ planId: { $in: c }, clubId: { $in: refs } }, { projection: { planId: 1, instalments: 1 } }).toArray()) plans.set(String(x.planId), x);
-  const items = [] as { key: string; stages: number[]; lastSentAt: string; amountCents: number; paidAt: string | null }[];
+  const items = [] as { key: string; stages: number[]; lastSentAt: string; history: { stage: number; at: string }[]; amountCents: number; paidAt: string | null }[];
   const iso = (d: unknown) => (d instanceof Date ? d.toISOString() : d ? String(d) : null);
   for (const r of rows) {
-    const key = String(r.key), stages = (r.stages as number[]) ?? [], lastSentAt = String(r.lastSentAt ?? "");
+    const key = String(r.key), stages = (r.stages as number[]) ?? [], lastSentAt = String(r.lastSentAt ?? ""), history = ((r.history as { stage: number; at: string }[]) ?? []).filter((h) => h && typeof h.at === "string");
     if (key.startsWith("pay:")) {
       const x = pays.get(key.slice(4)); if (!x) continue;
       const cents = Number.isFinite(x.amountCents) ? Math.round(x.amountCents as number) : Math.round(Number(x.amount ?? 0) * 100);
-      items.push({ key, stages, lastSentAt, amountCents: cents, paidAt: x.status === "paid" ? (iso(x.paidDate) ?? lastSentAt) : null });
+      items.push({ key, stages, lastSentAt, history, amountCents: cents, paidAt: x.status === "paid" ? (iso(x.paidDate) ?? lastSentAt) : null });
     } else {
       const [, planId, n] = key.split(":"); const pl = plans.get(planId); if (!pl) continue;
       const inst = ((pl.instalments as Doc[]) ?? []).find((i) => String(i.n) === n); if (!inst) continue;
-      items.push({ key, stages, lastSentAt, amountCents: Number(inst.amountCents ?? 0), paidAt: inst.status === "paid" ? (iso(inst.paidAt) ?? lastSentAt) : null });
+      items.push({ key, stages, lastSentAt, history, amountCents: Number(inst.amountCents ?? 0), paidAt: inst.status === "paid" ? (iso(inst.paidAt) ?? lastSentAt) : null });
     }
   }
   return reminderReport({ from: p.from, to: p.to, items });
