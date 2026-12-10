@@ -40,6 +40,8 @@ export const TournamentDrawKnockoutMatchSchema = z.object({
   divisionId: z.string().max(64).optional(),
   /** e.g. `tier-1-qf`, `losers-5-8` for parallel brackets. */
   bracketTag: z.string().max(40).optional(),
+  /** The higher of the two positions this game decides (3 for a 3rd v 4th game); omitted when it decides no placing. */
+  placingFor: z.number().int().min(2).max(999).optional(),
 });
 
 export const TournamentDrawPoolSchema = z.object({

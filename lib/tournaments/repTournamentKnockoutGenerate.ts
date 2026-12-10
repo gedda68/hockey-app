@@ -108,6 +108,7 @@ export function generateRepKnockoutFixturesFromDraw(input: {
       phase: "knockout" as const,
       drawMatchId: m.matchId,
       bracketTag: m.bracketTag ?? null,
+      placingFor: m.placingFor ?? null,
       knockoutRoundLabel: m.roundLabel ?? null,
       knockoutRoundIndex: m.roundIndex,
       matchOrder: m.order,
