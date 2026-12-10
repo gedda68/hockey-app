@@ -5,6 +5,11 @@
  * deep links to match events / result APIs (same permissions as underlying routes).
  */
 
+import FinalOutcomeEntry, { draftToPayload, emptyFinalDraft, type FinalDraft } from "@/components/tournaments/FinalOutcomeEntry";
+import { DECIDED_BY_LABEL, type FinalDecision } from "@/lib/competitions/finalOutcome";
+import { isFinalsFixture, takersFor } from "@/lib/competitions/finalsDecision";
+import { placingPosition } from "@/lib/competitions/placings";
+import type { KnockoutStage } from "@/lib/competitions/tieBreaks";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -50,7 +55,15 @@ type LeagueFixtureRow = {
     resultType?: string;
   } | null;
   resultStatus?: string | null;
+  matchLevel?: string;
+  phase?: string;
+  finals?: { tiebreak?: string; grandFinal?: boolean; name?: string; placingFor?: number } | null;
+  finalDecision?: FinalDecision | null;
 };
+
+function isLevelFinal(f: LeagueFixtureRow, d: { h: string; a: string }) {
+  return isFinalsFixture(f as unknown as Record<string, unknown>) && f.finals?.tiebreak !== "ladder" && d.h !== "" && d.h === d.a;
+}
 
 function fmtWhen(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -81,6 +94,8 @@ export default function FixtureOperationsConsole({
     displayName?: string | null;
     competitionName?: string | null;
     resultApprovalRequired?: boolean;
+    knockoutStages?: KnockoutStage[];
+    takers?: number;
   } | null>(null);
   const [teams, setTeams] = useState<TeamRow[]>([]);
   const [fixtures, setFixtures] = useState<LeagueFixtureRow[]>([]);
@@ -94,7 +109,7 @@ export default function FixtureOperationsConsole({
   const [dateTo, setDateTo] = useState("");
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [scoreDraft, setScoreDraft] = useState<Record<string, { h: string; a: string }>>({});
+  const [scoreDraft, setScoreDraft] = useState<Record<string, { h: string; a: string; fd?: FinalDraft }>>({});
   const [rowBusy, setRowBusy] = useState<string | null>(null);
   const [pitchOptions, setPitchOptions] = useState<Array<{ pitchId: string; label: string }>>([]);
   const [pitchDraft, setPitchDraft] = useState<Record<string, string>>({});
@@ -274,6 +289,8 @@ export default function FixtureOperationsConsole({
         displayName: scJson.displayName ?? null,
         competitionName: scJson.competitionName ?? null,
         resultApprovalRequired: Boolean(scJson.resultApprovalRequired),
+        knockoutStages: Array.isArray(scJson.knockoutTieBreak) ? scJson.knockoutTieBreak : [],
+        takers: takersFor(scJson.knockoutTieBreak, scJson.discipline),
       });
 
       const fxJson = await fxRes.json();
@@ -476,6 +493,7 @@ export default function FixtureOperationsConsole({
               homeScore,
               awayScore,
             },
+            ...(isLevelFinal(f, d) ? draftToPayload(d.fd ?? emptyFinalDraft(f.finalDecision), seasonMeta?.knockoutStages ?? [], { home: homeScore, away: awayScore }) : {}),
             setMatchStatusCompleted: true,
           }),
         },
@@ -814,6 +832,26 @@ export default function FixtureOperationsConsole({
                             }
                           />
                         </div>
+                        {isLevelFinal(f, draft) && (
+                          <div className="mt-1 min-w-[320px]">
+                            <FinalOutcomeEntry
+                              stages={seasonMeta?.knockoutStages ?? []}
+                              takers={seasonMeta?.takers ?? 5}
+                              regulation={{ home: Number(draft.h), away: Number(draft.a) }}
+                              homeName={teamLabel(f.homeTeamId)}
+                              awayName={teamLabel(f.awayTeamId)}
+                              placing={placingPosition(f as unknown as Record<string, unknown>) !== null}
+                              value={draft.fd ?? emptyFinalDraft(f.finalDecision)}
+                              onChange={(fd) => setScoreDraft((prev) => ({ ...prev, [f.fixtureId]: { ...draft, fd } }))}
+                            />
+                          </div>
+                        )}
+                        {f.finalDecision ? (
+                          <div className="text-[10px] font-bold text-slate-600 mt-0.5">
+                            Decided by: {DECIDED_BY_LABEL[f.finalDecision.decidedBy]}
+                            {f.finalDecision.declaredDraw ? ` (${f.finalDecision.declaredDraw.reason})` : ""}
+                          </div>
+                        ) : null}
                         {f.resultStatus ? (
                           <div className="text-[10px] font-bold text-slate-500 mt-0.5">
                             {f.resultStatus}

@@ -188,6 +188,8 @@ export function buildSamePlaceParallelMatches(
         matchId: `d-${divisionSlug}-sp-${pair}-${p}`,
         roundIndex: 0,
         roundLabel: `Cross pool (place ${p})`,
+        // Two pools only: place p v place p decides overall positions 2p-1 and 2p (so 2nd v 2nd is 3rd/4th).
+        ...(poolIds.length === 2 && p > 1 ? { placingFor: 2 * p - 1 } : {}),
         order: order++,
         homeEntryId: null,
         awayEntryId: null,

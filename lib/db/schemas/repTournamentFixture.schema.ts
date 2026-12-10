@@ -22,6 +22,8 @@ export const RepTournamentFixtureSchema = z
     /** Stable id from `TournamentDrawKnockoutMatchSchema.matchId` when generated from draw. */
     drawMatchId: z.string().max(120).nullable().optional(),
     bracketTag: z.string().max(40).nullable().optional(),
+    /** The higher position this game decides (3 for a 3rd v 4th game). */
+    placingFor: z.number().int().min(2).max(999).nullable().optional(),
     knockoutRoundLabel: z.string().max(80).nullable().optional(),
     /** 0-based knockout round from draw; null for pool fixtures. */
     knockoutRoundIndex: z.number().int().min(0).nullable().optional(),

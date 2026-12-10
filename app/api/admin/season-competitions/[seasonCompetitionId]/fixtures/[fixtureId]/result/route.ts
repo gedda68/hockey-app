@@ -47,6 +47,8 @@ const BodySchema = z
     extraTime: z.array(z.object({ home: z.number().int().min(0), away: z.number().int().min(0) })).max(30).optional(),
     /** Declare a level placing game a draw (time constraints etc.): both teams take the higher position. */
     declareDraw: z.object({ reason: z.string().max(300) }).optional(),
+    /** A level final settled on a shootout: goals from the first round, then sudden-death pairs. */
+    shootoutRounds: z.object({ first: z.object({ home: z.number().int().min(0), away: z.number().int().min(0) }), suddenDeath: z.array(z.object({ home: z.boolean(), away: z.boolean() })).max(50) }).optional(),
   })
   .strict();
 
@@ -114,11 +116,13 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
 
     let finalDecision: unknown;
-    if (isFinalsFixture(fixture as Record<string, unknown>) && (fixture.finals as { tiebreak?: string } | undefined)?.tiebreak !== "ladder" && (body.extraTime || body.declareDraw)) {
-      const applied = applyFinalOutcome({ fixture: fixture as Record<string, unknown>, result: body.result as Record<string, unknown>, knockoutTieBreak: sc.knockoutTieBreak, takers: takersFor(sc.knockoutTieBreak, (sc as Record<string, unknown>).discipline as string | undefined), extraTime: body.extraTime, declareDraw: body.declareDraw ?? null });
+    let shootoutDetail: Record<string, unknown> | undefined;
+    if (isFinalsFixture(fixture as Record<string, unknown>) && (fixture.finals as { tiebreak?: string } | undefined)?.tiebreak !== "ladder" && (body.extraTime || body.declareDraw || body.shootoutRounds)) {
+      const applied = applyFinalOutcome({ fixture: fixture as Record<string, unknown>, result: body.result as Record<string, unknown>, knockoutTieBreak: sc.knockoutTieBreak, takers: takersFor(sc.knockoutTieBreak, (sc as Record<string, unknown>).discipline as string | undefined), extraTime: body.extraTime, shootoutRounds: body.shootoutRounds, declareDraw: body.declareDraw ?? null });
       if (!applied.ok) return NextResponse.json({ error: applied.error, code: "bad_final_outcome" }, { status: 400 });
       body.result = applied.result as typeof body.result;
       finalDecision = applied.decision;
+      shootoutDetail = applied.shootoutDetail;
     }
     const mergedResult = mergeResultPatch(
       fixture.result as Record<string, unknown> | null | undefined,
@@ -158,6 +162,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const $set: Record<string, unknown> = {
       result: mergedResult,
       ...(finalDecision !== undefined ? { finalDecision } : {}),
+      ...(shootoutDetail ? { shootoutDetail } : {}),
       resultStatus: nextStatus,
       updatedAt: nowIso,
       updatedBy: user.userId,

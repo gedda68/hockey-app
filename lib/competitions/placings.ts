@@ -16,6 +16,8 @@ export function placingPosition(f: Doc): number | null {
   if (typeof explicit === "number" && Number.isInteger(explicit) && explicit >= 1) return explicit;
   if ((f.finals as Doc | undefined)?.grandFinal === true) return null;
   const l = labelOf(f);
+  // Cross-pool games name the place within each pool, not the overall position: only an explicit placingFor counts.
+  if (/cross[- ]pool/i.test(l)) return null;
   if (/final\b/i.test(l) && !/(3rd|bronze|place|placing|play-?off)/i.test(l)) return null;
   const m = PLACE_RE.exec(l);
   const n = m ? Number(m[1] ?? m[2] ?? m[3]) : /bronze|3rd/i.test(l) ? 3 : null;

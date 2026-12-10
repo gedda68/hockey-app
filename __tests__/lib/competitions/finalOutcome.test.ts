@@ -63,3 +63,10 @@ describe("placings", () => {
     expect(p).toEqual({ a: 3, b: 3, c: 5, d: 6 });
   });
 });
+
+describe("explicit placing positions", () => {
+  it("uses placingFor and ignores cross-pool place labels without it", () => {
+    expect(placingPosition({ placingFor: 3, knockoutRoundLabel: "Cross pool (place 2)" })).toBe(3);
+    expect(placingPosition({ knockoutRoundLabel: "Cross pool (place 2)" })).toBeNull();
+  });
+});
