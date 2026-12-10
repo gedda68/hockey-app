@@ -3,6 +3,9 @@
 // PUT    – update tournament (re-calculates nomination period end date if not custom)
 // DELETE – remove tournament
 
+import { DEFAULT_LADDER_ORDER, validKnockoutTieBreak, validLadderOrder } from "@/lib/competitions/tieBreaks";
+import { rulesChanged } from "@/lib/competitions/settingsLock";
+import { withStandardPoints } from "@/lib/competitions/pointsSystem";
 import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
@@ -198,6 +201,26 @@ export async function PUT(
       }
     }
 
+    if (body.ladderOrder !== undefined) {
+      const o = validLadderOrder(body.ladderOrder);
+      if (!o.ok) return NextResponse.json({ error: o.error }, { status: 400 });
+    }
+    if (body.knockoutTieBreak !== undefined) {
+      const k = validKnockoutTieBreak(body.knockoutTieBreak);
+      if (!k.ok) return NextResponse.json({ error: k.error }, { status: 400 });
+    }
+    // Points and tie-breaks are fixed once the tournament has started.
+    {
+      const pickRules = (t: Record<string, unknown>) => ({ ladderRules: { ...withStandardPoints(t.pointsSystem as never), tieBreakers: t.ladderOrder ?? DEFAULT_LADDER_ORDER } as Record<string, unknown>, knockoutTieBreak: t.knockoutTieBreak });
+      const next = { ...existing, ...(body.pointsSystem !== undefined && { pointsSystem: body.pointsSystem }), ...(body.ladderOrder !== undefined && { ladderOrder: body.ladderOrder }), ...(body.knockoutTieBreak !== undefined && { knockoutTieBreak: body.knockoutTieBreak }) } as Record<string, unknown>;
+      if (rulesChanged(pickRules(existing as Record<string, unknown>), pickRules(next))) {
+        const today = new Date().toISOString().slice(0, 10);
+        const started = String(existing.startDate ?? "9999").slice(0, 10) <= today
+          || (await db.collection("rep_tournament_fixtures").countDocuments({ tournamentId: String(existing.tournamentId ?? id), resultStatus: { $in: ["submitted", "approved"] } })) > 0;
+        if (started) return NextResponse.json({ error: "The points system and tie-breaks are fixed once the tournament has started." }, { status: 409 });
+      }
+    }
+
     const now = new Date().toISOString();
     const updateFields: Record<string, unknown> = {
       ...(body.title !== undefined && { title: body.title }),
@@ -219,6 +242,8 @@ export async function PUT(
         ),
       }),
       ...(body.pointsSystem !== undefined && { pointsSystem: body.pointsSystem }),
+      ...(body.ladderOrder !== undefined && { ladderOrder: body.ladderOrder }),
+      ...(body.knockoutTieBreak !== undefined && { knockoutTieBreak: body.knockoutTieBreak }),
       ...(body.resultApprovalRequired !== undefined && {
         resultApprovalRequired: body.resultApprovalRequired,
       }),

@@ -7,7 +7,7 @@ import { Download } from "lucide-react";
 import type { Ladder, LadderMeta, LadderRow } from "@/lib/tournaments/ladders";
 import type { PointsSystem } from "@/lib/competitions/pointsSystem";
 
-export interface LadderBundleView { ladders: Ladder[]; meta?: LadderMeta; points?: PointsSystem; shootouts?: boolean; title?: string }
+export interface LadderBundleView { ladders: Ladder[]; meta?: LadderMeta; points?: PointsSystem; shootouts?: boolean; title?: string; knockoutTieBreak?: string }
 
 type Col = { key: string; compact: string; extended: string; get: (r: LadderRow) => number };
 function columns(shootouts: boolean): Col[] {
@@ -76,7 +76,7 @@ export default function RepLadders({ bundle }: { bundle?: LadderBundleView | nul
                   {l.rows.map((r) => (
                     <tr key={r.entryId} className="border-b border-slate-100 font-semibold text-slate-700">
                       <td className="px-3 py-2">{r.pos}</td>
-                      <td className="px-2 py-2"><span className="flex items-center gap-2">{!extended && (r.logo ? <Image src={r.logo} alt="" width={32} height={24} unoptimized className="h-6 w-8 object-contain" /> : <span className="h-6 w-8" />)}<span className="text-sky-700">{r.teamName}</span></span></td>
+                      <td className="px-2 py-2"><span className="flex items-center gap-2">{!extended && (r.logo ? <Image src={r.logo} alt="" width={32} height={24} unoptimized className="h-6 w-8 object-contain" /> : <span className="h-6 w-8" />)}<span className="text-sky-700">{r.teamName}</span>{r.level ? <span title="Level with the team beside it after every tie-break; the organisers decide" className="rounded bg-amber-100 px-1 text-[10px] font-black text-amber-700">level</span> : null}</span></td>
                       {cols.map((c) => (
                         <td key={c.key} className={`px-3 text-right ${c.key === "pts" ? "font-black" : ""}`}>
                           {c.get(r)}
@@ -92,6 +92,7 @@ export default function RepLadders({ bundle }: { bundle?: LadderBundleView | nul
               <div className="px-4 py-3 text-right text-sm font-medium text-slate-600">
                 {progress && <p>{progress}</p>}
                 {bundle.points && <p>{pointsLine(bundle.points, Boolean(bundle.shootouts))}</p>}
+                {bundle.knockoutTieBreak ? <p>Drawn finals: {bundle.knockoutTieBreak}</p> : null}
               </div>
             )}
           </div>

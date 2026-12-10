@@ -2,6 +2,7 @@
 // GET  – list tournaments (filter by season, ageGroup); D1 host scope filter
 // POST – create a new tournament (auto-creates a nomination period when saved)
 
+import { validKnockoutTieBreak, validLadderOrder } from "@/lib/competitions/tieBreaks";
 import { periodOwnerFor } from "@/lib/nominations/periodScope";
 import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
@@ -143,6 +144,8 @@ async function POST_handler(request: NextRequest) {
     const now = new Date().toISOString();
     const tournamentId = `tourn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
+    if (body.ladderOrder) { const o = validLadderOrder(body.ladderOrder); if (!o.ok) return NextResponse.json({ error: o.error }, { status: 400 }); }
+    if (body.knockoutTieBreak) { const k = validKnockoutTieBreak(body.knockoutTieBreak); if (!k.ok) return NextResponse.json({ error: k.error }, { status: 400 }); }
     let entryRules: TournamentEntryRules | undefined;
     if (body.entryRules !== undefined) {
       entryRules = mergeEntryRules(undefined, body.entryRules as Partial<TournamentEntryRules>);
@@ -166,6 +169,8 @@ async function POST_handler(request: NextRequest) {
       brandingAssociationId: hostNorm.brandingAssociationId,
       ...(entryRules ? { entryRules } : {}),
       ...(body.pointsSystem ? { pointsSystem: body.pointsSystem } : {}),
+      ...(body.ladderOrder ? { ladderOrder: body.ladderOrder } : {}),
+      ...(body.knockoutTieBreak ? { knockoutTieBreak: body.knockoutTieBreak } : {}),
       resultApprovalRequired: Boolean(body.resultApprovalRequired),
       createdAt: now,
       updatedAt: now,

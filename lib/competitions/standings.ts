@@ -2,6 +2,7 @@
 // Compute ladder/standings for a season competition (E4, E5, E8 helpers).
 
 import type { Db } from "mongodb";
+import { LEGACY_LADDER_ORDER, rankByCriteria, validLadderOrder, type LadderCriterion } from "./tieBreaks";
 
 export type StandingsRow = {
   pos: number;
@@ -15,6 +16,8 @@ export type StandingsRow = {
   ga: number;
   gd: number;
   pts: number;
+  /** Still level with the team(s) beside it after every tie-break: the organisers need to decide. */
+  level?: boolean;
 };
 
 export type LadderRules = {
@@ -31,7 +34,7 @@ export type LadderRules = {
   /** When both set, forfeit rows contribute these goals to GF/GA instead of stored scores. */
   forfeitWinnerGoals?: number;
   forfeitLoserGoals?: number;
-  tieBreakers?: Array<"points" | "gd" | "gf" | "h2h">;
+  tieBreakers?: LadderCriterion[];
   includeAbandonedInPlayed?: boolean;
   /** false: a recorded shootout is ignored and the match is a draw. Unset: legacy (shootout scores count). */
   shootouts?: boolean;
@@ -244,6 +247,7 @@ export function accumulateStandingsRowsFromFixtures(
 export async function finalizeStandingsFromRowMap(
   db: Db,
   rowMap: Map<string, TeamStandingsAccumulator>,
+  ranking?: { ladderRules?: LadderRules | null; fixtures: Record<string, unknown>[]; requiresApproval: boolean },
 ): Promise<StandingsRow[]> {
   const teamIds = [...rowMap.keys()];
   const teams =
@@ -266,14 +270,11 @@ export async function finalizeStandingsFromRowMap(
     gd: r.gf - r.ga,
   }));
 
-  standings.sort((a, b) => {
-    if (b.pts !== a.pts) return b.pts - a.pts;
-    if (b.gd !== a.gd) return b.gd - a.gd;
-    if (b.gf !== a.gf) return b.gf - a.gf;
-    return a.teamId.localeCompare(b.teamId);
-  });
-
-  return standings.map((s, idx) => ({ pos: idx + 1, ...s }));
+  const v = validLadderOrder(ranking?.ladderRules?.tieBreakers);
+  const order = v.ok ? v.value : LEGACY_LADDER_ORDER;
+  const counted = (ranking?.fixtures ?? []).filter((f) => (ranking?.requiresApproval ? f.resultStatus === "approved" : f.status === "completed") && f.result);
+  const ranked = rankByCriteria(standings, order, { fixtures: counted, shootouts: ranking?.ladderRules?.shootouts === true });
+  return ranked.rows.map((s, idx) => ({ pos: idx + 1, ...s, ...(ranked.level.has(s.teamId) ? { level: true } : {}) }));
 }
 
 export async function computeSeasonCompetitionStandings(opts: {
@@ -301,5 +302,5 @@ export async function computeSeasonCompetitionStandings(opts: {
     ladderRules,
     requiresResultApproval,
   );
-  return finalizeStandingsFromRowMap(db, rowMap);
+  return finalizeStandingsFromRowMap(db, rowMap, { ladderRules, fixtures, requiresApproval: requiresResultApproval });
 }

@@ -4,6 +4,8 @@
 // Representative Tournament / Competition management
 
 import PointsSystemEditor from "@/components/admin/PointsSystemEditor";
+import TieBreakEditor from "@/components/admin/TieBreakEditor";
+import { DEFAULT_LADDER_ORDER, type KnockoutStage, type LadderCriterion } from "@/lib/competitions/tieBreaks";
 import { STANDARD_POINTS, withStandardPoints, type PointsSystem } from "@/lib/competitions/pointsSystem";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
@@ -78,8 +80,12 @@ type TournamentFormState = Omit<
   | "brandingAssociationId"
   | "entryRules"
   | "pointsSystem"
+  | "ladderOrder"
+  | "knockoutTieBreak"
 > & {
   pointsSystem: PointsSystem;
+  ladderOrder: LadderCriterion[];
+  knockoutTieBreak: KnockoutStage[];
   gender: string;
   nominationFee: number;
   hostType: TournamentHostType;
@@ -112,6 +118,8 @@ type TournamentFormState = Omit<
 
 const EMPTY_FORM: TournamentFormState = {
   pointsSystem: { ...STANDARD_POINTS },
+  ladderOrder: [...DEFAULT_LADDER_ORDER],
+  knockoutTieBreak: [],
   ageGroup: "",
   gender: "mixed",
   title: "",
@@ -164,6 +172,7 @@ function TournamentModal({
   onSaved,
 }: TournamentModalProps) {
   const isEdit = !!initial;
+  const rulesLocked = isEdit && String(initial?.startDate ?? "9999").slice(0, 10) <= new Date().toISOString().slice(0, 10);
 
   // The title follows the house style until someone types their own
   const [titleEdited, setTitleEdited] = useState(!!initial);
@@ -211,6 +220,8 @@ function TournamentModal({
     resultApprovalRequired: Boolean(initial?.resultApprovalRequired),
     championEntryId: initial?.championEntryId ?? "",
     pointsSystem: withStandardPoints(initial?.pointsSystem),
+    ladderOrder: ((initial as { ladderOrder?: LadderCriterion[] } | undefined)?.ladderOrder) ?? [...DEFAULT_LADDER_ORDER],
+    knockoutTieBreak: ((initial as { knockoutTieBreak?: KnockoutStage[] } | undefined)?.knockoutTieBreak) ?? [],
   });
   const [entryOptions, setEntryOptions] = useState<
     { entryId: string; teamName: string }[]
@@ -522,6 +533,8 @@ function TournamentModal({
       };
 
       payload.pointsSystem = form.pointsSystem;
+      payload.ladderOrder = form.ladderOrder;
+      payload.knockoutTieBreak = form.knockoutTieBreak;
       payload.resultApprovalRequired = form.resultApprovalRequired;
       payload.championEntryId = form.championEntryId.trim()
         ? form.championEntryId.trim()
@@ -1186,7 +1199,12 @@ function TournamentModal({
 
           <div className="rounded-2xl border-2 border-slate-100 p-4 space-y-3">
             <p className="text-xs font-black uppercase text-slate-500">Points system (pool ladders)</p>
-            <PointsSystemEditor value={form.pointsSystem} onChange={(v) => setForm((f) => ({ ...f, pointsSystem: v }))} />
+            <PointsSystemEditor disabled={rulesLocked} value={form.pointsSystem} onChange={(v) => setForm((f) => ({ ...f, pointsSystem: v }))} />
+          </div>
+          <div className="rounded-2xl border-2 border-slate-100 p-4 space-y-3">
+            <p className="text-xs font-black uppercase text-slate-500">Tie-breaks</p>
+            {rulesLocked && <p className="text-[11px] font-bold text-amber-700">The tournament has started, so the points and tie-breaks can no longer be changed.</p>}
+            <TieBreakEditor disabled={rulesLocked} order={form.ladderOrder} onOrder={(o) => setForm((f) => ({ ...f, ladderOrder: o }))} stages={form.knockoutTieBreak} onStages={(s) => setForm((f) => ({ ...f, knockoutTieBreak: s }))} />
           </div>
 
           {/* Forfeits, late withdrawals, nominations and players */}
