@@ -46,7 +46,9 @@ export const TournamentEntryRulesSchema = z
     social: z.boolean().optional(),
     /** Players a team needs to take the field (11 for field hockey, 6 for indoor). */
     playersRequired: z.number().int().min(1).max(30).optional(),
-    /** After the player list is due, a team short of the full complement forfeits its matches. */
+    /** Registered players a team needs once the tournament is under way, or it forfeits (7 field, 4 indoor). */
+    minPlayersToPlay: z.number().int().min(1).max(30).optional(),
+    /** Once the tournament has started, a team below the minimum forfeits its matches. */
     enforceFullComplement: z.boolean().optional(),
     /** The association that invoices fines (the parent body, e.g. the state association). Defaults to the tournament's branding or host association. */
     fineIssuerAssociationId: z.string().max(100).optional(),

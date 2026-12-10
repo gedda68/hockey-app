@@ -37,6 +37,7 @@ export interface TournamentEntryRules {
   allowPlayerChanges: boolean;
   social: boolean;
   playersRequired: number;
+  minPlayersToPlay: number;
   enforceFullComplement: boolean;
   fineIssuerAssociationId: string;
 }

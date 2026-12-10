@@ -96,6 +96,7 @@ type TournamentFormState = Omit<
   allowPlayerChanges: boolean;
   social: boolean;
   playersRequired: string;
+  minPlayersToPlay: string;
   enforceFullComplement: boolean;
   fineIssuerAssociationId: string;
   /** Whole dollars; converted to cents for API. */
@@ -132,6 +133,7 @@ const EMPTY_FORM: TournamentFormState = {
   allowPlayerChanges: true,
   social: false,
   playersRequired: "11",
+  minPlayersToPlay: "7",
   enforceFullComplement: true,
   fineIssuerAssociationId: "",
   entryFeeDollars: 0,
@@ -195,6 +197,7 @@ function TournamentModal({
     allowPlayerChanges: initial?.entryRules?.allowPlayerChanges ?? true,
     social: initial?.entryRules?.social ?? false,
     playersRequired: String(initial?.entryRules?.playersRequired ?? 11),
+    minPlayersToPlay: String(initial?.entryRules?.minPlayersToPlay ?? 7),
     enforceFullComplement: initial?.entryRules?.enforceFullComplement ?? true,
     fineIssuerAssociationId: initial?.entryRules?.fineIssuerAssociationId ?? "",
     entryFeeDollars: initial?.entryRules?.entryFeeCents
@@ -503,6 +506,7 @@ function TournamentModal({
         allowPlayerChanges: form.allowPlayerChanges,
         social: form.social,
         playersRequired: Math.max(1, parseInt(form.playersRequired, 10) || 11),
+        minPlayersToPlay: Math.max(1, parseInt(form.minPlayersToPlay, 10) || 7),
         enforceFullComplement: form.enforceFullComplement,
         fineIssuerAssociationId: form.fineIssuerAssociationId.trim(),
         entryFeeCents:
@@ -1187,11 +1191,17 @@ function TournamentModal({
               <label className="text-[10px] font-black uppercase text-slate-500">Players known by (days before start)<input type="number" min={0} value={form.playersDueDaysBefore} onChange={(e) => setForm((f) => ({ ...f, playersDueDaysBefore: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" /></label>
               <label className="text-[10px] font-black uppercase text-slate-500">Late withdrawal: within (days)<input type="number" min={0} value={form.lateWithdrawalDays} onChange={(e) => setForm((f) => ({ ...f, lateWithdrawalDays: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" /></label>
               <label className="text-[10px] font-black uppercase text-slate-500">Late withdrawal fine ($)<input type="number" min={0} step="0.01" value={form.lateWithdrawalFineDollars} onChange={(e) => setForm((f) => ({ ...f, lateWithdrawalFineDollars: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" /></label>
-              <label className="text-[10px] font-black uppercase text-slate-500">Players to take the field (11 field, 6 indoor)<input type="number" min={1} max={30} value={form.playersRequired} onChange={(e) => setForm((f) => ({ ...f, playersRequired: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" /></label>
+              <div className="col-span-2 md:col-span-4 flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-600">
+                <span>Hockey type:</span>
+                <button type="button" onClick={() => setForm((f) => ({ ...f, playersRequired: "11", minPlayersToPlay: "7" }))} className="rounded-lg border-2 border-slate-200 px-3 py-1">Field (11 / 7)</button>
+                <button type="button" onClick={() => setForm((f) => ({ ...f, playersRequired: "6", minPlayersToPlay: "4" }))} className="rounded-lg border-2 border-slate-200 px-3 py-1">Indoor (6 / 4)</button>
+              </div>
+              <label className="text-[10px] font-black uppercase text-slate-500">Minimum registered players or forfeit (7 field, 4 indoor)<input type="number" min={1} max={30} value={form.minPlayersToPlay} onChange={(e) => setForm((f) => ({ ...f, minPlayersToPlay: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" /></label>
+              <label className="text-[10px] font-black uppercase text-slate-500">Full squad to take the field (11 field, 6 indoor)<input type="number" min={1} max={30} value={form.playersRequired} onChange={(e) => setForm((f) => ({ ...f, playersRequired: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" /></label>
               <label className="text-[10px] font-black uppercase text-slate-500">Fines invoiced by (association id; blank = this tournament&apos;s parent)<input value={form.fineIssuerAssociationId} onChange={(e) => setForm((f) => ({ ...f, fineIssuerAssociationId: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" placeholder="e.g. hockey-queensland" /></label>
               <label className="text-[10px] font-black uppercase text-slate-500">Goals conceded in a forfeit<input type="number" min={0} max={20} value={form.forfeitGoalsConceded} onChange={(e) => setForm((f) => ({ ...f, forfeitGoalsConceded: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" /></label>
             </div>
-            <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.enforceFullComplement} onChange={(e) => setForm((f) => ({ ...f, enforceFullComplement: e.target.checked }))} /> A team short of the full squad after the list is due forfeits its matches</label>
+            <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.enforceFullComplement} onChange={(e) => setForm((f) => ({ ...f, enforceFullComplement: e.target.checked }))} /> Once the tournament has started, a team below the minimum registered players forfeits its matches</label>
             <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.allowPlayerChanges} onChange={(e) => setForm((f) => ({ ...f, allowPlayerChanges: e.target.checked }))} /> Allow player changes up to the start date, for a reasonable reason, once the list is due</label>
             <p className="text-[11px] font-semibold text-slate-500">A team withdrawn within the late-withdrawal window is fined, and the fine is invoiced to its association. Leave the fine empty for none.</p>
           </div>

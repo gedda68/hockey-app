@@ -29,6 +29,7 @@ export const DEFAULT_TOURNAMENT_ENTRY_RULES: TournamentEntryRules = {
   allowPlayerChanges: true,
   social: false,
   playersRequired: 11,
+  minPlayersToPlay: 7,
   enforceFullComplement: true,
   fineIssuerAssociationId: "",
 };
@@ -87,6 +88,7 @@ export function mergeEntryRules(
     allowPlayerChanges: parsed.allowPlayerChanges ?? true,
     social: parsed.social ?? false,
     playersRequired: parsed.playersRequired ?? DEFAULT_TOURNAMENT_ENTRY_RULES.playersRequired,
+    minPlayersToPlay: Math.min(parsed.minPlayersToPlay ?? DEFAULT_TOURNAMENT_ENTRY_RULES.minPlayersToPlay, parsed.playersRequired ?? DEFAULT_TOURNAMENT_ENTRY_RULES.playersRequired),
     enforceFullComplement: parsed.enforceFullComplement ?? true,
     fineIssuerAssociationId: parsed.fineIssuerAssociationId ?? "",
   };
@@ -309,4 +311,14 @@ export function squadShort(rules: Pick<TournamentEntryRules, "playersRequired" |
 /** The association that invoices fines: the one named in setup (the parent body), else the branding association, else the host. */
 export function fineIssuer(tournament: { brandingAssociationId?: string | null; hostId?: string | null; hostType?: string | null }, rules: Pick<TournamentEntryRules, "fineIssuerAssociationId">): string {
   return rules.fineIssuerAssociationId.trim() || String(tournament.brandingAssociationId ?? (tournament.hostType === "association" ? tournament.hostId : "") ?? "");
+}
+
+/**
+ * Whether a team forfeits for lack of players. Before the tournament starts the full squad is only asked for; once it is
+ * under way the official minimum applies (7 for field hockey, 4 for indoor). A social tournament never forfeits for this.
+ */
+export function forfeitsForSquad(rules: Pick<TournamentEntryRules, "minPlayersToPlay" | "enforceFullComplement" | "social">, startDate: string, players: number, today: string = todayCalendarKey()): boolean {
+  if (rules.social || !rules.enforceFullComplement) return false;
+  if (daysUntilStart(startDate, today) > 0) return false; // not started yet
+  return players < rules.minPlayersToPlay;
 }
