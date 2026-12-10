@@ -87,7 +87,7 @@ export default function HomeDivisionExplorer({
             </h3>
             <Link
               href="/competitions/matches"
-              className="text-xs font-black uppercase text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
+              className="inline-flex shrink-0 items-center rounded-full bg-[var(--brand-ink,#06054e)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white transition hover:brightness-125"
             >
               All fixtures →
             </Link>
@@ -131,7 +131,7 @@ export default function HomeDivisionExplorer({
             </h3>
             <Link
               href="/competitions/standings"
-              className="text-xs font-black uppercase text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
+              className="inline-flex shrink-0 items-center rounded-full bg-[var(--brand-ink,#06054e)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white transition hover:brightness-125"
             >
               Full ladder →
             </Link>

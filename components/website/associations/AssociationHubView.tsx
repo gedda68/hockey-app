@@ -275,7 +275,7 @@ export default async function AssociationHubView({
               {associationTournaments.length > pathwaySpotlights.length ? (
                 <a
                   href="#championships"
-                  className="mt-3 inline-block text-xs font-bold text-violet-200 hover:underline"
+                  className="mt-3 inline-flex shrink-0 items-center rounded-full bg-white/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-white/25"
                 >
                   All tournaments & titles →
                 </a>
@@ -376,7 +376,7 @@ export default async function AssociationHubView({
             </h3>
             <Link
               href={`${buildApexSiteOrigin()}/clubs`}
-              className="text-[10px] font-black uppercase tracking-widest text-white/60 hover:text-white"
+              className="inline-flex shrink-0 items-center rounded-full bg-white/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-white/25"
             >
               View all →
             </Link>
@@ -440,7 +440,7 @@ export default async function AssociationHubView({
             </h2>
             <Link
               href="/news"
-              className="text-[10px] font-black uppercase tracking-widest text-white/60 hover:text-white"
+              className="inline-flex shrink-0 items-center rounded-full bg-white/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-white/25"
             >
               View all →
             </Link>
@@ -459,7 +459,7 @@ export default async function AssociationHubView({
             </h2>
             <Link
               href={`/associations/${encodeURIComponent(associationId)}/contacts`}
-              className="text-[10px] font-black uppercase tracking-widest text-white/60 hover:text-white"
+              className="inline-flex shrink-0 items-center rounded-full bg-white/15 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white transition hover:bg-white/25"
             >
               Contact page →
             </Link>

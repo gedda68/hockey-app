@@ -617,7 +617,7 @@ export default async function HomePage({
                 </h2>
                 <Link
                   href={withPortalQuery(clubsDirectoryHref)}
-                  className="text-[10px] font-black uppercase text-slate-500 hover:text-[var(--brand-ink,#06054e)]"
+                  className="inline-flex shrink-0 items-center rounded-full bg-[var(--brand-ink,#06054e)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white transition hover:brightness-125"
                 >
                   {associationPortal ? "All member clubs →" : "Directory →"}
                 </Link>
