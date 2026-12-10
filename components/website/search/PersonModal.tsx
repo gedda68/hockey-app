@@ -67,15 +67,18 @@ export default function PersonModal({ memberId, name, scopeQuery, onClose }: { m
                   )}
                   {profile.games.length > 0 && (
                     <section>
-                      <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-500">Recent matches</h3>
+                      <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-500">Recent matches <span className="font-semibold normal-case tracking-normal">· select one for the match centre</span></h3>
                       <ul className="mt-2 divide-y divide-slate-100 rounded-2xl border border-slate-200">
                         {profile.games.map((g) => (
-                          <li key={`${g.fixtureId}-${g.role}`} className="px-4 py-3 text-sm">
-                            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                              <span className="font-black text-slate-900">{g.team} v {g.opponent}</span>
-                              <span className="font-black text-slate-900">{g.score ?? ""}</span>
-                            </div>
-                            <div className="text-xs text-slate-500">{day(g.date)} · {g.competition}{g.round ? ` · Round ${g.round}` : ""} · {g.role}{g.venue ? ` · ${g.venue}` : ""}</div>
+                          <li key={`${g.fixtureId}-${g.role}`}>
+                            <Link href={`/competitions/matches/${encodeURIComponent(g.fixtureId)}`} className="block px-4 py-3 text-sm hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none">
+                              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                <span className="font-black text-slate-900">{g.team} v {g.opponent}</span>
+                                <span className="font-black text-slate-900">{g.score ?? ""}<span aria-hidden className="ml-2 text-slate-400">›</span></span>
+                              </div>
+                              <div className="text-xs text-slate-500">{day(g.date)} · {g.competition}{g.round ? ` · Round ${g.round}` : ""} · {g.role}{g.venue ? ` · ${g.venue}` : ""}</div>
+                              <span className="sr-only">Open the match centre</span>
+                            </Link>
                           </li>
                         ))}
                       </ul>
