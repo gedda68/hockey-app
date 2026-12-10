@@ -70,7 +70,7 @@ export default function MatchShootoutPanel({
 
   const add = (teamId: string) => setDrafts((d) => [...d, { teamId, shooterId: "", goalkeeperId: "", scored: true }]);
   const patch = (i: number, p: Partial<ShootoutDraft>) => setDrafts((d) => d.map((x, n) => (n === i ? { ...x, ...p } : x)));
-  const rules = ctx.finals ? evaluateShootout(drafts, ctx.homeTeamId, ctx.awayTeamId, ctx.finals.discipline) : null;
+  const rules = ctx.finals ? evaluateShootout(drafts, ctx.homeTeamId, ctx.awayTeamId, ctx.finals.shooters) : null;
   const nextTeam = rules?.nextTeamId ?? (drafts.length === 0 ? ctx.homeTeamId : other(drafts[drafts.length - 1].teamId));
 
   const save = async () => {
@@ -112,7 +112,7 @@ export default function MatchShootoutPanel({
         <p role="status" className={`rounded-lg px-3 py-2 text-xs font-semibold ${rules.issues.length ? "bg-red-50 text-red-700" : rules.complete ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>
           {rules.issues.length ? rules.issues[0]
             : rules.complete ? `${nameOf(rules.winnerTeamId as string)} win the shootout.`
-            : `${ctx.finals?.shooters} shooters a side (${ctx.finals?.discipline}). ${rules.stage === "set1" ? "First set" : rules.stage === "sudden_set2" ? "Sudden death set, the other team shoots first" : "Sudden death with players who haven't shot yet"}. Next: ${nameOf(nextTeam)}.`}
+            : `${ctx.finals?.shooters} shooters a side (${ctx.finals?.discipline}). ${rules.stage === "set1" ? "First round" : "Sudden death, one for one, with players who haven't shot yet"}. Next: ${nameOf(nextTeam)}.`}
         </p>
       )}
 
