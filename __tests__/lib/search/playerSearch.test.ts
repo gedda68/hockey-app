@@ -113,6 +113,7 @@ function fakeDb(data: {
       }
       if (name === "season_competitions") return { find: () => cursor(data.seasonCompetitions) };
       if (name === "teams") return { find: () => cursor(data.teams) };
+      if (name === "fixture_lineups") return { find: () => cursor([]) };
       throw new Error(`unexpected collection ${name}`);
     },
   } as unknown as Db;
