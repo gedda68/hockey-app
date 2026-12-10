@@ -2,6 +2,7 @@
 // Downloadable files for board packs and AGMs: one CSV per report, and one workbook with every report on its own sheet.
 
 import type { SiteStatsReport } from "@/lib/insights/sitestats";
+import type { MostGamesReport } from "@/lib/insights/mostgames";
 import type { FairnessReport } from "@/lib/insights/fairness";
 import type { PrivacyClockReport } from "@/lib/insights/privacyClock";
 import type { CheckoutReport } from "@/lib/insights/checkouts";
@@ -158,6 +159,14 @@ export function volunteerSheets(r: VolunteerReport): Sheet[] {
   return [
     { name: "Volunteers", rows: [[`${r.from} to ${r.to}`], ["Shifts", t.shifts], ["Places needed", t.places], ["Places filled", t.filled], ["Unfilled", t.unfilled], ["Fill rate %", t.fillPct ?? ""], ["Hours given", t.hoursGiven], ["Volunteers", t.volunteers], ["Average hours each", t.avgHoursEach ?? ""], ["Cover requests open", t.needCover], ["Unfilled places still to come", t.upcomingUnfilled], ["Share of hours by the top 10% of volunteers", r.topSharePct ?? ""], [], ["Kind of shift", "Shifts", "Places", "Filled", "Fill %", "Hours"], ...r.byKind.map((k) => [k.kind, k.shifts, k.places, k.filled, k.fillPct ?? "", k.hours]), [], ["Month", "Shifts", "Places", "Filled", "Fill %"], ...r.byMonth.map((m) => [m.month, m.shifts, m.places, m.filled, m.fillPct ?? ""]), [], ...r.notes.map((n) => [n])] },
     { name: "Top volunteers", rows: [["Volunteer", "Shifts", "Hours"], ...r.top.map((p) => [p.name, p.shifts, p.hours])] },
+  ];
+}
+
+export function mostGamesSheets(r: MostGamesReport): Sheet[] {
+  const t = r.totals, p = r.previous;
+  return [
+    { name: `Most games ${r.year}`, rows: [["Rank", "Member", "Games", "Share of all games %", "Teams", "Clubs"], ...r.top.map((x) => [x.rank, x.name, x.games, x.share ?? "", x.teams.join("; "), x.clubs.join("; ")]), [], ...r.notes.map((n) => [n])] },
+    { name: "Year totals", rows: [["", "Games played in the year", "Players", "Player appearances", "Average games each", "Most games by one player"], [t.year, t.matches, t.players, t.appearances, t.avgPerPlayer ?? "", t.mostGames], ...(p ? [[p.year, p.matches, p.players, p.appearances, p.avgPerPlayer ?? "", p.mostGames], ["Change %", r.change.matches ?? "", r.change.players ?? "", r.change.appearances ?? "", "", ""]] : [])] },
   ];
 }
 
