@@ -830,6 +830,45 @@ function LeavingView({ d, base, live }: { d: LeavingReport; base: string; live: 
   );
 }
 
+interface AccessInfo { kinds: string[]; who: Record<string, string>; canEdit: boolean; roleLabels: Record<string, string>; defaults: Record<string, string[]>; overrides: Record<string, string[]> }
+
+/** The "who can see this" line, with a small editor for administrators. */
+function WhoCanSee({ kind, acc, base, onChanged }: { kind: Kind; acc: AccessInfo; base: string; onChanged: () => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const current = acc.overrides[kind] ?? acc.defaults[kind];
+  const restricted = current != null;
+  const [picked, setPicked] = useState<string[]>(current ?? []);
+  useEffect(() => { setPicked(acc.overrides[kind] ?? acc.defaults[kind] ?? []); setEditing(false); }, [kind, acc]);
+  async function put(roles: string[] | null) {
+    setBusy(true);
+    try { await call(`${base}/access`, "PUT", { kind, roles }); await onChanged(); toast.success("Saved who can see this report"); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
+    finally { setBusy(false); }
+  }
+  const money = acc.who[kind]?.startsWith("People with finance");
+  return (
+    <div className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600 print:hidden">
+      <span className="font-black text-slate-700">Who can see this: </span>{acc.who[kind]}
+      {acc.canEdit && !money && <button className="ml-2 font-black text-teal-700 underline" onClick={() => setEditing((v) => !v)}>{editing ? "Close" : "Change"}</button>}
+      {editing && (
+        <div className="mt-2 space-y-2">
+          <p>Administrators and committee always can. Tick the other roles that may open this report. Leave none ticked to keep it to administrators and committee.</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {Object.entries(acc.roleLabels).filter(([r]) => !["super-admin", "association-admin", "club-admin", "assoc-committee", "club-committee"].includes(r)).map(([r, l]) => (
+              <label key={r} className="inline-flex items-center gap-1 font-semibold"><input type="checkbox" checked={picked.includes(r)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, r] : p.filter((x) => x !== r)))} /> {l}</label>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button disabled={busy} className="rounded-lg bg-teal-600 px-3 py-1 font-black text-white disabled:opacity-50" onClick={() => void put(picked)}>Save</button>
+            {restricted && acc.overrides[kind] && <button disabled={busy} className="rounded-lg border border-slate-300 px-3 py-1 font-black" onClick={() => void put(null)}>Back to the standard list</button>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Insights() {
   const qs = useSearchParams();
   const [scope, setScope] = useState<{ type: "club" | "association"; id: string } | null>(() => { const t = qs.get("scope"), id = qs.get("id"); return (t === "club" || t === "association") && id ? { type: t, id } : null; });
@@ -854,8 +893,14 @@ function Insights() {
   }, [scope]);
 
   const base = scope ? `/api/admin/insights/${scope.type}/${encodeURIComponent(scope.id)}` : "";
+  const [acc, setAcc] = useState<AccessInfo | null>(null);
+  const loadAccess = useCallback(async () => { if (!base) return; try { setAcc(await call(`${base}/access`)); } catch { setAcc(null); } }, [base]);
+  useEffect(() => { void loadAccess(); }, [loadAccess]);
   const qsYear = `year=${year}&season=${year}&minSquad=${minSquad}${kindUsesOpening(kind) && opening.trim() ? `&opening=${encodeURIComponent(opening.trim())}` : ""}`;
-  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "fines", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "fairness", "mostgames", "volunteers", "checkouts", "reminders", "reach", "privacyclock", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "sitestats", "playerload", "mostgames", "volunteers", "checkouts", "reminders", "reach", "privacyclock", "archive"]), [scope]);
+  const allTabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "fines", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "fairness", "mostgames", "volunteers", "checkouts", "reminders", "reach", "privacyclock", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "sitestats", "playerload", "mostgames", "volunteers", "checkouts", "reminders", "reach", "privacyclock", "archive"]), [scope]);
+  // Only the reports this person's role may open; until the list arrives, everything is shown and the server still refuses.
+  const tabs = useMemo(() => (acc ? allTabs.filter((t) => t === "archive" || acc.kinds.includes(t)) : allTabs), [allTabs, acc]);
+  useEffect(() => { if (acc && kind !== "archive" && !acc.kinds.includes(kind) && tabs.length) setKind(tabs[0]); }, [acc, kind, tabs]);
 
   const groups = useMemo(() => groupTabs(tabs), [tabs]);
   const activeGroup = groups.find((g) => g.kinds.includes(kind)) ?? groups[0];
@@ -929,6 +974,7 @@ function Insights() {
                   <button disabled={busy} className="rounded-xl border-2 border-slate-200 px-3 py-2 text-sm font-black text-slate-700 disabled:opacity-50" onClick={() => void save()}>Save all</button>
                 </span>
               </div>
+              {acc?.who[kind] && <WhoCanSee kind={kind} acc={acc} base={base} onChanged={loadAccess} />}
               <div className="hidden print:block"><h1 className="text-xl font-black">{org}: {LABEL[kind]}, {year - 1}–{String(year).slice(2)}</h1></div>
               {data == null ? <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" /> : view(kind, data, true)}
             </>
