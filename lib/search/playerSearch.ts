@@ -13,6 +13,7 @@ import {
   type PlayerFootprint,
 } from "@/lib/competitions/publicPlayerFootprint";
 import { buildPlayerNameFilter } from "@/lib/search/playerNameFilter";
+import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
 
 /** Name matches considered before the (more expensive) visibility check. */
 export const PLAYER_CANDIDATE_LIMIT = 40;
@@ -79,6 +80,31 @@ export function shapePlayerHits(args: {
   return hits.slice(0, limit);
 }
 
+/**
+ * The club's non-archived teams that list any of these people on their public team page: on the team's roster, or named
+ * (as a player who played, or as staff) in one of its team sheets. Returned in the shape `rosterOnlyHits` reads.
+ */
+export async function teamsListingPeople(db: Db, clubIds: string[], memberIds: string[]): Promise<Array<Record<string, unknown>>> {
+  const base = { clubId: { $in: clubIds }, status: { $ne: "archived" } };
+  const proj = { teamId: 1, clubId: 1, name: 1, displayName: 1 };
+  const [byRoster, allTeams] = await Promise.all([
+    db.collection("teams").find({ ...base, "roster.memberId": { $in: memberIds } }).project({ ...proj, roster: 1 }).limit(500).toArray(),
+    db.collection("teams").find(base).project(proj).limit(3000).toArray(),
+  ]);
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const t of allTeams) byId.set(String(t.teamId), { ...t, roster: [] });
+  for (const t of byRoster) byId.set(String(t.teamId), { ...(byId.get(String(t.teamId)) ?? {}), ...t });
+  const sheets = byId.size
+    ? await db.collection(FIXTURE_LINEUPS_COLLECTION).find({ teamId: { $in: [...byId.keys()] }, $or: [{ "players.memberId": { $in: memberIds } }, { "staff.memberId": { $in: memberIds } }] }).project({ teamId: 1, "players.memberId": 1, "players.didNotPlay": 1, "staff.memberId": 1 }).limit(2000).toArray()
+    : [];
+  for (const l of sheets) {
+    const t = byId.get(String(l.teamId)); if (!t) continue;
+    const named = [...((l.players as Array<Record<string, unknown>> | undefined) ?? []).filter((p) => !p.didNotPlay), ...((l.staff as Array<Record<string, unknown>> | undefined) ?? [])];
+    t.roster = [...((t.roster as unknown[]) ?? []), ...named.map((p) => ({ memberId: p.memberId }))];
+  }
+  return [...byId.values()].filter((t) => ((t.roster as Array<Record<string, unknown>>) ?? []).some((r) => memberIds.includes(String(r?.memberId ?? ""))));
+}
+
 /** Pure: people named on a club's public team pages, who have no counted stat yet. */
 export function rosterOnlyHits(
   candidates: Array<{ memberId: string; displayName: string }>,
@@ -134,9 +160,7 @@ export async function searchPublicPlayers(
 
   // On a club or association site, anyone named on one of that club's public team pages can be found too,
   // because the team page already shows their name and team to everyone.
-  const rosterTeams = opts.allowedClubIds?.length
-    ? ((await db.collection("teams").find({ clubId: { $in: opts.allowedClubIds }, status: { $ne: "archived" }, "roster.memberId": { $in: candidates.map((c) => c.memberId) } }).project({ teamId: 1, clubId: 1, name: 1, displayName: 1, roster: 1 }).limit(500).toArray()) as Array<Record<string, unknown>>)
-    : [];
+  const rosterTeams = opts.allowedClubIds?.length ? await teamsListingPeople(db, opts.allowedClubIds, candidates.map((c) => c.memberId)) : [];
   if (footprints.size === 0 && rosterTeams.length === 0) return [];
 
   const teamIds = [...new Set([...footprints.values()].flatMap((f) => f.teamIds))];

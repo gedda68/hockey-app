@@ -30,3 +30,20 @@ describe("people named on a club's public team pages", () => {
     expect(hits).toEqual([{ memberId: "m1", displayName: "Ged Aitchison", teamNames: ["Commercial MHL 3", "Commercial MHL 5"], seasonCount: 0, rosterOnly: true, clubId: "club-chc" }]);
   });
 });
+
+import { teamsListingPeople } from "@/lib/search/playerSearch";
+import type { Db } from "mongodb";
+
+describe("teams that list a person on their public page", () => {
+  const rows: Record<string, Array<Record<string, unknown>>> = {
+    teams: [{ teamId: "t1", clubId: "c", displayName: "MHL 3" }, { teamId: "t2", clubId: "c", displayName: "MHL 5" }, { teamId: "t3", clubId: "c", displayName: "MHL 7" }],
+    fixture_lineups: [{ teamId: "t2", players: [{ memberId: "gedda" }, { memberId: "benched", didNotPlay: true }], staff: [{ memberId: "mitch" }] }],
+  };
+  const db = { collection: (n: string) => ({ find: () => { const c = { project: () => c, limit: () => c, toArray: async () => rows[n] }; return c; } }) } as unknown as Db;
+  it("counts people named in a team sheet, as a player who played or as staff, not those who did not play", async () => {
+    const t = await teamsListingPeople(db, ["c"], ["gedda", "mitch", "benched", "nobody"]);
+    expect(t.map((x) => x.teamId)).toEqual(["t2"]);
+    const found = (id: string) => ((t[0].roster as Array<{ memberId: string }>).some((r) => r.memberId === id));
+    expect([found("gedda"), found("mitch")]).toEqual([true, true]);
+  });
+});
