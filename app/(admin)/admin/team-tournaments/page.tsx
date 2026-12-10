@@ -353,15 +353,26 @@ function EntryDetailPanel({
   async function save() {
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/team-tournaments/${entryId}`, {
+      const send = (changeReason?: string) => fetch(`/api/admin/team-tournaments/${entryId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           feeItems,
           attendingMemberIds: [...attendingIds],
+          ...(changeReason ? { changeReason } : {}),
         }),
       });
-      if (!res.ok) throw new Error((await res.json()).error ?? "Save failed");
+      let res = await send();
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        if (err.code === "reason_required") {
+          // After the player list is due, a change needs a reasonable reason.
+          const reason = window.prompt("The player list was due. Why are the players changing?");
+          if (!reason?.trim()) throw new Error("A reason is needed to change players now.");
+          res = await send(reason.trim());
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Save failed");
+        } else throw new Error(err.error ?? "Save failed");
+      }
       toast.success("Saved");
       await load();
       onChanged();

@@ -1,7 +1,7 @@
 // lib/competitions/suspensions.ts — team suspensions decided by a tournament or competition panel. A suspension only
 // exists once decided (with a reason), and runs for a number of games or days from the date it starts. A suspended
 // team's matches in that period are recorded as forfeits by that team.
-export interface TeamSuspension { suspensionId: string; teamId: string; unit: "games" | "days"; length: number; startsAt: string; penaltyId?: string; reason: string; decidedAt: string }
+export interface TeamSuspension { suspensionId: string; teamId: string; unit: "games" | "days"; length: number; startsAt: string; penaltyId?: string; reason: string; decidedAt: string; /** Goals the suspended team is recorded as conceding in each forfeited match. */ goalsConceded?: number }
 
 export function validDecision(raw: unknown, teams: string[]): { ok: true; value: Decision } | { ok: false; error: string } {
   const o = (raw ?? {}) as Record<string, unknown>;
@@ -22,6 +22,11 @@ export function validDecision(raw: unknown, teams: string[]): { ok: true; value:
     if (o.unit !== "games" && o.unit !== "days") return { ok: false, error: "Say whether the suspension is for games or days." };
     if (!Number.isInteger(length) || length < 1 || length > 60) return { ok: false, error: "The length of the suspension must be a whole number from 1 to 60." };
     d.unit = o.unit; d.length = length;
+    if (o.goalsConceded !== undefined && o.goalsConceded !== null && o.goalsConceded !== "") {
+      const g = Number(o.goalsConceded);
+      if (!Number.isInteger(g) || g < 0 || g > 20) return { ok: false, error: "Goals conceded for a forfeit must be a whole number from 0 to 20." };
+      d.goalsConceded = g;
+    }
   }
   if (outcome === "fine" || outcome === "suspension_and_fine") {
     const c = Number(o.fineCents);
@@ -36,7 +41,7 @@ export function validDecision(raw: unknown, teams: string[]): { ok: true; value:
   return { ok: true, value: d };
 }
 
-export interface Decision { outcome: "no_further_action" | "suspension" | "fine" | "suspension_and_fine" | "points_deduction"; reason: string; attendees: string; meetingAt: string; teamId?: string; unit?: "games" | "days"; length?: number; fineCents?: number; points?: number }
+export interface Decision { outcome: "no_further_action" | "suspension" | "fine" | "suspension_and_fine" | "points_deduction"; reason: string; attendees: string; meetingAt: string; teamId?: string; unit?: "games" | "days"; length?: number; goalsConceded?: number; fineCents?: number; points?: number }
 
 const dayOf = (iso: string) => iso.slice(0, 10);
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000);
@@ -59,4 +64,10 @@ export function suspensionCovering(suspensions: TeamSuspension[] | undefined, te
     }
   }
   return null;
+}
+
+/** The scores to record for a forfeit: the forfeiting team scores nothing and concedes `goalsConceded`. Null when no number is set. */
+export function forfeitScores(forfeitingTeamId: string, homeTeamId: string, goalsConceded: number | null | undefined): { homeScore: number; awayScore: number } | null {
+  if (typeof goalsConceded !== "number" || !Number.isFinite(goalsConceded) || goalsConceded < 0) return null;
+  return forfeitingTeamId === homeTeamId ? { homeScore: 0, awayScore: goalsConceded } : { homeScore: goalsConceded, awayScore: 0 };
 }

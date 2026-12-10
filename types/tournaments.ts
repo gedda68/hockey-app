@@ -28,6 +28,13 @@ export interface TournamentEntryRules {
   entryClosesAt: string | null;
   withdrawalDeadline: string | null;
   entryFeeCents: number | null;
+  forfeitGoalsConceded: number;
+  lateWithdrawalDays: number;
+  lateWithdrawalFineCents: number;
+  participatingAssociationIds: string[];
+  minTeamsPerAssociation: number;
+  playersDueDaysBefore: number;
+  allowPlayerChanges: boolean;
 }
 
 export interface Tournament {

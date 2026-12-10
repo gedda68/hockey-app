@@ -242,6 +242,34 @@ export function dutyCandidates(duties: DutyLike[], now: Date, remindWithinHours 
   return out;
 }
 
+/** What an association still owes a tournament: teams not nominated, and teams without players once the list is due. */
+export interface TournamentComplianceLike { tournamentId: string; title: string; startDate: string; short: number; required: number; teamsWithoutPlayers: number; playersDueBy: string; playersOverdue: boolean }
+
+export function tournamentComplianceCandidates(rows: TournamentComplianceLike[], now: Date): Candidate[] {
+  const out: Candidate[] = [];
+  for (const r of rows) {
+    const start = Date.parse(`${r.startDate.slice(0, 10)}T00:00:00Z`);
+    if (Number.isNaN(start) || start < now.getTime() - DAY) continue;
+    const base = { level: "association" as const, category: "nominations" as const, link: "/admin/team-tournaments", eventAt: iso(start), expiresAt: iso(start + DAY) };
+    if (r.short > 0) out.push({ ...base, dedupeKey: `tourn-teams:${r.tournamentId}`, type: "tournament_teams_needed", title: `${r.title}: nominate your ${r.short === 1 ? "team" : "teams"}`, message: `Your association needs to nominate ${r.required} ${r.required === 1 ? "team" : "teams"}; ${r.short} still to go. Players can be added later.` });
+    if (r.teamsWithoutPlayers > 0 && r.playersOverdue) out.push({ ...base, dedupeKey: `tourn-players:${r.tournamentId}`, type: "tournament_players_needed", title: `${r.title}: players needed`, message: `${r.teamsWithoutPlayers} ${r.teamsWithoutPlayers === 1 ? "team has" : "teams have"} no players named. The list was due ${r.playersDueBy}. Changes now need a reason.` });
+  }
+  return out;
+}
+
+/** A notice for an association's finance people (a fine, for example). It stays for 30 days. */
+export interface AssociationNoticeLike { noticeId: string; title: string; message: string; link: string; createdAt: string }
+
+export function associationNoticeCandidates(rows: AssociationNoticeLike[], now: Date): Candidate[] {
+  const out: Candidate[] = [];
+  for (const r of rows) {
+    const at = Date.parse(r.createdAt);
+    if (Number.isNaN(at) || now.getTime() - at > 30 * DAY) continue;
+    out.push({ level: "association", category: "fees", link: r.link, eventAt: r.createdAt, expiresAt: iso(at + 30 * DAY), dedupeKey: `assoc-notice:${r.noticeId}`, type: "association_notice", title: r.title, message: r.message });
+  }
+  return out;
+}
+
 /** A competition-wide technical appointment waiting for a reply (the appointment clears once accepted or declined). */
 export interface TechApptLike { appointmentId: string; competitionName: string; roleLabel: string; status: string; dateAllocated?: string | null }
 

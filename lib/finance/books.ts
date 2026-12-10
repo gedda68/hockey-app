@@ -24,6 +24,7 @@ export const CATEGORIES: Category[] = [
   { id: "inc-other", label: "Other income", direction: "income", xero: "270" },
   { id: "exp-umpires", label: "Umpires", direction: "expense", xero: "400" },
   { id: "exp-tournament-officials", label: "Tournament official costs", direction: "expense", xero: "405" },
+  { id: "exp-fines", label: "Fines and penalties paid", direction: "expense", xero: "415" },
   { id: "exp-affiliation", label: "Affiliation and association fees", direction: "expense", xero: "410" },
   { id: "exp-venue", label: "Venue and pitch hire", direction: "expense", xero: "420" },
   { id: "exp-equipment", label: "Equipment", direction: "expense", xero: "430" },

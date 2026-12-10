@@ -32,6 +32,18 @@ export const TournamentEntryRulesSchema = z
     withdrawalDeadline: z.union([z.string().min(4), z.null()]).optional(),
     /** Suggested team entry fee in cents (optional seed on team entry create). */
     entryFeeCents: z.number().int().nonnegative().max(1_000_000_000).nullable().optional(),
+    /** Goals the forfeiting team is recorded as conceding when a match is forfeited. */
+    forfeitGoalsConceded: z.number().int().min(0).max(20).optional(),
+    /** Withdrawing a team within this many days of the start is fined (the fine is set below; 0 days turns it off). */
+    lateWithdrawalDays: z.number().int().min(0).max(60).optional(),
+    lateWithdrawalFineCents: z.number().int().nonnegative().max(1_000_000_00).optional(),
+    /** Associations that must each nominate teams, and how many at least. */
+    participatingAssociationIds: z.array(z.string().min(1)).max(200).optional(),
+    minTeamsPerAssociation: z.number().int().min(0).max(20).optional(),
+    /** Players in a team need not be known until this many days before the start. */
+    playersDueDaysBefore: z.number().int().min(0).max(60).optional(),
+    /** Players can be changed up to the start date; after the due date a reason is required. */
+    allowPlayerChanges: z.boolean().optional(),
   })
   .strict();
 

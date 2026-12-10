@@ -15,6 +15,8 @@ import {
 } from "@/lib/auth/middleware";
 import type { TeamTournamentEntry, UpdateEntryBody } from "@/types/teamTournament";
 import type { RepTournamentDoc } from "@/lib/tournaments/tournamentEntryRules";
+import { lateWithdrawalFineCents, playerChangeVerdict } from "@/lib/tournaments/tournamentEntryRules";
+import { issueFine } from "@/lib/finance/fines";
 import {
   effectiveEntryRules,
   isPastInclusiveDeadline,
@@ -81,7 +83,7 @@ export async function PUT(
   const areaDenied = await areaGuard("teams", "PUT");
   if (areaDenied) return areaDenied;
 
-  const { response } = await requirePermission(req, "registration.payments");
+  const { user, response } = await requirePermission(req, "registration.payments");
   if (response) return response;
 
   const { entryId } = await params;
@@ -101,14 +103,28 @@ export async function PUT(
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
+  const tournament = (await db.collection("rep_tournaments").findOne({ tournamentId: entry.tournamentId })) as Record<string, unknown> | null;
+  const rules = effectiveEntryRules((tournament ?? {}) as RepTournamentDoc);
+  const startDate = String(tournament?.startDate ?? "");
+
+  // Players: free to name until they are due, then changes need a reason, and they close when the tournament starts.
+  const extra: Record<string, unknown> = {};
+  if (body.attendingMemberIds !== undefined && startDate) {
+    const before = new Set(entry.attendingMemberIds ?? []), after = new Set(body.attendingMemberIds);
+    const added = [...after].filter((x) => !before.has(x)), removed = [...before].filter((x) => !after.has(x));
+    if (added.length || removed.length) {
+      const verdict = playerChangeVerdict(rules, startDate);
+      if (!verdict.ok) return NextResponse.json({ error: verdict.error, code: "players_locked" }, { status: 400 });
+      const reason = (body.changeReason ?? "").trim();
+      if (verdict.needsReason && reason.length < 5) return NextResponse.json({ error: "Players can be changed now only for a reasonable reason. Say why.", code: "reason_required" }, { status: 400 });
+      if (verdict.needsReason) extra.playerChanges = [...(((entry as unknown as Record<string, unknown>).playerChanges as unknown[]) ?? []), { at: new Date().toISOString(), by: user.userId, added, removed, reason }];
+    }
+  }
+
   if (
     body.status === "withdrawn" &&
     entry.status !== "withdrawn"
   ) {
-    const tournament = await db.collection("rep_tournaments").findOne({
-      tournamentId: entry.tournamentId,
-    });
-    const rules = effectiveEntryRules((tournament ?? {}) as RepTournamentDoc);
     if (isPastInclusiveDeadline(rules.withdrawalDeadline)) {
       return NextResponse.json(
         {
@@ -153,10 +169,23 @@ export async function PUT(
 
   await db
     .collection("team_tournament_entries")
-    .updateOne({ entryId }, { $set: updates });
+    .updateOne({ entryId }, { $set: { ...updates, ...extra } });
+
+  // Withdrawing a team close to the start is fined: the host (branding) association invoices the club's parent association.
+  let fine: { invoiceId: string; amountCents: number } | null = null;
+  if (body.status === "withdrawn" && entry.status !== "withdrawn" && entry.status !== "draft" && startDate && !(entry as unknown as Record<string, unknown>).lateWithdrawalFine) {
+    const cents = lateWithdrawalFineCents(rules, startDate);
+    const club = cents > 0 ? ((await db.collection("clubs").findOne({ $or: [{ id: entry.clubId }, { clubId: entry.clubId }] }, { projection: { parentAssociationId: 1, name: 1 } })) as Record<string, unknown> | null) : null;
+    const billed = String(club?.parentAssociationId ?? ""), issuer = String(tournament?.brandingAssociationId ?? tournament?.hostId ?? "");
+    if (cents > 0 && billed && issuer) {
+      const { invoiceId } = await issueFine(db, { issuerAssociationId: issuer, billedAssociationId: billed, amountCents: cents, description: `Late withdrawal of ${entry.teamName ?? "a team"} from ${String(tournament?.title ?? "the tournament")}`, tournamentId: entry.tournamentId, entryId, by: user.userId });
+      fine = { invoiceId, amountCents: cents };
+      await db.collection("team_tournament_entries").updateOne({ entryId }, { $set: { lateWithdrawalFine: { ...fine, billedAssociationId: billed, at: new Date().toISOString() } } });
+    }
+  }
 
   const updated = await loadEntry(db, entryId);
-  return NextResponse.json({ entry: updated });
+  return NextResponse.json({ entry: updated, ...(fine ? { fine } : {}) });
 }
 
 export async function DELETE(
