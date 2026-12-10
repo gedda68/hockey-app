@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import PageBanner from "@/components/clubs/PageBanner";
+import PersonModal from "@/components/website/search/PersonModal";
 type SearchResult = {
   kind: "news" | "club" | "team" | "player";
   id: string;
@@ -25,6 +26,9 @@ export default function SearchClient({ query = "", clubKey, assocKey, everywhere
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ id: string; name: string } | null>(null);
+  // The profile is looked up inside the same club or association as the search.
+  const scopeQuery = everywhere ? "?all=1" : clubKey ? `?club=${encodeURIComponent(clubKey)}` : assocKey ? `?assoc=${encodeURIComponent(assocKey)}` : "";
 
   useEffect(() => {
     const query = q.trim();
@@ -99,15 +103,17 @@ export default function SearchClient({ query = "", clubKey, assocKey, everywhere
                 <ul className="mt-3 space-y-2">
                   {rows.map((r) => (
                     <li key={`${r.kind}-${r.id}`}>
-                      <Link
-                        href={r.href}
-                        className="block rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm hover:border-[var(--brand-ink,#06054e)]/30"
-                      >
-                        <div className="font-black text-slate-900">{r.title}</div>
-                        {r.subtitle ? (
-                          <div className="mt-1 text-xs text-slate-500">{r.subtitle}</div>
-                        ) : null}
-                      </Link>
+                      {r.kind === "player" ? (
+                        <button type="button" onClick={() => setOpen({ id: r.id, name: r.title })} className="block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm hover:border-[var(--brand-ink,#06054e)]/30">
+                          <div className="font-black text-slate-900">{r.title}</div>
+                          {r.subtitle ? <div className="mt-1 text-xs text-slate-500">{r.subtitle}</div> : null}
+                        </button>
+                      ) : (
+                        <Link href={r.href} className="block rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm hover:border-[var(--brand-ink,#06054e)]/30">
+                          <div className="font-black text-slate-900">{r.title}</div>
+                          {r.subtitle ? <div className="mt-1 text-xs text-slate-500">{r.subtitle}</div> : null}
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -116,6 +122,7 @@ export default function SearchClient({ query = "", clubKey, assocKey, everywhere
           })}
         </div>
       </div>
+      {open && <PersonModal memberId={open.id} name={open.name} scopeQuery={scopeQuery} onClose={() => setOpen(null)} />}
     </div>
   );
 }
