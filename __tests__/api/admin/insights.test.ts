@@ -13,7 +13,8 @@ vi.mock("@/lib/dbName", () => ({ dbName: () => "hockey-app" }));
 vi.mock("@/lib/access/enforce", () => ({ areaGuard: async (a: string) => (a === area ? NextResponse.json({ error: "no" }, { status: 403 }) : null) }));
 vi.mock("@/lib/audit/auditedRoute", () => ({ auditedRoute: (h: unknown) => h }));
 vi.mock("@/lib/rateLimit", () => ({ rateLimitResponse: () => null }));
-vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ userId: "u-1", role: "club-admin" }) }));
+let sessionRole = "club-admin";
+vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ userId: "u-1", role: sessionRole }) }));
 vi.mock("@/lib/auth/middleware", () => ({
   requireResourceAccess: async () => (resourceDenied ? { response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) } : { user: {} }),
   requireAnyPermission: async (_r: unknown, list: string[]) => {
@@ -23,6 +24,7 @@ vi.mock("@/lib/auth/middleware", () => ({
 }));
 
 import { GET as report } from "@/app/api/admin/insights/[scopeType]/[scopeId]/report/[kind]/route";
+import { GET as accessList } from "@/app/api/admin/insights/[scopeType]/[scopeId]/access/route";
 import { GET as pack } from "@/app/api/admin/insights/[scopeType]/[scopeId]/pack/route";
 import { GET as listArchive, POST as saveArchive } from "@/app/api/admin/insights/[scopeType]/[scopeId]/archive/route";
 import { GET as openArchive } from "@/app/api/admin/insights/[scopeType]/[scopeId]/archive/[snapshotId]/route";
@@ -35,7 +37,7 @@ const req = (path: string, method = "GET", body?: unknown, headers: Record<strin
 const ctx = (scopeType = "club", scopeId = "c1", extra: Record<string, string> = {}): any => ({ params: Promise.resolve({ scopeType, scopeId, ...extra }) });
 
 beforeEach(() => {
-  perms = { finance: true, reports: true }; area = null; resourceDenied = false;
+  perms = { finance: true, reports: true }; area = null; resourceDenied = false; sessionRole = "club-admin";
   current = fakeDb({
     associations: [{ associationId: "a1", name: "Queensland Hockey" }],
     clubs: [{ id: "c1", name: "Northside HC", parentAssociationId: "a1" }, { id: "c2", name: "Southside HC", parentAssociationId: "a1" }],
@@ -309,5 +311,33 @@ describe("monthly archive", () => {
     expect(again).toMatchObject({ saved: 0, organisationsProcessed: 0 });
     expect(current.data.report_snapshots!.every((s) => s.auto === true && s.createdBy === "system")).toBe(true);
     vi.unstubAllEnvs();
+  });
+});
+
+describe("who may open which report", () => {
+  it("keeps safety and privacy reports from a coach, but not counts for a registrar", async () => {
+    perms = { finance: false, reports: true };
+    sessionRole = "coach";
+    expect((await report(req(url("safety")), ctx("club", "c1", { kind: "safety" }))).status).toBe(403);
+    expect((await report(req(url("squads")), ctx("club", "c1", { kind: "squads" }))).status).toBe(200);
+    sessionRole = "registrar";
+    expect((await report(req(url("counts")), ctx("club", "c1", { kind: "counts" }))).status).toBe(200);
+    expect((await report(req(url("safety")), ctx("club", "c1", { kind: "safety" }))).status).toBe(403);
+    sessionRole = "club-committee";
+    expect((await report(req(url("safety")), ctx("club", "c1", { kind: "safety" }))).status).toBe(200);
+  });
+  it("lists only the reports this role may open, and says who can see each", async () => {
+    perms = { finance: false, reports: true };
+    sessionRole = "coach";
+    const j = await (await accessList(req("x/access"), ctx("club", "c1"))).json();
+    expect(j.kinds).toContain("squads");
+    expect(j.kinds).not.toContain("safety");
+    expect(j.kinds).not.toContain("sales");
+    expect(j.canEdit).toBe(false);
+    expect(j.who.squads).toMatch(/Coach/);
+    sessionRole = "club-admin";
+    const a = await (await accessList(req("x/access"), ctx("club", "c1"))).json();
+    expect(a.kinds).toContain("safety");
+    expect(a.canEdit).toBe(true);
   });
 });

@@ -37,6 +37,7 @@ import { playerLoadReport } from "@/lib/insights/playerload";
 import { trendsReport } from "@/lib/insights/trends";
 import { siteStatsReport } from "@/lib/insights/sitestats";
 import { SITE_STATS_COLLECTION } from "@/lib/analytics/siteStats";
+import { roleMayOpen, type AudienceOverrides } from "@/lib/insights/audience";
 import { PARTNER_STRIP_CLICK_COLLECTION } from "@/lib/analytics/partnerStripClick";
 import { matchStatsReport } from "@/lib/insights/matchstats";
 import { namesFor } from "@/lib/awards/service";
@@ -56,7 +57,7 @@ export const needsFinance = (k: Kind) => k === "sales" || k === "money" || k ===
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Params = { params: Promise<{ scopeType: string; scopeId: string }> };
 
-export interface Access { scope: Scope; db: Db; userId: string; finance: boolean; reports: boolean }
+export interface Access { scope: Scope; db: Db; userId: string; finance: boolean; reports: boolean; roles: string[]; overrides: AudienceOverrides }
 
 /** The person's access to a club or association's reports: which kinds they may open. Call areaGuard in the route first. */
 export async function insightAccess(request: NextRequest, params: Params["params"]): Promise<{ ok: true; a: Access } | { ok: false; res: NextResponse }> {
@@ -70,11 +71,15 @@ export async function insightAccess(request: NextRequest, params: Params["params
   const rep = await requireAnyPermission(request, ["reports.view", "system.manage"]);
   if (fin.response && rep.response) return { ok: false, res: fin.response };
   const session = await getSession();
-  return { ok: true, a: { scope: { type: scopeType, id }, db: await getDatabase(), userId: String(session?.userId ?? (rep.user ?? fin.user)?.userId ?? ""), finance: !fin.response, reports: !rep.response } };
+  const db = await getDatabase();
+  const scoped = ((session as { scopedRoles?: { role: string; scopeType: string; scopeId?: string }[] } | null)?.scopedRoles ?? []).filter((r) => r.scopeType === "global" || r.scopeType === "association" || r.scopeId === id).map((r) => r.role);
+  const roles = [...new Set([session?.role, ...scoped].filter(Boolean).map(String))];
+  const ov = await db.collection("report_audiences").findOne({ scopeType, scopeId: id }).catch(() => null);
+  return { ok: true, a: { scope: { type: scopeType, id }, db, roles, overrides: ((ov as { audiences?: AudienceOverrides } | null)?.audiences ?? {}), userId: String(session?.userId ?? (rep.user ?? fin.user)?.userId ?? ""), finance: !fin.response, reports: !rep.response } };
 }
 
 export const ASSOC_ONLY: readonly Kind[] = ["league", "competition", "assocmoney", "officiating", "matchstats", "trends", "fairness", "fines"];
-export const canOpen = (a: Access, k: Kind) => (needsFinance(k) ? a.finance : a.reports) && (!ASSOC_ONLY.includes(k) || a.scope.type === "association");
+export const canOpen = (a: Access, k: Kind) => (needsFinance(k) ? a.finance : a.reports) && (!ASSOC_ONLY.includes(k) || a.scope.type === "association") && (needsFinance(k) || roleMayOpen(k, a.roles, a.overrides));
 
 export interface ReportParams { from: string; to: string; year: number; season: string; minSquad: number; opening: number | null }
 const dstr = (s: string | null, fb: string) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : fb);
