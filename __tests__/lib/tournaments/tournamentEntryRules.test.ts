@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_TOURNAMENT_ENTRY_RULES,
   calendarDateKey,
   evaluateClubEntryEligibility,
   isAfterEntryCloses,
@@ -37,6 +38,7 @@ describe("mergeEntryRules", () => {
 
 describe("evaluateClubEntryEligibility", () => {
   const rules: TournamentEntryRules = {
+    ...DEFAULT_TOURNAMENT_ENTRY_RULES,
     entryEligibility: "branding_association_clubs",
     allowedClubIds: [],
     maxTeams: null,

@@ -18,7 +18,7 @@ import {
   normalizeResultForCompare,
   parsePriorResult,
 } from "@/lib/competitions/resultCorrection";
-import { suspensionCovering, type TeamSuspension } from "@/lib/competitions/suspensions";
+import { forfeitScores, suspensionCovering, type TeamSuspension } from "@/lib/competitions/suspensions";
 import { createPayLinesForFixture } from "@/lib/officiating/autoPayLines";
 import { invalidateStandingsBundleCache } from "@/lib/competitions/standingsReadCache";
 
@@ -102,7 +102,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     // A team under a decided suspension forfeits its matches in that period.
     const suspended = await suspendedSide(db, sc as Record<string, unknown>, fixture as Record<string, unknown>);
     if (suspended) {
-      body.result = { ...body.result, resultType: "forfeit", forfeitingTeamId: suspended.teamId, notes: `${body.result.notes ? `${body.result.notes} ` : ""}Forfeit: team suspended (${suspended.reason}).`.trim() };
+      const lr = (sc.ladderRules as { forfeitWinnerGoals?: number } | undefined)?.forfeitWinnerGoals;
+      const scores = forfeitScores(suspended.teamId, String(fixture.homeTeamId ?? ""), suspended.goalsConceded ?? lr);
+      body.result = { ...body.result, ...(scores ?? {}), resultType: "forfeit", forfeitingTeamId: suspended.teamId, notes: `${body.result.notes ? `${body.result.notes} ` : ""}Forfeit: team suspended (${suspended.reason}).`.trim() };
     }
 
     const mergedResult = mergeResultPatch(

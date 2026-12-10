@@ -13,10 +13,15 @@ type Doc = Record<string, unknown>;
 
 /** The associations this person can allocate officials in (all of them for a global administrator). */
 export function allocatorScopeOf(assignments: RoleAssignment[]): { all: boolean; associationIds: string[] } {
+  return permissionScopeOf(assignments, "competitions.fixtures");
+}
+
+/** The associations in which these role assignments carry a permission (all of them for a global administrator). */
+export function permissionScopeOf(assignments: RoleAssignment[], permission: string): { all: boolean; associationIds: string[] } {
   let all = false;
   const ids = new Set<string>();
   for (const a of assignments) {
-    if (!a || a.active === false || !getEffectivePermissions([a]).has("competitions.fixtures")) continue;
+    if (!a || a.active === false || !(getEffectivePermissions([a]) as Set<string>).has(permission)) continue;
     if (a.scopeType === "global" || a.role === "super-admin") all = true;
     else if (a.scopeType === "association" && a.scopeId) ids.add(a.scopeId);
   }
@@ -24,6 +29,10 @@ export function allocatorScopeOf(assignments: RoleAssignment[]): { all: boolean;
 }
 
 export async function allocatorScope(db: Db, memberId: string): Promise<{ all: boolean; associationIds: string[] }> {
+  return permissionScope(db, memberId, "competitions.fixtures");
+}
+
+export async function permissionScope(db: Db, memberId: string, permission: string): Promise<{ all: boolean; associationIds: string[] }> {
   const [users, member] = await Promise.all([
     db.collection("users").find({ memberId, active: { $ne: false } }, { projection: { role: 1, roles: 1, associationId: 1 } }).limit(5).toArray() as Promise<Doc[]>,
     db.collection("members").findOne({ memberId }, { projection: { roles: 1 } }) as Promise<Doc | null>,
@@ -33,7 +42,7 @@ export async function allocatorScope(db: Db, memberId: string): Promise<{ all: b
     if (Array.isArray(u.roles) && u.roles.length) assignments.push(...(u.roles as RoleAssignment[]));
     else if (u.role) assignments.push({ role: u.role as RoleAssignment["role"], scopeType: u.associationId ? "association" : "global", scopeId: u.associationId as string | undefined, grantedAt: "", active: true });
   }
-  return allocatorScopeOf(assignments);
+  return permissionScopeOf(assignments, permission);
 }
 
 export async function allocatorAlertRows(db: Db, memberId: string, now: Date): Promise<AllocatorAlertLike[]> {

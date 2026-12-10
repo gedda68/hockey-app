@@ -12,9 +12,9 @@ import clientPromise from "@/lib/mongodb";
 import { dbName } from "@/lib/dbName";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { invalidateStandingsBundleCache } from "@/lib/competitions/standingsReadCache";
-import { ENTRIES } from "@/lib/finance/server";
+import { issueFine } from "@/lib/finance/fines";
 import { validDecision } from "@/lib/competitions/suspensions";
-import { NO_SUPPLY, INVOICES_COL, PENALTIES_COL, suppliedByAssociation, supplyRows, validPenalty, validSupply, type SupplyRequirements } from "@/lib/officiating/supplyObligations";
+import { NO_SUPPLY, PENALTIES_COL, suppliedByAssociation, supplyRows, validPenalty, validSupply, type SupplyRequirements } from "@/lib/officiating/supplyObligations";
 
 type Ctx = { params: Promise<{ seasonCompetitionId: string }> };
 type Doc = Record<string, unknown>;
@@ -102,15 +102,12 @@ async function PATCH_handler(request: NextRequest, ctx: Ctx) {
   const effects: Doc = {};
   if ((d.outcome === "suspension" || d.outcome === "suspension_and_fine") && d.teamId && d.unit && d.length) {
     const suspensionId = `sus-${randomUUID()}`;
-    await g.db.collection("season_competitions").updateOne({ seasonCompetitionId: g.seasonCompetitionId }, { $push: { teamSuspensions: { suspensionId, teamId: d.teamId, unit: d.unit, length: d.length, startsAt: now, penaltyId, reason: d.reason, decidedAt: now } } } as never);
+    await g.db.collection("season_competitions").updateOne({ seasonCompetitionId: g.seasonCompetitionId }, { $push: { teamSuspensions: { suspensionId, teamId: d.teamId, unit: d.unit, length: d.length, startsAt: now, penaltyId, reason: d.reason, decidedAt: now, ...(d.goalsConceded !== undefined ? { goalsConceded: d.goalsConceded } : {}) } } } as never);
     effects.suspensionId = suspensionId;
   }
   if (d.fineCents && (d.outcome === "fine" || d.outcome === "suspension_and_fine")) {
-    // The hosting (parent) association invoices the fine and records it in its own books.
-    const issuer = String(g.sc.owningAssociationId), billed = String(p.associationId);
-    const invoiceId = `inv-${randomUUID()}`;
-    await g.db.collection(INVOICES_COL).insertOne({ invoiceId, issuerAssociationId: issuer, billedAssociationId: billed, seasonCompetitionId: g.seasonCompetitionId, penaltyId, kind: "fine", amountCents: d.fineCents, description: `Fine: ${d.reason}`, status: "issued", issuedAt: now, issuedBy: g.userId });
-    await g.db.collection(ENTRIES).insertOne({ entryId: `fin-${randomUUID()}`, scopeType: "association", scopeId: issuer, direction: "income", date: now.slice(0, 10), grossCents: d.fineCents, gst: "FRE", categoryId: "inc-fines", description: `Fine invoiced to ${billed}: ${d.reason}`.slice(0, 300), payee: billed, reference: invoiceId, status: "active", createdAt: now, createdBy: g.userId });
+    // The hosting (parent) association invoices the fine and records it as income; the fined association records the expense and is told.
+    const { invoiceId } = await issueFine(g.db, { issuerAssociationId: String(g.sc.owningAssociationId), billedAssociationId: String(p.associationId), amountCents: d.fineCents, description: d.reason, seasonCompetitionId: g.seasonCompetitionId, penaltyId, by: g.userId });
     effects.invoiceId = invoiceId;
   }
   if (d.outcome === "points_deduction" && d.teamId && d.points) {

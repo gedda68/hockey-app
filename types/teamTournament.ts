@@ -170,6 +170,8 @@ export interface UpdateEntryBody {
   status?: EntryStatus;
   feeItems?: TeamFeeItem[];
   attendingMemberIds?: string[];
+  /** Why the players changed. Required once the player list is due and before the tournament starts. */
+  changeReason?: string;
   notes?: string;
   /** Reload denormalised team fields + `canonicalTeamId` from `teams` (same `teamId` only). */
   syncFromTeam?: boolean;

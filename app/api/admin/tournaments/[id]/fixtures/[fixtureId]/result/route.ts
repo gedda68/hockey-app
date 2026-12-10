@@ -17,6 +17,8 @@ import {
   FixtureResultStatusSchema,
   FixtureResultTypeSchema,
 } from "@/lib/db/schemas/leagueFixture.schema";
+import { forfeitScores } from "@/lib/competitions/suspensions";
+import { effectiveEntryRules, type RepTournamentDoc } from "@/lib/tournaments/tournamentEntryRules";
 import {
   evaluateResultCorrectionPolicy,
   mergeResultPatch,
@@ -112,6 +114,14 @@ export async function PATCH(
         { status: 403 },
       );
     }
+    // A forfeit is recorded with the number of goals the tournament says the forfeiting team concedes, unless scores are given.
+    const incoming = body.result;
+    if (incoming.resultType === "forfeit" && incoming.forfeitingTeamId && incoming.homeScore == null && incoming.awayScore == null) {
+      const rules = effectiveEntryRules(tournament as unknown as RepTournamentDoc);
+      const scores = forfeitScores(incoming.forfeitingTeamId, String(homeEntryId), rules.forfeitGoalsConceded);
+      if (scores) body.result = { ...incoming, ...scores };
+    }
+
     const mergedResult = mergeResultPatch(
       fixture.result as Record<string, unknown> | null | undefined,
       body.result,

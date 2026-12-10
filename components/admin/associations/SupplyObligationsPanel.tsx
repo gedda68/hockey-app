@@ -12,7 +12,7 @@ interface Data { requirements: { umpires: number; technical: number }; associati
 
 const KIND: Record<string, string> = { fine: "Fine", team_suspension: "Team suspension", points_deduction: "Points deduction" };
 const OUTCOME: Record<string, string> = { no_further_action: "No further action", suspension: "Suspension", fine: "Fine", suspension_and_fine: "Suspension and fine", points_deduction: "Points deduction" };
-interface DForm { penaltyId: string; outcome: string; reason: string; attendees: string; meetingAt: string; teamId: string; unit: string; length: string; dollars: string; points: string }
+interface DForm { penaltyId: string; outcome: string; reason: string; attendees: string; meetingAt: string; teamId: string; unit: string; length: string; goals: string; dollars: string; points: string }
 const field = "rounded-lg border-2 border-slate-200 px-2 py-1 text-xs";
 
 export default function SupplyObligationsPanel({ seasonCompetitionId, canEdit = true }: { seasonCompetitionId: string; canEdit?: boolean }) {
@@ -90,7 +90,7 @@ export default function SupplyObligationsPanel({ seasonCompetitionId, canEdit = 
           <div className="flex flex-wrap gap-2">
             <select className={field} value={dform.outcome} onChange={(e) => setDform({ ...dform, outcome: e.target.value })}>{Object.entries(OUTCOME).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             {["suspension", "suspension_and_fine", "points_deduction"].includes(dform.outcome) && <select className={field} value={dform.teamId} onChange={(e) => setDform({ ...dform, teamId: e.target.value })}><option value="">Team…</option>{d.teams.map((x) => <option key={x.teamId} value={x.teamId}>{x.name}</option>)}</select>}
-            {["suspension", "suspension_and_fine"].includes(dform.outcome) && (<><input aria-label="Length" className={`${field} w-16`} type="number" min={1} max={60} value={dform.length} onChange={(e) => setDform({ ...dform, length: e.target.value })} /><select className={field} value={dform.unit} onChange={(e) => setDform({ ...dform, unit: e.target.value })}><option value="games">games</option><option value="days">days</option></select></>)}
+            {["suspension", "suspension_and_fine"].includes(dform.outcome) && (<><input aria-label="Length" className={`${field} w-16`} type="number" min={1} max={60} value={dform.length} onChange={(e) => setDform({ ...dform, length: e.target.value })} /><select className={field} value={dform.unit} onChange={(e) => setDform({ ...dform, unit: e.target.value })}><option value="games">games</option><option value="days">days</option></select><input aria-label="Goals conceded per forfeited match" title="Goals the team concedes in each forfeited match" className={`${field} w-28`} type="number" min={0} max={20} placeholder="Goals conceded" value={dform.goals} onChange={(e) => setDform({ ...dform, goals: e.target.value })} /></>)}
             {["fine", "suspension_and_fine"].includes(dform.outcome) && <input aria-label="Fine" className={`${field} w-24`} type="number" min={0} step="0.01" placeholder="Fine $" value={dform.dollars} onChange={(e) => setDform({ ...dform, dollars: e.target.value })} />}
             {dform.outcome === "points_deduction" && <input aria-label="Points" className={`${field} w-20`} type="number" min={1} max={100} placeholder="Points" value={dform.points} onChange={(e) => setDform({ ...dform, points: e.target.value })} />}
             <input aria-label="Meeting time" className={field} type="datetime-local" value={dform.meetingAt} onChange={(e) => setDform({ ...dform, meetingAt: e.target.value })} />
@@ -100,7 +100,7 @@ export default function SupplyObligationsPanel({ seasonCompetitionId, canEdit = 
           <div className="flex gap-2">
             <button disabled={busy} className="rounded-lg bg-teal-600 px-3 py-1 text-xs font-black text-white disabled:opacity-60" onClick={async () => {
               if (dform.outcome !== "no_further_action" && !window.confirm("Record this decision? Suspensions, fines and points take effect straight away.")) return;
-              if (await send("PATCH", { penaltyId: dform.penaltyId, outcome: dform.outcome, reason: dform.reason, attendees: dform.attendees, meetingAt: dform.meetingAt ? new Date(dform.meetingAt).toISOString() : undefined, teamId: dform.teamId, unit: dform.unit, length: Number(dform.length), fineCents: Math.round(Number(dform.dollars) * 100), points: Number(dform.points) }, "Decision recorded")) setDform(null);
+              if (await send("PATCH", { penaltyId: dform.penaltyId, outcome: dform.outcome, reason: dform.reason, attendees: dform.attendees, meetingAt: dform.meetingAt ? new Date(dform.meetingAt).toISOString() : undefined, teamId: dform.teamId, unit: dform.unit, length: Number(dform.length), goalsConceded: dform.goals === "" ? undefined : Number(dform.goals), fineCents: Math.round(Number(dform.dollars) * 100), points: Number(dform.points) }, "Decision recorded")) setDform(null);
             }}>Record</button>
             <button className="text-xs font-bold text-slate-500" onClick={() => setDform(null)}>Cancel</button>
           </div>
@@ -112,7 +112,7 @@ export default function SupplyObligationsPanel({ seasonCompetitionId, canEdit = 
         <div key={p.penaltyId} className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-700">
           <span className="font-black">{name(p.associationId)}</span><span>{KIND[p.kind] ?? p.kind}: {describe(p)}</span><span className="flex-1 text-slate-500">{p.reason}</span><span className="font-black">{p.status}</span>
           {p.decision && <span className="basis-full text-slate-500">{OUTCOME[p.decision.outcome] ?? p.decision.outcome}: {p.decision.reason} (decided by {p.decision.attendees})</span>}
-          {canEdit && p.status === "proposed" && <button disabled={busy} className="rounded-lg bg-teal-600 px-3 py-1 font-black text-white" onClick={() => setDform({ penaltyId: p.penaltyId, outcome: "no_further_action", reason: "", attendees: "", meetingAt: new Date().toISOString().slice(0, 16), teamId: p.teamId ?? "", unit: "games", length: "1", dollars: p.amountCents ? String(p.amountCents / 100) : "", points: p.points ? String(p.points) : "" })}>Record decision</button>}
+          {canEdit && p.status === "proposed" && <button disabled={busy} className="rounded-lg bg-teal-600 px-3 py-1 font-black text-white" onClick={() => setDform({ penaltyId: p.penaltyId, outcome: "no_further_action", reason: "", attendees: "", meetingAt: new Date().toISOString().slice(0, 16), teamId: p.teamId ?? "", unit: "games", length: "1", goals: "", dollars: p.amountCents ? String(p.amountCents / 100) : "", points: p.points ? String(p.points) : "" })}>Record decision</button>}
         </div>
       ))}
     </section>

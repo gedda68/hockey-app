@@ -7,6 +7,7 @@ import PageHeader from "@/components/admin/PageHeader";
 import type { FormatOption, Placement } from "@/lib/tournaments/formatPlanner";
 
 import BackLink from "@/components/ui/BackLink";
+import TournamentNominationsPanel from "@/components/admin/tournaments/TournamentNominationsPanel";
 type Tour = { _id: string; tournamentId: string; name?: string; finalPlacings?: Record<string, number> };
 const inp = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-40";
@@ -77,6 +78,7 @@ export default function FormatPlannerPage({ params }: { params: Promise<{ tourna
       <PageHeader eyebrow="Tournaments" title="Format planner" subtitle="Pick pools or divisions to suit the number of teams. Seeded from last year's placings; move any team before you apply." />
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
         <BackLink href="/admin/tournaments">Back to tournaments</BackLink>
+        <TournamentNominationsPanel tournamentId={tournamentId} />
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{err}</p>}
         {msg && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{msg}</p>}
 

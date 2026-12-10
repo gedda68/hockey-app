@@ -20,6 +20,13 @@ export const DEFAULT_TOURNAMENT_ENTRY_RULES: TournamentEntryRules = {
   entryClosesAt: null,
   withdrawalDeadline: null,
   entryFeeCents: null,
+  forfeitGoalsConceded: 5,
+  lateWithdrawalDays: 7,
+  lateWithdrawalFineCents: 0,
+  participatingAssociationIds: [],
+  minTeamsPerAssociation: 1,
+  playersDueDaysBefore: 4,
+  allowPlayerChanges: true,
 };
 
 /** Calendar YYYY-MM-DD from ISO or date string. */
@@ -67,6 +74,13 @@ export function mergeEntryRules(
     entryClosesAt: parsed.entryClosesAt ?? null,
     withdrawalDeadline: parsed.withdrawalDeadline ?? null,
     entryFeeCents: parsed.entryFeeCents ?? null,
+    forfeitGoalsConceded: parsed.forfeitGoalsConceded ?? DEFAULT_TOURNAMENT_ENTRY_RULES.forfeitGoalsConceded,
+    lateWithdrawalDays: parsed.lateWithdrawalDays ?? DEFAULT_TOURNAMENT_ENTRY_RULES.lateWithdrawalDays,
+    lateWithdrawalFineCents: parsed.lateWithdrawalFineCents ?? 0,
+    participatingAssociationIds: parsed.participatingAssociationIds ?? [],
+    minTeamsPerAssociation: parsed.minTeamsPerAssociation ?? DEFAULT_TOURNAMENT_ENTRY_RULES.minTeamsPerAssociation,
+    playersDueDaysBefore: parsed.playersDueDaysBefore ?? DEFAULT_TOURNAMENT_ENTRY_RULES.playersDueDaysBefore,
+    allowPlayerChanges: parsed.allowPlayerChanges ?? true,
   };
 }
 
@@ -239,4 +253,40 @@ export async function validateNewTeamTournamentEntry(
   }
 
   return { ok: true, rules };
+}
+
+// ── Late withdrawal, player lists and player changes ─────────────────────────
+
+const DAY_MS = 86400000;
+const dayNumber = (key: string) => Math.floor(Date.parse(`${calendarDateKey(key)}T00:00:00Z`) / DAY_MS);
+
+/** Whole days from `today` to the tournament's first day (negative once it has started). */
+export function daysUntilStart(startDate: string, today: string = todayCalendarKey()): number {
+  return dayNumber(startDate) - dayNumber(today);
+}
+
+/** A team withdrawn within `lateWithdrawalDays` of the start (and before it has begun) is fined, when a fine is set. */
+export function lateWithdrawalFineCents(rules: Pick<TournamentEntryRules, "lateWithdrawalDays" | "lateWithdrawalFineCents">, startDate: string, today?: string): number {
+  if (!(rules.lateWithdrawalDays > 0) || !(rules.lateWithdrawalFineCents > 0)) return 0;
+  const d = daysUntilStart(startDate, today);
+  return d <= rules.lateWithdrawalDays ? rules.lateWithdrawalFineCents : 0;
+}
+
+/** The first day the list of players must be known by (start minus `playersDueDaysBefore`). */
+export function playersDueDate(startDate: string, daysBefore: number): string {
+  return new Date((dayNumber(startDate) - daysBefore) * DAY_MS).toISOString().slice(0, 10);
+}
+
+export type PlayerChangeVerdict = { ok: true; needsReason: boolean } | { ok: false; error: string };
+
+/**
+ * Players can be named or changed freely until the due date; after it, up to the start, only for a stated reason.
+ * Once the tournament has started (or if changes are switched off after the due date) they are closed.
+ */
+export function playerChangeVerdict(rules: Pick<TournamentEntryRules, "playersDueDaysBefore" | "allowPlayerChanges">, startDate: string, today: string = todayCalendarKey()): PlayerChangeVerdict {
+  if (daysUntilStart(startDate, today) < 0) return { ok: false, error: "The tournament has started, so players can no longer be changed." };
+  const afterDue = today > playersDueDate(startDate, rules.playersDueDaysBefore);
+  if (!afterDue) return { ok: true, needsReason: false };
+  if (!rules.allowPlayerChanges) return { ok: false, error: "The player list is now locked." };
+  return { ok: true, needsReason: true };
 }
