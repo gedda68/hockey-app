@@ -3,7 +3,8 @@
 import type { Db } from "mongodb";
 import { memberPublicName } from "@/lib/data/matchPlayers";
 
-export interface PublicMatchOfficial { memberId: string; name: string; roleLabel: string; reserve: boolean; href: string }
+export type OfficialGroup = "umpire" | "technical";
+export interface PublicMatchOfficial { memberId: string; name: string; roleLabel: string; reserve: boolean; href: string; group: OfficialGroup }
 type Slot = { umpireType?: string; umpireId?: string; roleKey?: string; allocationStatus?: string; isStandby?: boolean };
 
 export const publicOfficialHref = (memberId: string) => `/competitions/officials/${encodeURIComponent(memberId)}`;
@@ -13,6 +14,13 @@ export function officialRoleLabel(slot: Pick<Slot, "umpireType" | "roleKey">): s
   const raw = String(slot.roleKey || slot.umpireType || "Official").trim();
   if (/^[a-z0-9]+(_[a-z0-9]+)*$/.test(raw)) { const w = raw.replace(/_/g, " "); return w.charAt(0).toUpperCase() + w.slice(1); }
   return raw;
+}
+
+/** On-field umpires (including reserves) are one group; scorers, timekeepers and other technical officials the other. */
+export function officialGroup(slot: Pick<Slot, "umpireType" | "roleKey">): OfficialGroup {
+  if (slot.roleKey) return "technical";
+  const t = String(slot.umpireType ?? "");
+  return /umpire/i.test(t) && !/technical/i.test(t) ? "umpire" : "technical";
 }
 
 export const isShown = (s: Slot): boolean => !!s.umpireId && s.allocationStatus !== "declined";
@@ -29,5 +37,6 @@ export async function loadMatchOfficials(db: Db, slots: Slot[] | null | undefine
     roleLabel: officialRoleLabel(s),
     reserve: s.isStandby === true || /reserve/i.test(String(s.umpireType ?? "")),
     href: publicOfficialHref(String(s.umpireId)),
+    group: officialGroup(s),
   }));
 }
