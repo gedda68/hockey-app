@@ -2,6 +2,8 @@
 // Downloadable files for board packs and AGMs: one CSV per report, and one workbook with every report on its own sheet.
 
 import type { SiteStatsReport } from "@/lib/insights/sitestats";
+import type { CheckoutReport } from "@/lib/insights/checkouts";
+import type { ReachReport } from "@/lib/insights/reach";
 import type { VolunteerReport } from "@/lib/insights/volunteers";
 import type { PlayerLoad, PlayerLoadReport } from "@/lib/insights/playerload";
 import type { TrendsReport } from "@/lib/insights/trends";
@@ -151,6 +153,18 @@ export function volunteerSheets(r: VolunteerReport): Sheet[] {
   return [
     { name: "Volunteers", rows: [[`${r.from} to ${r.to}`], ["Shifts", t.shifts], ["Places needed", t.places], ["Places filled", t.filled], ["Unfilled", t.unfilled], ["Fill rate %", t.fillPct ?? ""], ["Hours given", t.hoursGiven], ["Volunteers", t.volunteers], ["Average hours each", t.avgHoursEach ?? ""], ["Cover requests open", t.needCover], ["Unfilled places still to come", t.upcomingUnfilled], ["Share of hours by the top 10% of volunteers", r.topSharePct ?? ""], [], ["Kind of shift", "Shifts", "Places", "Filled", "Fill %", "Hours"], ...r.byKind.map((k) => [k.kind, k.shifts, k.places, k.filled, k.fillPct ?? "", k.hours]), [], ["Month", "Shifts", "Places", "Filled", "Fill %"], ...r.byMonth.map((m) => [m.month, m.shifts, m.places, m.filled, m.fillPct ?? ""]), [], ...r.notes.map((n) => [n])] },
     { name: "Top volunteers", rows: [["Volunteer", "Shifts", "Hours"], ...r.top.map((p) => [p.name, p.shifts, p.hours])] },
+  ];
+}
+
+export function checkoutSheets(r: CheckoutReport): Sheet[] {
+  const t = r.totals; const $ = (c: number) => Math.round(c) / 100;
+  return [{ name: "Online checkouts", rows: [[`${r.from} to ${r.to}`], ["Started", t.started], ["Paid online", t.paid], ["Abandoned", t.abandoned], ["Still in progress", t.inProgress], ["Completion %", t.completionPct ?? ""], ["Abandoned value", $(t.abandonedCents)], ["Paid some other way", $(t.recoveredCents)], ["Still unpaid", $(t.stillUnpaidCents)], [], ["Method", "Started", "Paid", "Abandoned", "Completion %", "Abandoned value"], ...r.byMethod.map((m) => [m.method, m.started, m.paid, m.abandoned, m.completionPct ?? "", $(m.abandonedCents)]), [], ["Month", "Started", "Paid", "Abandoned"], ...r.byMonth.map((m) => [m.month, m.started, m.paid, m.abandoned]), [], ...r.notes.map((n) => [n])] }];
+}
+
+export function reachSheets(r: ReachReport): Sheet[] {
+  return [
+    { name: "Delivery", rows: [[`${r.from} to ${r.to}`], ["Channel", "Delivered", "Failed", "Success %"], ...r.channels.map((c) => [c.channel, c.sent, c.failed, c.successPct ?? ""]), [], ["Category", "Delivered", "Failed", "Success %"], ...r.categories.map((c) => [c.category, c.sent, c.failed, c.successPct ?? ""]), [], ["Failure reason", "Count"], ...r.errors.map((e) => [e.error, e.count]), [], ...r.notes.map((n) => [n])] },
+    { name: "In-app reads", rows: [["Notifications", r.inApp.total], ["Read", r.inApp.read], ["Read %", r.inApp.readPct ?? ""], ["Read within 2 days %", r.inApp.readWithin2DaysPct ?? ""], [], ["Type", "Sent", "Read %"], ...r.inApp.byType.map((t) => [t.type, t.total, t.readPct ?? ""])] },
   ];
 }
 
