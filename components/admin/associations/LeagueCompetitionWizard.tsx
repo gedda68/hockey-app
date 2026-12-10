@@ -5,6 +5,8 @@
  * Club admins cannot use league builder APIs; this page lives under /admin/associations/[id].
  */
 
+import PointsSystemEditor from "@/components/admin/PointsSystemEditor";
+import { withStandardPoints } from "@/lib/competitions/pointsSystem";
 import OfficialsNeededFields, { NO_OFFICIALS, type OfficialsNeeded } from "@/components/admin/associations/OfficialsNeededFields";
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
@@ -1165,18 +1167,13 @@ export default function LeagueCompetitionWizard({
               Ladder points and forfeit goal totals. Forfeits: when both forfeit goal fields are set,
               standings use them for goals for/against even if the match card shows 0–0.
             </p>
+            <PointsSystemEditor
+              value={withStandardPoints(ladderRules)}
+              onChange={(v) => setLadderRules((r) => ({ ...r, ...v, pointsOvertimeWin: v.pointsShootoutWin, pointsOvertimeLoss: v.pointsShootoutLoss }))}
+            />
             <div className="grid sm:grid-cols-2 gap-4">
               {(
                 [
-                  ["pointsWin", "Points — win"],
-                  ["pointsDraw", "Points — draw"],
-                  ["pointsLoss", "Points — loss"],
-                  ["pointsForfeitWin", "Points — forfeit win"],
-                  ["pointsForfeitLoss", "Points — forfeit loss"],
-                  ["pointsOvertimeWin", "Points — shootout / ET win"],
-                  ["pointsOvertimeLoss", "Points — shootout / ET loss"],
-                  ["pointsShootoutWin", "Points — SO win (legacy)"],
-                  ["pointsShootoutLoss", "Points — SO loss (legacy)"],
                   ["forfeitWinnerGoals", "Forfeit — winner goals (GF)"],
                   ["forfeitLoserGoals", "Forfeit — loser goals (GA)"],
                 ] as const

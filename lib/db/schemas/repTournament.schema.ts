@@ -1,5 +1,6 @@
 // D1 — Representative tournament host: association vs club + branding association for RBAC.
 
+import { PointsSystemSchema } from "@/lib/competitions/pointsSystem";
 import { z } from "zod";
 import { AwardsLabelsSchema } from "@/lib/db/schemas/competitionAwards.schema";
 
@@ -84,6 +85,8 @@ export const CreateRepTournamentBodySchema = z
     hostId: z.string().min(1).optional(),
     brandingAssociationId: z.string().min(1).optional(),
     entryRules: TournamentEntryRulesSchema.optional(),
+    /** Ladder points awarded in pools (win/draw/loss, shootout and forfeit points). */
+    pointsSystem: PointsSystemSchema.optional(),
     /** When true, rep fixture results stay `submitted` until `results.approve`. */
     resultApprovalRequired: z.boolean().optional(),
     /** Declared champion (`team_tournament_entries.entryId`); null clears. */
