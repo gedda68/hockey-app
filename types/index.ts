@@ -73,6 +73,8 @@ export interface Match {
   notes?: string;
   /** Player-attributed events when the fixture result is public (E6). */
   matchEvents?: FixtureMatchEventPublic[];
+  /** How a final was settled: extra-time periods, shootout, declared draw. */
+  finalDecision?: import("@/lib/competitions/finalOutcome").FinalDecision;
 }
 
 // Standings / Team Types

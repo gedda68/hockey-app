@@ -4,6 +4,7 @@
  * Live match data derived from MongoDB (`league_fixtures`) (E2–E4).
  */
 
+import type { FinalDecision } from "@/lib/competitions/finalOutcome";
 import { dbName } from "@/lib/dbName";
 import { ambientAssociationId } from "@/lib/public/ambientScope";
 import type {
@@ -65,6 +66,8 @@ interface Match {
   status: string;
   isFeatureGame?: boolean;
   matchEvents?: FixtureMatchEventPublic[];
+  /** How a final was settled: extra-time periods, shootout, declared draw. */
+  finalDecision?: FinalDecision;
 }
 
 function mapStoredMatchToPublic(m: Match): PublicMatch {
@@ -87,6 +90,7 @@ function mapStoredMatchToPublic(m: Match): PublicMatch {
     awayScore: m.score?.away ?? null,
     homeShootOutScore: m.shootoutScore?.home ?? null,
     awayShootOutScore: m.shootoutScore?.away ?? null,
+    finalDecision: m.finalDecision,
     dateTime: m.dateTime,
     location: m.venue,
     isFeatureGame: m.isFeatureGame,
@@ -344,6 +348,7 @@ export async function getMatches(opts?: GetMatchesOptions): Promise<Match[]> {
           hasShootout && sh != null && sa != null
             ? { home: sh, away: sa }
             : undefined,
+        finalDecision: showScores ? ((f as { finalDecision?: FinalDecision }).finalDecision ?? undefined) : undefined,
         status: normalizeMatchStatus(f.status, hasShootout),
       });
     }
@@ -503,6 +508,7 @@ export async function getPublicMatchById(
     },
     score: homeScore != null && awayScore != null ? { home: homeScore, away: awayScore } : undefined,
     shootoutScore: hasShootout ? { home: sh!, away: sa! } : undefined,
+    finalDecision: showScores ? ((fx as { finalDecision?: FinalDecision }).finalDecision ?? undefined) : undefined,
     status: normalizeMatchStatus(fx.status, hasShootout),
     matchEvents,
   };
@@ -656,6 +662,7 @@ export async function getPublicMatchCentreById(
     },
     score: homeScore != null && awayScore != null ? { home: homeScore, away: awayScore } : undefined,
     shootoutScore: hasShootout ? { home: sh!, away: sa! } : undefined,
+    finalDecision: showScores ? ((fx as { finalDecision?: FinalDecision }).finalDecision ?? undefined) : undefined,
     status: normalizeMatchStatus(fx.status, hasShootout),
     matchEvents,
   };
