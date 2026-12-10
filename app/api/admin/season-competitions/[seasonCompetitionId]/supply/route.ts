@@ -22,7 +22,10 @@ type Ctx = { params: Promise<{ seasonCompetitionId: string }> };
 type Doc = Record<string, unknown>;
 
 async function decisionContext(db: import("mongodb").Db, sc: Doc) {
-  if (sc._rep) return { teams: [] as string[] }; // a tournament decides a fine or no further action; teams are suspended only in season competitions
+  if (sc._rep) { // a tournament's teams are its entries
+    const es = (await db.collection("team_tournament_entries").find({ tournamentId: String(sc.seasonCompetitionId) }, { projection: { entryId: 1 } }).limit(500).toArray()) as Doc[];
+    return { teams: es.map((e) => String(e.entryId)) };
+  }
   const fx = (await db.collection("league_fixtures").find({ seasonCompetitionId: String(sc.seasonCompetitionId) }, { projection: { homeTeamId: 1, awayTeamId: 1 } }).limit(3000).toArray()) as Doc[];
   const teams = [...new Set(fx.flatMap((f) => [f.homeTeamId, f.awayTeamId]).filter((t): t is string => typeof t === "string" && !!t))];
   return { teams };
@@ -49,14 +52,19 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   const req = (g.sc.supplyRequirements as SupplyRequirements | undefined) ?? NO_SUPPLY;
   const { associations, supplied } = await suppliedByAssociation(g.db, g.sc, req);
   const names = new Map(((await g.db.collection("associations").find({ associationId: { $in: associations } }, { projection: { associationId: 1, name: 1 } }).toArray()) as Doc[]).map((a) => [String(a.associationId), String(a.name ?? a.associationId)]));
+  let repTeams: { teamId: string; name: string }[] | null = null;
   const penalties = (await g.db.collection(PENALTIES_COL).find({ seasonCompetitionId: g.seasonCompetitionId }, { projection: { _id: 0 } }).sort({ createdAt: -1 }).limit(200).toArray()) as Doc[];
+  if (g.os.kind === "rep") {
+    const es = (await g.db.collection("team_tournament_entries").find({ tournamentId: g.seasonCompetitionId }, { projection: { entryId: 1, teamName: 1 } }).limit(500).toArray()) as Doc[];
+    repTeams = es.map((e) => ({ teamId: String(e.entryId), name: String(e.teamName ?? e.entryId) }));
+  }
   const fx = g.os.kind === "rep" ? [] : ((await g.db.collection("league_fixtures").find({ seasonCompetitionId: g.seasonCompetitionId }, { projection: { homeTeamId: 1, awayTeamId: 1 } }).limit(3000).toArray()) as Doc[]);
   const teamIds = [...new Set(fx.flatMap((f) => [f.homeTeamId, f.awayTeamId]).filter((t): t is string => typeof t === "string" && !!t))];
   const teamRows = teamIds.length ? ((await g.db.collection("teams").find({ teamId: { $in: teamIds } }, { projection: { teamId: 1, name: 1, displayName: 1 } }).limit(500).toArray()) as Doc[]) : [];
   const teams = teamIds.map((id) => { const t = teamRows.find((x) => x.teamId === id); return { teamId: id, name: String(t?.displayName ?? t?.name ?? id) }; });
   return NextResponse.json({
     tournament: g.os.kind === "rep",
-    teams,
+    teams: repTeams ?? teams,
     requirements: req,
     associations: supplyRows(req, associations, supplied).map((r) => ({ ...r, name: names.get(r.associationId) ?? r.associationId })),
     penalties,
@@ -103,11 +111,12 @@ async function PATCH_handler(request: NextRequest, ctx: Ctx) {
   const v = validDecision(b, teams);
   if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });
   const d = v.value;
+  if (g.os.kind === "rep" && d.outcome === "points_deduction") return NextResponse.json({ error: "A tournament has no ladder points to deduct. Choose a suspension or a fine." }, { status: 400 });
   const now = new Date().toISOString();
   const effects: Doc = {};
   if ((d.outcome === "suspension" || d.outcome === "suspension_and_fine") && d.teamId && d.unit && d.length) {
     const suspensionId = `sus-${randomUUID()}`;
-    await g.db.collection("season_competitions").updateOne({ seasonCompetitionId: g.seasonCompetitionId }, { $push: { teamSuspensions: { suspensionId, teamId: d.teamId, unit: d.unit, length: d.length, startsAt: now, penaltyId, reason: d.reason, decidedAt: now, ...(d.goalsConceded !== undefined ? { goalsConceded: d.goalsConceded } : {}) } } } as never);
+    await g.db.collection(g.os.collection).updateOne(g.os.filter, { $push: { teamSuspensions: { suspensionId, teamId: d.teamId, unit: d.unit, length: d.length, startsAt: now, penaltyId, reason: d.reason, decidedAt: now, ...(d.goalsConceded !== undefined ? { goalsConceded: d.goalsConceded } : {}) } } } as never);
     effects.suspensionId = suspensionId;
   }
   if (d.fineCents && (d.outcome === "fine" || d.outcome === "suspension_and_fine")) {

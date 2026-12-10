@@ -17,7 +17,7 @@ import {
   FixtureResultStatusSchema,
   FixtureResultTypeSchema,
 } from "@/lib/db/schemas/leagueFixture.schema";
-import { forfeitScores } from "@/lib/competitions/suspensions";
+import { forfeitScores, suspendedSideOf, type TeamSuspension } from "@/lib/competitions/suspensions";
 import { effectiveEntryRules, forfeitsForSquad, type RepTournamentDoc } from "@/lib/tournaments/tournamentEntryRules";
 import {
   evaluateResultCorrectionPolicy,
@@ -129,6 +129,16 @@ export async function PATCH(
           const e = short[0];
           body.result = { ...body.result, resultType: "forfeit", forfeitingTeamId: e.entryId, homeScore: null, awayScore: null, notes: `${body.result.notes ? `${body.result.notes} ` : ""}Forfeit: ${e.teamName ?? "team"} had ${e.attendingMemberIds?.length ?? 0} registered players; ${r.minPlayersToPlay} are needed to play.`.trim() };
         }
+      }
+    }
+    // A team under a decided suspension forfeits its matches in that period.
+    {
+      const fx = { fixtureId, scheduledStart: (fixture.scheduledStart as string | null | undefined) ?? null };
+      const hit = await suspendedSideOf(tournament.teamSuspensions as TeamSuspension[] | undefined, fx, [String(homeEntryId), String(awayEntryId)], async (teamId) =>
+        (await db.collection("rep_tournament_fixtures").find({ tournamentId, status: { $ne: "cancelled" }, $or: [{ homeEntryId: teamId }, { awayEntryId: teamId }] }, { projection: { fixtureId: 1, scheduledStart: 1 } }).limit(500).toArray()) as unknown as { fixtureId: string; scheduledStart?: string | null }[]);
+      if (hit) {
+        const scores = forfeitScores(hit.teamId, String(homeEntryId), hit.goalsConceded ?? effectiveEntryRules(tournament as unknown as RepTournamentDoc).forfeitGoalsConceded);
+        body.result = { ...body.result, ...(scores ?? { homeScore: null, awayScore: null }), resultType: "forfeit", forfeitingTeamId: hit.teamId, notes: `${body.result.notes ? `${body.result.notes} ` : ""}Forfeit: team suspended (${hit.reason}).`.trim() };
       }
     }
     const incoming = body.result;

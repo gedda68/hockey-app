@@ -43,6 +43,17 @@ export function validDecision(raw: unknown, teams: string[]): { ok: true; value:
 
 export interface Decision { outcome: "no_further_action" | "suspension" | "fine" | "suspension_and_fine" | "points_deduction"; reason: string; attendees: string; meetingAt: string; teamId?: string; unit?: "games" | "days"; length?: number; goalsConceded?: number; fineCents?: number; points?: number }
 
+/** The suspension covering this fixture for whichever of its two teams is suspended. `loadTeamFixtures` returns that team's matches. */
+export async function suspendedSideOf(suspensions: TeamSuspension[] | undefined, fixture: { fixtureId: string; scheduledStart?: string | null }, teamIds: string[], loadTeamFixtures: (teamId: string) => Promise<{ fixtureId: string; scheduledStart?: string | null }[]>): Promise<TeamSuspension | null> {
+  if (!suspensions?.length) return null;
+  for (const teamId of teamIds) {
+    if (!teamId || !suspensions.some((s) => s.teamId === teamId)) continue;
+    const hit = suspensionCovering(suspensions, teamId, fixture, await loadTeamFixtures(teamId));
+    if (hit) return hit;
+  }
+  return null;
+}
+
 const dayOf = (iso: string) => iso.slice(0, 10);
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000);
 
