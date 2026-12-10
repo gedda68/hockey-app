@@ -2,6 +2,7 @@
 // Downloadable files for board packs and AGMs: one CSV per report, and one workbook with every report on its own sheet.
 
 import type { SiteStatsReport } from "@/lib/insights/sitestats";
+import type { PrivacyClockReport } from "@/lib/insights/privacyClock";
 import type { CheckoutReport } from "@/lib/insights/checkouts";
 import type { ReachReport } from "@/lib/insights/reach";
 import type { VolunteerReport } from "@/lib/insights/volunteers";
@@ -156,6 +157,15 @@ export function volunteerSheets(r: VolunteerReport): Sheet[] {
   return [
     { name: "Volunteers", rows: [[`${r.from} to ${r.to}`], ["Shifts", t.shifts], ["Places needed", t.places], ["Places filled", t.filled], ["Unfilled", t.unfilled], ["Fill rate %", t.fillPct ?? ""], ["Hours given", t.hoursGiven], ["Volunteers", t.volunteers], ["Average hours each", t.avgHoursEach ?? ""], ["Cover requests open", t.needCover], ["Unfilled places still to come", t.upcomingUnfilled], ["Share of hours by the top 10% of volunteers", r.topSharePct ?? ""], [], ["Kind of shift", "Shifts", "Places", "Filled", "Fill %", "Hours"], ...r.byKind.map((k) => [k.kind, k.shifts, k.places, k.filled, k.fillPct ?? "", k.hours]), [], ["Month", "Shifts", "Places", "Filled", "Fill %"], ...r.byMonth.map((m) => [m.month, m.shifts, m.places, m.filled, m.fillPct ?? ""]), [], ...r.notes.map((n) => [n])] },
     { name: "Top volunteers", rows: [["Volunteer", "Shifts", "Hours"], ...r.top.map((p) => [p.name, p.shifts, p.hours])] },
+  ];
+}
+
+export function privacyClockSheets(r: PrivacyClockReport): Sheet[] {
+  const t = r.totals;
+  return [
+    { name: "Privacy clock", rows: [[`${r.from} to ${r.to}`], ["Requests received", t.received], ["Open now", t.open], ["Overdue", t.overdue], ["Due within 7 days", t.dueSoon], ["Closed in period", t.closedInPeriod], ["Closed on time %", t.onTimePct ?? ""], ["Average days to close", t.avgDaysToClose ?? ""], ["Extended", t.extended], ["Refused", t.refused], ["Open, identity not checked", t.unverified], [], ["Type", "Received", "Closed", "On time %", "Average days"], ...r.byType.map((x) => [x.type, x.received, x.closed, x.onTimePct ?? "", x.avgDays ?? ""]), [], ["Refusal ground", "Count"], ...r.refusals.map((x) => [x.ground, x.count]), [], ...r.notes.map((n) => [n])] },
+    { name: "Open requests", rows: [["Reference", "Type", "Received", "Due", "Days left", "State", "Extended", "Identity checked"], ...r.open.map((x) => [x.requestId, x.type, x.receivedAt.slice(0, 10), x.dueAt.slice(0, 10), x.daysLeft, x.state, x.extended ? "Yes" : "No", x.identityChecked ? "Yes" : "No"])] },
+    { name: "Breaches", rows: [["Reference", "Title", "Aware", "Next step", "Due", "Overdue"], ...r.breaches.rows.map((b) => [b.incidentId, b.title, b.becameAwareAt.slice(0, 10), b.next, b.dueAt?.slice(0, 10) ?? "", b.overdue ? "Yes" : "No"])] },
   ];
 }
 
