@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Division, Team } from "../../types";
+import RepLadders from "../tournaments/RepLadders";
 
 interface StandingsTableFullProps {
   division: Division | null;
@@ -66,6 +67,9 @@ export default function StandingsTableFull({ division, currentYear }: StandingsT
         <p className="px-8 py-16 text-center text-lg text-slate-500">No standings available yet.</p>
       ) : (
         <>
+          {division?.ladder ? (
+            <div className="p-4 md:p-6"><RepLadders bundle={division.ladder} /></div>
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-base text-slate-800">
               <caption className="sr-only">
@@ -149,6 +153,7 @@ export default function StandingsTableFull({ division, currentYear }: StandingsT
               </tbody>
             </table>
           </div>
+          )}
 
           {/* Season summary */}
           <dl className="grid grid-cols-2 gap-px border-t border-slate-200 bg-slate-200 sm:grid-cols-4">

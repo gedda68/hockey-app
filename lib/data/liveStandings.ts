@@ -3,10 +3,17 @@
 
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
-import { computeSeasonCompetitionStandings } from "@/lib/competitions/standings";
+import { computeSeasonCompetitionStandings, loadLeagueFixturesForStandings } from "@/lib/competitions/standings";
+import { buildSeasonLadderView } from "@/lib/competitions/ladderView";
 import { listPublicLeagues } from "@/lib/public/publicLeagues";
 import { ladderFinalistCount } from "@/lib/competitions/seasonFinalsRules";
 import type { Division, Team } from "@/types";
+
+/** Link to every match a team played in the season competition. */
+function teamMatchesHref(seasonCompetitionId: string, team: Team): string | null {
+  if (!team.teamId) return null;
+  return `/competitions/matches?${new URLSearchParams({ view: "results", seasonCompetitionId, teamId: team.teamId, round: "All", status: "All" }).toString()}`;
+}
 
 const PUBLIC_SC_STATUSES = new Set(["published", "in_progress", "completed"]);
 
@@ -154,6 +161,14 @@ export async function getLiveStandingsDivision(
     { projection: { name: 1 } },
   );
 
+  const label = comp?.name ? String(comp.name) : "Ladder";
+  const finalsPlaces = sc.finalsSeries ? ladderFinalistCount(teams.length, sc.finalsSeries) : undefined;
+  const fixtures = await loadLeagueFixturesForStandings(db, seasonCompetitionId, true);
+  const level = new Map(standings.filter((s) => s.level).map((s) => [s.teamId, true]));
+  const ladder = buildSeasonLadderView({
+    teams: teams.map((t) => ({ ...t, level: level.has(t.teamId ?? ""), href: teamMatchesHref(seasonCompetitionId, t) })),
+    fixtures, sc: sc as Record<string, unknown>, title: label, label, finalsPlaces,
+  });
   return {
     divisionName: comp?.name
       ? `${comp.name} — Ladder`
@@ -161,7 +176,8 @@ export async function getLiveStandingsDivision(
     year: sc.season ?? undefined,
     slug: seasonCompetitionId,
     teams,
-    finalsPlaces: sc.finalsSeries ? ladderFinalistCount(teams.length, sc.finalsSeries) : undefined,
+    finalsPlaces,
+    ladder,
   };
 }
 

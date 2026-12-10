@@ -9,6 +9,8 @@ import {
   requireAnyPermission,
   requireResourceAccess,
 } from "@/lib/auth/middleware";
+import { loadLeagueFixturesForStandings } from "@/lib/competitions/standings";
+import { buildSeasonLadderView } from "@/lib/competitions/ladderView";
 import { getSeasonCompetitionStandingsReadBundle } from "@/lib/competitions/standingsBundle";
 
 type Params = { params: Promise<{ seasonCompetitionId: string }> };
@@ -62,7 +64,14 @@ export async function GET(request: NextRequest, { params }: Params) {
       includeRollups,
     });
 
+    const fixtures = await loadLeagueFixturesForStandings(db, seasonCompetitionId, !includeUnpublished);
+    const comp = await db.collection("competitions").findOne({ competitionId: sc.competitionId }, { projection: { name: 1 } });
+    const ladder = buildSeasonLadderView({
+      teams: standings.map((r) => ({ teamId: r.teamId, club: r.teamName ?? r.teamId, pos: r.pos, p: r.p, w: r.w, d: r.d, l: r.l, goalsFor: r.gf, goalsAgainst: r.ga, gd: r.gd, pts: r.pts, level: r.level })),
+      fixtures, sc: sc as Record<string, unknown>, title: String(comp?.name ?? "Ladder"), label: String(comp?.name ?? "Ladder"),
+    });
     return NextResponse.json({
+      ladder,
       seasonCompetitionId,
       season: sc.season ?? null,
       requiresResultApproval: requiresApproval,
