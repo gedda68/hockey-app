@@ -1,6 +1,7 @@
 // types/tournaments.ts
 // Types for representative tournaments and nomination periods
 
+import type { PointsSystem } from "@/lib/competitions/pointsSystem";
 import type { TournamentDrawState } from "@/lib/db/schemas/repTournamentDraw.schema";
 
 export type { TournamentDrawState };
@@ -64,6 +65,8 @@ export interface Tournament {
   brandingAssociationId?: string | null;
   /** D2: Optional; when absent, eligibility falls back to permissive / branding-only when set. */
   entryRules?: TournamentEntryRules;
+  /** Ladder points for pools; standard 3-1-0 when absent. */
+  pointsSystem?: PointsSystem;
   /** D3: Pools, knockout skeleton, seeds (persisted on `rep_tournaments.draw`). */
   draw?: TournamentDrawState;
   /** When true, fixture results default to submitted and need approval before public display. */
@@ -104,6 +107,7 @@ export interface CreateTournamentRequest {
   /** Optional when host is association; defaults to hostId. Ignored for club host (must match parent). */
   brandingAssociationId?: string;
   entryRules?: Partial<TournamentEntryRules>;
+  pointsSystem?: PointsSystem;
   resultApprovalRequired?: boolean;
   championEntryId?: string | null;
 }

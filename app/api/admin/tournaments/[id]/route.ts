@@ -218,6 +218,7 @@ export async function PUT(
           body.entryRules as Partial<TournamentEntryRules>,
         ),
       }),
+      ...(body.pointsSystem !== undefined && { pointsSystem: body.pointsSystem }),
       ...(body.resultApprovalRequired !== undefined && {
         resultApprovalRequired: body.resultApprovalRequired,
       }),

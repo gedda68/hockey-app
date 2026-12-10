@@ -165,6 +165,7 @@ async function POST_handler(request: NextRequest) {
       hostId: hostNorm.hostId,
       brandingAssociationId: hostNorm.brandingAssociationId,
       ...(entryRules ? { entryRules } : {}),
+      ...(body.pointsSystem ? { pointsSystem: body.pointsSystem } : {}),
       resultApprovalRequired: Boolean(body.resultApprovalRequired),
       createdAt: now,
       updatedAt: now,

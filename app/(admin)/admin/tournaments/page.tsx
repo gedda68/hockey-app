@@ -3,6 +3,8 @@
 // app/admin/tournaments/page.tsx
 // Representative Tournament / Competition management
 
+import PointsSystemEditor from "@/components/admin/PointsSystemEditor";
+import { STANDARD_POINTS, withStandardPoints, type PointsSystem } from "@/lib/competitions/pointsSystem";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { sanitizeHtml } from "@/lib/utils/sanitize";
@@ -75,7 +77,9 @@ type TournamentFormState = Omit<
   | "hostId"
   | "brandingAssociationId"
   | "entryRules"
+  | "pointsSystem"
 > & {
+  pointsSystem: PointsSystem;
   gender: string;
   nominationFee: number;
   hostType: TournamentHostType;
@@ -107,6 +111,7 @@ type TournamentFormState = Omit<
 };
 
 const EMPTY_FORM: TournamentFormState = {
+  pointsSystem: { ...STANDARD_POINTS },
   ageGroup: "",
   gender: "mixed",
   title: "",
@@ -205,6 +210,7 @@ function TournamentModal({
       : 0,
     resultApprovalRequired: Boolean(initial?.resultApprovalRequired),
     championEntryId: initial?.championEntryId ?? "",
+    pointsSystem: withStandardPoints(initial?.pointsSystem),
   });
   const [entryOptions, setEntryOptions] = useState<
     { entryId: string; teamName: string }[]
@@ -515,6 +521,7 @@ function TournamentModal({
             : null,
       };
 
+      payload.pointsSystem = form.pointsSystem;
       payload.resultApprovalRequired = form.resultApprovalRequired;
       payload.championEntryId = form.championEntryId.trim()
         ? form.championEntryId.trim()
@@ -1175,6 +1182,11 @@ function TournamentModal({
                 />
               </div>
             </div>
+          </div>
+
+          <div className="rounded-2xl border-2 border-slate-100 p-4 space-y-3">
+            <p className="text-xs font-black uppercase text-slate-500">Points system (pool ladders)</p>
+            <PointsSystemEditor value={form.pointsSystem} onChange={(v) => setForm((f) => ({ ...f, pointsSystem: v }))} />
           </div>
 
           {/* Forfeits, late withdrawals, nominations and players */}
