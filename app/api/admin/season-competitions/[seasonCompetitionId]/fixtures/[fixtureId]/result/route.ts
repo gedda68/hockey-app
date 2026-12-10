@@ -18,6 +18,7 @@ import {
   normalizeResultForCompare,
   parsePriorResult,
 } from "@/lib/competitions/resultCorrection";
+import { DRAWN_FINAL_MESSAGE, drawnFinalNeedsWinner, isFinalsFixture } from "@/lib/competitions/finalsDecision";
 import { forfeitScores, suspensionCovering, type TeamSuspension } from "@/lib/competitions/suspensions";
 import { createPayLinesForFixture } from "@/lib/officiating/autoPayLines";
 import { invalidateStandingsBundleCache } from "@/lib/competitions/standingsReadCache";
@@ -111,6 +112,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       fixture.result as Record<string, unknown> | null | undefined,
       body.result,
     );
+
+    // Every final must have a winner: a level final is not final until a shootout (one for one after the first round) has one.
+    if ((nextStatus === "submitted" || nextStatus === "approved") && isFinalsFixture(fixture as Record<string, unknown>)
+      && (fixture.finals as { tiebreak?: string } | undefined)?.tiebreak !== "ladder" && drawnFinalNeedsWinner(mergedResult as Record<string, unknown>)) {
+      return NextResponse.json({ error: DRAWN_FINAL_MESSAGE, code: "drawn_final" }, { status: 409 });
+    }
 
     const correctionCheck = evaluateResultCorrectionPolicy({
       priorStatus: fixture.resultStatus as string | undefined,

@@ -8,6 +8,8 @@ import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
 
 import BackLink from "@/components/ui/BackLink";
 import RepLadders, { type LadderBundleView } from "@/components/tournaments/RepLadders";
+import ShootoutRoundsEntry, { EMPTY_SHOOTOUT, draftToRounds, type ShootoutDraftState } from "@/components/tournaments/ShootoutRoundsEntry";
+import type { ShootoutRounds } from "@/lib/competitions/finalsDecision";
 type RepFx = {
   fixtureId: string;
   phase?: string;
@@ -38,6 +40,7 @@ export default function RepTournamentFixturesPage() {
   const [resultApprovalRequired, setResultApprovalRequired] = useState(false);
   const [fixtures, setFixtures] = useState<RepFx[]>([]);
   const [ladders, setLadders] = useState<LadderBundleView | null>(null);
+  const [takers, setTakers] = useState(5);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -65,6 +68,7 @@ export default function RepTournamentFixturesPage() {
       setResultApprovalRequired(Boolean(j.resultApprovalRequired));
       setFixtures(j.fixtures ?? []);
       setLadders(j.ladderBundle ?? null);
+      setTakers(typeof j.shootoutTakers === "number" ? j.shootoutTakers : 5);
     } catch {
       setMsg("Failed to load");
       setFixtures([]);
@@ -177,7 +181,7 @@ export default function RepTournamentFixturesPage() {
     }
   }
 
-  async function saveScore(f: RepFx, homeStr: string, awayStr: string) {
+  async function saveScore(f: RepFx, homeStr: string, awayStr: string, shootoutRounds?: ShootoutRounds) {
     const homeScore = parseInt(homeStr, 10);
     const awayScore = parseInt(awayStr, 10);
     if (Number.isNaN(homeScore) || Number.isNaN(awayScore)) {
@@ -198,6 +202,7 @@ export default function RepTournamentFixturesPage() {
               homeScore,
               awayScore,
             },
+            ...(shootoutRounds ? { shootoutRounds } : {}),
             setMatchStatusCompleted: true,
           }),
         },
@@ -385,7 +390,8 @@ export default function RepTournamentFixturesPage() {
                   busy={busy}
                   resultApprovalRequired={resultApprovalRequired}
                   onTogglePublished={(pub) => void togglePublished(f, pub)}
-                  onSaveScore={(h, a) => void saveScore(f, h, a)}
+                  takers={takers}
+                  onSaveScore={(h, a, so) => void saveScore(f, h, a, so)}
                   onAssignEntries={(h, a) => void assignEntries(f, h, a)}
                   onApproveResult={() => void approveResult(f)}
                 />
@@ -407,12 +413,14 @@ function FixtureRow({
   onSaveScore,
   onAssignEntries,
   onApproveResult,
+  takers,
 }: {
+  takers: number;
   f: RepFx;
   busy: boolean;
   resultApprovalRequired: boolean;
   onTogglePublished: (p: boolean) => void;
-  onSaveScore: (h: string, a: string) => void;
+  onSaveScore: (h: string, a: string, shootout?: ShootoutRounds) => void;
   onAssignEntries: (home: string, away: string) => void;
   onApproveResult: () => void;
 }) {
@@ -422,6 +430,8 @@ function FixtureRow({
   const [away, setAway] = useState(
     String(f.result?.awayScore ?? f.awayScore ?? ""),
   );
+  const [so, setSo] = useState<ShootoutDraftState>(EMPTY_SHOOTOUT);
+  const knockoutLevel = (f.phase ?? "pool") === "knockout" && home !== "" && home === away;
   const [homeE, setHomeE] = useState(f.homeEntryId ?? "");
   const [awayE, setAwayE] = useState(f.awayEntryId ?? "");
 
@@ -507,12 +517,13 @@ function FixtureRow({
             <button
               type="button"
               disabled={busy}
-              onClick={() => onSaveScore(home, away)}
+              onClick={() => onSaveScore(home, away, knockoutLevel ? draftToRounds(so) : undefined)}
               className="ml-1 px-2 py-1 rounded-lg text-[10px] font-black uppercase bg-indigo-600 text-white disabled:opacity-50"
             >
               Save
             </button>
           </div>
+          {knockoutLevel && <ShootoutRoundsEntry takers={takers} homeName={f.homeTeamName ?? "Home"} awayName={f.awayTeamName ?? "Away"} value={so} onChange={setSo} />}
           {canApprove && (
             <button
               type="button"

@@ -1,3 +1,4 @@
+import { takersFor } from "@/lib/competitions/finalsDecision";
 import { evaluateShootout } from "@/lib/competitions/shootoutRules";
 // PATCH .../fixtures/[fixtureId]/match-events
 // Replace fixture.matchEvents (player-level events, E6).
@@ -95,7 +96,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         return NextResponse.json({ error: "This final is settled by ladder position, so no shootout is played" }, { status: 400 });
       }
       if (shots.length) {
-        const st = evaluateShootout(shots, home, away, fin.discipline);
+        const st = evaluateShootout(shots, home, away, takersFor(sc.knockoutTieBreak, fin.discipline));
         if (st.issues.length) return NextResponse.json({ error: st.issues[0] }, { status: 400 });
       }
     }

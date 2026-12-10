@@ -17,6 +17,7 @@ import {
   FixtureResultStatusSchema,
   FixtureResultTypeSchema,
 } from "@/lib/db/schemas/leagueFixture.schema";
+import { DRAWN_FINAL_MESSAGE, drawnFinalNeedsWinner, isFinalsFixture, takersFor, validShootoutRounds } from "@/lib/competitions/finalsDecision";
 import { forfeitScores, suspendedSideOf, type TeamSuspension } from "@/lib/competitions/suspensions";
 import { effectiveEntryRules, forfeitsForSquad, type RepTournamentDoc } from "@/lib/tournaments/tournamentEntryRules";
 import {
@@ -51,6 +52,8 @@ const BodySchema = z
     setMatchStatusCompleted: z.boolean().optional(),
     correctionReason: z.string().max(2000).optional(),
     replayOfFixtureId: z.string().min(1).nullable().optional(),
+    /** A level knockout match settled on a shootout: goals from the first round, then sudden-death pairs. */
+    shootoutRounds: z.object({ first: z.object({ home: z.number().int().min(0), away: z.number().int().min(0) }), suddenDeath: z.array(z.object({ home: z.boolean(), away: z.boolean() })).max(50) }).optional(),
   })
   .strict();
 
@@ -148,10 +151,25 @@ export async function PATCH(
       if (scores) body.result = { ...incoming, ...scores };
     }
 
+    // A knockout match that is level has to be settled: shootout of the set number each, then sudden death one for one.
+    let shootoutDetail: Record<string, unknown> | undefined;
+    if (isFinalsFixture(fixture as Record<string, unknown>)) {
+      const takers = takersFor(tournament.knockoutTieBreak);
+      if (body.shootoutRounds) {
+        const v = validShootoutRounds(body.shootoutRounds, takers);
+        if (!v.ok) return NextResponse.json({ error: v.error, code: "bad_shootout" }, { status: 400 });
+        body.result = { ...body.result, shootoutHomeScore: v.home, shootoutAwayScore: v.away };
+        shootoutDetail = { ...v.rounds, takers };
+      }
+    }
     const mergedResult = mergeResultPatch(
       fixture.result as Record<string, unknown> | null | undefined,
       body.result,
     );
+
+    if ((nextStatus === "submitted" || nextStatus === "approved") && isFinalsFixture(fixture as Record<string, unknown>) && drawnFinalNeedsWinner(mergedResult as Record<string, unknown>)) {
+      return NextResponse.json({ error: DRAWN_FINAL_MESSAGE, code: "drawn_final", takers: takersFor(tournament.knockoutTieBreak) }, { status: 409 });
+    }
 
     const correctionCheck = evaluateResultCorrectionPolicy({
       priorStatus: fixture.resultStatus as string | undefined,
@@ -180,6 +198,7 @@ export async function PATCH(
     const $set: Record<string, unknown> = {
       result: mergedResult,
       resultStatus: nextStatus,
+      ...(shootoutDetail ? { shootoutDetail } : {}),
       updatedAt: nowIso,
       updatedBy: user.userId,
     };

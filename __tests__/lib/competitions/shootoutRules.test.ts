@@ -10,8 +10,8 @@ describe("shooters", () => {
 });
 
 describe("order", () => {
-  it("set 2 starts with the team that shot second; pairs then alternate the starter", () => {
-    expect([0, 1, 10, 11, 20, 21, 22, 23].map((i) => expectedTeam(i, 5, H, A))).toEqual([H, A, A, H, H, A, A, H]);
+  it("the first team starts the first sudden-death pair, then the starter alternates each pair", () => {
+    expect([0, 1, 10, 11, 12, 13, 14, 15].map((i) => expectedTeam(i, 5, H, A))).toEqual([H, A, H, A, A, H, H, A]);
   });
 });
 
@@ -25,29 +25,25 @@ describe("field shootout", () => {
     expect(s.complete).toBe(true); // 3-0 after 3 each with 2 left: still catchable? 3 > 0+2
     expect(s.winnerTeamId).toBe(H);
   });
-  it("level after 5 each goes to a sudden death set where the other team starts", () => {
-    const set1 = seq(alt(10), [true, true, false, false, true, true, false, false, true, true]); // 3-3? computed below
+  it("level after 5 each goes straight to sudden death, one for one, starting with the team that shot first", () => {
+    const set1 = seq(alt(10), [true, true, false, false, true, true, false, false, true, true]);
     const lvl = evaluateShootout(set1, H, A, "field");
     expect(lvl.complete).toBe(false);
-    expect(lvl.stage).toBe("sudden_set2");
-    expect(lvl.nextTeamId).toBe(A);
+    expect(lvl.stage).toBe("sudden_pairs");
+    expect(lvl.nextTeamId).toBe(H);
   });
-  it("sudden death ends at the first pair that separates them, then rejects further shots", () => {
+  it("sudden death continues while pairs are level and ends at the first pair that separates them", () => {
     const set1 = seq(alt(10), [true, true, false, false, true, true, false, false, true, true]);
-    const set2 = seq([A, H, A, H], [true, true, true, false], 10);
-    const s = evaluateShootout([...set1, ...set2], H, A, "field");
-    expect(s).toMatchObject({ complete: true, winnerTeamId: A });
-    const extra = evaluateShootout([...set1, ...set2, ...seq([A], [true], 20)], H, A, "field");
+    const level = evaluateShootout([...set1, ...seq([H, A], [true, true], 10)], H, A, "field");
+    expect(level).toMatchObject({ complete: false, nextTeamId: A }); // the starter alternates each pair
+    const done = evaluateShootout([...set1, ...seq([H, A], [true, true], 10), ...seq([A, H], [true, false], 12)], H, A, "field");
+    expect(done).toMatchObject({ complete: true, winnerTeamId: A });
+    const extra = evaluateShootout([...set1, ...seq([H, A], [true, false], 10), ...seq([A], [true], 20)], H, A, "field");
     expect(extra.issues[0]).toMatch(/already decided/);
   });
-  it("after a level sudden death set, new players shoot pair by pair, starting with the original first team", () => {
+  it("sudden death needs players who have not shot yet", () => {
     const set1 = seq(alt(10), [true, true, false, false, true, true, false, false, true, true]);
-    const set2 = seq(Array.from({ length: 10 }, (_, i) => (i % 2 === 0 ? A : H)), Array(10).fill(true), 10);
-    const lvl = evaluateShootout([...set1, ...set2], H, A, "field");
-    expect(lvl).toMatchObject({ complete: false, stage: "sudden_pairs", nextTeamId: H });
-    const done = evaluateShootout([...set1, ...set2, ...seq([H, A], [true, false], 30)], H, A, "field");
-    expect(done).toMatchObject({ complete: true, winnerTeamId: H });
-    const repeat = evaluateShootout([...set1, ...set2, { teamId: H, shooterId: "p0H", scored: true }], H, A, "field");
+    const repeat = evaluateShootout([...set1, { teamId: H, shooterId: "p0H", scored: true }], H, A, "field");
     expect(repeat.issues[0]).toMatch(/haven't shot yet/);
   });
   it("flags the wrong team shooting", () => {
@@ -56,10 +52,10 @@ describe("field shootout", () => {
 });
 
 describe("indoor shootout", () => {
-  it("is over 3 each, then the same sudden death", () => {
+  it("is over 3 each, then one-for-one sudden death", () => {
     const s = evaluateShootout(seq(alt(6), [true, false, true, false, false, false]), H, A, "indoor");
     expect(s).toMatchObject({ complete: true, winnerTeamId: H });
     const level = evaluateShootout(seq(alt(6), [true, true, false, false, false, false]), H, A, "indoor");
-    expect(level).toMatchObject({ complete: false, stage: "sudden_set2", nextTeamId: A });
+    expect(level).toMatchObject({ complete: false, stage: "sudden_pairs", nextTeamId: H });
   });
 });
