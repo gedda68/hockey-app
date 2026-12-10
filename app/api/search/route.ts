@@ -50,13 +50,24 @@ export async function GET(request: NextRequest) {
     }
 
     const tenant = await getPublicTenantFromRequest(request);
-    const allowedClubIds = await resolveAllowedClubIds(tenant);
+    let allowedClubIds = await resolveAllowedClubIds(tenant);
     if (tenant?.kind === "association" && allowedClubIds && allowedClubIds.length === 0) {
       return NextResponse.json({ q, results: [] as SearchResult[] });
     }
 
     const client = await clientPromise;
     const db = client.db(dbName());
+
+    // A club's own site searches that club only: its news, its teams and its players. Nothing else is looked at.
+    const clubParam = String(searchParams.get("club") ?? "").trim().slice(0, 80);
+    let clubScope: PublicTenantPayload | null = null;
+    if (clubParam) {
+      const c = await db.collection("clubs").findOne({ active: true, $or: [{ id: clubParam }, { slug: clubParam }] }, { projection: { id: 1 } });
+      const cid = c ? String(c.id ?? "") : "";
+      if (!cid || (allowedClubIds && !allowedClubIds.includes(cid))) return NextResponse.json({ q, results: [] as SearchResult[] });
+      clubScope = { kind: "club", id: cid } as PublicTenantPayload;
+      allowedClubIds = [cid];
+    }
 
     const re = new RegExp(escapeRegex(q), "i");
     const now = new Date();
@@ -65,7 +76,7 @@ export async function GET(request: NextRequest) {
       db
         .collection("news")
         .find({
-          ...publicNewsMongoFilter(tenant),
+          ...publicNewsMongoFilter(clubScope ?? tenant),
           active: true,
           publishDate: { $lte: now },
           expiryDate: { $gte: now },
@@ -75,7 +86,7 @@ export async function GET(request: NextRequest) {
         .limit(10)
         .project({ id: 1, title: 1, publishDate: 1, author: 1 })
         .toArray(),
-      db
+      clubScope ? Promise.resolve([]) : db
         .collection("clubs")
         .find(
           {
