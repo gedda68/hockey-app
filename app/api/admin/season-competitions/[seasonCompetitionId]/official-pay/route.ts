@@ -9,7 +9,8 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import clientPromise from "@/lib/mongodb";
 import { dbName } from "@/lib/dbName";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
-import { isTournamentCompetition } from "@/lib/officiating/officialRules";
+import { requireRepTournamentResourceAccess, type RepTournamentHostDoc } from "@/lib/auth/repTournamentScope";
+import { loadOfficialsScope } from "@/lib/officiating/officialsScope";
 import { ENGAGEMENT_COL, FUNDING_COL, NO_FEES, generateEngagementPay, validFees, type TournamentFees } from "@/lib/officiating/engagementPay";
 
 type Ctx = { params: Promise<{ seasonCompetitionId: string }> };
@@ -17,14 +18,15 @@ type Doc = Record<string, unknown>;
 
 async function gate(request: NextRequest, ctx: Ctx) {
   const { seasonCompetitionId } = await ctx.params;
-  const { user, response } = await requireAnyPermission(request, ["competitions.manage", "association.fees"]);
+  const { user, response } = await requireAnyPermission(request, ["competitions.manage", "association.fees", "selection.manage"]);
   if (response) return { res: response } as const;
   const db = (await clientPromise).db(dbName());
-  const sc = (await db.collection("season_competitions").findOne({ seasonCompetitionId })) as Doc | null;
-  if (!sc) return { res: NextResponse.json({ error: "Competition not found" }, { status: 404 }) } as const;
-  const scope = await requireResourceAccess(request, "association", String(sc.owningAssociationId));
+  const os = await loadOfficialsScope(db, seasonCompetitionId);
+  if (!os) return { res: NextResponse.json({ error: "Competition not found" }, { status: 404 }) } as const;
+  const sc = os.doc;
+  const scope = os.kind === "rep" ? await requireRepTournamentResourceAccess(request, os.raw as RepTournamentHostDoc) : await requireResourceAccess(request, "association", String(sc.owningAssociationId));
   if (scope.response) return { res: scope.response } as const;
-  return { seasonCompetitionId, sc, db, userId: String((user as { userId?: string }).userId ?? "") } as const;
+  return { seasonCompetitionId: os.id, os, sc, db, userId: String((user as { userId?: string }).userId ?? "") } as const;
 }
 
 export async function GET(request: NextRequest, ctx: Ctx) {
@@ -42,7 +44,7 @@ export async function GET(request: NextRequest, ctx: Ctx) {
     byPayer.set(a, cur);
   }
   return NextResponse.json({
-    tournament: isTournamentCompetition(g.sc as never),
+    tournament: g.os.tournament,
     fees: (g.sc.officialFees as TournamentFees | undefined) ?? NO_FEES,
     lines, payers: [...byPayer.values()].map((p) => ({ ...p, funding: funding.find((f) => f.associationId === p.associationId) ?? null })),
   });
@@ -55,7 +57,7 @@ async function PUT_handler(request: NextRequest, ctx: Ctx) {
   if ("res" in g) return g.res;
   const v = validFees(await request.json().catch(() => ({})));
   if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });
-  await g.db.collection("season_competitions").updateOne({ seasonCompetitionId: g.seasonCompetitionId }, { $set: { officialFees: v.value, updatedAt: new Date().toISOString(), updatedBy: g.userId } });
+  await g.db.collection(g.os.collection).updateOne(g.os.filter, { $set: { officialFees: v.value, updatedAt: new Date().toISOString(), updatedBy: g.userId } });
   return NextResponse.json({ fees: v.value });
 }
 
@@ -64,7 +66,7 @@ async function POST_handler(request: NextRequest, ctx: Ctx) {
   if (denied) return denied;
   const g = await gate(request, ctx);
   if ("res" in g) return g.res;
-  const tournament = isTournamentCompetition(g.sc as never);
+  const tournament = g.os.tournament;
   return NextResponse.json({ tournament, ...(await generateEngagementPay(g.db, g.sc, tournament, g.userId)) });
 }
 

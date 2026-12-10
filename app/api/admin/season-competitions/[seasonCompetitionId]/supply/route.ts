@@ -11,6 +11,8 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import clientPromise from "@/lib/mongodb";
 import { dbName } from "@/lib/dbName";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
+import { requireRepTournamentResourceAccess, type RepTournamentHostDoc } from "@/lib/auth/repTournamentScope";
+import { loadOfficialsScope } from "@/lib/officiating/officialsScope";
 import { invalidateStandingsBundleCache } from "@/lib/competitions/standingsReadCache";
 import { issueFine } from "@/lib/finance/fines";
 import { validDecision } from "@/lib/competitions/suspensions";
@@ -20,21 +22,23 @@ type Ctx = { params: Promise<{ seasonCompetitionId: string }> };
 type Doc = Record<string, unknown>;
 
 async function decisionContext(db: import("mongodb").Db, sc: Doc) {
+  if (sc._rep) return { teams: [] as string[] }; // a tournament decides a fine or no further action; teams are suspended only in season competitions
   const fx = (await db.collection("league_fixtures").find({ seasonCompetitionId: String(sc.seasonCompetitionId) }, { projection: { homeTeamId: 1, awayTeamId: 1 } }).limit(3000).toArray()) as Doc[];
   const teams = [...new Set(fx.flatMap((f) => [f.homeTeamId, f.awayTeamId]).filter((t): t is string => typeof t === "string" && !!t))];
   return { teams };
 }
 
 async function gate(request: NextRequest, ctx: Ctx) {
-  const { seasonCompetitionId } = await ctx.params;
-  const { user, response } = await requireAnyPermission(request, ["competitions.manage", "competitions.fixtures"]);
+  const { seasonCompetitionId: askedId } = await ctx.params;
+  const { user, response } = await requireAnyPermission(request, ["competitions.manage", "competitions.fixtures", "selection.manage"]);
   if (response) return { res: response } as const;
   const db = (await clientPromise).db(dbName());
-  const sc = (await db.collection("season_competitions").findOne({ seasonCompetitionId })) as Doc | null;
-  if (!sc) return { res: NextResponse.json({ error: "Competition not found" }, { status: 404 }) } as const;
-  const scope = await requireResourceAccess(request, "association", String(sc.owningAssociationId));
+  const os = await loadOfficialsScope(db, askedId);
+  if (!os) return { res: NextResponse.json({ error: "Competition not found" }, { status: 404 }) } as const;
+  const sc = os.doc;
+  const scope = os.kind === "rep" ? await requireRepTournamentResourceAccess(request, os.raw as RepTournamentHostDoc) : await requireResourceAccess(request, "association", String(sc.owningAssociationId));
   if (scope.response) return { res: scope.response } as const;
-  return { seasonCompetitionId, sc, db, userId: String((user as { userId?: string }).userId ?? "") } as const;
+  return { seasonCompetitionId: os.id, os, sc, db, userId: String((user as { userId?: string }).userId ?? "") } as const;
 }
 
 export async function GET(request: NextRequest, ctx: Ctx) {
@@ -46,11 +50,12 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   const { associations, supplied } = await suppliedByAssociation(g.db, g.sc, req);
   const names = new Map(((await g.db.collection("associations").find({ associationId: { $in: associations } }, { projection: { associationId: 1, name: 1 } }).toArray()) as Doc[]).map((a) => [String(a.associationId), String(a.name ?? a.associationId)]));
   const penalties = (await g.db.collection(PENALTIES_COL).find({ seasonCompetitionId: g.seasonCompetitionId }, { projection: { _id: 0 } }).sort({ createdAt: -1 }).limit(200).toArray()) as Doc[];
-  const fx = (await g.db.collection("league_fixtures").find({ seasonCompetitionId: g.seasonCompetitionId }, { projection: { homeTeamId: 1, awayTeamId: 1 } }).limit(3000).toArray()) as Doc[];
+  const fx = g.os.kind === "rep" ? [] : ((await g.db.collection("league_fixtures").find({ seasonCompetitionId: g.seasonCompetitionId }, { projection: { homeTeamId: 1, awayTeamId: 1 } }).limit(3000).toArray()) as Doc[]);
   const teamIds = [...new Set(fx.flatMap((f) => [f.homeTeamId, f.awayTeamId]).filter((t): t is string => typeof t === "string" && !!t))];
   const teamRows = teamIds.length ? ((await g.db.collection("teams").find({ teamId: { $in: teamIds } }, { projection: { teamId: 1, name: 1, displayName: 1 } }).limit(500).toArray()) as Doc[]) : [];
   const teams = teamIds.map((id) => { const t = teamRows.find((x) => x.teamId === id); return { teamId: id, name: String(t?.displayName ?? t?.name ?? id) }; });
   return NextResponse.json({
+    tournament: g.os.kind === "rep",
     teams,
     requirements: req,
     associations: supplyRows(req, associations, supplied).map((r) => ({ ...r, name: names.get(r.associationId) ?? r.associationId })),
@@ -66,7 +71,7 @@ async function PUT_handler(request: NextRequest, ctx: Ctx) {
   if ("res" in g) return g.res;
   const v = validSupply(await request.json().catch(() => ({})));
   if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });
-  await g.db.collection("season_competitions").updateOne({ seasonCompetitionId: g.seasonCompetitionId }, { $set: { supplyRequirements: v.value, updatedAt: new Date().toISOString(), updatedBy: g.userId } });
+  await g.db.collection(g.os.collection).updateOne(g.os.filter, { $set: { supplyRequirements: v.value, updatedAt: new Date().toISOString(), updatedBy: g.userId } });
   return NextResponse.json({ requirements: v.value });
 }
 

@@ -1761,6 +1761,14 @@ function TournamentCard({
               <GitBranch size={15} />
             </Link>
             <Link
+              href={`/admin/tournaments/${encodeURIComponent(tournament._id ?? tournament.tournamentId)}/officials`}
+              className="p-2 rounded-xl hover:bg-sky-50 text-slate-400 hover:text-sky-700 transition-colors"
+              title="Officials"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Users size={15} />
+            </Link>
+            <Link
               href={`/admin/competition-awards?tournamentId=${encodeURIComponent(tournament.tournamentId)}`}
               className="p-2 rounded-xl hover:bg-amber-50 text-slate-400 hover:text-amber-700 transition-colors"
               title="Competition awards"
