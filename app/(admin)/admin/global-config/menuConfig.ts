@@ -32,6 +32,7 @@ export interface MenuItem {
   subItems?: MenuItem[];
 }
 
+import { insightMenuItems } from "@/lib/insights/groups";
 import { canOpenAdminPath } from "@/lib/auth/adminRouteAccess";
 
 // ── Shared role sets (keep in sync with lib/auth/adminRouteAccess.ts + middleware) ─
@@ -894,7 +895,7 @@ export const menuConfig: MenuItem[] = [
   },
 
   {
-    label: "Reports and board packs",
+    label: "Insights and reports",
     href: "/admin/insights",
     areas: ["reportsExports", "financeFees", "financeFeesLevies"],
     icon: "📑",
@@ -902,6 +903,8 @@ export const menuConfig: MenuItem[] = [
     color: "from-teal-500 to-cyan-600",
     section: "reporting",
     allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-registrar", "club-admin", "club-committee", "registrar"],
+    // The reports, grouped (money, people, competition, officials, safety, communications, saved)
+    subItems: insightMenuItems().map((i) => ({ ...i, allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-registrar", "club-admin", "club-committee", "registrar"] })),
   },
 
   // ── Bulk Import ──────────────────────────────────────────────────────────────
