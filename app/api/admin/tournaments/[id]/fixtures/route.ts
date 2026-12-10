@@ -75,6 +75,7 @@ export async function GET(
       title: tournament.title,
       resultApprovalRequired: Boolean(tournament.resultApprovalRequired),
       shootoutTakers: takersFor(tournament.knockoutTieBreak),
+      knockoutStages: Array.isArray(tournament.knockoutTieBreak) ? tournament.knockoutTieBreak : [],
       ladderBundle: await loadLadderBundle(db, tournament as Record<string, unknown>, fixtures as Record<string, unknown>[]),
       championEntryId: tournament.championEntryId ?? null,
       championTeamName: tournament.championTeamName ?? null,
