@@ -111,7 +111,6 @@ async function PATCH_handler(request: NextRequest, ctx: Ctx) {
   const v = validDecision(b, teams);
   if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });
   const d = v.value;
-  if (g.os.kind === "rep" && d.outcome === "points_deduction") return NextResponse.json({ error: "A tournament has no ladder points to deduct. Choose a suspension or a fine." }, { status: 400 });
   const now = new Date().toISOString();
   const effects: Doc = {};
   if ((d.outcome === "suspension" || d.outcome === "suspension_and_fine") && d.teamId && d.unit && d.length) {
@@ -126,8 +125,8 @@ async function PATCH_handler(request: NextRequest, ctx: Ctx) {
   }
   if (d.outcome === "points_deduction" && d.teamId && d.points) {
     const adjustmentId = `adj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    await g.db.collection("season_competitions").updateOne({ seasonCompetitionId: g.seasonCompetitionId }, { $push: { pointsAdjustments: { adjustmentId, teamId: d.teamId, points: -d.points, reason: `Officials not supplied: ${d.reason}`, createdAt: now, createdBy: g.userId } } } as never);
-    invalidateStandingsBundleCache(g.seasonCompetitionId);
+    await g.db.collection(g.os.collection).updateOne(g.os.filter, { $push: { pointsAdjustments: { adjustmentId, teamId: d.teamId, points: -d.points, reason: `Officials not supplied: ${d.reason}`, createdAt: now, createdBy: g.userId } } } as never);
+    if (g.os.kind === "season") invalidateStandingsBundleCache(g.seasonCompetitionId);
     effects.adjustmentId = adjustmentId;
   }
   // "No further action" is still kept: a possible suspension or fine was considered, for future reference.
