@@ -12,6 +12,7 @@ import {
   findPublicPlayerFootprints,
   type PlayerFootprint,
 } from "@/lib/competitions/publicPlayerFootprint";
+import { optedInHits } from "@/lib/search/memberOptIn";
 import { buildPlayerNameFilter } from "@/lib/search/playerNameFilter";
 import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
 
@@ -134,12 +135,14 @@ export async function searchPublicPlayers(
   const filter = buildPlayerNameFilter(q);
   if (!filter) return [];
 
-  // Data minimisation: names only.
+  // Data minimisation: only names leave this module.
   const projection = { memberId: 1, "personalInfo.firstName": 1, "personalInfo.lastName": 1, "personalInfo.displayName": 1 };
+  // Within a club only: also what is needed to honour an adult's choice to be listed (the birth date is read just to confirm they are 18+, and never returned).
+  const scopedProjection = { ...projection, "personalInfo.dateOfBirth": 1, "privacy.listedInClubSearch": 1, "membership.clubId": 1, clubId: 1 };
   // On a club or association site, look first among that site's own members, so a common name elsewhere
   // can't fill the candidate list before the right person is reached.
   const scoped = opts.allowedClubIds?.length
-    ? await db.collection("members").find({ $and: [filter, { $or: [{ "membership.clubId": { $in: opts.allowedClubIds } }, { clubId: { $in: opts.allowedClubIds } }] }] }).project(projection).limit(SCOPED_CANDIDATE_LIMIT).toArray()
+    ? await db.collection("members").find({ $and: [filter, { $or: [{ "membership.clubId": { $in: opts.allowedClubIds } }, { clubId: { $in: opts.allowedClubIds } }] }] }).project(scopedProjection).limit(SCOPED_CANDIDATE_LIMIT).toArray()
     : [];
   const general = await db.collection("members").find(filter).project(projection).limit(PLAYER_CANDIDATE_LIMIT).toArray();
   const seen = new Set<string>();
@@ -153,6 +156,9 @@ export async function searchPublicPlayers(
     .filter((c) => c.memberId && c.displayName);
   if (candidates.length === 0) return [];
 
+  // Adults who chose to be found by name on their own club's site. Only on a club or association site, never everywhere.
+  const optedIn = optedInHits(scoped, memberDisplayName);
+
   const footprints = await findPublicPlayerFootprints(
     db,
     candidates.map((c) => c.memberId),
@@ -161,7 +167,7 @@ export async function searchPublicPlayers(
   // On a club or association site, anyone named on one of that club's public team pages can be found too,
   // because the team page already shows their name and team to everyone.
   const rosterTeams = opts.allowedClubIds?.length ? await teamsListingPeople(db, opts.allowedClubIds, candidates.map((c) => c.memberId)) : [];
-  if (footprints.size === 0 && rosterTeams.length === 0) return [];
+  if (footprints.size === 0 && rosterTeams.length === 0 && optedIn.length === 0) return [];
 
   const teamIds = [...new Set([...footprints.values()].flatMap((f) => f.teamIds))];
   const teamDocs =
@@ -188,7 +194,9 @@ export async function searchPublicPlayers(
   const withProfile = shapePlayerHits({ candidates, footprints, teamsById, allowedClubIds: opts.allowedClubIds, limit: Infinity });
   const have = new Set(withProfile.map((h) => h.memberId));
   const rosterHits = rosterOnlyHits(candidates.filter((c) => !have.has(c.memberId)), rosterTeams);
-  return [...withProfile, ...rosterHits]
+  const shown = new Set([...have, ...rosterHits.map((h) => h.memberId)]);
+  const listed: PlayerSearchHit[] = optedIn.filter((o) => !shown.has(o.memberId)).map((o) => ({ memberId: o.memberId, displayName: o.displayName, teamNames: [], seasonCount: 0, rosterOnly: true, clubId: o.clubId }));
+  return [...withProfile, ...rosterHits, ...listed]
     .sort((a, b) => a.displayName.localeCompare(b.displayName) || a.memberId.localeCompare(b.memberId))
     .slice(0, limit);
 }
