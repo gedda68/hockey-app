@@ -2,6 +2,7 @@
 // Downloadable files for board packs and AGMs: one CSV per report, and one workbook with every report on its own sheet.
 
 import type { SiteStatsReport } from "@/lib/insights/sitestats";
+import type { VolunteerReport } from "@/lib/insights/volunteers";
 import type { PlayerLoad, PlayerLoadReport } from "@/lib/insights/playerload";
 import type { TrendsReport } from "@/lib/insights/trends";
 import type { MatchStatsReport } from "@/lib/insights/matchstats";
@@ -93,7 +94,7 @@ export function catchmentSheets(c: CatchmentReport): Sheet[] {
 
 export function safetySheets(s: SafetyReport): Sheet[] {
   const t = (l: { label: string; count: number }[]) => l.map((x) => [x.label, x.count]);
-  return [{ name: "Safety and injuries", rows: [[`${s.from} to ${s.to}`], ["Incident reports", s.incidents.total], ["Same period last year", s.incidents.previous], ["Still open", s.incidents.open], ["Open more than 30 days", s.incidents.openOver30Days], ["High severity and open", s.incidents.highOpen], ["Injuries", s.injuries.total], ["Same period last year", s.injuries.previous], ["Not yet cleared", s.injuries.active], ["Injuries per 100 players", s.injuries.per100Players ?? ""], [], ["Month", "Incidents", "Injuries"], ...s.months.map((m) => [m.month, m.incidents, m.injuries]), [], ["Incidents by category"], ...t(s.incidents.byCategory), [], ["Incidents by severity"], ...t(s.incidents.bySeverity), [], ["Incidents by status"], ...t(s.incidents.byStatus), [], ["Injuries by body part"], ...t(s.injuries.byBodyPart), [], ["Injuries by severity"], ...t(s.injuries.bySeverity), [], ...s.notes.map((n) => [n])] }];
+  return [{ name: "Safety and injuries", rows: [[`${s.from} to ${s.to}`], ["Incident reports", s.incidents.total], ["Same period last year", s.incidents.previous], ["Still open", s.incidents.open], ["Open more than 30 days", s.incidents.openOver30Days], ["High severity and open", s.incidents.highOpen], ["Injuries", s.injuries.total], ["Same period last year", s.injuries.previous], ["Not yet cleared", s.injuries.active], ["Injuries per 100 players", s.injuries.per100Players ?? ""], [], ["Month", "Incidents", "Injuries"], ...s.months.map((m) => [m.month, m.incidents, m.injuries]), [], ["Incidents by category"], ...t(s.incidents.byCategory), [], ["Incidents by severity"], ...t(s.incidents.bySeverity), [], ["Incidents by status"], ...t(s.incidents.byStatus), [], ["Injuries by body part"], ...t(s.injuries.byBodyPart), [], ["Injuries by severity"], ...t(s.injuries.bySeverity), [], ["Injuries by team", "Injuries", "Not yet cleared", "Moderate or worse"], ...s.byTeam.map((x) => [x.team, x.injuries, x.active, x.moderateOrWorse]), ["Not recorded against a team", s.injuriesWithoutTeam], [], ...s.notes.map((n) => [n])] }];
 }
 
 export function engagementSheets(e: EngagementReport): Sheet[] {
@@ -143,6 +144,14 @@ export function trendsSheets(r: TrendsReport): Sheet[] {
     { name: `${c.name} rounds`.slice(0, 31), rows: [["Round", "Games", "Goals a game", "Average margin", "Draws %"], ...c.rounds.map((x) => [x.round, x.games, x.goalsPerGame, x.avgMargin, x.drawPct])] },
     { name: `${c.name} ladder`.slice(0, 31), rows: [["Team", ...c.roundNumbers.map((n) => `Round ${n}`), "Change"], ...c.teams.map((t) => [t.name, ...t.positions.map((x) => x ?? ""), t.change ?? ""])] },
   ]);
+}
+
+export function volunteerSheets(r: VolunteerReport): Sheet[] {
+  const t = r.totals;
+  return [
+    { name: "Volunteers", rows: [[`${r.from} to ${r.to}`], ["Shifts", t.shifts], ["Places needed", t.places], ["Places filled", t.filled], ["Unfilled", t.unfilled], ["Fill rate %", t.fillPct ?? ""], ["Hours given", t.hoursGiven], ["Volunteers", t.volunteers], ["Average hours each", t.avgHoursEach ?? ""], ["Cover requests open", t.needCover], ["Unfilled places still to come", t.upcomingUnfilled], ["Share of hours by the top 10% of volunteers", r.topSharePct ?? ""], [], ["Kind of shift", "Shifts", "Places", "Filled", "Fill %", "Hours"], ...r.byKind.map((k) => [k.kind, k.shifts, k.places, k.filled, k.fillPct ?? "", k.hours]), [], ["Month", "Shifts", "Places", "Filled", "Fill %"], ...r.byMonth.map((m) => [m.month, m.shifts, m.places, m.filled, m.fillPct ?? ""]), [], ...r.notes.map((n) => [n])] },
+    { name: "Top volunteers", rows: [["Volunteer", "Shifts", "Hours"], ...r.top.map((p) => [p.name, p.shifts, p.hours])] },
+  ];
 }
 
 export function assocMoneySheets(m: AssocMoneyReport): Sheet[] {
