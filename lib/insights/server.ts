@@ -14,7 +14,7 @@ import { roleKinds } from "@/lib/reports/groups";
 import { descendantAssociationIds } from "@/lib/surveys/audience";
 import { countsHistory } from "@/lib/insights/counts";
 import { clubLeague, leagueSummary, MIN_SQUAD_DEFAULT, type ClubFacts } from "@/lib/insights/league";
-import { moneyReport } from "@/lib/insights/money";
+import { moneyReport, teamCostReport } from "@/lib/insights/money";
 import { salesReport } from "@/lib/insights/sales";
 import { cashForecast, collectionRate, type Owed } from "@/lib/insights/cash";
 import { forecastAges } from "@/lib/insights/forecast";
@@ -117,7 +117,24 @@ export async function loadMoney(db: Db, scope: Scope, p: ReportParams) {
   const { refs } = await clubRefsOf(db, scope);
   const teams = (await teamsFor(db, refs, p.season)).reduce((s, r) => s + r.teams, 0);
   const pl = profitAndLoss(rows, await loadBudget(db, scope, p.year));
-  return { ...moneyReport(rows, { players, teams }), budget: { incomeCents: pl.totals.budgetIncomeCents, expenseCents: pl.totals.budgetExpenseCents } };
+  const base = moneyReport(rows, { players, teams });
+  const teamCosts = scope.type === "club" ? await loadTeamCosts(db, refs, rows, base, p) : undefined;
+  return { ...base, ...(teamCosts ? { teamCosts } : {}), budget: { incomeCents: pl.totals.budgetIncomeCents, expenseCents: pl.totals.budgetExpenseCents } };
+}
+
+/** A club's teams with the players who played for them in the financial year, for cost per team. */
+async function loadTeamCosts(db: Db, refs: string[], rows: Doc[], money: ReturnType<typeof moneyReport>, p: ReportParams) {
+  const teamDocs = refs.length ? await db.collection("teams").find({ clubId: { $in: refs } }, { projection: { teamId: 1, name: 1, displayName: 1 } }).limit(500).toArray() : [];
+  if (!teamDocs.length) return undefined;
+  const ids = teamDocs.map((t) => String(t.teamId));
+  const fixtures = await db.collection("league_fixtures").find({ status: "completed", scheduledStart: { $gte: p.from, $lte: `${p.to}T23:59:59.999Z` }, $or: [{ homeTeamId: { $in: ids } }, { awayTeamId: { $in: ids } }] }, { projection: { fixtureId: 1 } }).limit(20000).toArray();
+  const lineups = fixtures.length ? await db.collection("fixture_lineups").find({ fixtureId: { $in: fixtures.map((f) => String(f.fixtureId)) }, teamId: { $in: ids } }, { projection: { teamId: 1, players: 1 } }).limit(40000).toArray() : [];
+  const used = new Map<string, Set<string>>();
+  for (const l of lineups) for (const pl of (l.players ?? []) as Doc[]) if (pl?.memberId && !pl.didNotPlay) (used.get(String(l.teamId)) ?? used.set(String(l.teamId), new Set()).get(String(l.teamId))!).add(String(pl.memberId));
+  const teams = teamDocs.map((t) => ({ teamId: String(t.teamId), name: String(t.displayName || t.name || t.teamId), players: used.get(String(t.teamId))?.size ?? 0 }));
+  const feeIncome = money.incomeByPurpose.find((x) => x.id === "Registration and fees")?.cents ?? 0;
+  const totalPlayers = new Set([...used.values()].flatMap((s) => [...s])).size;
+  return teamCostReport(rows as never, teams, { feeIncomeCents: feeIncome, players: totalPlayers });
 }
 
 export async function loadCounts(db: Db, scope: Scope, p: ReportParams, years = 8) {

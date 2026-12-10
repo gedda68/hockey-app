@@ -46,7 +46,8 @@ function Books() {
   const [bas, setBas] = useState<BasQuarter[]>([]);
   const [rows, setRows] = useState<TxRow[]>([]);
   const [budget, setBudget] = useState<Record<string, string>>({});
-  const [form, setForm] = useState({ direction: "income" as Direction, date: new Date().toISOString().slice(0, 10), amount: "", gst: "GST" as GstCode, categoryId: "inc-sponsorship", description: "", payee: "" });
+  const [form, setForm] = useState({ direction: "income" as Direction, date: new Date().toISOString().slice(0, 10), amount: "", gst: "GST" as GstCode, categoryId: "inc-sponsorship", description: "", payee: "", teamId: "" });
+  const [teams, setTeams] = useState<{ teamId: string; name: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState<Pay[]>([]);
   const [recent, setRecent] = useState<Pay[]>([]);
@@ -67,7 +68,7 @@ function Books() {
     try {
       setError("");
       const [r, e, b] = await Promise.all([call(`${base}/report?year=${year}`), call(`${base}/entries?year=${year}`), call(`${base}/budget?year=${year}`)]);
-      setReport(r.report); setBas(r.bas); setLabel(r.label); setRows(e.rows);
+      setReport(r.report); setBas(r.bas); setLabel(r.label); setRows(e.rows); setTeams(e.teams ?? []);
       const [pm, st] = await Promise.all([call(`${base}/payments`), call(`${base}/payment-settings`)]);
       setWaiting(pm.waiting); setRecent(pm.recent); setOpen(st.open);
       const x = st.settings as Settings;
@@ -79,7 +80,7 @@ function Books() {
 
   async function add(e: React.FormEvent) {
     e.preventDefault(); setBusy(true);
-    try { await call(`${base}/entries`, "POST", form); toast.success("Added"); setForm({ ...form, amount: "", description: "", payee: "" }); await load(); }
+    try { await call(`${base}/entries`, "POST", form); toast.success("Added"); setForm({ ...form, amount: "", description: "", payee: "", teamId: "" }); await load(); }
     catch (err) { toast.error(err instanceof Error ? err.message : "Couldn't add"); } finally { setBusy(false); }
   }
   async function voidEntry(id: string) {
@@ -163,6 +164,7 @@ function Books() {
           <div><label className={labelCls} htmlFor="bk-gst">GST</label><select id="bk-gst" className={inputCls} value={form.gst} onChange={(e) => setForm({ ...form, gst: e.target.value as GstCode })}><option value="GST">Includes GST</option><option value="FRE">GST-free</option></select></div>
           <div className="sm:col-span-2"><label className={labelCls} htmlFor="bk-cat">Category</label><select id="bk-cat" className={inputCls} value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>{cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
           <div className="sm:col-span-3"><label className={labelCls} htmlFor="bk-desc">Description</label><input id="bk-desc" required maxLength={200} className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+          {form.direction === "expense" && teams.length > 0 && <div className="sm:col-span-2"><label className={labelCls} htmlFor="bk-team">For which team (optional)</label><select id="bk-team" className={inputCls} value={form.teamId} onChange={(e) => setForm({ ...form, teamId: e.target.value })}><option value="">Whole club</option>{teams.map((t) => <option key={t.teamId} value={t.teamId}>{t.name}</option>)}</select></div>}
           <div className="sm:col-span-2"><label className={labelCls} htmlFor="bk-payee">Who from or to (optional)</label><input id="bk-payee" maxLength={100} className={inputCls} value={form.payee} onChange={(e) => setForm({ ...form, payee: e.target.value })} /></div>
           <fieldset className="grid gap-3 sm:grid-cols-2"><legend className="mb-1 text-sm font-black uppercase text-slate-700">Another way to pay</legend>
             <div><label className={labelCls} htmlFor="pm-ol">Name</label><input id="pm-ol" className={inputCls} placeholder="e.g. Cheque, EFTPOS at the canteen" value={ps.otherLabel} onChange={(e) => setPs({ ...ps, otherLabel: e.target.value })} /></div>
