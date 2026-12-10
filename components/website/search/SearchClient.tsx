@@ -19,8 +19,9 @@ function groupLabel(kind: SearchResult["kind"]): string {
   return "Teams";
 }
 
-export default function SearchClient({ initialQuery = "", clubKey }: { initialQuery?: string; /** On a club's own search page: that club only. */ clubKey?: string }) {
-  const [q, setQ] = useState(initialQuery);
+/** The results of a search typed in the header box. There is deliberately no second search box here. */
+export default function SearchClient({ query = "", clubKey }: { query?: string; /** On a club's own search page: that club only. */ clubKey?: string }) {
+  const q = query;
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -72,28 +73,17 @@ export default function SearchClient({ initialQuery = "", clubKey }: { initialQu
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <PageBanner title="Search" subtitle={clubKey ? "Search this club's news, teams and players." : "Search news, clubs, teams, and players within this portal."} back={{ href: clubKey ? `/clubs/${encodeURIComponent(clubKey)}` : "/", label: "Home" }} />
-
-        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <label className="block text-xs font-black uppercase tracking-widest text-slate-500">
-            Search
-          </label>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Type at least 2 characters…"
-            className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 outline-none focus:border-[var(--brand-ink,#06054e)]/40 focus:ring-4 focus:ring-[var(--brand-ink,#06054e)]/10"
-          />
-          <div className="mt-2 text-xs text-slate-500">
-            {loading ? "Searching…" : q.trim().length < 2 ? " " : `${results.length} result(s)`}
-          </div>
-        </div>
+        <PageBanner title="Results" />
 
         {error ? (
           <p className="mt-6 text-sm text-red-600">{error}</p>
         ) : null}
 
-        {q.trim().length >= 2 && !loading && results.length === 0 && !error ? (
+        {q.trim().length < 2 ? (
+          <p className="mt-6 text-sm text-slate-500">Type at least 2 characters in the search box at the top of the page.</p>
+        ) : loading ? (
+          <p className="mt-6 text-sm text-slate-500">Searching…</p>
+        ) : results.length === 0 && !error ? (
           <p className="mt-6 text-sm text-slate-500">No results found.</p>
         ) : null}
 

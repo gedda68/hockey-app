@@ -7,5 +7,5 @@ export default async function ClubSearchPage({ params, searchParams }: { params:
   const { clubId } = await params;
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 80) : "";
-  return <SearchClient initialQuery={q} clubKey={clubId} />;
+  return <SearchClient query={q} clubKey={clubId} />;
 }
