@@ -563,6 +563,9 @@ function MatchStatsView({ d }: { d: MatchStatsReport }) {
           <div className="grid gap-5 lg:grid-cols-2">
             <div><p className="mb-1 text-xs font-black uppercase text-slate-500">Top 10 best on ground (vote points)</p><Table head={["#", "Player", "Team", "Points", "Firsts"]} rows={x.topVotes.map((r, i) => [i + 1, r.name, r.teamName, r.points, r.firsts])} empty="No closed votes yet." /></div>
             <div><p className="mb-1 text-xs font-black uppercase text-slate-500">Top scorers</p><Table head={["#", "Player", "Team", "Goals", "From corners"]} rows={x.topScorers.map((r, i) => [i + 1, r.name, r.teamName, r.goals, r.pcGoals])} empty="No scorers recorded." /></div>
+            {x.strokes.taken > 0 && <div><p className="mb-1 text-xs font-black uppercase text-slate-500">Penalty strokes ({x.strokes.goals} from {x.strokes.taken}, {p(x.strokes.conversionPct, "%")})</p><Table head={["Team", "Taken", "Scored", "Conversion"]} rows={x.strokes.byTeam.map((t) => [t.name, t.taken, t.goals, p(t.conversionPct, "%")])} empty="" /></div>}
+            {x.topKeepers.length > 0 && <div><p className="mb-1 text-xs font-black uppercase text-slate-500">Goalkeeper saves ({x.saves} in total)</p><Table head={["#", "Goalkeeper", "Team", "Saves"]} rows={x.topKeepers.map((k, i) => [i + 1, k.name, k.teamName, k.saves])} empty="" /></div>}
+            {x.cardsByTeam.length > 0 && <div><p className="mb-1 text-xs font-black uppercase text-slate-500">Cards by team</p><Table head={["Team", "Green", "Yellow", "Red"]} rows={x.cardsByTeam.map((t) => [t.name, t.green, t.yellow, t.red])} empty="" /></div>}
             {x.pcByTeam.length > 0 && <div className="lg:col-span-2"><p className="mb-1 text-xs font-black uppercase text-slate-500">Corner conversion by team</p><Table head={["Team", "Awarded", "Goals", "Conversion"]} rows={x.pcByTeam.map((r) => [r.name, r.awarded, r.goals, p(r.conversionPct, "%")])} empty="" /></div>}
           </div>
         </section>
