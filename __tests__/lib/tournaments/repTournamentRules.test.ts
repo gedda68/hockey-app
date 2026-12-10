@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fineIssuer, squadShort, lateWithdrawalFineCents, playerChangeVerdict, playersDueDate, daysUntilStart, mergeEntryRules } from "@/lib/tournaments/tournamentEntryRules";
+import { forfeitsForSquad, fineIssuer, squadShort, lateWithdrawalFineCents, playerChangeVerdict, playersDueDate, daysUntilStart, mergeEntryRules } from "@/lib/tournaments/tournamentEntryRules";
 import { forfeitScores } from "@/lib/competitions/suspensions";
 import { nominationRows } from "@/lib/tournaments/nominations";
 import { associationNoticeCandidates, teamSquadCandidates, tournamentComplianceCandidates } from "@/lib/notifications/candidates";
@@ -91,5 +91,23 @@ describe("full squad, social tournaments and who fines", () => {
     const now = new Date("2026-07-17T00:00:00Z");
     expect(teamSquadCandidates([{ ...row, playersOverdue: true }], now)[0].title).toBe("Gold Coast U16 needs 3 more players");
     expect(teamSquadCandidates([{ ...row, playersOverdue: false }], now)).toHaveLength(0);
+  });
+});
+
+describe("forfeit for too few players", () => {
+  const field = mergeEntryRules(undefined, { playersRequired: 11, minPlayersToPlay: 7 });
+  const indoor = mergeEntryRules(undefined, { playersRequired: 6, minPlayersToPlay: 4 });
+  it("does not forfeit before the tournament starts, even with an incomplete squad", () => {
+    expect(forfeitsForSquad(field, "2026-07-20", 3, "2026-07-18")).toBe(false);
+  });
+  it("forfeits below 7 for field and 4 for indoor once under way, but not at the minimum", () => {
+    expect(forfeitsForSquad(field, "2026-07-20", 6, "2026-07-20")).toBe(true);
+    expect(forfeitsForSquad(field, "2026-07-20", 7, "2026-07-21")).toBe(false);
+    expect(forfeitsForSquad(indoor, "2026-07-20", 3, "2026-07-21")).toBe(true);
+    expect(forfeitsForSquad(indoor, "2026-07-20", 4, "2026-07-21")).toBe(false);
+  });
+  it("never forfeits in a social tournament or with the switch off", () => {
+    expect(forfeitsForSquad({ ...field, social: true }, "2026-07-20", 0, "2026-07-21")).toBe(false);
+    expect(forfeitsForSquad({ ...field, enforceFullComplement: false }, "2026-07-20", 0, "2026-07-21")).toBe(false);
   });
 });
