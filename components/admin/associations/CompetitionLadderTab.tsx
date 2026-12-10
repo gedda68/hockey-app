@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import type { StandingsRow } from "@/lib/competitions/standings";
+import RepLadders, { type LadderBundleView } from "@/components/tournaments/RepLadders";
 import type { PointsAdjustment } from "@/lib/competitions/pointsAdjustments";
 
 export default function CompetitionLadderTab({ seasonCompetitionId }: { seasonCompetitionId: string }) {
   const [rows, setRows] = useState<StandingsRow[] | null>(null);
   const [needsApproval, setNeedsApproval] = useState(false);
+  const [ladder, setLadder] = useState<LadderBundleView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [adjs, setAdjs] = useState<PointsAdjustment[]>([]);
@@ -37,7 +39,7 @@ export default function CompetitionLadderTab({ seasonCompetitionId }: { seasonCo
       .then(async (r) => {
         const j = await r.json();
         if (!r.ok) throw new Error(j.error || "Failed to load ladder");
-        if (live) { setRows(j.standings ?? []); setNeedsApproval(Boolean(j.requiresResultApproval)); }
+        if (live) { setRows(j.standings ?? []); setLadder(j.ladder ?? null); setNeedsApproval(Boolean(j.requiresResultApproval)); }
       })
       .catch((e) => live && setError(e.message));
     return () => { live = false; };
@@ -56,28 +58,8 @@ export default function CompetitionLadderTab({ seasonCompetitionId }: { seasonCo
           Recalculate
         </button>
       </div>
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="min-w-full text-sm">
-          <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
-            <tr>
-              <th className="px-3 py-2 text-left">#</th>
-              <th className="px-3 py-2 text-left">Team</th>
-              {["P", "W", "D", "L", "GF", "GA", "GD", "Pts"].map((h) => <th key={h} className="px-3 py-2 text-right">{h}</th>)}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 tabular-nums">
-            {rows.map((r) => (
-              <tr key={r.teamId} className="hover:bg-slate-50">
-                <td className="px-3 py-2 font-bold text-slate-400">{r.pos}</td>
-                <td className="px-3 py-2 font-bold text-[var(--brand-ink,#06054e)]">{r.teamName ?? r.teamId}</td>
-                {[r.p, r.w, r.d, r.l, r.gf, r.ga, r.gd].map((v, i) => <td key={i} className="px-3 py-2 text-right">{v}</td>)}
-                <td className="px-3 py-2 text-right font-black text-[var(--brand-ink,#06054e)]">{r.pts}</td>
-              </tr>
-            ))}
-            {rows.length === 0 && <tr><td colSpan={10} className="px-3 py-8 text-center text-slate-500">No results yet.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      {ladder ? <RepLadders bundle={ladder} /> : null}
+      {rows.length === 0 && <p className="rounded-2xl border-2 border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">No results yet.</p>}
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="text-sm font-black uppercase tracking-wide text-[var(--brand-ink,#06054e)]">Points adjustments</h3>

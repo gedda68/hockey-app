@@ -1,3 +1,4 @@
+import type { SeasonLadderView } from "@/lib/competitions/ladderView";
 // Centralized application types for the Hockey App.
 // Replace scattered partial types with a single source of truth.
 // Keep this file focused on data shapes used across the app.
@@ -109,6 +110,8 @@ export interface Division {
   teams: Team[];
   /** How many top ladder places qualify for finals (from the season's finals rules). */
   finalsPlaces?: number;
+  /** The ladder in table form: compact and extended views, shootout columns when used, footer and points system. */
+  ladder?: SeasonLadderView;
 }
 
 // Umpire Types
