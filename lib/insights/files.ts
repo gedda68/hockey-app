@@ -2,6 +2,8 @@
 // Downloadable files for board packs and AGMs: one CSV per report, and one workbook with every report on its own sheet.
 
 import type { SiteStatsReport } from "@/lib/insights/sitestats";
+import type { PlayerLoad, PlayerLoadReport } from "@/lib/insights/playerload";
+import type { TrendsReport } from "@/lib/insights/trends";
 import type { MatchStatsReport } from "@/lib/insights/matchstats";
 import * as XLSX from "xlsx";
 import { csvCell } from "@/lib/finance/books";
@@ -122,6 +124,24 @@ export function siteStatsSheets(r: SiteStatsReport): Sheet[] {
   ];
   if (r.byClub.length) sheets.push({ name: "By club", rows: [["Club", "Page views", "Link clicks", "Sponsor clicks", "Player views"], ...r.byClub.map((c) => [c.name, c.pageViews, c.linkClicks, c.sponsorClicks, c.playerViews])] });
   return sheets;
+}
+
+export function playerLoadSheets(r: PlayerLoadReport): Sheet[] {
+  const pl = (x: PlayerLoad) => [x.name, x.team, x.club, x.played, x.named, x.teamGames, x.pct];
+  const head = ["Player", "Team", "Club", "Played", "Named", "Team games", "% of team games"];
+  return [
+    { name: "Teams", rows: [[`Season ${r.season}`], ["Team", "Club", "Games", "Players used", "Average games", "Heavy load", "Light load", "Named, never played"], ...r.teams.map((t) => [t.team, t.club, t.games, t.players, t.avgGames ?? "", t.heavy, t.light, t.unused]), [], ...r.notes.map((n) => [n])] },
+    { name: "Most games", rows: [head, ...r.heaviest.map(pl)] },
+    { name: "Light load", rows: [head, ...r.lightest.map(pl)] },
+    { name: "Named, never played", rows: [head, ...r.unused.map(pl)] },
+  ];
+}
+
+export function trendsSheets(r: TrendsReport): Sheet[] {
+  return r.competitions.flatMap((c) => [
+    { name: `${c.name} rounds`.slice(0, 31), rows: [["Round", "Games", "Goals a game", "Average margin", "Draws %"], ...c.rounds.map((x) => [x.round, x.games, x.goalsPerGame, x.avgMargin, x.drawPct])] },
+    { name: `${c.name} ladder`.slice(0, 31), rows: [["Team", ...c.roundNumbers.map((n) => `Round ${n}`), "Change"], ...c.teams.map((t) => [t.name, ...t.positions.map((x) => x ?? ""), t.change ?? ""])] },
+  ]);
 }
 
 export function assocMoneySheets(m: AssocMoneyReport): Sheet[] {
