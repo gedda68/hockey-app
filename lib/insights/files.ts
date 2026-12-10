@@ -7,6 +7,7 @@ import type { FairnessReport } from "@/lib/insights/fairness";
 import type { PrivacyClockReport } from "@/lib/insights/privacyClock";
 import type { CheckoutReport } from "@/lib/insights/checkouts";
 import type { ReminderReport } from "@/lib/insights/reminders";
+import type { FinesReport, FineSide } from "@/lib/insights/fines";
 import type { ReachReport } from "@/lib/insights/reach";
 import type { VolunteerReport } from "@/lib/insights/volunteers";
 import type { PlayerLoad, PlayerLoadReport } from "@/lib/insights/playerload";
@@ -196,6 +197,11 @@ export function checkoutSheets(r: CheckoutReport): Sheet[] {
 export function reminderSheets(r: ReminderReport): Sheet[] {
   const t = r.totals; const $ = (c: number) => Math.round(c) / 100;
   return [{ name: "Overdue reminders", rows: [[`${r.from} to ${r.to}`], ["Reminded", t.reminded], ["Paid", t.paid], ["Paid within a week of the last reminder", t.paidWithinWeek], ["Still unpaid", t.stillUnpaid], ["Paid within a week %", t.weekPct ?? ""], ["Paid %", t.paidPct ?? ""], ["Recovered", $(t.recoveredCents)], ["Still owing", $(t.outstandingCents)], [], ["Last reminder", "Reminded", "Paid within a week", "Paid later", "Still unpaid", "Paid within a week %", "Still owing"], ...r.byStage.map((s) => [s.label, s.reminded, s.paidWithinWeek, s.paidLater, s.stillUnpaid, s.weekPct ?? "", $(s.outstandingCents)]), [], ["Each reminder", "Sent", "Paid within a week", "Still unpaid", "Paid in a week %"], ...r.perReminder.map((s) => [s.label, s.sent, s.paidWithinWeek, s.stillUnpaid, s.weekPct ?? ""]), [], ["Month", "Reminded", "Paid", "Paid %"], ...r.byMonth.map((m) => [m.month, m.reminded, m.paid, m.paidPct ?? ""]), [], ...r.notes.map((n) => [n])] }];
+}
+
+export function fineSheets(r: FinesReport): Sheet[] {
+  const side = (s: FineSide): (string | number)[][] => [["Fines", s.total], ["Paid", s.paid], ["Waived", s.waived], ["Still open", s.open], ["Paid %", s.paidPct ?? ""], ["Average days to pay", s.avgDaysToPay ?? ""], ["Paid ($)", Math.round(s.paidCents) / 100], ["Still owing ($)", Math.round(s.openCents) / 100], [], ["Reminders sent", "Fines", "Paid", "Waived", "Open", "Paid %", "Still owing ($)"], ...s.byReminders.map((b) => [b.label, b.fines, b.paid, b.waived, b.open, b.paidPct ?? "", Math.round(b.openCents) / 100]), [], ["Each reminder", "Sent", "Paid within a week", "Still open", "Paid in a week %"], ...s.perReminder.map((x) => [`Reminder ${x.n}`, x.sent, x.paidWithinWeek, x.open, x.weekPct ?? ""])];
+  return [{ name: "Fines you issued", rows: [[`${r.from} to ${r.to}`], ...side(r.issued), [], ...r.notes.map((n) => [n])] }, { name: "Fines you were billed", rows: [[`${r.from} to ${r.to}`], ...side(r.billed)] }];
 }
 
 export function reachSheets(r: ReachReport): Sheet[] {
