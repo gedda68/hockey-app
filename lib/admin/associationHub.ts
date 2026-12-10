@@ -75,6 +75,7 @@ export function associationHubGroups(id: string): HubGroup[] {
         { label: "Pitch calendar", desc: "Blocks and bookings", href: a("/venue-calendar") },
         { label: "Fees", desc: "Registration and membership fees", href: a("/fees") },
         { label: "Financials", desc: "Income, spend and reports", href: a("/financials") },
+        { label: "Fines", desc: "Fines issued and owed: mark paid or waive", href: a("/fines") },
       ],
     },
   ];

@@ -163,7 +163,7 @@ export function rowsFromLedger(entries: LedgerLike[]): Row[] {
 
 type EntryDoc = { entryId: string; status?: string; direction: Direction; date: string; grossCents: number; gst: GstCode; categoryId: string; description: string; payee?: string; reference?: string };
 export function rowsFromManual(entries: EntryDoc[]): Row[] {
-  return entries.filter((e) => e.status !== "voided").map((e) => ({ id: e.entryId, date: e.date, direction: e.direction, categoryId: e.categoryId, description: e.description, payee: e.payee, grossCents: e.grossCents, gstCents: gstOf(e.grossCents, e.gst), source: "manual" as const, reference: e.reference }));
+  return entries.filter((e) => e.status !== "voided" && e.status !== "pending") /* an unpaid fine is not cash yet */.map((e) => ({ id: e.entryId, date: e.date, direction: e.direction, categoryId: e.categoryId, description: e.description, payee: e.payee, grossCents: e.grossCents, gstCents: gstOf(e.grossCents, e.gst), source: "manual" as const, reference: e.reference }));
 }
 
 export const inYear = (rows: Row[], fy: number): Row[] => { const { from, to } = yearRange(fy); return rows.filter((r) => r.date >= from && r.date <= to); };

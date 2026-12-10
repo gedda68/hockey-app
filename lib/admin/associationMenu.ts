@@ -115,6 +115,7 @@ function defs(a: string): Def[] {
     // Finance
     { section: "finance", href: x("/fees"), label: "Fees", icon: "💵", extra: true },
     { section: "finance", href: x("/financials"), label: "Financials", icon: "💰", extra: true },
+    { section: "finance", href: x("/fines"), label: "Fines", icon: "⚖️", extra: true },
     { section: "finance", href: "/admin/finance-summary", label: "Treasurer's summary", icon: "🧮" },
     { section: "finance", href: "/admin/books", label: "Books, budget and GST", icon: "📚" },
     { section: "finance", href: "/admin/transfers", label: "Transfers", icon: "🔄" },
