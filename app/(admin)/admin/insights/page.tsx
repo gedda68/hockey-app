@@ -9,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Archive, Download, FileSpreadsheet, Loader2, Printer } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
+import type { PrivacyClockReport } from "@/lib/insights/privacyClock";
 import type { CheckoutReport } from "@/lib/insights/checkouts";
 import type { ReachReport } from "@/lib/insights/reach";
 import type { VolunteerReport } from "@/lib/insights/volunteers";
@@ -32,12 +33,12 @@ import type { OfficialsReport } from "@/lib/insights/officials";
 import type { SquadReport } from "@/lib/insights/squads";
 import { GROUPS, GROUP_LABEL, STATUS_LABEL, type TargetsReport } from "@/lib/insights/targets";
 
-type Kind = "sales" | "money" | "cash" | "counts" | "targets" | "forecast" | "channels" | "leaving" | "families" | "catchment" | "engagement" | "safety" | "squads" | "officials" | "competition" | "assocmoney" | "officiating" | "league" | "matchstats" | "sitestats" | "playerload" | "trends" | "volunteers" | "checkouts" | "reach";
+type Kind = "sales" | "money" | "cash" | "counts" | "targets" | "forecast" | "channels" | "leaving" | "families" | "catchment" | "engagement" | "safety" | "squads" | "officials" | "competition" | "assocmoney" | "officiating" | "league" | "matchstats" | "sitestats" | "playerload" | "trends" | "volunteers" | "checkouts" | "reach" | "privacyclock";
 type League = { season: string; minSquad: number; rows: ClubRow[]; summary: Record<string, number> };
 type Money = MoneyReport & { budget: { incomeCents: number; expenseCents: number } };
 interface Snap { snapshotId: string; kind: Kind; title: string; label: string; createdAt: string; auto: boolean; organisation: string; params: { year: number; season: string } }
 
-const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash", counts: "Members and players", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injuries", squads: "Squad health", officials: "Officials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table", matchstats: "Match statistics", sitestats: "Site statistics", playerload: "Games per player", trends: "Ladder and scoring trends", volunteers: "Volunteer shifts and hours", checkouts: "Online checkouts", reach: "Notification reach" };
+const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash", counts: "Members and players", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injuries", squads: "Squad health", officials: "Officials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table", matchstats: "Match statistics", sitestats: "Site statistics", playerload: "Games per player", trends: "Ladder and scoring trends", volunteers: "Volunteer shifts and hours", checkouts: "Online checkouts", reach: "Notification reach", privacyclock: "Privacy deadlines" };
 const card = "rounded-2xl border-2 border-slate-100 bg-white p-5";
 const th = "px-2 py-2 text-left text-xs font-black uppercase tracking-wide text-slate-500";
 const td = "px-2 py-2 text-sm text-slate-800";
@@ -412,6 +413,28 @@ function CompetitionView({ d }: { d: CompetitionReport }) {
   );
 }
 
+function PrivacyClockView({ d }: { d: PrivacyClockReport }) {
+  const t = d.totals; const p = (v: number | null, suf = "") => (v == null ? "–" : `${v}${suf}`);
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Tile label="Open requests" value={String(t.open)} note={`${t.received} received this period`} />
+        <Tile label="Overdue" value={String(t.overdue)} tone={t.overdue ? "bad" : undefined} />
+        <Tile label="Due within 7 days" value={String(t.dueSoon)} tone={t.dueSoon ? "bad" : undefined} />
+        <Tile label="Closed on time" value={p(t.onTimePct, "%")} note={`${t.closedInPeriod} closed`} tone={t.onTimePct != null && t.onTimePct < 100 ? "bad" : undefined} />
+        <Tile label="Average days" value={p(t.avgDaysToClose)} note={`${t.extended} extended, ${t.refused} refused`} />
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Open requests, most urgent first</h3><Table head={["Reference", "Type", "Received", "Due", "Days left", "Status", "Identity"]} rows={d.open.map((r) => [r.requestId, r.type, r.receivedAt.slice(0, 10), r.dueAt.slice(0, 10), r.daysLeft, r.state === "overdue" ? "Overdue" : r.state === "due_soon" ? "Due soon" : "On track", r.identityChecked ? "Checked" : "Not checked"])} empty="No open requests." /></section>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">By type</h3><Table head={["Type", "Received", "Closed", "On time", "Average days"]} rows={d.byType.map((x) => [x.type, x.received, x.closed, p(x.onTimePct, "%"), p(x.avgDays)])} empty="No requests in this period." /></section>
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">Reasons for refusing</h3><Table head={["Ground", "Count"]} rows={d.refusals.map((x) => [x.ground, x.count])} empty="None refused." /></section>
+      </div>
+      <section className={card}><h3 className="mb-2 font-black text-slate-800">Data breaches still open ({d.breaches.open}, {d.breaches.overdue} overdue)</h3><Table head={["Reference", "Title", "Aware", "Next step", "Due"]} rows={d.breaches.rows.map((b) => [b.incidentId, b.title, b.becameAwareAt.slice(0, 10), b.next, b.dueAt ? `${b.dueAt.slice(0, 10)}${b.overdue ? " (overdue)" : ""}` : "–"])} empty="No open breaches." /></section>
+      <ul className="list-disc pl-5 text-xs text-slate-500">{d.notes.map((x) => <li key={x}>{x}</li>)}</ul>
+    </div>
+  );
+}
+
 function CheckoutsView({ d }: { d: CheckoutReport }) {
   const t = d.totals; const p = (v: number | null, suf = "") => (v == null ? "–" : `${v}${suf}`); const $ = (c: number) => `$${(c / 100).toFixed(2)}`;
   return (
@@ -719,7 +742,7 @@ function Insights() {
 
   const base = scope ? `/api/admin/insights/${scope.type}/${encodeURIComponent(scope.id)}` : "";
   const qsYear = `year=${year}&season=${year}&minSquad=${minSquad}${kindUsesOpening(kind) && opening.trim() ? `&opening=${encodeURIComponent(opening.trim())}` : ""}`;
-  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "volunteers", "checkouts", "reach", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "sitestats", "playerload", "volunteers", "checkouts", "reach", "archive"]), [scope]);
+  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "volunteers", "checkouts", "reach", "privacyclock", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "sitestats", "playerload", "volunteers", "checkouts", "reach", "privacyclock", "archive"]), [scope]);
 
   const load = useCallback(async () => {
     if (!base) return;
@@ -748,7 +771,7 @@ function Insights() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
     finally { setBusy(false); }
   }
-  const view = (k: Kind, d: unknown, live = false) => k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : k === "cash" ? <CashView d={d as CashForecast} /> : k === "targets" ? <TargetsView d={d as TargetsReport} busy={busy} onLock={live ? () => void lock() : undefined} onClear={live ? () => void lock(true) : undefined} /> : k === "forecast" ? <ForecastView d={d as Forecast} /> : k === "channels" ? <ChannelsView d={d as ChannelsReport} /> : k === "leaving" ? <LeavingView d={d as LeavingReport} base={base} live={live} /> : k === "families" ? <FamiliesView d={d as FamilyReport} /> : k === "catchment" ? <CatchmentView d={d as CatchmentReport} /> : k === "safety" ? <SafetyView d={d as SafetyReport} /> : k === "engagement" ? <EngagementView d={d as EngagementReport} /> : k === "checkouts" ? <CheckoutsView d={d as CheckoutReport} /> : k === "reach" ? <ReachView d={d as ReachReport} /> : k === "volunteers" ? <VolunteersView d={d as VolunteerReport} /> : k === "playerload" ? <PlayerLoadView d={d as PlayerLoadReport} /> : k === "trends" ? <TrendsView d={d as TrendsReport} /> : k === "sitestats" ? <SiteStatsView d={d as SiteStatsReport} /> : k === "matchstats" ? <MatchStatsView d={d as MatchStatsReport} /> : k === "competition" ? <CompetitionView d={d as CompetitionReport} /> : k === "assocmoney" ? <AssocMoneyView d={d as AssocMoneyReport} /> : k === "officiating" ? <OfficiatingView d={d as OfficiatingCoverReport} /> : k === "squads" ? <SquadsView d={d as SquadReport} /> : k === "officials" ? <OfficialsView d={d as OfficialsReport} /> : <CountsView d={d as CountsHistory} />;
+  const view = (k: Kind, d: unknown, live = false) => k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : k === "cash" ? <CashView d={d as CashForecast} /> : k === "targets" ? <TargetsView d={d as TargetsReport} busy={busy} onLock={live ? () => void lock() : undefined} onClear={live ? () => void lock(true) : undefined} /> : k === "forecast" ? <ForecastView d={d as Forecast} /> : k === "channels" ? <ChannelsView d={d as ChannelsReport} /> : k === "leaving" ? <LeavingView d={d as LeavingReport} base={base} live={live} /> : k === "families" ? <FamiliesView d={d as FamilyReport} /> : k === "catchment" ? <CatchmentView d={d as CatchmentReport} /> : k === "safety" ? <SafetyView d={d as SafetyReport} /> : k === "engagement" ? <EngagementView d={d as EngagementReport} /> : k === "privacyclock" ? <PrivacyClockView d={d as PrivacyClockReport} /> : k === "checkouts" ? <CheckoutsView d={d as CheckoutReport} /> : k === "reach" ? <ReachView d={d as ReachReport} /> : k === "volunteers" ? <VolunteersView d={d as VolunteerReport} /> : k === "playerload" ? <PlayerLoadView d={d as PlayerLoadReport} /> : k === "trends" ? <TrendsView d={d as TrendsReport} /> : k === "sitestats" ? <SiteStatsView d={d as SiteStatsReport} /> : k === "matchstats" ? <MatchStatsView d={d as MatchStatsReport} /> : k === "competition" ? <CompetitionView d={d as CompetitionReport} /> : k === "assocmoney" ? <AssocMoneyView d={d as AssocMoneyReport} /> : k === "officiating" ? <OfficiatingView d={d as OfficiatingCoverReport} /> : k === "squads" ? <SquadsView d={d as SquadReport} /> : k === "officials" ? <OfficialsView d={d as OfficialsReport} /> : <CountsView d={d as CountsHistory} />;
   const years = Array.from({ length: 8 }, (_, i) => defaultYear() - i);
 
   return (
