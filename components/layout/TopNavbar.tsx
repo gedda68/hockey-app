@@ -354,7 +354,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
           )}
           <div className="relative flex shrink-0 items-center gap-3 px-3 sm:px-4 pb-2">
             <HomeResultsTicker lines={tickerLines} fill />
-            <HeaderSearch />
+            <HeaderSearch local={Boolean(portalTenant)} />
           </div>
         </nav>
       </div>

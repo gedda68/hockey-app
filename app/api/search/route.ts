@@ -49,7 +49,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ q, results: [] as SearchResult[] });
     }
 
-    const tenant = await getPublicTenantFromRequest(request);
+    // Search stays inside the club or association the person is on. Only ?all=1 (the "Everywhere" choice) looks beyond it.
+    const everywhere = searchParams.get("all") === "1";
+    let tenant = everywhere ? null : await getPublicTenantFromRequest(request);
+    const assocParam = everywhere ? "" : String(searchParams.get("assoc") ?? "").trim().slice(0, 80);
+    if (assocParam) {
+      const a = await (await clientPromise).db(dbName()).collection("associations").findOne({ $or: [{ associationId: assocParam }, { slug: assocParam }] }, { projection: { associationId: 1 } });
+      if (!a?.associationId) return NextResponse.json({ q, results: [] as SearchResult[] });
+      tenant = { kind: "association", id: String(a.associationId) } as PublicTenantPayload;
+    }
     let allowedClubIds = await resolveAllowedClubIds(tenant);
     if (tenant?.kind === "association" && allowedClubIds && allowedClubIds.length === 0) {
       return NextResponse.json({ q, results: [] as SearchResult[] });
@@ -59,7 +67,7 @@ export async function GET(request: NextRequest) {
     const db = client.db(dbName());
 
     // A club's own site searches that club only: its news, its teams and its players. Nothing else is looked at.
-    const clubParam = String(searchParams.get("club") ?? "").trim().slice(0, 80);
+    const clubParam = everywhere ? "" : String(searchParams.get("club") ?? "").trim().slice(0, 80);
     let clubScope: PublicTenantPayload | null = null;
     if (clubParam) {
       const c = await db.collection("clubs").findOne({ active: true, $or: [{ id: clubParam }, { slug: clubParam }] }, { projection: { id: 1 } });
@@ -129,6 +137,8 @@ export async function GET(request: NextRequest) {
     for (const t of teamRows) {
       if (typeof t.clubId === "string" && t.clubId.trim()) clubIdSet.add(t.clubId.trim());
     }
+
+    for (const p of playerHits) if (p.rosterOnly && p.clubId) clubIdSet.add(p.clubId);
 
     const clubsForTeams =
       clubIdSet.size > 0
@@ -204,7 +214,8 @@ export async function GET(request: NextRequest) {
         id: p.memberId,
         title: p.displayName,
         subtitle: [p.teamNames.join(" / "), seasons].filter(Boolean).join(" · ") || undefined,
-        href: `/competitions/players/${encodeURIComponent(p.memberId)}`,
+        // A player with no counted stat yet has no player page; their team page is where they are listed.
+        href: p.rosterOnly ? `/clubs/${encodeURIComponent(clubLabelById.get(p.clubId ?? "")?.slug ?? p.clubId ?? "")}/teams` : `/competitions/players/${encodeURIComponent(p.memberId)}`,
       });
     }
 

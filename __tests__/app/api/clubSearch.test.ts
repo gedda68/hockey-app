@@ -8,10 +8,10 @@ vi.mock("@/lib/mongodb", () => ({
   default: Promise.resolve({
     db: () => ({
       collection: (coll: string) => ({
-        findOne: async (f: Record<string, unknown>) => { calls.push({ coll, filter: f }); return coll === "clubs" ? clubDoc : null; },
+        findOne: async (f: Record<string, unknown>) => { calls.push({ coll, filter: f }); return coll === "clubs" || coll === "associations" ? clubDoc : null; },
         find: (f: Record<string, unknown>) => {
           calls.push({ coll, filter: f });
-          const c = { sort: () => c, limit: () => c, project: () => c, toArray: async () => [] };
+          const c = { sort: () => c, limit: () => c, project: () => c, toArray: async () => (coll === "clubs" ? [{ id: "club-chc" }] : []) };
           return c;
         },
       }),
@@ -41,5 +41,15 @@ describe("club-scoped search", () => {
     expect(((await r.json()) as { results: unknown[] }).results).toEqual([]);
     expect(calls.find((c) => c.coll === "clubs")!.filter).toMatchObject({ active: true });
     expect(calls.some((c) => c.coll === "news")).toBe(false);
+  });
+  it("ignores the club and the site's own host when Everywhere is chosen", async () => {
+    await GET(req("q=smith&club=chc&all=1"));
+    expect(calls.some((c) => c.coll === "clubs" && "$or" in c.filter && JSON.stringify(c.filter).includes("chc") && !JSON.stringify(c.filter).includes("$regex"))).toBe(false);
+    expect(calls.find((c) => c.coll === "players")!.filter).toEqual({ allowed: null });
+  });
+  it("searches one association only when asked", async () => {
+    clubDoc = { associationId: "bha" };
+    await GET(req("q=smith&assoc=bha"));
+    expect(calls.find((c) => c.coll === "news")!.filter).toMatchObject({ scopeType: "association", scopeId: "bha" });
   });
 });

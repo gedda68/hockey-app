@@ -20,7 +20,7 @@ function groupLabel(kind: SearchResult["kind"]): string {
 }
 
 /** The results of a search typed in the header box. There is deliberately no second search box here. */
-export default function SearchClient({ query = "", clubKey }: { query?: string; /** On a club's own search page: that club only. */ clubKey?: string }) {
+export default function SearchClient({ query = "", clubKey, assocKey, everywhere = false }: { query?: string; /** That club only. */ clubKey?: string; /** That association only. */ assocKey?: string; /** The whole site (the person chose "Everywhere"). */ everywhere?: boolean }) {
   const q = query;
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -39,7 +39,7 @@ export default function SearchClient({ query = "", clubKey }: { query?: string; 
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}${clubKey ? `&club=${encodeURIComponent(clubKey)}` : ""}`, {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}${everywhere ? "&all=1" : clubKey ? `&club=${encodeURIComponent(clubKey)}` : assocKey ? `&assoc=${encodeURIComponent(assocKey)}` : ""}`, {
           signal: ctrl.signal,
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -58,7 +58,7 @@ export default function SearchClient({ query = "", clubKey }: { query?: string; 
       ctrl.abort();
       clearTimeout(t);
     };
-  }, [q, clubKey]);
+  }, [q, clubKey, assocKey, everywhere]);
 
   const grouped = useMemo(() => {
     const m = new Map<SearchResult["kind"], SearchResult[]>();
