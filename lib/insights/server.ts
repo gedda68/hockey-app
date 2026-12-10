@@ -24,6 +24,7 @@ import { groupCounts, targetsReport, type Baseline } from "@/lib/insights/target
 import { channelsReport, leavingReport, lapsedPeople } from "@/lib/insights/journey";
 import { channelSheets, leavingSheets } from "@/lib/insights/files";
 import { assocMoneyReport, competitionReport, officiatingCover } from "@/lib/insights/assoc";
+import { fairnessReport } from "@/lib/insights/fairness";
 import { privacyClockReport } from "@/lib/insights/privacyClock";
 import { checkoutReport } from "@/lib/insights/checkouts";
 import { reachReport } from "@/lib/insights/reach";
@@ -36,7 +37,7 @@ import { SITE_STATS_COLLECTION } from "@/lib/analytics/siteStats";
 import { PARTNER_STRIP_CLICK_COLLECTION } from "@/lib/analytics/partnerStripClick";
 import { matchStatsReport } from "@/lib/insights/matchstats";
 import { namesFor } from "@/lib/awards/service";
-import { privacyClockSheets, checkoutSheets, reachSheets, volunteerSheets, playerLoadSheets, trendsSheets, siteStatsSheets, matchStatsSheets, competitionSheets, assocMoneySheets, officiatingSheets } from "@/lib/insights/files";
+import { fairnessSheets, privacyClockSheets, checkoutSheets, reachSheets, volunteerSheets, playerLoadSheets, trendsSheets, siteStatsSheets, matchStatsSheets, competitionSheets, assocMoneySheets, officiatingSheets } from "@/lib/insights/files";
 import { catchmentReport, engagementReport, familyReport, safetyReport, type AddressPerson, type FamilyPerson } from "@/lib/insights/community";
 import { catchmentSheets, engagementSheets, familySheets, safetySheets, forecastSheets, cashSheets, officialsSheets, squadSheets, targetsSheets } from "@/lib/insights/files";
 import { countsSheets, leagueSheets, moneySheets, salesSheets, type Sheet } from "@/lib/insights/files";
@@ -44,9 +45,9 @@ import { countsSheets, leagueSheets, moneySheets, salesSheets, type Sheet } from
 export const SNAPSHOTS = "report_snapshots";
 export const TARGETS = "report_targets";
 export const LEAVING = "member_leaving";
-export const KINDS = ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "volunteers", "checkouts", "reach", "privacyclock"] as const;
+export const KINDS = ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "volunteers", "checkouts", "reach", "privacyclock", "fairness"] as const;
 export type Kind = (typeof KINDS)[number];
-export const KIND_LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash forecast", counts: "Member and player counts", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels and dates", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injury trends", squads: "Squad health", officials: "Officials and credentials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table", matchstats: "Match statistics", sitestats: "Site statistics", playerload: "Games played per player", trends: "Ladder and scoring trends", volunteers: "Volunteer shifts and hours", checkouts: "Online checkouts", reach: "Notification reach", privacyclock: "Privacy deadlines" };
+export const KIND_LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash forecast", counts: "Member and player counts", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels and dates", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injury trends", squads: "Squad health", officials: "Officials and credentials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table", matchstats: "Match statistics", sitestats: "Site statistics", playerload: "Games played per player", trends: "Ladder and scoring trends", volunteers: "Volunteer shifts and hours", checkouts: "Online checkouts", reach: "Notification reach", privacyclock: "Privacy deadlines", fairness: "Selection fairness" };
 /** Money and sales need treasurer-level access; counts and the league need report access. */
 export const needsFinance = (k: Kind) => k === "sales" || k === "money" || k === "cash" || k === "assocmoney";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -69,7 +70,7 @@ export async function insightAccess(request: NextRequest, params: Params["params
   return { ok: true, a: { scope: { type: scopeType, id }, db: await getDatabase(), userId: String(session?.userId ?? (rep.user ?? fin.user)?.userId ?? ""), finance: !fin.response, reports: !rep.response } };
 }
 
-export const ASSOC_ONLY: readonly Kind[] = ["league", "competition", "assocmoney", "officiating", "matchstats", "trends"];
+export const ASSOC_ONLY: readonly Kind[] = ["league", "competition", "assocmoney", "officiating", "matchstats", "trends", "fairness"];
 export const canOpen = (a: Access, k: Kind) => (needsFinance(k) ? a.finance : a.reports) && (!ASSOC_ONLY.includes(k) || a.scope.type === "association");
 
 export interface ReportParams { from: string; to: string; year: number; season: string; minSquad: number; opening: number | null }
@@ -346,6 +347,22 @@ export async function loadSiteStats(db: Db, scope: Scope, p: ReportParams) {
   return siteStatsReport({ from: p.from, to: p.to, rows, sponsorRows, clubName: scope.type === "association" ? (id) => clubIds.get(id) ?? null : undefined });
 }
 
+export async function loadFairness(db: Db, scope: Scope, p: ReportParams) {
+  const { clubs } = await clubRefsOf(db, scope);
+  const clubName = new Map<string, string>();
+  for (const c of clubs) for (const k of [c.id, c.clubId, c.slug]) if (k) clubName.set(String(k), String(c.name ?? k));
+  const windows = await db.collection("nomination_windows").find({ category: "rep-team", seasonYear: p.season, scopeType: "association", scopeId: scope.id }, { projection: { windowId: 1 } }).limit(500).toArray();
+  const nominations = windows.length ? await db.collection("rep_nominations").find({ windowId: { $in: windows.map((w) => String(w.windowId)) } }, { projection: { windowId: 1, clubId: 1, status: 1, isShadow: 1 } }).limit(20000).toArray() : [];
+  const drafts = await db.collection("drafts").find({ associationId: scope.id, season: p.season }, { projection: { draftId: 1, picks: 1, lottery: 1 } }).limit(50).toArray();
+  const ids = drafts.map((d) => String(d.draftId));
+  const [entries, contracts, trades] = ids.length ? await Promise.all([
+    db.collection("draft_entries").find({ draftId: { $in: ids } }, { projection: { status: 1 } }).limit(20000).toArray(),
+    db.collection("draft_contracts").find({ draftId: { $in: ids } }, { projection: { clubId: 1, status: 1 } }).limit(20000).toArray(),
+    db.collection("draft_trades").find({ draftId: { $in: ids } }, { projection: { fromClubId: 1, toClubId: 1 } }).limit(5000).toArray(),
+  ]) : [[], [], []];
+  return fairnessReport({ season: p.season, windows, nominations, drafts, entries, contracts, trades, clubName: (id) => clubName.get(id) ?? id });
+}
+
 export async function loadPrivacyClock(db: Db, scope: Scope, p: ReportParams) {
   const { refs } = await clubRefsOf(db, scope);
   const where = scope.type === "association" ? { $or: [{ associationId: scope.id }, { clubId: { $in: refs.length ? refs : ["__none__"] } }] } : { clubId: { $in: refs.length ? refs : ["__none__"] } };
@@ -495,6 +512,7 @@ export async function buildReport(db: Db, scope: Scope, kind: Kind, p: ReportPar
   if (kind === "catchment") { const d = await loadCatchment(db, scope, p); return { data: d, sheets: catchmentSheets(d) }; }
   if (kind === "safety") { const d = await loadSafety(db, scope, p); return { data: d, sheets: safetySheets(d) }; }
   if (kind === "engagement") { const d = await loadEngagement(db, scope, p); return { data: d, sheets: engagementSheets(d) }; }
+  if (kind === "fairness") { const d = await loadFairness(db, scope, p); return { data: d, sheets: fairnessSheets(d) }; }
   if (kind === "privacyclock") { const d = await loadPrivacyClock(db, scope, p); return { data: d, sheets: privacyClockSheets(d) }; }
   if (kind === "checkouts") { const d = await loadCheckouts(db, scope, p); return { data: d, sheets: checkoutSheets(d) }; }
   if (kind === "reach") { const d = await loadReach(db, scope, p); return { data: d, sheets: reachSheets(d) }; }
