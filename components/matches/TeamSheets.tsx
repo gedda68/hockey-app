@@ -103,7 +103,13 @@ function Sheet({
 
       {staff.length > 0 && (
         <p className="border-t border-white/10 px-4 py-3 text-sm text-white/70">
-          {staff.map((s) => `${s.role}: ${s.name}`).join(" · ")}
+          {staff.map((s, i) => (
+            <span key={`${s.memberId}-${s.role}-${i}`}>
+              {i > 0 ? " · " : ""}
+              {s.role}:{" "}
+              <Link href={s.href} className="font-bold text-white underline-offset-4 hover:underline focus-visible:underline">{s.name}</Link>
+            </span>
+          ))}
         </p>
       )}
     </section>

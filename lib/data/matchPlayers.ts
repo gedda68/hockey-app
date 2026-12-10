@@ -133,6 +133,9 @@ export async function loadMatchPlayers(
 export interface PublicMatchStaff {
   name: string;
   role: string;
+  memberId: string;
+  /** The person's public page. */
+  href: string;
 }
 
 /** Coaches / managers recorded on the fixture's lineups, by team. */
@@ -153,6 +156,8 @@ export async function loadMatchStaff(db: Db, fixtureId: string): Promise<Record<
     const staff = ((l.staff as Doc[]) ?? []).map((s) => ({
       name: memberPublicName(byId.get(String(s.memberId)), "—"),
       role: String(s.role ?? "Staff"),
+      memberId: String(s.memberId),
+      href: `/competitions/people/${encodeURIComponent(String(s.memberId))}`,
     }));
     if (staff.length) out[String(l.teamId)] = staff;
   }

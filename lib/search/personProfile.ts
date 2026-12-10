@@ -61,7 +61,9 @@ export async function loadPersonProfile(db: Db, memberId: string, allowedClubIds
   const listed = inScopeClubs ? await teamsListingPeople(db, inScopeClubs, [id]) : [];
   const optedIn = inScopeClubs ? optedInHits([m], memberDisplayName as never).filter((o) => inScopeClubs.includes(o.clubId)).length > 0 : false;
   if (allowedClubIds && allowedClubIds.length === 0) return null;
-  if (!fp && listed.length === 0 && !optedIn) return null;
+  // With no club or association in scope (the main site), a coach or manager named on a published team sheet can be found too.
+  const onSheet = !inScopeClubs && !fp ? !!(await db.collection(FIXTURE_LINEUPS_COLLECTION).findOne({ "staff.memberId": id }, { projection: { _id: 1 } })) : false;
+  if (!fp && listed.length === 0 && !optedIn && !onSheet) return null;
   // On a club or association site the person must belong to that site (a team in scope, or an opt-in in scope).
   const teamDocsInScope = listed.map((t) => String(t.displayName ?? t.name ?? t.teamId ?? "")).filter(Boolean);
 
