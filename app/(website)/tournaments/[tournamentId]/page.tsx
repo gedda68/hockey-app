@@ -1,5 +1,7 @@
 "use client";
 
+import RepLadders from "@/components/tournaments/RepLadders";
+import type { Ladder } from "@/lib/tournaments/ladders";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -39,6 +41,7 @@ type ApiResponse = {
   title: string;
   requiresResultApproval?: boolean;
   championTeamName?: string | null;
+  ladders?: Ladder[];
   fixtures: PublicFx[];
   error?: string;
 };
@@ -216,6 +219,7 @@ export default function PublicTournamentPage() {
               </div>
             </header>
 
+            <div className="mb-8"><RepLadders ladders={data.ladders} /></div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
                 {view === "bracket" ? (
