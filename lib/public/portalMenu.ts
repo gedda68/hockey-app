@@ -48,7 +48,6 @@ export function portalMenu(clubsHref: string): PortalMenuItem[] {
         { label: "Umpire allocations", href: "/competitions/officials" },
       ],
     },
-    { label: "Search", desc: "Find anything", icon: "search", href: "/search" },
     { label: "Contact", desc: "Get in touch", icon: "phone", href: "/contact" },
   ];
 }

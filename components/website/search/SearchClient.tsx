@@ -19,8 +19,8 @@ function groupLabel(kind: SearchResult["kind"]): string {
   return "Teams";
 }
 
-export default function SearchClient() {
-  const [q, setQ] = useState("");
+export default function SearchClient({ initialQuery = "" }: { initialQuery?: string }) {
+  const [q, setQ] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [error, setError] = useState<string | null>(null);

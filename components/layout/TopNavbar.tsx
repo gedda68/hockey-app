@@ -27,6 +27,7 @@ import { portalPalette, textOnBlend } from "@/lib/brand/portalPalette";
 import ClubsDrawer from "@/components/ui/ClubsDrawer";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
+import HeaderSearch from "@/components/website/HeaderSearch";
 import HomeResultsTicker, {
   type TickerLine,
 } from "@/components/website/home/HomeResultsTicker";
@@ -351,8 +352,9 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
           </div>
 
           )}
-          <div className="relative shrink-0 px-3 sm:px-4 pb-2">
-            <HomeResultsTicker lines={tickerLines} />
+          <div className="relative flex shrink-0 items-center gap-3 px-3 sm:px-4 pb-2">
+            <HomeResultsTicker lines={tickerLines} fill />
+            <HeaderSearch />
           </div>
         </nav>
       </div>

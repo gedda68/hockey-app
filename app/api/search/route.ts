@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
       clubIdSet.size > 0
         ? await db
             .collection("clubs")
-            .find({ id: { $in: [...clubIdSet] } }, { projection: { id: 1, name: 1, title: 1, slug: 1 } })
+            .find({ active: true, id: { $in: [...clubIdSet] } }, { projection: { id: 1, name: 1, title: 1, slug: 1 } })
             .toArray()
         : [];
     const clubLabelById = new Map<string, { name: string; slug: string }>();
