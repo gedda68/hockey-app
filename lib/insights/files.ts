@@ -1,6 +1,7 @@
 // lib/insights/files.ts
 // Downloadable files for board packs and AGMs: one CSV per report, and one workbook with every report on its own sheet.
 
+import type { MatchStatsReport } from "@/lib/insights/matchstats";
 import * as XLSX from "xlsx";
 import { csvCell } from "@/lib/finance/books";
 import { countsRows, type CountsHistory } from "@/lib/insights/counts";
@@ -98,6 +99,15 @@ export function engagementSheets(e: EngagementReport): Sheet[] {
 export function competitionSheets(c: CompetitionReport): Sheet[] {
   const row = (r: CompetitionReport["rows"][number]) => [r.name, r.fixtures, r.played, r.remaining, r.postponed, r.cancelled, r.forfeits, r.abandoned, r.unscheduled, r.overdue, r.awaitingApproval, r.lateApprovals, r.goalsPerGame ?? "", r.avgMargin ?? "", r.drawPct ?? "", r.blowoutPct ?? "", r.cardsPerGame ?? "", r.redCards, r.flags.map((f) => COMP_FLAG_TEXT[f]).join("; ")];
   return [{ name: "Competition health", rows: [[`Season ${c.season}`], ["Competition", "Games", "Played", "To play", "Postponed", "Cancelled", "Forfeits", "Abandoned", "No date", "Past date, no result", "Awaiting approval", "Late results", "Goals a game", "Average margin", "Draws %", "Blowouts %", "Cards a game", "Red cards", "Flags"], ...c.rows.map(row), row(c.totals), [], ["Round", "Played", "Postponed", "Forfeits"], ...c.byRound.map((r) => [r.round, r.played, r.postponed, r.forfeits]), [], ...c.notes.map((n) => [n])] }];
+}
+
+export function matchStatsSheets(m: MatchStatsReport): Sheet[] {
+  const sheets: Sheet[] = [{ name: "Divisions", rows: [[`Season ${m.season}`], ["Division", "Games", "Goals", "Corners awarded", "Corner goals", "Conversion %", "Green", "Yellow", "Red"], ...m.divisions.map((d) => [d.name, d.games, d.goals, d.pcAwarded, d.pcGoals, d.pcConversionPct ?? "", d.cards.green, d.cards.yellow, d.cards.red]), ["All", m.totals.games, m.totals.goals, m.totals.pcAwarded, m.totals.pcGoals, m.totals.pcConversionPct ?? ""], [], ...m.notes.map((n) => [n])] }];
+  sheets.push({ name: "Best on ground votes", rows: [["Division", "Rank", "Player", "Team", "Points", "Firsts"], ...m.divisions.flatMap((d) => d.topVotes.map((p, i) => [d.name, i + 1, p.name, p.teamName, p.points, p.firsts]))] });
+  sheets.push({ name: "Top scorers", rows: [["Division", "Rank", "Player", "Team", "Goals", "From corners"], ...m.divisions.flatMap((d) => d.topScorers.map((p, i) => [d.name, i + 1, p.name, p.teamName, p.goals, p.pcGoals]))] });
+  sheets.push({ name: "Corners by team", rows: [["Division", "Team", "Awarded", "Goals", "Conversion %"], ...m.divisions.flatMap((d) => d.pcByTeam.map((t) => [d.name, t.name, t.awarded, t.goals, t.conversionPct ?? ""]))] });
+  if (m.tournaments.length) sheets.push({ name: "Tournaments", rows: [["Tournament", "Games", "Goals", "Goals a game", "Drawn %", "Shootouts", "Forfeits", "Biggest margin"], ...m.tournaments.map((t) => [t.name, t.games, t.goals, t.goalsPerGame ?? "", t.drawnPct ?? "", t.shootouts, t.forfeits, t.biggestMargin])] });
+  return sheets;
 }
 
 export function assocMoneySheets(m: AssocMoneyReport): Sheet[] {
