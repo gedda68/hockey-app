@@ -4,6 +4,7 @@
 // and member and player counts through the years. Every report can be downloaded, saved to the archive, or put
 // in a board-pack workbook for the AGM.
 
+import { groupTabs, INSIGHT_GROUPS } from "@/lib/insights/groups";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -776,7 +777,7 @@ function Insights() {
   const qs = useSearchParams();
   const [scope, setScope] = useState<{ type: "club" | "association"; id: string } | null>(() => { const t = qs.get("scope"), id = qs.get("id"); return (t === "club" || t === "association") && id ? { type: t, id } : null; });
   const [year, setYear] = useState(defaultYear());
-  const [kind, setKind] = useState<Kind | "archive">("sales");
+  const [kind, setKind] = useState<Kind | "archive">(() => { const k = qs.get("kind"); if (k && (k === "archive" || k in LABEL)) return k as Kind | "archive"; const g = INSIGHT_GROUPS.find((x) => x.key === qs.get("group")); return (g?.kinds[0] as Kind | "archive" | undefined) ?? "sales"; });
   const [data, setData] = useState<unknown>(null);
   const [org, setOrg] = useState("");
   const [error, setError] = useState("");
@@ -798,6 +799,9 @@ function Insights() {
   const base = scope ? `/api/admin/insights/${scope.type}/${encodeURIComponent(scope.id)}` : "";
   const qsYear = `year=${year}&season=${year}&minSquad=${minSquad}${kindUsesOpening(kind) && opening.trim() ? `&opening=${encodeURIComponent(opening.trim())}` : ""}`;
   const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "fairness", "mostgames", "volunteers", "checkouts", "reach", "privacyclock", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "sitestats", "playerload", "mostgames", "volunteers", "checkouts", "reach", "privacyclock", "archive"]), [scope]);
+
+  const groups = useMemo(() => groupTabs(tabs), [tabs]);
+  const activeGroup = groups.find((g) => g.kinds.includes(kind)) ?? groups[0];
 
   const load = useCallback(async () => {
     if (!base) return;
@@ -836,8 +840,15 @@ function Insights() {
       {scope && (
         <>
           <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <div role="tablist" aria-label="Report" className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">
-              {tabs.map((t) => <button key={t} role="tab" aria-selected={kind === t} onClick={() => setKind(t)} className={`rounded-xl px-3 py-1.5 text-sm font-black ${kind === t ? "bg-white text-slate-900 shadow" : "text-slate-600"}`}>{t === "archive" ? "Archive" : LABEL[t]}</button>)}
+            <div className="flex w-full flex-col gap-2">
+              <div role="tablist" aria-label="Report group" className="flex flex-wrap gap-1">
+                {groups.map((g) => <button key={g.key} role="tab" aria-selected={g.key === activeGroup?.key} onClick={() => setKind(g.kinds[0] as Kind | "archive")} className={`rounded-xl border-2 px-3 py-1.5 text-sm font-black ${g.key === activeGroup?.key ? "border-teal-600 bg-teal-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-teal-400"}`}><span aria-hidden>{g.icon}</span> {g.label}</button>)}
+              </div>
+              {activeGroup && activeGroup.kinds.length > 1 && (
+                <div role="tablist" aria-label="Report" className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">
+                  {activeGroup.kinds.map((t) => <button key={t} role="tab" aria-selected={kind === t} onClick={() => setKind(t as Kind | "archive")} className={`rounded-xl px-3 py-1.5 text-sm font-black ${kind === t ? "bg-white text-slate-900 shadow" : "text-slate-600"}`}>{t === "archive" ? "Archive" : LABEL[t as Kind]}</button>)}
+                </div>
+              )}
             </div>
             <label className="text-xs font-black uppercase text-slate-500">Year
               <select className={`${inputCls} ml-2`} value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>{y - 1}–{String(y).slice(2)} / season {y}</option>)}</select>

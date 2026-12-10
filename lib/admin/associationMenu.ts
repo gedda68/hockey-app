@@ -2,6 +2,7 @@
 // The association's own menu: the same pages as everyone else's, gathered into the groups an association works in.
 // Clubs and Associations appear only when something reports to this association. Pure, so it can be tested.
 import type { MenuItem } from "@/app/(admin)/admin/global-config/menuConfig";
+import { insightMenuItems } from "@/lib/insights/groups";
 
 export const ASSOC_SECTION_LABELS: Record<string, string> = {
   a_competition: "Competition management",
@@ -12,6 +13,7 @@ export const ASSOC_SECTION_LABELS: Record<string, string> = {
   a_clubs: "Clubs",
   a_assocs: "Associations",
   a_people: "People",
+  a_insights: "Insights & reports",
   governance: "Access & roles",
   finance: "Finance",
   welfare: "Safety & wellness",
@@ -21,7 +23,7 @@ export const ASSOC_SECTION_LABELS: Record<string, string> = {
 };
 
 export const ASSOC_SECTION_ICONS: Record<string, string> = {
-  a_competition: "🏑", a_tournament: "🏆", a_nominations: "🗳️", a_selected: "⭐", a_umpires: "🧑‍⚖️", a_clubs: "🏢", a_assocs: "🏛️",
+  a_competition: "🏑", a_tournament: "🏆", a_nominations: "🗳️", a_selected: "⭐", a_umpires: "🧑‍⚖️", a_clubs: "🏢", a_assocs: "🏛️", a_insights: "📈",
 };
 
 interface Def {
@@ -104,6 +106,8 @@ function defs(a: string): Def[] {
     { section: "a_people", href: "/admin/registrations", label: "Registrations", icon: "📋" },
     { section: "a_people", href: "/admin/volunteer-shifts", label: "Volunteer shifts", icon: "🙋" },
     { section: "a_people", href: "/admin/coaches", label: "Coaches", icon: "🎓" },
+    // Insights & reports: one entry, opening the reports grouped as money, people, competition, officials, safety and communications
+    { section: "a_insights", href: "/admin/insights", label: "Insights and reports", icon: "📈", description: "Figures for the committee and the AGM, saved and downloadable", extra: true, subItems: insightMenuItems() },
     // Access & roles
     { section: "governance", href: "/admin/accounts", label: "Logins & access", icon: "🔐" },
     { section: "governance", href: "/admin/role-holders", label: "Role holders", icon: "👔" },

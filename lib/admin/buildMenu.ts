@@ -51,6 +51,7 @@ const MENU_SECTION_ORDER = [
   "a_clubs",
   "a_assocs",
   "a_people",
+  "a_insights",
   "competition",
   "directory",
   "governance",
