@@ -21,7 +21,7 @@ function TeamIcon({ team }: { team: TickerTeam }) {
 export default function HomeResultsTicker({ lines, fill = false }: { lines: TickerLine[]; fill?: boolean }) {
   return (
     <div
-      className={`relative ${fill ? "min-w-0 flex-1" : "mx-auto w-3/4"} overflow-hidden rounded-2xl border border-white/90 bg-white/95 text-slate-800 shadow-[0_8px_30px_-8px_rgba(0,0,0,0.35)] ring-1 ring-black/10 backdrop-blur-md`}
+      className={`relative box-border h-[42px] ${fill ? "min-w-0 flex-1" : "mx-auto w-3/4"} overflow-hidden rounded-2xl border border-white/90 bg-white/95 text-slate-800 shadow-[0_8px_30px_-8px_rgba(0,0,0,0.35)] ring-1 ring-black/10 backdrop-blur-md`}
       style={{
         // Prevent scroll anchoring from "helpfully" adjusting scroll position when the ticker updates.
         // This is a common source of small scroll jumps on refresh.
@@ -32,7 +32,7 @@ export default function HomeResultsTicker({ lines, fill = false }: { lines: Tick
       <div className="absolute right-0 top-0 bottom-0 w-10 z-10 bg-gradient-to-l from-white to-transparent pointer-events-none" />
 
       {/* Fixed height prevents scroll jump if lines temporarily change */}
-      <div className="h-10 flex items-center">
+      <div className="flex h-full items-center">
         {lines.length === 0 ? (
           <div className="px-4 text-xs font-black uppercase tracking-widest text-slate-400" aria-hidden>
             {/* keep height stable even while loading */}
