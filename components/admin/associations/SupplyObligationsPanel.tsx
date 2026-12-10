@@ -8,7 +8,7 @@ interface Row { associationId: string; name: string; required: { umpires: number
 interface Dec { outcome: string; reason: string; attendees: string; unit?: string; length?: number; fineCents?: number; teamId?: string; points?: number }
 interface Pen { penaltyId: string; associationId: string; kind: string; reason: string; amountCents?: number; teamId?: string; points?: number; status: string; decision?: Dec }
 interface Sus { suspensionId: string; teamId: string; unit: string; length: number; startsAt: string; reason: string }
-interface Data { requirements: { umpires: number; technical: number }; associations: Row[]; penalties: Pen[]; teams: { teamId: string; name: string }[]; suspensions: Sus[] }
+interface Data { tournament?: boolean; requirements: { umpires: number; technical: number }; associations: Row[]; penalties: Pen[]; teams: { teamId: string; name: string }[]; suspensions: Sus[] }
 
 const KIND: Record<string, string> = { fine: "Fine", team_suspension: "Team suspension", points_deduction: "Points deduction" };
 const OUTCOME: Record<string, string> = { no_further_action: "No further action", suspension: "Suspension", fine: "Fine", suspension_and_fine: "Suspension and fine", points_deduction: "Points deduction" };
@@ -71,7 +71,7 @@ export default function SupplyObligationsPanel({ seasonCompetitionId, canEdit = 
         <div className="space-y-2 rounded-xl border-2 border-amber-200 bg-amber-50 p-3">
           <p className="text-xs font-black text-slate-800">Penalty for {name(form.associationId)}</p>
           <div className="flex flex-wrap gap-2">
-            <select className={field} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="fine">Fine</option><option value="team_suspension">Team suspension</option><option value="points_deduction">Points deduction</option></select>
+            <select className={field} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="fine">Fine</option><option value="team_suspension">Team suspension</option>{!d.tournament && <option value="points_deduction">Points deduction</option>}</select>
             {form.kind === "fine" && <input className={`${field} w-24`} type="number" min={0} step="0.01" placeholder="$" value={form.dollars} onChange={(e) => setForm({ ...form, dollars: e.target.value })} />}
             {form.kind !== "fine" && <select className={field} value={form.teamId} onChange={(e) => setForm({ ...form, teamId: e.target.value })}><option value="">Team…</option>{d.teams.map((x) => <option key={x.teamId} value={x.teamId}>{x.name}</option>)}</select>}
             {form.kind === "points_deduction" && <input className={`${field} w-20`} type="number" min={1} max={100} placeholder="Points" value={form.points} onChange={(e) => setForm({ ...form, points: e.target.value })} />}
@@ -88,7 +88,7 @@ export default function SupplyObligationsPanel({ seasonCompetitionId, canEdit = 
           <p className="text-xs font-black text-slate-800">Decision of the panel</p>
           <p className="text-xs font-semibold text-slate-500">Nothing is enforced until a decision is recorded. Record the outcome of the meeting, who decided, and why.</p>
           <div className="flex flex-wrap gap-2">
-            <select className={field} value={dform.outcome} onChange={(e) => setDform({ ...dform, outcome: e.target.value })}>{Object.entries(OUTCOME).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            <select className={field} value={dform.outcome} onChange={(e) => setDform({ ...dform, outcome: e.target.value })}>{Object.entries(OUTCOME).filter(([k]) => !(d.tournament && k === "points_deduction")).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             {["suspension", "suspension_and_fine", "points_deduction"].includes(dform.outcome) && <select className={field} value={dform.teamId} onChange={(e) => setDform({ ...dform, teamId: e.target.value })}><option value="">Team…</option>{d.teams.map((x) => <option key={x.teamId} value={x.teamId}>{x.name}</option>)}</select>}
             {["suspension", "suspension_and_fine"].includes(dform.outcome) && (<><input aria-label="Length" className={`${field} w-16`} type="number" min={1} max={60} value={dform.length} onChange={(e) => setDform({ ...dform, length: e.target.value })} /><select className={field} value={dform.unit} onChange={(e) => setDform({ ...dform, unit: e.target.value })}><option value="games">games</option><option value="days">days</option></select><input aria-label="Goals conceded per forfeited match" title="Goals the team concedes in each forfeited match" className={`${field} w-28`} type="number" min={0} max={20} placeholder="Goals conceded" value={dform.goals} onChange={(e) => setDform({ ...dform, goals: e.target.value })} /></>)}
             {["fine", "suspension_and_fine"].includes(dform.outcome) && <input aria-label="Fine" className={`${field} w-24`} type="number" min={0} step="0.01" placeholder="Fine $" value={dform.dollars} onChange={(e) => setDform({ ...dform, dollars: e.target.value })} />}
