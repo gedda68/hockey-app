@@ -29,7 +29,7 @@ export default function HomeNewsAside({ items }: { items: HomeNewsLite[] }) {
         </h2>
         <Link
           href="/news"
-          className="text-[10px] font-black uppercase text-slate-500 hover:text-[var(--brand-ink,#06054e)] shrink-0"
+          className="inline-flex shrink-0 items-center rounded-full bg-[var(--brand-ink,#06054e)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white transition hover:brightness-125"
         >
           All →
         </Link>
