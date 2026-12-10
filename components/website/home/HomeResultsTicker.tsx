@@ -17,10 +17,11 @@ function TeamIcon({ team }: { team: TickerTeam }) {
   );
 }
 
-export default function HomeResultsTicker({ lines }: { lines: TickerLine[] }) {
+/** `fill` makes the ticker take whatever width its row gives it (beside the header search); otherwise it is centred at three quarters. */
+export default function HomeResultsTicker({ lines, fill = false }: { lines: TickerLine[]; fill?: boolean }) {
   return (
     <div
-      className="relative mx-auto w-3/4 overflow-hidden rounded-2xl border border-white/90 bg-white/95 text-slate-800 shadow-[0_8px_30px_-8px_rgba(0,0,0,0.35)] ring-1 ring-black/10 backdrop-blur-md"
+      className={`relative ${fill ? "min-w-0 flex-1" : "mx-auto w-3/4"} overflow-hidden rounded-2xl border border-white/90 bg-white/95 text-slate-800 shadow-[0_8px_30px_-8px_rgba(0,0,0,0.35)] ring-1 ring-black/10 backdrop-blur-md`}
       style={{
         // Prevent scroll anchoring from "helpfully" adjusting scroll position when the ticker updates.
         // This is a common source of small scroll jumps on refresh.

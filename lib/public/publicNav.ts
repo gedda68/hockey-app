@@ -24,7 +24,6 @@ export const PUBLIC_NAV: PublicNavItem[] = [
       ] },
       { label: "Find", links: [
         { name: "News", href: "/news" },
-        { name: "Search", href: "/search" },
       ] },
     ],
   },

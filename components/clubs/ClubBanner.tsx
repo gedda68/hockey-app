@@ -15,6 +15,7 @@ import {
   Newspaper,
   UserRoundPlus,
 } from "lucide-react";
+import HeaderSearch from "@/components/website/HeaderSearch";
 import HomeResultsTicker, { type TickerLine } from "@/components/website/home/HomeResultsTicker";
 import { resolveNav, type NavItem } from "@/lib/public/clubSiteMenu";
 import ThemeToggle from "@/components/theme/ThemeToggle";
@@ -107,11 +108,10 @@ export default function ClubBanner({
             ))}
           </nav>
         </div>
-        {tickerLines.length > 0 && (
-          <div className="px-3 sm:px-4 pb-2">
-            <HomeResultsTicker lines={tickerLines} />
-          </div>
-        )}
+        <div className="flex items-center gap-3 px-3 sm:px-4 pb-2">
+          {tickerLines.length > 0 ? <HomeResultsTicker lines={tickerLines} fill /> : <div className="flex-1" />}
+          <HeaderSearch />
+        </div>
       </header>
   );
 }
