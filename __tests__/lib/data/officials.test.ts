@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isShown, loadMatchOfficials, officialRoleLabel } from "@/lib/data/matchOfficials";
+import { isShown, loadMatchOfficials, officialGroup, officialRoleLabel } from "@/lib/data/matchOfficials";
 import { shapeOfficialProfile } from "@/lib/data/publicOfficial";
 
 describe("match officials", () => {
@@ -7,6 +7,14 @@ describe("match officials", () => {
     expect(officialRoleLabel({ umpireType: "scoring_judge" })).toBe("Scoring judge");
     expect(officialRoleLabel({ umpireType: "technical_officer", roleKey: "table_official" })).toBe("Table official");
     expect(officialRoleLabel({ umpireType: "Match Umpire 1" })).toBe("Match Umpire 1");
+  });
+  it("puts on-field umpires and reserves in one group and technical officials in the other", () => {
+    expect(officialGroup({ umpireType: "umpire" })).toBe("umpire");
+    expect(officialGroup({ umpireType: "Match Umpire 2" })).toBe("umpire");
+    expect(officialGroup({ umpireType: "Reserve Umpire" })).toBe("umpire");
+    expect(officialGroup({ umpireType: "technical_officer" })).toBe("technical");
+    expect(officialGroup({ umpireType: "scoring_judge" })).toBe("technical");
+    expect(officialGroup({ umpireType: "umpire", roleKey: "table" })).toBe("technical");
   });
   it("hides declined appointments and slots with nobody in them", () => {
     expect(isShown({ umpireId: "M1", allocationStatus: "accepted" })).toBe(true);
@@ -16,7 +24,7 @@ describe("match officials", () => {
   it("shows names, not ids, and links each to their page", async () => {
     const db = { collection: () => ({ find: () => ({ toArray: async () => [{ memberId: "MBR-1", personalInfo: { firstName: "Leonie", lastName: "Marsden" } }] }) }) } as never;
     const out = await loadMatchOfficials(db, [{ umpireId: "MBR-1", umpireType: "scoring_judge", allocationStatus: "accepted" }, { umpireId: "MBR-2", umpireType: "Match Umpire 1", allocationStatus: "declined" }]);
-    expect(out).toEqual([{ memberId: "MBR-1", name: "Leonie Marsden", roleLabel: "Scoring judge", reserve: false, href: "/competitions/officials/MBR-1" }]);
+    expect(out).toEqual([{ memberId: "MBR-1", name: "Leonie Marsden", roleLabel: "Scoring judge", reserve: false, href: "/competitions/officials/MBR-1", group: "technical" }]);
   });
 });
 

@@ -225,22 +225,33 @@ export default function MatchCentreTabs({
 
       {tab === "officials" ? (
         <section className="mt-6">
-          <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-yellow-200">
-            Officials
-          </h2>
-          {officials.length > 0 ? (
-            <ul className="mt-4 space-y-2">
-              {officials.map((o, i) => (
-                <li key={`${o.memberId}-${o.roleLabel}-${i}`}>
-                  <Link href={o.href} className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white hover:border-white/25 hover:bg-white/10 focus-visible:border-yellow-300/60 focus-visible:outline-none">
-                    <span className="font-bold underline-offset-4 group-hover:underline">{o.name}</span>
-                    <span className="text-sm text-white/70">{o.roleLabel}{o.reserve && !/reserve/i.test(o.roleLabel) ? " · Reserve" : ""}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          {officials.length === 0 ? (
+            <p className="text-sm text-white/60">No umpires or officials listed yet.</p>
           ) : (
-            <p className="mt-3 text-sm text-white/60">No officials listed yet.</p>
+            <div className="grid grid-cols-1 gap-6 @xl:grid-cols-2">
+              {([["Umpires", "umpire"], ["Officials", "technical"]] as const).map(([title, group]) => {
+                const rows = officials.filter((o) => o.group === group);
+                return (
+                  <div key={group}>
+                    <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-yellow-200">{title}</h2>
+                    {rows.length > 0 ? (
+                      <ul className="mt-4 space-y-2">
+                        {rows.map((o, i) => (
+                          <li key={`${o.memberId}-${o.roleLabel}-${i}`}>
+                            <Link href={o.href} className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white hover:border-white/25 hover:bg-white/10 focus-visible:border-yellow-300/60 focus-visible:outline-none">
+                              <span className="font-bold">{o.name}</span>
+                              <span className="text-right text-sm text-white/70">{o.roleLabel}{o.reserve && !/reserve/i.test(o.roleLabel) ? " · Reserve" : ""}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-3 text-sm text-white/50">None listed.</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </section>
       ) : null}
