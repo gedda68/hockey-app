@@ -38,7 +38,7 @@ export async function sendFineReminders(db: Db, now = new Date(), dryRun = false
     ids.push(String(inv.invoiceId));
     if (dryRun) continue;
     // Claim first so two overlapping runs cannot both send the same reminder.
-    const claimed = await db.collection(INVOICES_COL).updateOne({ invoiceId: inv.invoiceId, status: "issued", $or: [{ remindersSent: { $exists: false } }, { remindersSent: n - 1 }] }, { $set: { remindersSent: n, lastReminderAt: now.toISOString() } });
+    const claimed = await db.collection(INVOICES_COL).updateOne({ invoiceId: inv.invoiceId, status: "issued", $or: [{ remindersSent: { $exists: false } }, { remindersSent: n - 1 }] }, { $set: { remindersSent: n, lastReminderAt: now.toISOString() }, $push: { reminderHistory: { n, at: now.toISOString() } } as never });
     if (!claimed.modifiedCount) continue;
     const t = reminderText(inv, n, now);
     await notifyAssociation(db, String(inv.billedAssociationId), { kind: "fine", title: t.title, message: t.message, link: "/admin/finance-summary", refId: `${inv.invoiceId}-reminder-${n}`, now });
