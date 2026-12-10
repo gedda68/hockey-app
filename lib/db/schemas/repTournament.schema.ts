@@ -42,6 +42,14 @@ export const TournamentEntryRulesSchema = z
     minTeamsPerAssociation: z.number().int().min(0).max(20).optional(),
     /** Players in a team need not be known until this many days before the start. */
     playersDueDaysBefore: z.number().int().min(0).max(60).optional(),
+    /** A social tournament: nominations, player lists and late-withdrawal fines are not enforced. */
+    social: z.boolean().optional(),
+    /** Players a team needs to take the field (11 for field hockey, 6 for indoor). */
+    playersRequired: z.number().int().min(1).max(30).optional(),
+    /** After the player list is due, a team short of the full complement forfeits its matches. */
+    enforceFullComplement: z.boolean().optional(),
+    /** The association that invoices fines (the parent body, e.g. the state association). Defaults to the tournament's branding or host association. */
+    fineIssuerAssociationId: z.string().max(100).optional(),
     /** Players can be changed up to the start date; after the due date a reason is required. */
     allowPlayerChanges: z.boolean().optional(),
   })

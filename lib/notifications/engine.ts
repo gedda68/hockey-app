@@ -18,7 +18,8 @@ import { allows, mergePrefs, type NotificationPrefs } from "@/lib/notifications/
 import { dispatchExtraChannels } from "@/lib/notifications/channels";
 import { logDelivery } from "@/lib/notifications/deliveryLog";
 import { nominationStatus } from "@/lib/tournaments/nominations";
-import { allocatorAlertRows, permissionScope } from "@/lib/officiating/allocatorAlerts";
+import type { TeamSquadLike, TournamentComplianceLike } from "@/lib/notifications/candidates";
+import { allocatorAlertRows, clubScope, permissionScope } from "@/lib/officiating/allocatorAlerts";
 import { umpireIdKeysFromRegister } from "@/lib/member/umpireSelfService";
 import { surveyCandidates, type SurveyInviteLike } from "@/lib/surveys/candidates";
 import { rsvpCandidates, type RsvpPendingLike } from "@/lib/rsvp/candidates";
@@ -28,7 +29,7 @@ import { overdueFor } from "@/lib/fees/service";
 import { awardProgramCandidates, voteCandidates, type OpenVoteLike, type ProgramLike } from "@/lib/awards/candidates";
 import { money } from "@/lib/fees/plans";
 import {
-  allocatorAlertCandidates, announcementCandidates, technicalAppointmentCandidates, associationNoticeCandidates, tournamentComplianceCandidates, approvalCandidates, dutyCandidates, eventCandidates, matchCandidates, nominationCandidates,
+  allocatorAlertCandidates, announcementCandidates, technicalAppointmentCandidates, associationNoticeCandidates, tournamentComplianceCandidates, teamSquadCandidates, approvalCandidates, dutyCandidates, eventCandidates, matchCandidates, nominationCandidates,
   type AnnouncementLike, type Candidate, type EventLike, type FixtureLike, type WaitingOnMe, type WindowLike,
 } from "@/lib/notifications/candidates";
 
@@ -257,17 +258,29 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
   out.push(...dutyCandidates(dutyFixtures.flatMap((f) => (f.umpires ?? []).filter((u) => dutyIds.includes(String(u.umpireId))).map((u) => ({ fixtureId: f.fixtureId, scheduledStart: f.scheduledStart ?? null, venueName: f.venueName ?? null, round: f.round, role: String(u.umpireType ?? "umpire"), allocationStatus: u.allocationStatus, dateAllocated: u.dateAllocated, isStandby: u.isStandby === true, fixtureStatus: f.status }))), now));
 
   // If I allocate officials: matches that lost one, or have volunteers, and still need someone.
-  // Tournaments my association takes part in: teams still to nominate, players still to name.
+  // Tournaments: my association's teams still to nominate and short of players, and my club's own teams that are short.
   const repScope = await permissionScope(db, memberId, "selection.manage").catch(() => ({ all: false, associationIds: [] as string[] }));
-  if (repScope.associationIds.length) {
+  const myClubs = await clubScope(db, memberId, "registration.payments").catch(() => [] as string[]);
+  if (repScope.associationIds.length || myClubs.length) {
     const today = now.toISOString().slice(0, 10);
-    const tourneys = (await db.collection("rep_tournaments").find({ endDate: { $gte: today }, "entryRules.participatingAssociationIds": { $in: repScope.associationIds } }, { projection: { tournamentId: 1, title: 1, startDate: 1, entryRules: 1 } }).limit(20).toArray()) as unknown as Record<string, unknown>[];
-    const rows: { tournamentId: string; title: string; startDate: string; short: number; required: number; teamsWithoutPlayers: number; playersDueBy: string; playersOverdue: boolean }[] = [];
+    const tourneys = (await db.collection("rep_tournaments").find({ endDate: { $gte: today } }, { projection: { tournamentId: 1, title: 1, startDate: 1, entryRules: 1 } }).limit(60).toArray()) as unknown as Record<string, unknown>[];
+    const rows: TournamentComplianceLike[] = [];
+    const teams: TeamSquadLike[] = [];
     for (const t of tourneys) {
+      const rules = (t.entryRules ?? {}) as { participatingAssociationIds?: string[] };
+      const mine = repScope.associationIds.filter((a) => (rules.participatingAssociationIds ?? []).includes(a));
       const st = await nominationStatus(db, t, today).catch(() => null);
-      for (const r of st?.rows ?? []) if (repScope.associationIds.includes(r.associationId)) rows.push({ tournamentId: String(t.tournamentId), title: String(t.title ?? "Tournament"), startDate: String(t.startDate ?? ""), short: r.short, required: r.required, teamsWithoutPlayers: r.teamsWithoutPlayers.length, playersDueBy: st!.playersDueBy, playersOverdue: st!.playersOverdue });
+      if (!st) continue;
+      const title = String(t.title ?? "Tournament"), startDate = String(t.startDate ?? "");
+      for (const a of repScope.associationIds) {
+        const r = st.rows.find((x) => x.associationId === a);
+        const short = st.shortTeams.filter((x) => x.associationId === a);
+        if (!mine.includes(a) && !short.length) continue;
+        rows.push({ tournamentId: String(t.tournamentId), title, startDate, short: r?.short ?? 0, required: r?.required ?? 0, teamsShort: short, playersRequired: st.playersRequired, playersDueBy: st.playersDueBy, playersOverdue: st.playersOverdue });
+      }
+      for (const s of st.shortTeams.filter((x) => myClubs.includes(x.clubId))) teams.push({ entryId: s.entryId, teamName: s.teamName, tournamentTitle: title, startDate, players: s.players, needed: s.needed, playersRequired: st.playersRequired, playersDueBy: st.playersDueBy, playersOverdue: st.playersOverdue });
     }
-    out.push(...tournamentComplianceCandidates(rows, now));
+    out.push(...tournamentComplianceCandidates(rows, now), ...teamSquadCandidates(teams, now));
   }
 
   // Notices for the association's finance people (fines).

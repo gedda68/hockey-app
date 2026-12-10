@@ -18,7 +18,7 @@ import {
   FixtureResultTypeSchema,
 } from "@/lib/db/schemas/leagueFixture.schema";
 import { forfeitScores } from "@/lib/competitions/suspensions";
-import { effectiveEntryRules, type RepTournamentDoc } from "@/lib/tournaments/tournamentEntryRules";
+import { effectiveEntryRules, playersDueDate, todayCalendarKey, type RepTournamentDoc } from "@/lib/tournaments/tournamentEntryRules";
 import {
   evaluateResultCorrectionPolicy,
   mergeResultPatch,
@@ -115,6 +115,22 @@ export async function PATCH(
       );
     }
     // A forfeit is recorded with the number of goals the tournament says the forfeiting team concedes, unless scores are given.
+    // A team short of the full squad after the player list was due cannot take the field: it forfeits.
+    {
+      const r = effectiveEntryRules(tournament as unknown as RepTournamentDoc);
+      const start = String(tournament.startDate ?? "");
+      if (!r.social && r.enforceFullComplement && start && todayCalendarKey() > playersDueDate(start, r.playersDueDaysBefore) && body.result.resultType !== "forfeit") {
+        const entries = (await db.collection("team_tournament_entries").find({ tournamentId, entryId: { $in: [String(homeEntryId), String(awayEntryId)] } }, { projection: { entryId: 1, teamName: 1, attendingMemberIds: 1 } }).toArray()) as unknown as { entryId: string; teamName?: string; attendingMemberIds?: string[] }[];
+        const short = entries.filter((e) => (e.attendingMemberIds?.length ?? 0) < r.playersRequired);
+        if (short.length === 2) {
+          return NextResponse.json({ error: `Both teams are short of the full squad of ${r.playersRequired}. Record this match by hand once it is sorted out.`, code: "both_short" }, { status: 409 });
+        }
+        if (short.length === 1) {
+          const e = short[0];
+          body.result = { ...body.result, resultType: "forfeit", forfeitingTeamId: e.entryId, homeScore: null, awayScore: null, notes: `${body.result.notes ? `${body.result.notes} ` : ""}Forfeit: ${e.teamName ?? "team"} had ${e.attendingMemberIds?.length ?? 0} of the ${r.playersRequired} players needed to take the field.`.trim() };
+        }
+      }
+    }
     const incoming = body.result;
     if (incoming.resultType === "forfeit" && incoming.forfeitingTeamId && incoming.homeScore == null && incoming.awayScore == null) {
       const rules = effectiveEntryRules(tournament as unknown as RepTournamentDoc);

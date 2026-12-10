@@ -35,6 +35,10 @@ export interface TournamentEntryRules {
   minTeamsPerAssociation: number;
   playersDueDaysBefore: number;
   allowPlayerChanges: boolean;
+  social: boolean;
+  playersRequired: number;
+  enforceFullComplement: boolean;
+  fineIssuerAssociationId: string;
 }
 
 export interface Tournament {

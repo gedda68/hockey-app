@@ -32,6 +32,22 @@ export async function allocatorScope(db: Db, memberId: string): Promise<{ all: b
   return permissionScope(db, memberId, "competitions.fixtures");
 }
 
+/** The clubs in which this person's role assignments carry a permission. */
+export async function clubScope(db: Db, memberId: string, permission: string): Promise<string[]> {
+  const [users, member] = await Promise.all([
+    db.collection("users").find({ memberId, active: { $ne: false } }, { projection: { role: 1, roles: 1, clubId: 1 } }).limit(5).toArray() as Promise<Doc[]>,
+    db.collection("members").findOne({ memberId }, { projection: { roles: 1 } }) as Promise<Doc | null>,
+  ]);
+  const assignments: RoleAssignment[] = [...normalizeMemberRoles(member?.roles)];
+  for (const u of users) {
+    if (Array.isArray(u.roles) && u.roles.length) assignments.push(...(u.roles as RoleAssignment[]));
+    else if (u.role && u.clubId) assignments.push({ role: u.role as RoleAssignment["role"], scopeType: "club", scopeId: u.clubId as string, grantedAt: "", active: true });
+  }
+  const ids = new Set<string>();
+  for (const a of assignments) if (a && a.active !== false && a.scopeType === "club" && a.scopeId && (getEffectivePermissions([a]) as Set<string>).has(permission)) ids.add(a.scopeId);
+  return [...ids];
+}
+
 export async function permissionScope(db: Db, memberId: string, permission: string): Promise<{ all: boolean; associationIds: string[] }> {
   const [users, member] = await Promise.all([
     db.collection("users").find({ memberId, active: { $ne: false } }, { projection: { role: 1, roles: 1, associationId: 1 } }).limit(5).toArray() as Promise<Doc[]>,

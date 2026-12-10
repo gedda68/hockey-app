@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { lateWithdrawalFineCents, playerChangeVerdict, playersDueDate, daysUntilStart, mergeEntryRules } from "@/lib/tournaments/tournamentEntryRules";
+import { fineIssuer, squadShort, lateWithdrawalFineCents, playerChangeVerdict, playersDueDate, daysUntilStart, mergeEntryRules } from "@/lib/tournaments/tournamentEntryRules";
 import { forfeitScores } from "@/lib/competitions/suspensions";
 import { nominationRows } from "@/lib/tournaments/nominations";
-import { associationNoticeCandidates, tournamentComplianceCandidates } from "@/lib/notifications/candidates";
+import { associationNoticeCandidates, teamSquadCandidates, tournamentComplianceCandidates } from "@/lib/notifications/candidates";
 
 const rules = mergeEntryRules(undefined, { lateWithdrawalDays: 7, lateWithdrawalFineCents: 50000, playersDueDaysBefore: 4 });
 
@@ -48,21 +48,48 @@ describe("nominations", () => {
       { entryId: "2", teamName: "A2", associationId: "a", players: 0 },
       { entryId: "3", teamName: "B1", associationId: "b", players: 0 },
     ]);
-    expect(rows.map((r) => [r.associationId, r.short, r.teamsWithoutPlayers.length])).toEqual([["a", 0, 1], ["b", 1, 1]]);
+    expect(rows.map((r) => [r.associationId, r.short, r.teamsShort.length])).toEqual([["a", 0, 1], ["b", 1, 1]]);
   });
 });
 
 describe("notifications", () => {
   const now = new Date("2026-07-10T00:00:00Z");
   it("tells an association to nominate teams, and to name players once overdue", () => {
-    const c = tournamentComplianceCandidates([{ tournamentId: "t", title: "State Champs", startDate: "2026-07-20", short: 1, required: 2, teamsWithoutPlayers: 1, playersDueBy: "2026-07-16", playersOverdue: false }], now);
+    const c = tournamentComplianceCandidates([{ tournamentId: "t", title: "State Champs", startDate: "2026-07-20", short: 1, required: 2, teamsShort: [{ teamName: "A2", needed: 3 }], playersRequired: 11, playersDueBy: "2026-07-16", playersOverdue: false }], now);
     expect(c.map((x) => x.type)).toEqual(["tournament_teams_needed"]);
-    const late = tournamentComplianceCandidates([{ tournamentId: "t", title: "State Champs", startDate: "2026-07-20", short: 0, required: 2, teamsWithoutPlayers: 1, playersDueBy: "2026-07-16", playersOverdue: true }], now);
+    const late = tournamentComplianceCandidates([{ tournamentId: "t", title: "State Champs", startDate: "2026-07-20", short: 0, required: 2, teamsShort: [{ teamName: "A2", needed: 3 }], playersRequired: 11, playersDueBy: "2026-07-16", playersOverdue: true }], now);
     expect(late.map((x) => x.type)).toEqual(["tournament_players_needed"]);
   });
   it("shows a fine notice for 30 days", () => {
     const row = { noticeId: "n1", title: "Fine of $500.00", message: "Late withdrawal", link: "/x", createdAt: "2026-07-01T00:00:00Z" };
     expect(associationNoticeCandidates([row], now)).toHaveLength(1);
     expect(associationNoticeCandidates([row], new Date("2026-09-01T00:00:00Z"))).toHaveLength(0);
+  });
+});
+
+describe("full squad, social tournaments and who fines", () => {
+  const field = mergeEntryRules(undefined, { playersRequired: 11 });
+  const indoor = mergeEntryRules(undefined, { playersRequired: 6 });
+  it("needs 11 for field hockey and 6 for indoor", () => {
+    expect(squadShort(field, 9)).toBe(2);
+    expect(squadShort(indoor, 6)).toBe(0);
+    expect(squadShort(indoor, 4)).toBe(2);
+  });
+  it("relaxes the rules for a social tournament", () => {
+    const social = mergeEntryRules(undefined, { social: true, lateWithdrawalFineCents: 50000, lateWithdrawalDays: 7 });
+    expect(squadShort(social, 0)).toBe(0);
+    expect(lateWithdrawalFineCents(social, "2026-07-20", "2026-07-19")).toBe(0);
+    expect(playerChangeVerdict(social, "2026-07-20", "2026-07-19")).toEqual({ ok: true, needsReason: false });
+  });
+  it("is invoiced by the parent body named in setup, else the tournament's own association", () => {
+    expect(fineIssuer({ brandingAssociationId: "gha", hostId: "gha", hostType: "association" }, { fineIssuerAssociationId: "hockey-qld" })).toBe("hockey-qld");
+    expect(fineIssuer({ brandingAssociationId: "hockey-qld", hostId: "club-x", hostType: "club" }, { fineIssuerAssociationId: "" })).toBe("hockey-qld");
+    expect(fineIssuer({ hostId: "qld", hostType: "association" }, { fineIssuerAssociationId: "" })).toBe("qld");
+  });
+  it("tells the team's club and the association when the squad is short once the list is due", () => {
+    const row = { entryId: "e1", teamName: "Gold Coast U16", tournamentTitle: "State Titles", startDate: "2026-07-20", players: 8, needed: 3, playersRequired: 11, playersDueBy: "2026-07-16" };
+    const now = new Date("2026-07-17T00:00:00Z");
+    expect(teamSquadCandidates([{ ...row, playersOverdue: true }], now)[0].title).toBe("Gold Coast U16 needs 3 more players");
+    expect(teamSquadCandidates([{ ...row, playersOverdue: false }], now)).toHaveLength(0);
   });
 });

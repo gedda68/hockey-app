@@ -242,17 +242,33 @@ export function dutyCandidates(duties: DutyLike[], now: Date, remindWithinHours 
   return out;
 }
 
-/** What an association still owes a tournament: teams not nominated, and teams without players once the list is due. */
-export interface TournamentComplianceLike { tournamentId: string; title: string; startDate: string; short: number; required: number; teamsWithoutPlayers: number; playersDueBy: string; playersOverdue: boolean }
+/** What an association still owes a tournament: teams not nominated, and teams short of players once the list is due. */
+export interface TournamentComplianceLike { tournamentId: string; title: string; startDate: string; short: number; required: number; teamsShort: { teamName: string; needed: number }[]; playersRequired: number; playersDueBy: string; playersOverdue: boolean }
+
+const startOf = (d: string) => Date.parse(`${d.slice(0, 10)}T00:00:00Z`);
+const teamList = (t: { teamName: string; needed: number }[]) => t.slice(0, 3).map((x) => `${x.teamName} (needs ${x.needed} more)`).join(", ") + (t.length > 3 ? ` and ${t.length - 3} more` : "");
 
 export function tournamentComplianceCandidates(rows: TournamentComplianceLike[], now: Date): Candidate[] {
   const out: Candidate[] = [];
   for (const r of rows) {
-    const start = Date.parse(`${r.startDate.slice(0, 10)}T00:00:00Z`);
+    const start = startOf(r.startDate);
     if (Number.isNaN(start) || start < now.getTime() - DAY) continue;
     const base = { level: "association" as const, category: "nominations" as const, link: "/admin/team-tournaments", eventAt: iso(start), expiresAt: iso(start + DAY) };
     if (r.short > 0) out.push({ ...base, dedupeKey: `tourn-teams:${r.tournamentId}`, type: "tournament_teams_needed", title: `${r.title}: nominate your ${r.short === 1 ? "team" : "teams"}`, message: `Your association needs to nominate ${r.required} ${r.required === 1 ? "team" : "teams"}; ${r.short} still to go. Players can be added later.` });
-    if (r.teamsWithoutPlayers > 0 && r.playersOverdue) out.push({ ...base, dedupeKey: `tourn-players:${r.tournamentId}`, type: "tournament_players_needed", title: `${r.title}: players needed`, message: `${r.teamsWithoutPlayers} ${r.teamsWithoutPlayers === 1 ? "team has" : "teams have"} no players named. The list was due ${r.playersDueBy}. Changes now need a reason.` });
+    if (r.teamsShort.length > 0 && r.playersOverdue) out.push({ ...base, dedupeKey: `tourn-players:${r.tournamentId}`, type: "tournament_players_needed", title: `${r.title}: ${r.teamsShort.length === 1 ? "a team is" : `${r.teamsShort.length} teams are`} short of players`, message: `${teamList(r.teamsShort)}. A full squad of ${r.playersRequired} is needed to take the field; the list was due ${r.playersDueBy}. Changes now need a reason.` });
+  }
+  return out;
+}
+
+/** The team's own club: a team short of the full squad once the list is due. */
+export interface TeamSquadLike { entryId: string; teamName: string; tournamentTitle: string; startDate: string; players: number; needed: number; playersRequired: number; playersDueBy: string; playersOverdue: boolean }
+
+export function teamSquadCandidates(rows: TeamSquadLike[], now: Date): Candidate[] {
+  const out: Candidate[] = [];
+  for (const r of rows) {
+    const start = startOf(r.startDate);
+    if (!r.playersOverdue || Number.isNaN(start) || start < now.getTime() - DAY) continue;
+    out.push({ level: "club", category: "nominations", link: "/admin/team-tournaments", eventAt: iso(start), expiresAt: iso(start + DAY), dedupeKey: `tourn-squad:${r.entryId}`, type: "team_squad_needed", title: `${r.teamName} needs ${r.needed} more ${r.needed === 1 ? "player" : "players"}`, message: `${r.tournamentTitle}: ${r.players} of ${r.playersRequired} named. The full squad is needed to take the field; the list was due ${r.playersDueBy}. Changes now need a reason.` });
   }
   return out;
 }
