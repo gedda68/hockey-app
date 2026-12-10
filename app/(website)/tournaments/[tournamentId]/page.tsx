@@ -1,5 +1,7 @@
 "use client";
 
+import FinalDecisionSummary from "@/components/tournaments/FinalDecisionSummary";
+import type { FinalDecision } from "@/lib/competitions/finalOutcome";
 import RepLadders, { type LadderBundleView } from "@/components/tournaments/RepLadders";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -33,6 +35,7 @@ type PublicFx = {
     resultType?: string;
   } | null;
   resultStatus?: string | null;
+  finalDecision?: FinalDecision | null;
 };
 
 type ApiResponse = {
@@ -381,6 +384,7 @@ export default function PublicTournamentPage() {
                         ) : (
                           <p className="text-slate-500 text-sm">No result yet.</p>
                         )}
+                        {selected.result && selected.finalDecision ? <FinalDecisionSummary decision={selected.finalDecision} className="mt-3 text-slate-700" /> : null}
                       </div>
                     </div>
                   ) : (

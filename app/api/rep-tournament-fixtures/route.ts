@@ -45,6 +45,7 @@ function publicFixture(
     scheduledEnd: f.scheduledEnd,
     timezone: f.timezone,
     result: showResult ? result : null,
+    finalDecision: showResult ? (f.finalDecision ?? null) : null,
     resultStatus: showResult ? resultStatus : null,
   };
 }
