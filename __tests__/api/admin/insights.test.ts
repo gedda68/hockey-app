@@ -304,7 +304,7 @@ describe("monthly archive", () => {
     vi.stubEnv("CRON_SECRET", "s3cret");
     const first = await (await call("s3cret")).json();
     expect(first).toMatchObject({ failed: 0, organisationsProcessed: 3 });
-    expect(first.saved).toBe(2 * 14 + 18); // every report for two clubs and an association; plus the league table
+    expect(first.saved).toBe(2 * 14 + 19); // every report for two clubs and an association; plus the league table
     const again = await (await call("s3cret")).json();
     expect(again).toMatchObject({ saved: 0, organisationsProcessed: 0 });
     expect(current.data.report_snapshots!.every((s) => s.auto === true && s.createdBy === "system")).toBe(true);
