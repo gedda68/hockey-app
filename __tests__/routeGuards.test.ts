@@ -72,6 +72,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "public/clubs/[clubId]/volunteer-duty-interest": "public volunteer interest form",
   "public/clubs/[clubId]/live": "a club's games in progress: public scores, no personal data",
   "public/partner-strip-click": "anonymous click counter",
+  "public/site-event": "anonymous daily counter for page views, outbound link clicks and player profile views",
   "public/partner-strip-impression": "anonymous impression counter",
   // Authentication itself
   "auth/login": "sign-in",

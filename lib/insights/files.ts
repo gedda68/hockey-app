@@ -1,6 +1,7 @@
 // lib/insights/files.ts
 // Downloadable files for board packs and AGMs: one CSV per report, and one workbook with every report on its own sheet.
 
+import type { SiteStatsReport } from "@/lib/insights/sitestats";
 import type { MatchStatsReport } from "@/lib/insights/matchstats";
 import * as XLSX from "xlsx";
 import { csvCell } from "@/lib/finance/books";
@@ -107,6 +108,19 @@ export function matchStatsSheets(m: MatchStatsReport): Sheet[] {
   sheets.push({ name: "Top scorers", rows: [["Division", "Rank", "Player", "Team", "Goals", "From corners"], ...m.divisions.flatMap((d) => d.topScorers.map((p, i) => [d.name, i + 1, p.name, p.teamName, p.goals, p.pcGoals]))] });
   sheets.push({ name: "Corners by team", rows: [["Division", "Team", "Awarded", "Goals", "Conversion %"], ...m.divisions.flatMap((d) => d.pcByTeam.map((t) => [d.name, t.name, t.awarded, t.goals, t.conversionPct ?? ""]))] });
   if (m.tournaments.length) sheets.push({ name: "Tournaments", rows: [["Tournament", "Games", "Goals", "Goals a game", "Drawn %", "Shootouts", "Forfeits", "Biggest margin"], ...m.tournaments.map((t) => [t.name, t.games, t.goals, t.goalsPerGame ?? "", t.drawnPct ?? "", t.shootouts, t.forfeits, t.biggestMargin])] });
+  return sheets;
+}
+
+export function siteStatsSheets(r: SiteStatsReport): Sheet[] {
+  const t = r.totals;
+  const sheets: Sheet[] = [
+    { name: "Site statistics", rows: [[`${r.from} to ${r.to}`], ["Page views", t.pageViews], ["Outbound link clicks", t.linkClicks], ["Sponsor clicks", t.sponsorClicks], ["Sponsor impressions", t.sponsorImpressions], ["Player profile views", t.playerViews], [], ["Month", "Page views"], ...r.byMonth.map((m) => [m.month, m.pageViews]), [], ...r.notes.map((x) => [x])] },
+    { name: "Top pages", rows: [["Page", "Views"], ...r.topPages.map((p) => [p.ref, p.count])] },
+    { name: "Top links", rows: [["Link", "Clicks"], ...r.topLinks.map((p) => [p.label, p.count])] },
+    { name: "Sponsors", rows: [["Sponsor", "Clicks", "Impressions", "Click rate %"], ...r.sponsors.map((s) => [s.label, s.clicks, s.impressions, s.ctrPct ?? ""])] },
+    { name: "Top players", rows: [["Division", "Rank", "Player", "Views"], ...r.topPlayers.map((p, i) => ["All", i + 1, p.name, p.views]), ...r.playersByDivision.flatMap((d) => d.players.map((p, i) => [d.division, i + 1, p.name, p.views]))] },
+  ];
+  if (r.byClub.length) sheets.push({ name: "By club", rows: [["Club", "Page views", "Link clicks", "Sponsor clicks", "Player views"], ...r.byClub.map((c) => [c.name, c.pageViews, c.linkClicks, c.sponsorClicks, c.playerViews])] });
   return sheets;
 }
 

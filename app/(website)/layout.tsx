@@ -2,6 +2,7 @@
 // Website layout - padding is now in root layout. On a club's own portal every public page sits in the club's
 // three-column frame (sponsors left, page middle, next games and results right) above the full-width footer.
 
+import SiteTracker from "@/components/website/SiteTracker";
 import Footer from "@/components/layout/Footer";
 import AssociationPortalFrame from "@/components/website/associations/AssociationPortalFrame";
 import ClubPageFrame from "@/components/clubs/ClubPageFrame";
@@ -42,6 +43,8 @@ export default async function WebsiteLayout({
       <main className="flex-grow" style={tenantBannerVars(tenant)}>
         {club ? <ClubPageFrame club={club}>{children}</ClubPageFrame> : tenant?.kind === "association" ? <AssociationPortalFrame tenant={tenant}>{children}</AssociationPortalFrame> : children}
       </main>
+
+      <SiteTracker />
 
       {/* Footer */}
       <Footer />
