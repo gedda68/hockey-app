@@ -26,6 +26,9 @@ export type PlayerSearchHit = {
   /** Up to two team names, most relevant first. */
   teamNames: string[];
   seasonCount: number;
+  /** Listed on a public team page but with no counted stat yet: there is no player page, so link to the club's teams. */
+  rosterOnly?: true;
+  clubId?: string;
 };
 
 export type TeamLite = {
@@ -76,6 +79,27 @@ export function shapePlayerHits(args: {
   return hits.slice(0, limit);
 }
 
+/** Pure: people named on a club's public team pages, who have no counted stat yet. */
+export function rosterOnlyHits(
+  candidates: Array<{ memberId: string; displayName: string }>,
+  teams: Array<Record<string, unknown>>,
+): PlayerSearchHit[] {
+  const out: PlayerSearchHit[] = [];
+  for (const c of candidates) {
+    const mine = teams.filter((t) => ((t.roster as Array<Record<string, unknown>> | undefined) ?? []).some((r) => String(r?.memberId ?? "") === c.memberId));
+    if (!mine.length) continue;
+    out.push({
+      memberId: c.memberId,
+      displayName: c.displayName,
+      teamNames: [...new Set(mine.map((t) => String(t.displayName ?? t.name ?? t.teamId ?? "").trim()).filter(Boolean))].slice(0, 2),
+      seasonCount: 0,
+      rosterOnly: true,
+      clubId: String(mine[0].clubId ?? ""),
+    });
+  }
+  return out;
+}
+
 export async function searchPublicPlayers(
   db: Db,
   q: string,
@@ -107,7 +131,13 @@ export async function searchPublicPlayers(
     db,
     candidates.map((c) => c.memberId),
   );
-  if (footprints.size === 0) return [];
+
+  // On a club or association site, anyone named on one of that club's public team pages can be found too,
+  // because the team page already shows their name and team to everyone.
+  const rosterTeams = opts.allowedClubIds?.length
+    ? ((await db.collection("teams").find({ clubId: { $in: opts.allowedClubIds }, status: { $ne: "archived" }, "roster.memberId": { $in: candidates.map((c) => c.memberId) } }).project({ teamId: 1, clubId: 1, name: 1, displayName: 1, roster: 1 }).limit(500).toArray()) as Array<Record<string, unknown>>)
+    : [];
+  if (footprints.size === 0 && rosterTeams.length === 0) return [];
 
   const teamIds = [...new Set([...footprints.values()].flatMap((f) => f.teamIds))];
   const teamDocs =
@@ -130,11 +160,11 @@ export async function searchPublicPlayers(
     });
   }
 
-  return shapePlayerHits({
-    candidates,
-    footprints,
-    teamsById,
-    allowedClubIds: opts.allowedClubIds,
-    limit: opts.limit,
-  });
+  const limit = opts.limit ?? PLAYER_RESULT_LIMIT;
+  const withProfile = shapePlayerHits({ candidates, footprints, teamsById, allowedClubIds: opts.allowedClubIds, limit: Infinity });
+  const have = new Set(withProfile.map((h) => h.memberId));
+  const rosterHits = rosterOnlyHits(candidates.filter((c) => !have.has(c.memberId)), rosterTeams);
+  return [...withProfile, ...rosterHits]
+    .sort((a, b) => a.displayName.localeCompare(b.displayName) || a.memberId.localeCompare(b.memberId))
+    .slice(0, limit);
 }
