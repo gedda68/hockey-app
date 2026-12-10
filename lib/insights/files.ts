@@ -6,6 +6,7 @@ import type { MostGamesReport } from "@/lib/insights/mostgames";
 import type { FairnessReport } from "@/lib/insights/fairness";
 import type { PrivacyClockReport } from "@/lib/insights/privacyClock";
 import type { CheckoutReport } from "@/lib/insights/checkouts";
+import type { ReminderReport } from "@/lib/insights/reminders";
 import type { ReachReport } from "@/lib/insights/reach";
 import type { VolunteerReport } from "@/lib/insights/volunteers";
 import type { PlayerLoad, PlayerLoadReport } from "@/lib/insights/playerload";
@@ -190,6 +191,11 @@ export function privacyClockSheets(r: PrivacyClockReport): Sheet[] {
 export function checkoutSheets(r: CheckoutReport): Sheet[] {
   const t = r.totals; const $ = (c: number) => Math.round(c) / 100;
   return [{ name: "Online checkouts", rows: [[`${r.from} to ${r.to}`], ["Started", t.started], ["Paid online", t.paid], ["Abandoned", t.abandoned], ["Still in progress", t.inProgress], ["Completion %", t.completionPct ?? ""], ["Abandoned value", $(t.abandonedCents)], ["Paid some other way", $(t.recoveredCents)], ["Still unpaid", $(t.stillUnpaidCents)], [], ["Method", "Started", "Paid", "Abandoned", "Completion %", "Abandoned value"], ...r.byMethod.map((m) => [m.method, m.started, m.paid, m.abandoned, m.completionPct ?? "", $(m.abandonedCents)]), [], ["Month", "Started", "Paid", "Abandoned"], ...r.byMonth.map((m) => [m.month, m.started, m.paid, m.abandoned]), [], ...r.notes.map((n) => [n])] }];
+}
+
+export function reminderSheets(r: ReminderReport): Sheet[] {
+  const t = r.totals; const $ = (c: number) => Math.round(c) / 100;
+  return [{ name: "Overdue reminders", rows: [[`${r.from} to ${r.to}`], ["Reminded", t.reminded], ["Paid", t.paid], ["Paid within a week of the last reminder", t.paidWithinWeek], ["Still unpaid", t.stillUnpaid], ["Paid within a week %", t.weekPct ?? ""], ["Paid %", t.paidPct ?? ""], ["Recovered", $(t.recoveredCents)], ["Still owing", $(t.outstandingCents)], [], ["Last reminder", "Reminded", "Paid within a week", "Paid later", "Still unpaid", "Paid within a week %", "Still owing"], ...r.byStage.map((s) => [s.label, s.reminded, s.paidWithinWeek, s.paidLater, s.stillUnpaid, s.weekPct ?? "", $(s.outstandingCents)]), [], ["Month", "Reminded", "Paid", "Paid %"], ...r.byMonth.map((m) => [m.month, m.reminded, m.paid, m.paidPct ?? ""]), [], ...r.notes.map((n) => [n])] }];
 }
 
 export function reachSheets(r: ReachReport): Sheet[] {
