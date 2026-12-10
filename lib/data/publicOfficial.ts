@@ -1,17 +1,18 @@
 // lib/data/publicOfficial.ts — the public page for an umpire or technical official: their name, the competitions they have
 // officiated in and the published matches, each linking to the match centre. Name, role, match and score only. Nothing
 // is shown for someone who has no published appointment (so the page can't be used to look people up).
+import type { Db } from "mongodb";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { PUBLIC_SC_STATUSES } from "@/lib/competitions/publicPlayerFootprint";
 import { memberPhotoIfConsented, memberPublicName } from "@/lib/data/matchPlayers";
-import { officialRoleLabel } from "@/lib/data/matchOfficials";
+import { officialGroup, officialRoleLabel, type OfficialGroup } from "@/lib/data/matchOfficials";
 
 type Doc = Record<string, unknown>;
 
-export interface OfficialMatch { fixtureId: string; dateTime: string | null; competitionName: string; round: number | null; home: string; away: string; homeScore: number | null; awayScore: number | null; role: string }
+export interface OfficialMatch { fixtureId: string; dateTime: string | null; competitionName: string; round: number | null; home: string; away: string; homeScore: number | null; awayScore: number | null; role: string; group: OfficialGroup; season: string }
 export interface OfficialSeasonRow { season: string; competitionName: string; seasonCompetitionId: string; matches: number; roles: string[] }
-export interface PublicOfficialProfile { memberId: string; name: string; photoUrl: string | null; totals: { matches: number; competitions: number }; seasons: OfficialSeasonRow[]; recentMatches: OfficialMatch[] }
+export interface PublicOfficialProfile { memberId: string; name: string; photoUrl: string | null; totals: { matches: number; competitions: number }; seasons: OfficialSeasonRow[]; recentMatches: OfficialMatch[]; /** Every match, for the person page. */ allMatches: OfficialMatch[] }
 
 export const OFFICIAL_MATCH_LIMIT = 50;
 
@@ -26,12 +27,14 @@ export function shapeOfficialProfile(o: {
     if (!slots.length) continue;
     const r = (f.result as Doc | null | undefined) ?? null;
     const c = o.comp(String(f.seasonCompetitionId));
-    matches.push({
-      fixtureId: String(f.fixtureId), dateTime: typeof f.scheduledStart === "string" ? f.scheduledStart : null, competitionName: c.competitionName,
-      round: typeof f.round === "number" ? f.round : null, home: o.teamName(String(f.homeTeamId)), away: o.teamName(String(f.awayTeamId)),
-      homeScore: typeof r?.homeScore === "number" ? r.homeScore : null, awayScore: typeof r?.awayScore === "number" ? r.awayScore : null,
-      role: [...new Set(slots.map((s) => officialRoleLabel(s as never)))].join(", "),
-    });
+    for (const slot of slots) {
+      matches.push({
+        fixtureId: String(f.fixtureId), dateTime: typeof f.scheduledStart === "string" ? f.scheduledStart : null, competitionName: c.competitionName, season: c.season,
+        round: typeof f.round === "number" ? f.round : null, home: o.teamName(String(f.homeTeamId)), away: o.teamName(String(f.awayTeamId)),
+        homeScore: typeof r?.homeScore === "number" ? r.homeScore : null, awayScore: typeof r?.awayScore === "number" ? r.awayScore : null,
+        role: officialRoleLabel(slot as never), group: officialGroup(slot as never),
+      });
+    }
   }
   matches.sort((a, b) => String(b.dateTime ?? "").localeCompare(String(a.dateTime ?? "")));
   const by = new Map<string, OfficialSeasonRow>();
@@ -44,12 +47,16 @@ export function shapeOfficialProfile(o: {
     by.set(scId, row);
   }
   const seasons = [...by.values()].sort((a, b) => b.season.localeCompare(a.season) || a.competitionName.localeCompare(b.competitionName));
-  return { memberId: o.memberId, name: o.name, photoUrl: o.photoUrl, totals: { matches: matches.length, competitions: seasons.length }, seasons, recentMatches: matches.slice(0, OFFICIAL_MATCH_LIMIT) };
+  return { memberId: o.memberId, name: o.name, photoUrl: o.photoUrl, totals: { matches: matches.length, competitions: seasons.length }, seasons, recentMatches: matches.slice(0, OFFICIAL_MATCH_LIMIT), allMatches: matches };
 }
 
 export async function getPublicOfficialProfile(memberId: string): Promise<PublicOfficialProfile | null> {
-  const id = memberId.trim(); if (!id || id.length > 80) return null;
   const db = (await clientPromise).db(dbName());
+  return loadOfficialProfile(db, memberId);
+}
+
+export async function loadOfficialProfile(db: Db, memberId: string): Promise<PublicOfficialProfile | null> {
+  const id = memberId.trim(); if (!id || id.length > 80) return null;
   const member = (await db.collection("members").findOne({ memberId: id }, { projection: { memberId: 1, personalInfo: 1, consents: 1, "preferences.photoConsent": 1, "privacy.protected": 1 } })) as Doc | null;
   if (!member) return null;
   const fixtures = (await db.collection("league_fixtures").find({ published: true, umpires: { $elemMatch: { umpireId: id, allocationStatus: { $ne: "declined" } } } }, { projection: { fixtureId: 1, seasonCompetitionId: 1, round: 1, homeTeamId: 1, awayTeamId: 1, scheduledStart: 1, result: 1, umpires: 1 } }).limit(1500).toArray()) as Doc[];

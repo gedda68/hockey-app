@@ -18,9 +18,11 @@ export const PROFILE_GAME_LIMIT = 40;
 
 /** Pure: lineups + fixtures + names into the profile rows. Only published fixtures are ever passed in. */
 export function shapeProfile(o: {
+  limit?: number;
   memberId: string; name: string; teams: string[]; hasPlayerPage: boolean;
   lineups: Doc[]; fixtureById: Map<string, Doc>; teamName: (id: string) => string; compOf: (scId: string) => { competition: string; season: string };
 }): PersonProfile {
+  const limit = o.limit ?? PROFILE_GAME_LIMIT;
   const games: ProfileGame[] = [];
   for (const l of o.lineups) {
     const f = o.fixtureById.get(String(l.fixtureId)); if (!f) continue;
@@ -44,11 +46,11 @@ export function shapeProfile(o: {
     by.set(k, s);
   }
   const seasons = [...by.values()].sort((a, b) => b.season.localeCompare(a.season) || a.competition.localeCompare(b.competition));
-  return { memberId: o.memberId, name: o.name, teams: o.teams, seasons, games: games.slice(0, PROFILE_GAME_LIMIT), totals: { played: games.filter((g) => g.role === "Player").length, coached: games.filter((g) => g.role !== "Player").length }, hasPlayerPage: o.hasPlayerPage };
+  return { memberId: o.memberId, name: o.name, teams: o.teams, seasons, games: games.slice(0, limit), totals: { played: games.filter((g) => g.role === "Player").length, coached: games.filter((g) => g.role !== "Player").length }, hasPlayerPage: o.hasPlayerPage };
 }
 
 /** DB: null when this person isn't publicly findable on this site. */
-export async function loadPersonProfile(db: Db, memberId: string, allowedClubIds: string[] | null): Promise<PersonProfile | null> {
+export async function loadPersonProfile(db: Db, memberId: string, allowedClubIds: string[] | null, gameLimit = PROFILE_GAME_LIMIT): Promise<PersonProfile | null> {
   const id = memberId.trim(); if (!id || id.length > 80) return null;
   const m = (await db.collection("members").findOne({ memberId: id }, { projection: { memberId: 1, "personalInfo.firstName": 1, "personalInfo.lastName": 1, "personalInfo.displayName": 1, "personalInfo.dateOfBirth": 1, "privacy.listedInClubSearch": 1, "membership.clubId": 1, clubId: 1 } })) as Doc | null;
   if (!m) return null;
@@ -81,6 +83,7 @@ export async function loadPersonProfile(db: Db, memberId: string, allowedClubIds
   const scById = new Map(scs.map((s) => [String(s.seasonCompetitionId), s]));
 
   return shapeProfile({
+    limit: gameLimit,
     memberId: id, name, hasPlayerPage: !!fp,
     teams: [...new Set([...teamDocsInScope, ...(fp ? fp.teamIds.map((t) => tName.get(t) ?? "").filter(Boolean) : [])])].slice(0, 6),
     lineups: scoped, fixtureById: new Map(visibleFixtures.map((f) => [String(f.fixtureId), f])),
