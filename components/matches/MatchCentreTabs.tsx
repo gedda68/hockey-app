@@ -10,6 +10,7 @@ import type { PublicTeamStats } from "@/lib/data/matches";
 import { buildMatchTimeline } from "@/lib/competitions/matchTimeline";
 import { roleTag } from "@/lib/competitions/matchStats";
 import ShootoutTab from "@/components/matches/ShootoutTab";
+import { DECIDED_BY_LABEL } from "@/lib/competitions/finalOutcome";
 import { hasShootout } from "@/lib/competitions/shootout";
 
 type TabKey = "summary" | "timeline" | "shootout" | "umpires" | "teamsheets" | "stats";
@@ -143,6 +144,23 @@ export default function MatchCentreTabs({
             <p className="mt-2 font-bold">{match.division}</p>
             <p className="mt-1 text-sm text-white/70">Round {String(match.round)}</p>
           </div>
+
+          {match.finalDecision ? (
+            <div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-white @xl:col-span-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-white/60">How it was decided</p>
+              <p className="mt-2 font-bold">{DECIDED_BY_LABEL[match.finalDecision.decidedBy]}</p>
+              {match.finalDecision.declaredDraw ? <p className="mt-1 text-sm text-white/70">Declared a draw: {match.finalDecision.declaredDraw.reason}. Both teams share the higher position.</p> : null}
+              <p className="mt-2 text-sm text-white/80">Full time: {match.finalDecision.regulation.home}–{match.finalDecision.regulation.away}</p>
+              {match.finalDecision.periods.length > 0 ? (
+                <ol className="mt-1 space-y-0.5 text-sm text-white/80">
+                  {match.finalDecision.periods.map((p, i) => (
+                    <li key={i}>{p.label}{p.players ? ` (${p.players} v ${p.players})` : ""}: {p.homeGoals}–{p.awayGoals}</li>
+                  ))}
+                </ol>
+              ) : null}
+              {match.finalDecision.shootout ? <p className="mt-1 text-sm text-white/80">Shootout: {match.finalDecision.shootout.home}–{match.finalDecision.shootout.away}{match.finalDecision.shootout.suddenDeath.length ? ` (sudden death after ${match.finalDecision.shootout.takers} each)` : ""}</p> : null}
+            </div>
+          ) : null}
         </section>
       ) : null}
 
