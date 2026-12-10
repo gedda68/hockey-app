@@ -13,9 +13,13 @@ export const isPcGoal = (e: Doc): boolean => e.kind === "goal" && /penalty corne
 export interface PcRow { teamId: string; name: string; awarded: number; goals: number; conversionPct: number | null }
 export interface PlayerRow { memberId: string; name: string; teamName: string; points: number; firsts: number }
 export interface ScorerRow { memberId: string; name: string; teamName: string; goals: number; pcGoals: number }
+export interface StrokeRow { teamId: string; name: string; taken: number; goals: number; conversionPct: number | null }
+export interface KeeperRow { memberId: string; name: string; teamName: string; saves: number }
+export interface TeamCards { teamId: string; name: string; green: number; yellow: number; red: number }
 export interface DivisionStats {
   id: string; name: string; games: number; goals: number;
   pcAwarded: number; pcGoals: number; pcConversionPct: number | null; pcGamesRecorded: number; pcByTeam: PcRow[];
+  strokes: { taken: number; goals: number; conversionPct: number | null; byTeam: StrokeRow[] }; saves: number; topKeepers: KeeperRow[]; cardsByTeam: TeamCards[];
   topVotes: PlayerRow[]; topScorers: ScorerRow[]; cards: { green: number; yellow: number; red: number };
 }
 export interface TournamentStats { id: string; name: string; games: number; goals: number; goalsPerGame: number | null; drawnPct: number | null; shootouts: number; forfeits: number; biggestMargin: number }
@@ -35,10 +39,12 @@ export function matchStatsReport(o: {
 
   const divisions: DivisionStats[] = [];
   for (const [id, fx] of byDiv) {
-    const d: DivisionStats = { id, name: o.names.get(id) ?? id, games: 0, goals: 0, pcAwarded: 0, pcGoals: 0, pcConversionPct: null, pcGamesRecorded: 0, pcByTeam: [], topVotes: [], topScorers: [], cards: { green: 0, yellow: 0, red: 0 } };
+    const d: DivisionStats = { id, name: o.names.get(id) ?? id, games: 0, goals: 0, pcAwarded: 0, pcGoals: 0, pcConversionPct: null, pcGamesRecorded: 0, pcByTeam: [], strokes: { taken: 0, goals: 0, conversionPct: null, byTeam: [] }, saves: 0, topKeepers: [], cardsByTeam: [], topVotes: [], topScorers: [], cards: { green: 0, yellow: 0, red: 0 } };
     const team = new Map<string, PcRow>();
     const row = (tid: string) => team.get(tid) ?? (team.set(tid, { teamId: tid, name: o.teamName(tid), awarded: 0, goals: 0, conversionPct: null }), team.get(tid)!);
     const scorers = new Map<string, ScorerRow>();
+    const strokes = new Map<string, StrokeRow>(), keepers = new Map<string, KeeperRow>(), tcards = new Map<string, TeamCards>();
+    const bump = <T,>(m: Map<string, T>, k: string, mk: () => T) => m.get(k) ?? (m.set(k, mk()), m.get(k)!);
     for (const f of fx) {
       const res = (f.result ?? {}) as Doc;
       if (String(res.resultType ?? "normal") !== "normal") continue;
@@ -51,6 +57,18 @@ export function matchStatsReport(o: {
       if (recorded) d.pcGamesRecorded++;
       for (const e of (f.matchEvents ?? []) as Doc[]) {
         if (e.kind === "green_card") d.cards.green++; else if (e.kind === "yellow_card") d.cards.yellow++; else if (e.kind === "red_card") d.cards.red++;
+        if (e.kind === "green_card" || e.kind === "yellow_card" || e.kind === "red_card") {
+          const tid = String(e.teamId ?? ""), c = bump(tcards, tid, () => ({ teamId: tid, name: o.teamName(tid), green: 0, yellow: 0, red: 0 }));
+          if (e.kind === "green_card") c.green++; else if (e.kind === "yellow_card") c.yellow++; else c.red++;
+        }
+        if (e.kind === "penalty_stroke_goal" || e.kind === "penalty_stroke_miss") {
+          const tid = String(e.teamId ?? ""), s = bump(strokes, tid, () => ({ teamId: tid, name: o.teamName(tid), taken: 0, goals: 0, conversionPct: null }));
+          s.taken++; d.strokes.taken++; if (e.kind === "penalty_stroke_goal") { s.goals++; d.strokes.goals++; }
+        }
+        if (e.kind === "gk_save" && e.memberId) {
+          d.saves++;
+          bump(keepers, String(e.memberId), () => ({ memberId: String(e.memberId), name: o.memberName(String(e.memberId)), teamName: o.teamName(String(e.teamId ?? "")), saves: 0 })).saves++;
+        }
         if (e.kind !== "goal" && e.kind !== "penalty_stroke_goal") continue;
         if (!e.memberId) continue;
         const sc = scorers.get(String(e.memberId)) ?? (scorers.set(String(e.memberId), { memberId: String(e.memberId), name: o.memberName(String(e.memberId)), teamName: o.teamName(String(e.teamId ?? "")), goals: 0, pcGoals: 0 }), scorers.get(String(e.memberId))!);
@@ -61,6 +79,10 @@ export function matchStatsReport(o: {
     // Conversion only counts games where corners were recorded, so a game with no corner count can't inflate it.
     d.pcConversionPct = pct(d.pcGoals, d.pcAwarded);
     d.pcByTeam = [...team.values()].map((t) => ({ ...t, conversionPct: pct(t.goals, t.awarded) })).filter((t) => t.awarded > 0).sort((a, b) => (b.conversionPct ?? -1) - (a.conversionPct ?? -1) || b.awarded - a.awarded);
+    d.strokes.conversionPct = pct(d.strokes.goals, d.strokes.taken);
+    d.strokes.byTeam = [...strokes.values()].map((s) => ({ ...s, conversionPct: pct(s.goals, s.taken) })).sort((a, b) => b.taken - a.taken || a.name.localeCompare(b.name));
+    d.topKeepers = [...keepers.values()].sort((a, b) => b.saves - a.saves || a.name.localeCompare(b.name)).slice(0, TOP_SCORERS);
+    d.cardsByTeam = [...tcards.values()].sort((a, b) => b.red - a.red || b.yellow - a.yellow || b.green - a.green || a.name.localeCompare(b.name));
     d.topScorers = [...scorers.values()].sort((a, b) => b.goals - a.goals || b.pcGoals - a.pcGoals || a.name.localeCompare(b.name)).slice(0, TOP_SCORERS);
 
     const pts = new Map<string, PlayerRow>();
@@ -82,6 +104,7 @@ export function matchStatsReport(o: {
   t.pcConversionPct = pct(t.pcGoals, t.pcAwarded);
   const notes: string[] = [];
   if (divisions.some((d) => d.games && !d.pcGamesRecorded)) notes.push("Penalty corner conversion needs corners awarded to be recorded for each game; divisions with none recorded show a dash.");
+  notes.push("Penalty strokes and goalkeeper saves come from the events the scorer records; a game with no events recorded adds nothing, so treat low counts with care.");
   notes.push("A penalty corner goal is a goal whose note says it came from a penalty corner.");
   notes.push("Vote points are the 3-2-1 points from team and umpire votes in closed rounds.");
   const tournaments: TournamentStats[] = (o.tournaments ?? []).map((tn) => {

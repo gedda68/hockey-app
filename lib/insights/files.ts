@@ -113,6 +113,9 @@ export function matchStatsSheets(m: MatchStatsReport): Sheet[] {
   sheets.push({ name: "Best on ground votes", rows: [["Division", "Rank", "Player", "Team", "Points", "Firsts"], ...m.divisions.flatMap((d) => d.topVotes.map((p, i) => [d.name, i + 1, p.name, p.teamName, p.points, p.firsts]))] });
   sheets.push({ name: "Top scorers", rows: [["Division", "Rank", "Player", "Team", "Goals", "From corners"], ...m.divisions.flatMap((d) => d.topScorers.map((p, i) => [d.name, i + 1, p.name, p.teamName, p.goals, p.pcGoals]))] });
   sheets.push({ name: "Corners by team", rows: [["Division", "Team", "Awarded", "Goals", "Conversion %"], ...m.divisions.flatMap((d) => d.pcByTeam.map((t) => [d.name, t.name, t.awarded, t.goals, t.conversionPct ?? ""]))] });
+  sheets.push({ name: "Penalty strokes", rows: [["Division", "Team", "Taken", "Scored", "Conversion %"], ...m.divisions.flatMap((d) => [[d.name, "All teams", d.strokes.taken, d.strokes.goals, d.strokes.conversionPct ?? ""], ...d.strokes.byTeam.map((t) => [d.name, t.name, t.taken, t.goals, t.conversionPct ?? ""])])] });
+  sheets.push({ name: "Goalkeeper saves", rows: [["Division", "Rank", "Goalkeeper", "Team", "Saves"], ...m.divisions.flatMap((d) => d.topKeepers.map((k, i) => [d.name, i + 1, k.name, k.teamName, k.saves]))] });
+  sheets.push({ name: "Cards by team", rows: [["Division", "Team", "Green", "Yellow", "Red"], ...m.divisions.flatMap((d) => d.cardsByTeam.map((t) => [d.name, t.name, t.green, t.yellow, t.red]))] });
   if (m.tournaments.length) sheets.push({ name: "Tournaments", rows: [["Tournament", "Games", "Goals", "Goals a game", "Drawn %", "Shootouts", "Forfeits", "Biggest margin"], ...m.tournaments.map((t) => [t.name, t.games, t.goals, t.goalsPerGame ?? "", t.drawnPct ?? "", t.shootouts, t.forfeits, t.biggestMargin])] });
   return sheets;
 }

@@ -25,6 +25,19 @@ describe("matchStatsReport", () => {
     expect(d.topVotes).toHaveLength(10);
     expect(d.topVotes[0]).toMatchObject({ memberId: "m2", points: 5 });
   });
+  it("counts penalty strokes, goalkeeper saves and cards by team", () => {
+    const ev = [
+      { kind: "penalty_stroke_goal", memberId: "m1", teamId: "a" }, { kind: "penalty_stroke_miss", memberId: "m3", teamId: "a" }, { kind: "penalty_stroke_miss", memberId: "m4", teamId: "b" },
+      { kind: "gk_save", memberId: "k1", teamId: "b" }, { kind: "gk_save", memberId: "k1", teamId: "b" }, { kind: "gk_save", memberId: "k2", teamId: "a" },
+      { kind: "yellow_card", memberId: "m1", teamId: "a" }, { kind: "red_card", memberId: "m4", teamId: "b" }, { kind: "green_card", memberId: "m4", teamId: "b" },
+    ];
+    const d = matchStatsReport({ ...base, fixtures: [fx("f1", "sc1", ev)], teamStats: [], rounds: [] }).divisions[0];
+    expect(d.strokes).toMatchObject({ taken: 3, goals: 1, conversionPct: 33.3 });
+    expect(d.strokes.byTeam[0]).toMatchObject({ teamId: "a", taken: 2, goals: 1, conversionPct: 50 });
+    expect(d.saves).toBe(3);
+    expect(d.topKeepers[0]).toMatchObject({ memberId: "k1", saves: 2, teamName: "T-b" });
+    expect(d.cardsByTeam[0]).toMatchObject({ teamId: "b", green: 1, yellow: 0, red: 1 });
+  });
   it("summarises tournaments, counting forfeits apart", () => {
     const r = matchStatsReport({ ...base, fixtures: [], teamStats: [], rounds: [], tournaments: [{ id: "t", name: "State champs", fixtures: [{ status: "completed", result: { resultType: "normal", homeScore: 3, awayScore: 3, shootoutHomeScore: 2, shootoutAwayScore: 1 } }, { status: "completed", result: { resultType: "forfeit" } }] }] });
     expect(r.tournaments[0]).toMatchObject({ games: 1, goals: 6, shootouts: 1, forfeits: 1, drawnPct: 100 });
