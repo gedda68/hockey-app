@@ -9,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Archive, Download, FileSpreadsheet, Loader2, Printer } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
+import type { MostGamesReport } from "@/lib/insights/mostgames";
 import type { FairnessReport } from "@/lib/insights/fairness";
 import type { PrivacyClockReport } from "@/lib/insights/privacyClock";
 import type { CheckoutReport } from "@/lib/insights/checkouts";
@@ -34,12 +35,12 @@ import type { OfficialsReport } from "@/lib/insights/officials";
 import type { SquadReport } from "@/lib/insights/squads";
 import { GROUPS, GROUP_LABEL, STATUS_LABEL, type TargetsReport } from "@/lib/insights/targets";
 
-type Kind = "sales" | "money" | "cash" | "counts" | "targets" | "forecast" | "channels" | "leaving" | "families" | "catchment" | "engagement" | "safety" | "squads" | "officials" | "competition" | "assocmoney" | "officiating" | "league" | "matchstats" | "sitestats" | "playerload" | "trends" | "volunteers" | "checkouts" | "reach" | "privacyclock" | "fairness";
+type Kind = "sales" | "money" | "cash" | "counts" | "targets" | "forecast" | "channels" | "leaving" | "families" | "catchment" | "engagement" | "safety" | "squads" | "officials" | "competition" | "assocmoney" | "officiating" | "league" | "matchstats" | "sitestats" | "playerload" | "trends" | "volunteers" | "checkouts" | "reach" | "privacyclock" | "fairness" | "mostgames";
 type League = { season: string; minSquad: number; rows: ClubRow[]; summary: Record<string, number> };
 type Money = MoneyReport & { budget: { incomeCents: number; expenseCents: number } };
 interface Snap { snapshotId: string; kind: Kind; title: string; label: string; createdAt: string; auto: boolean; organisation: string; params: { year: number; season: string } }
 
-const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash", counts: "Members and players", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injuries", squads: "Squad health", officials: "Officials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table", matchstats: "Match statistics", sitestats: "Site statistics", playerload: "Games per player", trends: "Ladder and scoring trends", volunteers: "Volunteer shifts and hours", checkouts: "Online checkouts", reach: "Notification reach", privacyclock: "Privacy deadlines", fairness: "Selection fairness" };
+const LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash", counts: "Members and players", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injuries", squads: "Squad health", officials: "Officials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table", matchstats: "Match statistics", sitestats: "Site statistics", playerload: "Games per player", trends: "Ladder and scoring trends", volunteers: "Volunteer shifts and hours", checkouts: "Online checkouts", reach: "Notification reach", privacyclock: "Privacy deadlines", fairness: "Selection fairness", mostgames: "Most games in a year" };
 const card = "rounded-2xl border-2 border-slate-100 bg-white p-5";
 const th = "px-2 py-2 text-left text-xs font-black uppercase tracking-wide text-slate-500";
 const td = "px-2 py-2 text-sm text-slate-800";
@@ -414,6 +415,31 @@ function CompetitionView({ d }: { d: CompetitionReport }) {
   );
 }
 
+function MostGamesView({ d }: { d: MostGamesReport }) {
+  const t = d.totals, pv = d.previous; const chg = (v: number | null) => (v == null ? "" : `${v > 0 ? "+" : ""}${v}% on ${pv?.year}`);
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Tile label={`Games played ${t.year}`} value={String(t.matches)} note={chg(d.change.matches)} />
+        <Tile label="Players" value={String(t.players)} note={chg(d.change.players)} />
+        <Tile label="Player appearances" value={String(t.appearances)} note={chg(d.change.appearances)} />
+        <Tile label="Average games each" value={t.avgPerPlayer == null ? "–" : String(t.avgPerPlayer)} note={`most: ${t.mostGames}`} />
+      </div>
+      <section className={card}>
+        <h3 className="mb-2 font-black text-slate-800">Top 25 members by games played in {d.year}</h3>
+        <Table head={["#", "Member", "Games", "Share of games", "Teams", "Club"]} rows={d.top.map((x) => [x.rank, x.name, x.games, x.share == null ? "–" : `${x.share}%`, x.teams.join(", "), x.clubs.join(", ")])} empty="No completed games with line-ups for this year." />
+      </section>
+      {pv && (
+        <section className={card}>
+          <h3 className="mb-2 font-black text-slate-800">Year totals</h3>
+          <Table head={["Year", "Games played", "Players", "Player appearances", "Average each", "Most by one player"]} rows={[[t.year, t.matches, t.players, t.appearances, t.avgPerPlayer ?? "–", t.mostGames], [pv.year, pv.matches, pv.players, pv.appearances, pv.avgPerPlayer ?? "–", pv.mostGames]]} empty="" />
+        </section>
+      )}
+      <ul className="list-disc pl-5 text-xs text-slate-500">{d.notes.map((x) => <li key={x}>{x}</li>)}</ul>
+    </div>
+  );
+}
+
 function FairnessView({ d }: { d: FairnessReport }) {
   const p = (v: number | null, suf = "") => (v == null ? "–" : `${v}${suf}`);
   const r = d.rep, t = d.draft; const flagged = r.byClub.filter((c) => c.flagged).length;
@@ -771,7 +797,7 @@ function Insights() {
 
   const base = scope ? `/api/admin/insights/${scope.type}/${encodeURIComponent(scope.id)}` : "";
   const qsYear = `year=${year}&season=${year}&minSquad=${minSquad}${kindUsesOpening(kind) && opening.trim() ? `&opening=${encodeURIComponent(opening.trim())}` : ""}`;
-  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "fairness", "volunteers", "checkouts", "reach", "privacyclock", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "sitestats", "playerload", "volunteers", "checkouts", "reach", "privacyclock", "archive"]), [scope]);
+  const tabs: (Kind | "archive")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "fairness", "mostgames", "volunteers", "checkouts", "reach", "privacyclock", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "sitestats", "playerload", "mostgames", "volunteers", "checkouts", "reach", "privacyclock", "archive"]), [scope]);
 
   const load = useCallback(async () => {
     if (!base) return;
@@ -800,7 +826,7 @@ function Insights() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
     finally { setBusy(false); }
   }
-  const view = (k: Kind, d: unknown, live = false) => k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : k === "cash" ? <CashView d={d as CashForecast} /> : k === "targets" ? <TargetsView d={d as TargetsReport} busy={busy} onLock={live ? () => void lock() : undefined} onClear={live ? () => void lock(true) : undefined} /> : k === "forecast" ? <ForecastView d={d as Forecast} /> : k === "channels" ? <ChannelsView d={d as ChannelsReport} /> : k === "leaving" ? <LeavingView d={d as LeavingReport} base={base} live={live} /> : k === "families" ? <FamiliesView d={d as FamilyReport} /> : k === "catchment" ? <CatchmentView d={d as CatchmentReport} /> : k === "safety" ? <SafetyView d={d as SafetyReport} /> : k === "engagement" ? <EngagementView d={d as EngagementReport} /> : k === "fairness" ? <FairnessView d={d as FairnessReport} /> : k === "privacyclock" ? <PrivacyClockView d={d as PrivacyClockReport} /> : k === "checkouts" ? <CheckoutsView d={d as CheckoutReport} /> : k === "reach" ? <ReachView d={d as ReachReport} /> : k === "volunteers" ? <VolunteersView d={d as VolunteerReport} /> : k === "playerload" ? <PlayerLoadView d={d as PlayerLoadReport} /> : k === "trends" ? <TrendsView d={d as TrendsReport} /> : k === "sitestats" ? <SiteStatsView d={d as SiteStatsReport} /> : k === "matchstats" ? <MatchStatsView d={d as MatchStatsReport} /> : k === "competition" ? <CompetitionView d={d as CompetitionReport} /> : k === "assocmoney" ? <AssocMoneyView d={d as AssocMoneyReport} /> : k === "officiating" ? <OfficiatingView d={d as OfficiatingCoverReport} /> : k === "squads" ? <SquadsView d={d as SquadReport} /> : k === "officials" ? <OfficialsView d={d as OfficialsReport} /> : <CountsView d={d as CountsHistory} />;
+  const view = (k: Kind, d: unknown, live = false) => k === "sales" ? <SalesView d={d as SalesReport} /> : k === "money" ? <MoneyView d={d as Money} /> : k === "league" ? <LeagueView d={d as League} /> : k === "cash" ? <CashView d={d as CashForecast} /> : k === "targets" ? <TargetsView d={d as TargetsReport} busy={busy} onLock={live ? () => void lock() : undefined} onClear={live ? () => void lock(true) : undefined} /> : k === "forecast" ? <ForecastView d={d as Forecast} /> : k === "channels" ? <ChannelsView d={d as ChannelsReport} /> : k === "leaving" ? <LeavingView d={d as LeavingReport} base={base} live={live} /> : k === "families" ? <FamiliesView d={d as FamilyReport} /> : k === "catchment" ? <CatchmentView d={d as CatchmentReport} /> : k === "safety" ? <SafetyView d={d as SafetyReport} /> : k === "engagement" ? <EngagementView d={d as EngagementReport} /> : k === "mostgames" ? <MostGamesView d={d as MostGamesReport} /> : k === "fairness" ? <FairnessView d={d as FairnessReport} /> : k === "privacyclock" ? <PrivacyClockView d={d as PrivacyClockReport} /> : k === "checkouts" ? <CheckoutsView d={d as CheckoutReport} /> : k === "reach" ? <ReachView d={d as ReachReport} /> : k === "volunteers" ? <VolunteersView d={d as VolunteerReport} /> : k === "playerload" ? <PlayerLoadView d={d as PlayerLoadReport} /> : k === "trends" ? <TrendsView d={d as TrendsReport} /> : k === "sitestats" ? <SiteStatsView d={d as SiteStatsReport} /> : k === "matchstats" ? <MatchStatsView d={d as MatchStatsReport} /> : k === "competition" ? <CompetitionView d={d as CompetitionReport} /> : k === "assocmoney" ? <AssocMoneyView d={d as AssocMoneyReport} /> : k === "officiating" ? <OfficiatingView d={d as OfficiatingCoverReport} /> : k === "squads" ? <SquadsView d={d as SquadReport} /> : k === "officials" ? <OfficialsView d={d as OfficialsReport} /> : <CountsView d={d as CountsHistory} />;
   const years = Array.from({ length: 8 }, (_, i) => defaultYear() - i);
 
   return (
