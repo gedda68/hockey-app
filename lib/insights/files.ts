@@ -2,6 +2,7 @@
 // Downloadable files for board packs and AGMs: one CSV per report, and one workbook with every report on its own sheet.
 
 import type { SiteStatsReport } from "@/lib/insights/sitestats";
+import type { FairnessReport } from "@/lib/insights/fairness";
 import type { PrivacyClockReport } from "@/lib/insights/privacyClock";
 import type { CheckoutReport } from "@/lib/insights/checkouts";
 import type { ReachReport } from "@/lib/insights/reach";
@@ -157,6 +158,14 @@ export function volunteerSheets(r: VolunteerReport): Sheet[] {
   return [
     { name: "Volunteers", rows: [[`${r.from} to ${r.to}`], ["Shifts", t.shifts], ["Places needed", t.places], ["Places filled", t.filled], ["Unfilled", t.unfilled], ["Fill rate %", t.fillPct ?? ""], ["Hours given", t.hoursGiven], ["Volunteers", t.volunteers], ["Average hours each", t.avgHoursEach ?? ""], ["Cover requests open", t.needCover], ["Unfilled places still to come", t.upcomingUnfilled], ["Share of hours by the top 10% of volunteers", r.topSharePct ?? ""], [], ["Kind of shift", "Shifts", "Places", "Filled", "Fill %", "Hours"], ...r.byKind.map((k) => [k.kind, k.shifts, k.places, k.filled, k.fillPct ?? "", k.hours]), [], ["Month", "Shifts", "Places", "Filled", "Fill %"], ...r.byMonth.map((m) => [m.month, m.shifts, m.places, m.filled, m.fillPct ?? ""]), [], ...r.notes.map((n) => [n])] },
     { name: "Top volunteers", rows: [["Volunteer", "Shifts", "Hours"], ...r.top.map((p) => [p.name, p.shifts, p.hours])] },
+  ];
+}
+
+export function fairnessSheets(r: FairnessReport): Sheet[] {
+  return [
+    { name: "Rep squads by club", rows: [[`Season ${r.season}`], ["Club", "Nominated", "Selected", "Selection %", "Share of nominations %", "Share of squad places %", "Flag"], ...r.rep.byClub.map((c) => [c.club, c.nominated, c.selected, c.selectionPct ?? "", c.shareOfNominatedPct ?? "", c.shareOfSelectedPct ?? "", c.flagged ? "Look into" : ""]), [], ...r.notes.map((n) => [n])] },
+    { name: "Draft by club", rows: [["Club", "Picks made", "Players signed", "Released early", "Contracts completed", "Picks traded in", "Picks traded out"], ...r.draft.byClub.map((c) => [c.club, c.picks, c.signed, c.released, c.completed, c.tradedIn, c.tradedOut])] },
+    { name: "Draft outcomes", rows: [["Drafts", r.draft.drafts], ["In the pool", r.draft.pool], ["Drafted", r.draft.drafted], ["Not drafted", r.draft.undrafted], ["Declined", r.draft.declined], ["Active contracts", r.draft.contractsActive], ["Released early", r.draft.contractsReleased], ["Completed", r.draft.contractsCompleted], ["Pick spread (most minus fewest)", r.draft.pickSpread ?? ""]] },
   ];
 }
 
