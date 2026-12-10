@@ -87,12 +87,15 @@ export function catchmentReport(now: AddressPerson[], before: AddressPerson[], s
 // ── Safety and injuries ────────────────────────────────────────────────────────
 
 export interface IncidentLite { occurredAt: string; category: string; severity: string; status: string }
-export interface InjuryLite { occurredAt: string; bodyPart: string; severity: string; status: string }
+export interface InjuryLite { occurredAt: string; bodyPart: string; severity: string; status: string; teamId?: string }
 export interface SafetyReport {
   from: string; to: string; players: number;
   months: { month: string; incidents: number; injuries: number }[];
   incidents: { total: number; previous: number; changePct: number | null; open: number; openOver30Days: number; highOpen: number; byCategory: { label: string; count: number }[]; bySeverity: { label: string; count: number }[]; byStatus: { label: string; count: number }[] };
   injuries: { total: number; previous: number; changePct: number | null; active: number; per100Players: number | null; byBodyPart: { label: string; count: number }[]; bySeverity: { label: string; count: number }[] };
+  /** Injuries by team (only those recorded against a team). Counts only: nobody is named. */
+  byTeam: { teamId: string; team: string; injuries: number; active: number; moderateOrWorse: number }[];
+  injuriesWithoutTeam: number;
   notes: string[];
 }
 const CONFIDENTIAL = "Conduct and child safety (confidential)";
@@ -102,7 +105,7 @@ const change = (a: number, b: number) => (b > 0 ? Math.round(((a - b) / b) * 100
 const monthsBetween = (from: string, to: string) => { const out: string[] = []; let [y, m] = [Number(from.slice(0, 4)), Number(from.slice(5, 7))]; const end = to.slice(0, 7); for (let i = 0; i < 36; i++) { const k = `${y}-${String(m).padStart(2, "0")}`; out.push(k); if (k >= end) break; if (++m > 12) { m = 1; y++; } } return out; };
 const shiftYear = (d: string, n: number) => `${Number(d.slice(0, 4)) + n}${d.slice(4)}`;
 
-export function safetyReport(o: { incidents: IncidentLite[]; injuries: InjuryLite[]; from: string; to: string; players: number; today: string }): SafetyReport {
+export function safetyReport(o: { incidents: IncidentLite[]; injuries: InjuryLite[]; from: string; to: string; players: number; today: string; teamName?: (id: string) => string }): SafetyReport {
   const inRange = <T extends { occurredAt: string }>(xs: T[], a: string, b: string) => xs.filter((x) => day(x.occurredAt) >= a && day(x.occurredAt) <= b);
   const pf = shiftYear(o.from, -1), pt = shiftYear(o.to, -1);
   const inc = inRange(o.incidents, o.from, o.to), inj = inRange(o.injuries, o.from, o.to);
@@ -114,6 +117,8 @@ export function safetyReport(o: { incidents: IncidentLite[]; injuries: InjuryLit
     months: monthsBetween(o.from, o.to).map((m) => ({ month: m, incidents: inc.filter((x) => day(x.occurredAt).startsWith(m)).length, injuries: inj.filter((x) => day(x.occurredAt).startsWith(m)).length })),
     incidents: { total: inc.length, previous: incPrev, changePct: change(inc.length, incPrev), open: open.length, openOver30Days: open.filter((x) => day(x.occurredAt) < cut).length, highOpen: open.filter((x) => x.severity === "high").length, byCategory: tally(inc.map((x) => catLabel(x.category))), bySeverity: tally(inc.map((x) => x.severity)), byStatus: tally(inc.map((x) => x.status)) },
     injuries: { total: inj.length, previous: injPrev, changePct: change(inj.length, injPrev), active: inj.filter((x) => x.status !== "cleared").length, per100Players: o.players > 0 ? Math.round((inj.length / o.players) * 1000) / 10 : null, byBodyPart: tally(inj.map((x) => x.bodyPart.toLowerCase().replace(/^./, (c) => c.toUpperCase())), 8), bySeverity: tally(inj.map((x) => x.severity)) },
+    byTeam: [...inj.reduce((m, x) => { if (x.teamId) { const e = m.get(x.teamId) ?? { teamId: x.teamId, team: o.teamName?.(x.teamId) ?? x.teamId, injuries: 0, active: 0, moderateOrWorse: 0 }; e.injuries++; if (x.status !== "cleared") e.active++; if (x.severity !== "minor") e.moderateOrWorse++; m.set(x.teamId, e); } return m; }, new Map<string, { teamId: string; team: string; injuries: number; active: number; moderateOrWorse: number }>()).values()].sort((a, b) => b.injuries - a.injuries || a.team.localeCompare(b.team)),
+    injuriesWithoutTeam: inj.filter((x) => !x.teamId).length,
     notes: ["Counts only: nobody is named. Conduct and child-safety reports are shown together so they can't be told apart.", "Compared with the same period a year earlier. Reports only exist for what people have entered."],
   };
 }
