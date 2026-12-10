@@ -35,6 +35,17 @@ describe("reminder report", () => {
     expect(r.byStage.map((s) => [s.stage, s.reminded])).toEqual([[1, 2], [7, 1], [14, 1]]);
     expect(r.byStage[0]).toMatchObject({ paidWithinWeek: 1, paidLater: 1 });
   });
+  it("compares each reminder on its own when dates were recorded", () => {
+    const rep = reminderReport({ ...R, items: [
+      { ...it_("pay:1", [1, 7], "2027-02-08T00:00:00Z", "2027-02-10T00:00:00Z"), history: [{ stage: 1, at: "2027-02-01T00:00:00Z" }, { stage: 7, at: "2027-02-08T00:00:00Z" }] },
+      { ...it_("pay:2", [1], "2027-02-01T00:00:00Z", null), history: [{ stage: 1, at: "2027-02-01T00:00:00Z" }] },
+      it_("pay:3", [1], "2027-02-01T00:00:00Z", "2027-02-02T00:00:00Z"),
+    ] });
+    expect(rep.perReminder).toEqual([
+      { stage: 1, label: "1 day overdue", sent: 2, paidWithinWeek: 0, stillUnpaid: 1, weekPct: 0 },
+      { stage: 7, label: "7 days overdue", sent: 1, paidWithinWeek: 1, stillUnpaid: 0, weekPct: 100 },
+    ]);
+  });
   it("handles nothing sent", () => {
     const e = reminderReport({ ...R, items: [] });
     expect(e.totals.reminded).toBe(0); expect(e.totals.weekPct).toBeNull(); expect(e.byStage).toEqual([]);

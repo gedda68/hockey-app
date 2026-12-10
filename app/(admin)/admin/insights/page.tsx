@@ -525,6 +525,7 @@ function RemindersView({ d }: { d: ReminderReport }) {
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <section className={card}><h3 className="mb-2 font-black text-slate-800">By last reminder sent</h3><Table head={["Last reminder", "Reminded", "Paid within a week", "Paid later", "Unpaid", "Paid in a week", "Still owing"]} rows={d.byStage.map((s) => [s.label, s.reminded, s.paidWithinWeek, s.paidLater, s.stillUnpaid, p(s.weekPct, "%"), $(s.outstandingCents)])} empty="No reminders were sent in this period." /></section>
+        <section className={card}><h3 className="mb-2 font-black text-slate-800">Each reminder compared</h3><Table head={["Reminder", "Sent", "Paid within a week", "Unpaid", "Paid in a week"]} rows={d.perReminder.map((s) => [s.label, s.sent, s.paidWithinWeek, s.stillUnpaid, p(s.weekPct, "%")])} empty="Nothing to compare yet. Each reminder's date is recorded from now on, so this fills in as reminders go out." /></section>
         <section className={card}><h3 className="mb-2 font-black text-slate-800">By month</h3><Table head={["Month", "Reminded", "Paid", "Paid %"]} rows={d.byMonth.map((m) => [m.month, m.reminded, m.paid, p(m.paidPct, "%")])} empty="" /></section>
       </div>
       <ul className="list-disc pl-5 text-xs text-slate-500">{d.notes.map((x) => <li key={x}>{x}</li>)}</ul>
