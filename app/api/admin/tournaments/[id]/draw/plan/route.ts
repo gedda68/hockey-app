@@ -4,6 +4,7 @@
 //   POST { action: "apply", placement, priorTournamentId? }   write the pools/divisions and seeds into the draw (finals stay manual)
 //   POST { action: "placings", placings: { [entryId]: place } }  record this tournament's final placings, used to seed next year
 // Seeding comes from the prior tournament's recorded placings (matched by canonical team); new teams go last.
+import { placingPosition, placingsFromResults, type PlacingResult } from "@/lib/competitions/placings";
 import { areaGuard } from "@/lib/access/enforce";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -46,6 +47,34 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await db.collection("rep_tournaments").updateOne(filter(id), { $set: { finalPlacings: byCanonical, updatedAt: now } });
     await logPlatformAudit({ userId: user.userId, userEmail: user.email, category: "tournament", action: "final_placings", resourceType: "rep_tournament", resourceId: tournamentId, summary: `Recorded final placings for ${Object.keys(byCanonical).length} teams`, after: { placings: byCanonical } });
     return NextResponse.json({ ok: true, recorded: Object.keys(byCanonical).length });
+  }
+
+  if (b.action === "placings_from_results") {
+    // Positions from finished placing games. A game declared a draw gives both teams the higher position (3 v 4 → both 3rd).
+    const fx = (await db.collection("rep_tournament_fixtures").find({ tournamentId, phase: "knockout", resultStatus: { $in: ["approved", "submitted"] } }).toArray()) as Doc[];
+    const games: PlacingResult[] = [];
+    for (const f of fx) {
+      const position = placingPosition(f);
+      if (!position || !f.homeEntryId || !f.awayEntryId) continue;
+      const decision = f.finalDecision as { decidedBy?: string } | undefined;
+      const r = (f.result ?? {}) as Doc;
+      const h = Number(r.homeScore), a = Number(r.awayScore);
+      if (!Number.isFinite(h) || !Number.isFinite(a)) continue;
+      let winner: "home" | "away" | null = null;
+      if (decision?.decidedBy !== "declared_draw") {
+        if (h !== a) winner = h > a ? "home" : "away";
+        else { const sh = Number(r.shootoutHomeScore), sa = Number(r.shootoutAwayScore); if (Number.isFinite(sh) && Number.isFinite(sa) && sh !== sa) winner = sh > sa ? "home" : "away"; else continue; }
+      }
+      games.push({ position, home: String(f.homeEntryId), away: String(f.awayEntryId), winner });
+    }
+    const byEntry = placingsFromResults(games);
+    const byCanonical: Record<string, number> = {};
+    for (const e of entries) if (byEntry[e.entryId]) byCanonical[e.canonicalId] = byEntry[e.entryId];
+    if (!Object.keys(byCanonical).length) return NextResponse.json({ error: "No finished placing games to take positions from yet." }, { status: 409 });
+    const merged = { ...((tournament.finalPlacings as Record<string, number> | undefined) ?? {}), ...byCanonical };
+    await db.collection("rep_tournaments").updateOne(filter(id), { $set: { finalPlacings: merged, updatedAt: now } });
+    await logPlatformAudit({ userId: user.userId, userEmail: user.email, category: "tournament", action: "final_placings", resourceType: "rep_tournament", resourceId: tournamentId, summary: `Took ${Object.keys(byCanonical).length} final placings from placing games`, after: { placings: byCanonical } });
+    return NextResponse.json({ ok: true, recorded: Object.keys(byCanonical).length, placings: merged });
   }
 
   let prior: Record<string, number> | null = null;

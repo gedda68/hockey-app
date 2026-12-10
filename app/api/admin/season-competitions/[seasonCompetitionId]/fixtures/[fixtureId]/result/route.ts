@@ -18,7 +18,8 @@ import {
   normalizeResultForCompare,
   parsePriorResult,
 } from "@/lib/competitions/resultCorrection";
-import { DRAWN_FINAL_MESSAGE, drawnFinalNeedsWinner, isFinalsFixture } from "@/lib/competitions/finalsDecision";
+import { applyFinalOutcome, isDeclaredDraw } from "@/lib/competitions/finalOutcomeApply";
+import { DRAWN_FINAL_MESSAGE, drawnFinalNeedsWinner, isFinalsFixture, takersFor } from "@/lib/competitions/finalsDecision";
 import { forfeitScores, suspensionCovering, type TeamSuspension } from "@/lib/competitions/suspensions";
 import { createPayLinesForFixture } from "@/lib/officiating/autoPayLines";
 import { invalidateStandingsBundleCache } from "@/lib/competitions/standingsReadCache";
@@ -42,6 +43,10 @@ const BodySchema = z
     setMatchStatusCompleted: z.boolean().optional(),
     correctionReason: z.string().max(2000).optional(),
     replayOfFixtureId: z.string().min(1).nullable().optional(),
+    /** Goals in each extra-time period played after a level full time, in order. */
+    extraTime: z.array(z.object({ home: z.number().int().min(0), away: z.number().int().min(0) })).max(30).optional(),
+    /** Declare a level placing game a draw (time constraints etc.): both teams take the higher position. */
+    declareDraw: z.object({ reason: z.string().max(300) }).optional(),
   })
   .strict();
 
@@ -108,6 +113,13 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       body.result = { ...body.result, ...(scores ?? {}), resultType: "forfeit", forfeitingTeamId: suspended.teamId, notes: `${body.result.notes ? `${body.result.notes} ` : ""}Forfeit: team suspended (${suspended.reason}).`.trim() };
     }
 
+    let finalDecision: unknown;
+    if (isFinalsFixture(fixture as Record<string, unknown>) && (fixture.finals as { tiebreak?: string } | undefined)?.tiebreak !== "ladder" && (body.extraTime || body.declareDraw)) {
+      const applied = applyFinalOutcome({ fixture: fixture as Record<string, unknown>, result: body.result as Record<string, unknown>, knockoutTieBreak: sc.knockoutTieBreak, takers: takersFor(sc.knockoutTieBreak, (sc as Record<string, unknown>).discipline as string | undefined), extraTime: body.extraTime, declareDraw: body.declareDraw ?? null });
+      if (!applied.ok) return NextResponse.json({ error: applied.error, code: "bad_final_outcome" }, { status: 400 });
+      body.result = applied.result as typeof body.result;
+      finalDecision = applied.decision;
+    }
     const mergedResult = mergeResultPatch(
       fixture.result as Record<string, unknown> | null | undefined,
       body.result,
@@ -115,7 +127,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     // Every final must have a winner: a level final is not final until a shootout (one for one after the first round) has one.
     if ((nextStatus === "submitted" || nextStatus === "approved") && isFinalsFixture(fixture as Record<string, unknown>)
-      && (fixture.finals as { tiebreak?: string } | undefined)?.tiebreak !== "ladder" && drawnFinalNeedsWinner(mergedResult as Record<string, unknown>)) {
+      && (fixture.finals as { tiebreak?: string } | undefined)?.tiebreak !== "ladder" && drawnFinalNeedsWinner(mergedResult as Record<string, unknown>) && !isDeclaredDraw(finalDecision === undefined ? fixture.finalDecision : finalDecision)) {
       return NextResponse.json({ error: DRAWN_FINAL_MESSAGE, code: "drawn_final" }, { status: 409 });
     }
 
@@ -145,6 +157,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const nowIso = new Date().toISOString();
     const $set: Record<string, unknown> = {
       result: mergedResult,
+      ...(finalDecision !== undefined ? { finalDecision } : {}),
       resultStatus: nextStatus,
       updatedAt: nowIso,
       updatedBy: user.userId,
