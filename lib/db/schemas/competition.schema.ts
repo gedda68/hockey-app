@@ -148,6 +148,8 @@ export const SeasonCompetitionSchema = z.object({
         .array(z.enum(["points", "gd", "gf", "h2h"]))
         .default(["points", "gd", "gf"]),
       includeAbandonedInPlayed: z.boolean().default(false),
+      /** Drawn matches go to a shootout, so ladders show shootout wins/losses. Unset on older competitions (shootout scores, if any, still count). */
+      shootouts: z.boolean().optional(),
     })
     .default({
       pointsWin: 3,

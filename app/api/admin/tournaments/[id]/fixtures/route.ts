@@ -1,8 +1,7 @@
 // GET  — list rep tournament fixtures (D4)
 // POST — generate pool round-robin and/or knockout rows from draw (D3)
 
-import { ladderRulesFrom, withStandardPoints } from "@/lib/competitions/pointsSystem";
-import { computeTournamentLadders } from "@/lib/tournaments/ladders";
+import { loadLadderBundle } from "@/lib/tournaments/ladderData";
 import { areaGuard } from "@/lib/access/enforce";
 import { archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
@@ -74,7 +73,7 @@ export async function GET(
       tournamentId,
       title: tournament.title,
       resultApprovalRequired: Boolean(tournament.resultApprovalRequired),
-      ladders: computeTournamentLadders(fixtures as Record<string, unknown>[], { ladderRules: ladderRulesFrom(withStandardPoints(tournament.pointsSystem)), requiresApproval: Boolean(tournament.resultApprovalRequired), adjustments: tournament.pointsAdjustments as never }),
+      ladderBundle: await loadLadderBundle(db, tournament as Record<string, unknown>, fixtures as Record<string, unknown>[]),
       championEntryId: tournament.championEntryId ?? null,
       championTeamName: tournament.championTeamName ?? null,
     });
