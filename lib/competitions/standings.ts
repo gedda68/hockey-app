@@ -72,6 +72,8 @@ export async function loadLeagueFixturesForStandings(
       result: 1,
       resultStatus: 1,
       matchLevel: 1,
+      scheduledStart: 1,
+      round: 1,
     })
     .toArray() as Promise<Record<string, unknown>[]>;
 }

@@ -5,7 +5,7 @@ import { DEFAULT_LADDER_ORDER, rankByCriteria, type LadderCriterion } from "@/li
 import { applyPointsAdjustments, type PointsAdjustment } from "@/lib/competitions/pointsAdjustments";
 
 type Doc = Record<string, unknown>;
-export interface LadderRow { pos: number; entryId: string; teamName: string; logo?: string | null; p: number; w: number; /** Drawn, then won on a shootout. */ sw: number; d: number; /** Drawn, then lost on a shootout. */ sl: number; l: number; gf: number; ga: number; gd: number; pts: number; adjustment: number; /** Still level after every tie-break. */ level?: boolean; /** Where selecting the team goes. */ href?: string | null }
+export interface LadderRow { pos: number; entryId: string; teamName: string; logo?: string | null; p: number; w: number; /** Drawn, then won on a shootout. */ sw: number; d: number; /** Drawn, then lost on a shootout. */ sl: number; l: number; gf: number; ga: number; gd: number; pts: number; adjustment: number; /** Still level after every tie-break. */ level?: boolean; /** Where selecting the team goes. */ href?: string | null; /** Last results, oldest first (season ladders only). */ form?: ("W" | "D" | "L")[]; /** The team's next game: opponent's icon, linking to it (season ladders only). */ next?: { href: string; opponent: string; logo?: string | null; when?: string | null; home: boolean } | null }
 export interface Ladder { key: string; label: string; rows: LadderRow[]; /** Top places that qualify for finals (highlighted). */ finalsPlaces?: number }
 /** Shown under an extended ladder: how far the tournament has got. */
 export interface LadderMeta { gamesPlayed: number; /** Tournament day (1 = first day) of the latest counted result. */ day: number | null; asOf: string | null }
