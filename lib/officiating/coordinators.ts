@@ -13,6 +13,19 @@ export function canAllocateIn(assignments: unknown, associationId: string): bool
       getEffectivePermissions([a]).has("competitions.fixtures"));
 }
 
+/** Member ids of the people who allocate officials for an association (those with a linked member record). */
+export async function coordinatorMemberIds(db: Db, associationId: string): Promise<string[]> {
+  const users = (await db.collection("users").find({ active: { $ne: false }, $or: [{ associationId }, { "roles.scopeId": associationId }, { "roles.scopeType": "global" }] }, { projection: { memberId: 1, role: 1, roles: 1, associationId: 1 } }).limit(200).toArray()) as Doc[];
+  const out = new Set<string>();
+  for (const u of users) {
+    const id = String(u.memberId ?? "").trim();
+    if (!id) continue;
+    const assignments = Array.isArray(u.roles) && u.roles.length ? u.roles : [{ role: u.role, scopeType: u.associationId ? "association" : "global", scopeId: u.associationId, active: true }];
+    if (canAllocateIn(assignments, associationId)) out.add(id);
+  }
+  return [...out];
+}
+
 export async function coordinatorEmails(db: Db, associationId: string): Promise<string[]> {
   const users = (await db.collection("users").find({ active: { $ne: false }, $or: [{ associationId }, { "roles.scopeId": associationId }, { "roles.scopeType": "global" }] }, { projection: { email: 1, role: 1, roles: 1, associationId: 1 } }).limit(200).toArray()) as Doc[];
   const out = new Set<string>();

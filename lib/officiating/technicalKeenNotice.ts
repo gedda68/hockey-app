@@ -2,8 +2,9 @@
 // hand up for a role ("keen"). They are told once per person and role; someone who withdraws and puts their hand up
 // again is told again. Best effort: a failure never blocks the person's own action.
 import type { Db } from "mongodb";
-import { coordinatorEmails } from "@/lib/officiating/coordinators";
+import { coordinatorEmails, coordinatorMemberIds } from "@/lib/officiating/coordinators";
 import { sendEmail, APP_URL } from "@/lib/email/client";
+import { notifyMember } from "@/lib/exemptions/notify";
 
 type Doc = Record<string, unknown>;
 
@@ -35,6 +36,11 @@ export async function notifyTechnicalKeen(db: Db, i: { memberId: string; associa
     for (const to of await coordinatorEmails(db, i.associationId)) {
       const r = await sendEmail({ to, ...mail }).catch(() => ({ success: false }));
       if (r.success) sent++;
+    }
+    // The in-app bell as well, so coordinators who don't read email still see it.
+    const panel = `/admin/associations/${encodeURIComponent(i.associationId)}/competition-panel/${encodeURIComponent(i.seasonCompetitionId)}`;
+    for (const id of await coordinatorMemberIds(db, i.associationId)) {
+      await notifyMember(db, id, { key: `${i.seasonCompetitionId}:${i.memberId}:${i.roleLabel}:${Date.now()}`, title: mail.subject, message: `${official} says they can do ${i.roleLabel} for ${i.competitionName}.`, link: panel, type: "technical-keen" }).catch(() => undefined);
     }
     return sent;
   } catch (e) {
