@@ -258,7 +258,7 @@ describe("archive", () => {
     const res = await saveArchive(req("x/archive", "POST", { label: "AGM 2026", year: 2026, season: "2026" }), ctx("club", "c1"));
     expect(res.status).toBe(201);
     const { saved, packId } = await res.json();
-    expect(saved.map((s: { kind: string }) => s.kind).sort()).toEqual(["cash", "catchment", "channels", "counts", "engagement", "families", "forecast", "leaving", "money", "officials", "safety", "sales", "sitestats", "squads", "targets"]);
+    expect(saved.map((s: { kind: string }) => s.kind).sort()).toEqual(["cash", "catchment", "channels", "counts", "engagement", "families", "forecast", "leaving", "money", "officials", "playerload", "safety", "sales", "sitestats", "squads", "targets"]);
     expect(packId).toMatch(/^pack-/);
     // the books change afterwards; the archive does not
     current.data.shop_orders![0]!.totalCents = 99999;
@@ -275,11 +275,11 @@ describe("archive", () => {
     await saveArchive(req("x/archive", "POST", { year: 2026 }), ctx("club", "c1"));
     await saveArchive(req("x/archive", "POST", { year: 2026 }), ctx("club", "c2"));
     const all = (await (await listArchive(req("x/archive"), ctx("club", "c1"))).json()).snapshots;
-    expect(all).toHaveLength(15);
+    expect(all).toHaveLength(16);
     expect(all[0].data).toBeUndefined();
     expect((await (await listArchive(req("x/archive?kind=money"), ctx("club", "c1"))).json()).snapshots).toHaveLength(1);
     perms = { finance: false, reports: true };
-    expect((await (await listArchive(req("x/archive"), ctx("club", "c1"))).json()).snapshots.map((s: { kind: string }) => s.kind).sort()).toEqual(["catchment", "channels", "counts", "engagement", "families", "forecast", "leaving", "officials", "safety", "sitestats", "squads", "targets"]);
+    expect((await (await listArchive(req("x/archive"), ctx("club", "c1"))).json()).snapshots.map((s: { kind: string }) => s.kind).sort()).toEqual(["catchment", "channels", "counts", "engagement", "families", "forecast", "leaving", "officials", "playerload", "safety", "sitestats", "squads", "targets"]);
   });
   it("refuses to save a report the person may not see, and to open another organisation's", async () => {
     perms = { finance: false, reports: true };
@@ -304,7 +304,7 @@ describe("monthly archive", () => {
     vi.stubEnv("CRON_SECRET", "s3cret");
     const first = await (await call("s3cret")).json();
     expect(first).toMatchObject({ failed: 0, organisationsProcessed: 3 });
-    expect(first.saved).toBe(2 * 15 + 20); // every report for two clubs and an association; plus the league table
+    expect(first.saved).toBe(2 * 16 + 22); // every report for two clubs and an association; plus the league table
     const again = await (await call("s3cret")).json();
     expect(again).toMatchObject({ saved: 0, organisationsProcessed: 0 });
     expect(current.data.report_snapshots!.every((s) => s.auto === true && s.createdBy === "system")).toBe(true);
