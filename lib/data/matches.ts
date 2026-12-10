@@ -4,6 +4,7 @@
  * Live match data derived from MongoDB (`league_fixtures`) (E2–E4).
  */
 
+import { loadMatchOfficials, type PublicMatchOfficial } from "@/lib/data/matchOfficials";
 import type { FinalDecision } from "@/lib/competitions/finalOutcome";
 import { dbName } from "@/lib/dbName";
 import { ambientAssociationId } from "@/lib/public/ambientScope";
@@ -521,6 +522,8 @@ export type PublicMatchCentre = {
   teamNameById: Record<string, string>;
   venue: { name: string | null; addressLine: string | null };
   umpires: FixtureUmpireSlot[] | null;
+  /** The same people by name and role, each linking to their public officials page. */
+  officials: PublicMatchOfficial[];
   /** Players referenced by the timeline / lineups (name, shirt number, photo, link). */
   players: Record<string, PublicMatchPlayer>;
   /** Club colours per team, for player badges without a photo. */
@@ -681,6 +684,7 @@ export async function getPublicMatchCentreById(
     teamNameById: Object.fromEntries(teamNameById.entries()),
     venue: { name: venueName, addressLine },
     umpires: fixtureUmpires,
+    officials: await loadMatchOfficials(db, fixtureUmpires),
     players,
     teamColorById,
     staffByTeam: await loadMatchStaff(db, String(fx.fixtureId ?? id)),

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { Match, FixtureMatchEventPublic, FixtureUmpireSlot } from "@/types";
+import type { Match, FixtureMatchEventPublic } from "@/types";
 import type { PublicMatchPlayer, PublicMatchStaff } from "@/lib/data/matchPlayers";
 import MatchStats from "@/components/matches/MatchStats";
 import TeamSheets from "@/components/matches/TeamSheets";
@@ -12,8 +12,9 @@ import { roleTag } from "@/lib/competitions/matchStats";
 import ShootoutTab from "@/components/matches/ShootoutTab";
 import { DECIDED_BY_LABEL } from "@/lib/competitions/finalOutcome";
 import { hasShootout } from "@/lib/competitions/shootout";
+import type { PublicMatchOfficial } from "@/lib/data/matchOfficials";
 
-type TabKey = "summary" | "timeline" | "shootout" | "umpires" | "teamsheets" | "stats";
+type TabKey = "summary" | "timeline" | "shootout" | "officials" | "teamsheets" | "stats";
 
 function TabButton({
   active,
@@ -43,7 +44,7 @@ export default function MatchCentreTabs({
   match,
   teamNameById,
   venue,
-  umpires,
+  officials = [],
   players = {},
   teamColorById = {},
   staffByTeam = {},
@@ -53,7 +54,7 @@ export default function MatchCentreTabs({
   match: Match;
   teamNameById: Record<string, string>;
   venue: { name: string | null; addressLine: string | null };
-  umpires: FixtureUmpireSlot[] | null;
+  officials?: PublicMatchOfficial[];
   players?: Record<string, PublicMatchPlayer>;
   teamColorById?: Record<string, { primary: string; secondary: string }>;
   staffByTeam?: Record<string, PublicMatchStaff[]>;
@@ -102,10 +103,10 @@ export default function MatchCentreTabs({
           </TabButton>
         ) : null}
         <TabButton
-          active={tab === "umpires"}
-          onClick={() => setTab("umpires")}
+          active={tab === "officials"}
+          onClick={() => setTab("officials")}
         >
-          Umpires
+          Officials
         </TabButton>
         <TabButton active={tab === "teamsheets"} onClick={() => setTab("teamsheets")}>
           Team Sheets
@@ -222,33 +223,24 @@ export default function MatchCentreTabs({
         <ShootoutTab match={match} teamNameById={teamNameById} players={players} teamColorById={teamColorById} />
       ) : null}
 
-      {tab === "umpires" ? (
+      {tab === "officials" ? (
         <section className="mt-6">
           <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-yellow-200">
-            Umpires
+            Officials
           </h2>
-          {umpires && umpires.length > 0 ? (
+          {officials.length > 0 ? (
             <ul className="mt-4 space-y-2">
-              {umpires.map((u, i) => (
-                <li
-                  key={`${u.umpireType}-${u.umpireId}-${i}`}
-                  className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white"
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="font-bold">{u.umpireId}</div>
-                    <div className="text-xs text-white/60">
-                      {u.qualificationTier ?? ""}
-                    </div>
-                  </div>
-                  <div className="mt-1 text-sm text-white/80">
-                    {u.umpireType}
-                    {u.allocationStatus ? ` · ${u.allocationStatus}` : ""}
-                  </div>
+              {officials.map((o, i) => (
+                <li key={`${o.memberId}-${o.roleLabel}-${i}`}>
+                  <Link href={o.href} className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white hover:border-white/25 hover:bg-white/10 focus-visible:border-yellow-300/60 focus-visible:outline-none">
+                    <span className="font-bold underline-offset-4 group-hover:underline">{o.name}</span>
+                    <span className="text-sm text-white/70">{o.roleLabel}{o.reserve && !/reserve/i.test(o.roleLabel) ? " · Reserve" : ""}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-white/60">No umpires listed yet.</p>
+            <p className="mt-3 text-sm text-white/60">No officials listed yet.</p>
           )}
         </section>
       ) : null}
