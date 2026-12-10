@@ -1,6 +1,7 @@
 // lib/db/schemas/competition.schema.ts
 // Canonical league competition + season binding (association-owned).
 
+import { KnockoutTieBreakSchema } from "@/lib/competitions/tieBreaks";
 import { z } from "zod";
 
 export const CompetitionStatusSchema = z.enum([
@@ -121,6 +122,8 @@ export const SeasonCompetitionSchema = z.object({
   technicalRequirements: z.array(z.object({ roleKey: z.string().min(1), scope: z.enum(["competition", "match"]), count: z.number().int().min(1).max(20) })).max(40).optional(),
   /** What each participating association must supply. */
   supplyRequirements: z.object({ umpires: z.number().int().min(0).max(50), technical: z.number().int().min(0).max(50), umpireMinLevel: z.string().nullable().optional(), technicalMinLevel: z.string().nullable().optional() }).optional(),
+  /** How a drawn final or cross-over is settled (stages in order). Chosen when the competition is created. */
+  knockoutTieBreak: KnockoutTieBreakSchema.optional(),
   ladderRules: z
     .object({
       pointsWin: z.number().int().default(3),
@@ -218,6 +221,7 @@ export const CreateSeasonCompetitionRequestSchema = z.object({
   season: z.string().min(1),
   divisions: SeasonCompetitionSchema.shape.divisions.optional(),
   ladderRules: SeasonCompetitionSchema.shape.ladderRules.optional(),
+  knockoutTieBreak: KnockoutTieBreakSchema.optional(),
   resultApprovalRequired: z.boolean().optional(),
   technicalRequirements: SeasonCompetitionSchema.shape.technicalRequirements,
   supplyRequirements: SeasonCompetitionSchema.shape.supplyRequirements,

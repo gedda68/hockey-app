@@ -1,6 +1,8 @@
 // app/api/admin/season-competitions/[seasonCompetitionId]/route.ts
 // Manage a SeasonCompetition lifecycle + configuration (divisions/eligibility source-of-truth).
 
+import { KnockoutTieBreakSchema, validKnockoutTieBreak, validLadderOrder } from "@/lib/competitions/tieBreaks";
+import { rulesChanged } from "@/lib/competitions/settingsLock";
 import { firstDuplicateName } from "@/lib/competitions/duplicates";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
@@ -34,6 +36,7 @@ const UpdateSeasonCompetitionSchema = z.object({
   resultApprovalRequired:
     SeasonCompetitionSchema.shape.resultApprovalRequired.optional(),
   ladderRules: SeasonCompetitionSchema.shape.ladderRules.optional(),
+  knockoutTieBreak: KnockoutTieBreakSchema.optional(),
   logoUrl: z.union([z.string().max(2048), z.null()]).optional(),
   displayName: z.union([z.string().max(160), z.null()]).optional(),
   homeAndAway: z.boolean().optional(),
@@ -146,7 +149,23 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
     if (validated.resultApprovalRequired !== undefined)
       update.resultApprovalRequired = validated.resultApprovalRequired;
-    if (validated.ladderRules !== undefined) update.ladderRules = validated.ladderRules;
+    if (validated.ladderRules !== undefined || validated.knockoutTieBreak !== undefined) {
+      const order = validLadderOrder(validated.ladderRules?.tieBreakers ?? existing.ladderRules?.tieBreakers);
+      if (!order.ok) return NextResponse.json({ error: order.error }, { status: 400 });
+      if (validated.knockoutTieBreak !== undefined) {
+        const k = validKnockoutTieBreak(validated.knockoutTieBreak);
+        if (!k.ok) return NextResponse.json({ error: k.error }, { status: 400 });
+      }
+      // Points and tie-breaks are fixed before play starts.
+      const exRules = existing.ladderRules ?? SeasonCompetitionSchema.shape.ladderRules.parse(undefined);
+      const changed = rulesChanged({ ladderRules: exRules, knockoutTieBreak: existing.knockoutTieBreak }, { ladderRules: validated.ladderRules ?? exRules, knockoutTieBreak: validated.knockoutTieBreak ?? existing.knockoutTieBreak });
+      if (changed) {
+        const played = await db.collection("league_fixtures").countDocuments({ seasonCompetitionId, resultStatus: { $in: ["submitted", "approved"] } });
+        if (played > 0) return NextResponse.json({ error: "The points system and tie-breaks are fixed once play has started." }, { status: 409 });
+      }
+      if (validated.ladderRules !== undefined) update.ladderRules = validated.ladderRules;
+      if (validated.knockoutTieBreak !== undefined) update.knockoutTieBreak = validated.knockoutTieBreak;
+    }
     if (validated.logoUrl !== undefined) {
       update.logoUrl =
         validated.logoUrl === null || validated.logoUrl === ""

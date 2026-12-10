@@ -1,5 +1,6 @@
 // D1 — Representative tournament host: association vs club + branding association for RBAC.
 
+import { KnockoutTieBreakSchema } from "@/lib/competitions/tieBreaks";
 import { PointsSystemSchema } from "@/lib/competitions/pointsSystem";
 import { z } from "zod";
 import { AwardsLabelsSchema } from "@/lib/db/schemas/competitionAwards.schema";
@@ -87,6 +88,10 @@ export const CreateRepTournamentBodySchema = z
     entryRules: TournamentEntryRulesSchema.optional(),
     /** Ladder points awarded in pools (win/draw/loss, shootout and forfeit points). */
     pointsSystem: PointsSystemSchema.optional(),
+    /** Ladder tie-breaks in order (points first). */
+    ladderOrder: z.array(z.enum(["points", "gd", "h2h", "gf"])).min(1).max(4).optional(),
+    /** How a drawn final or cross-over is settled (stages in order). */
+    knockoutTieBreak: KnockoutTieBreakSchema.optional(),
     /** When true, rep fixture results stay `submitted` until `results.approve`. */
     resultApprovalRequired: z.boolean().optional(),
     /** Declared champion (`team_tournament_entries.entryId`); null clears. */

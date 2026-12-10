@@ -339,6 +339,7 @@ export async function POST(request: NextRequest) {
           ? { resultApprovalRequired: req.resultApprovalRequired }
           : {}),
         ...(req.ladderRules !== undefined ? { ladderRules: req.ladderRules } : {}),
+        ...(req.knockoutTieBreak !== undefined ? { knockoutTieBreak: req.knockoutTieBreak } : {}),
         ...(techReqs.length ? { technicalRequirements: techReqs } : {}),
         ...(supply && (supply.umpires || supply.technical) ? { supplyRequirements: supply } : {}),
         ...(req.logoUrl?.trim() ? { logoUrl: req.logoUrl.trim() } : {}),

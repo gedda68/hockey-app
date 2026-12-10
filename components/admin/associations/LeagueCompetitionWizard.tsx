@@ -6,6 +6,8 @@
  */
 
 import PointsSystemEditor from "@/components/admin/PointsSystemEditor";
+import TieBreakEditor from "@/components/admin/TieBreakEditor";
+import { DEFAULT_LADDER_ORDER, type KnockoutStage, type LadderCriterion } from "@/lib/competitions/tieBreaks";
 import { withStandardPoints } from "@/lib/competitions/pointsSystem";
 import OfficialsNeededFields, { NO_OFFICIALS, type OfficialsNeeded } from "@/components/admin/associations/OfficialsNeededFields";
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
@@ -78,7 +80,7 @@ const defaultLadderRules = () => ({
   pointsOvertimeLoss: 1,
   forfeitWinnerGoals: 3,
   forfeitLoserGoals: 0,
-  tieBreakers: ["points", "gd", "gf"] as ("points" | "gd" | "gf" | "h2h")[],
+  tieBreakers: [...DEFAULT_LADDER_ORDER] as ("points" | "gd" | "gf" | "h2h")[],
   includeAbandonedInPlayed: false,
 });
 
@@ -260,6 +262,7 @@ export default function LeagueCompetitionWizard({
   ]);
 
   const [ladderRules, setLadderRules] = useState(defaultLadderRules);
+  const [knockoutTieBreak, setKnockoutTieBreak] = useState<KnockoutStage[]>([]);
   const [resultApprovalRequired, setResultApprovalRequired] = useState(false);
   const [officials, setOfficials] = useState<OfficialsNeeded>(NO_OFFICIALS);
 
@@ -370,6 +373,7 @@ export default function LeagueCompetitionWizard({
       }
       if (sc.ladderRules && typeof sc.ladderRules === "object") {
         setLadderRules((prev) => ({ ...prev, ...sc.ladderRules }));
+        setKnockoutTieBreak(Array.isArray(sc.knockoutTieBreak) ? sc.knockoutTieBreak : []);
       }
       setSeasonStatus(String(sc.status ?? "draft"));
       setHomeAndAway(Boolean(sc.homeAndAway));
@@ -650,6 +654,7 @@ export default function LeagueCompetitionWizard({
         season: season.trim(),
         divisions: divPayload,
         ladderRules: lr,
+        knockoutTieBreak,
         resultApprovalRequired,
         technicalRequirements: officials.requirements,
         supplyRequirements: { umpires: officials.umpires, technical: officials.technical },
@@ -725,6 +730,7 @@ export default function LeagueCompetitionWizard({
           includeAbandonedInPlayed: ladderRules.includeAbandonedInPlayed,
           shootouts: (ladderRules as { shootouts?: boolean }).shootouts,
         },
+        knockoutTieBreak,
         resultApprovalRequired,
         logoUrl: logoUrl.trim() || null,
         displayName: displayName.trim() || null,
@@ -1196,6 +1202,12 @@ export default function LeagueCompetitionWizard({
                 </div>
               ))}
             </div>
+            <TieBreakEditor
+              order={(ladderRules.tieBreakers as LadderCriterion[]) ?? DEFAULT_LADDER_ORDER}
+              onOrder={(o) => setLadderRules((r) => ({ ...r, tieBreakers: o }))}
+              stages={knockoutTieBreak}
+              onStages={setKnockoutTieBreak}
+            />
             <label className="flex items-center gap-2 text-sm font-bold">
               <input
                 type="checkbox"

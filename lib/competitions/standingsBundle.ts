@@ -58,7 +58,7 @@ export async function getSeasonCompetitionStandingsReadBundle(input: {
         .collection("season_competitions")
         .findOne({ seasonCompetitionId }, { projection: { pointsAdjustments: 1 } });
       applyPointsAdjustments(rowMap, scDoc?.pointsAdjustments);
-      const standings = await finalizeStandingsFromRowMap(db, rowMap);
+      const standings = await finalizeStandingsFromRowMap(db, rowMap, { ladderRules, fixtures: fixtures as Record<string, unknown>[], requiresApproval: requiresResultApproval });
       const rollups = includeRollups
         ? await enrichRollupsFromRowMap({
             db,

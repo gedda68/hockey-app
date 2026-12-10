@@ -1,10 +1,11 @@
 // lib/tournaments/ladders.ts — pool and division ladders for a representative tournament, built from its fixtures.
 // Points deductions decided by a panel (stored on the tournament as `pointsAdjustments`) are applied on top.
 import { accumulateStandingsRowsFromFixtures, type LadderRules } from "@/lib/competitions/standings";
+import { DEFAULT_LADDER_ORDER, rankByCriteria, type LadderCriterion } from "@/lib/competitions/tieBreaks";
 import { applyPointsAdjustments, type PointsAdjustment } from "@/lib/competitions/pointsAdjustments";
 
 type Doc = Record<string, unknown>;
-export interface LadderRow { pos: number; entryId: string; teamName: string; logo?: string | null; p: number; w: number; /** Drawn, then won on a shootout. */ sw: number; d: number; /** Drawn, then lost on a shootout. */ sl: number; l: number; gf: number; ga: number; gd: number; pts: number; adjustment: number }
+export interface LadderRow { pos: number; entryId: string; teamName: string; logo?: string | null; p: number; w: number; /** Drawn, then won on a shootout. */ sw: number; d: number; /** Drawn, then lost on a shootout. */ sl: number; l: number; gf: number; ga: number; gd: number; pts: number; adjustment: number; /** Still level after every tie-break. */ level?: boolean }
 export interface Ladder { key: string; label: string; rows: LadderRow[] }
 /** Shown under an extended ladder: how far the tournament has got. */
 export interface LadderMeta { gamesPlayed: number; /** Tournament day (1 = first day) of the latest counted result. */ day: number | null; asOf: string | null }
@@ -32,7 +33,7 @@ export function ladderMeta(fixtures: Doc[], opts: { requiresApproval: boolean; s
 }
 
 /** Ladder per pool (within a division, if any). Only pool-phase fixtures count; knockout games do not. */
-export function computeTournamentLadders(fixtures: Doc[], opts: { ladderRules?: LadderRules | null; requiresApproval: boolean; adjustments?: PointsAdjustment[] | null; names?: Map<string, string>; logos?: Map<string, string>; /** Drawn matches go to a shootout; without this a recorded shootout is ignored. */ shootouts?: boolean }): Ladder[] {
+export function computeTournamentLadders(fixtures: Doc[], opts: { ladderRules?: LadderRules | null; requiresApproval: boolean; adjustments?: PointsAdjustment[] | null; names?: Map<string, string>; logos?: Map<string, string>; /** Drawn matches go to a shootout; without this a recorded shootout is ignored. */ shootouts?: boolean; /** Ladder tie-breaks in order; defaults to points, goal difference, head-to-head, goals for. */ order?: LadderCriterion[] }): Ladder[] {
   const groups = new Map<string, { label: string; fixtures: Doc[] }>();
   for (const f of fixtures) {
     if (f.phase !== "pool" || !f.homeEntryId || !f.awayEntryId) continue;
@@ -62,9 +63,10 @@ export function computeTournamentLadders(fixtures: Doc[], opts: { ladderRules?: 
       so.set(o.winner, { sw: (so.get(o.winner)?.sw ?? 0) + 1, sl: so.get(o.winner)?.sl ?? 0 });
       so.set(o.loser, { sw: so.get(o.loser)?.sw ?? 0, sl: (so.get(o.loser)?.sl ?? 0) + 1 });
     }
-    const rows = [...rowMap.values()].map((r) => ({ ...r, gd: r.gf - r.ga }))
-      .sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || String(names.get(a.teamId) ?? a.teamId).localeCompare(String(names.get(b.teamId) ?? b.teamId)))
-      .map((r, i): LadderRow => ({ pos: i + 1, entryId: r.teamId, teamName: names.get(r.teamId) ?? r.teamId, logo: opts.logos?.get(r.teamId) ?? null, p: r.p, w: r.w - (so.get(r.teamId)?.sw ?? 0), sw: so.get(r.teamId)?.sw ?? 0, d: r.d, sl: so.get(r.teamId)?.sl ?? 0, l: r.l - (so.get(r.teamId)?.sl ?? 0), gf: r.gf, ga: r.ga, gd: r.gd, pts: r.pts, adjustment: adj.get(r.teamId) ?? 0 }));
+    const counting = g.fixtures.filter((f) => counted(f, opts.requiresApproval));
+    const ranked = rankByCriteria([...rowMap.values()].map((r) => ({ ...r, gd: r.gf - r.ga })), opts.order ?? DEFAULT_LADDER_ORDER, { fixtures: counting, shootouts: Boolean(opts.shootouts), label: (id) => String(names.get(id) ?? id) });
+    const rows = ranked.rows
+      .map((r, i): LadderRow => ({ pos: i + 1, entryId: r.teamId, teamName: names.get(r.teamId) ?? r.teamId, logo: opts.logos?.get(r.teamId) ?? null, p: r.p, w: r.w - (so.get(r.teamId)?.sw ?? 0), sw: so.get(r.teamId)?.sw ?? 0, d: r.d, sl: so.get(r.teamId)?.sl ?? 0, l: r.l - (so.get(r.teamId)?.sl ?? 0), gf: r.gf, ga: r.ga, gd: r.gd, pts: r.pts, adjustment: adj.get(r.teamId) ?? 0, ...(ranked.level.has(r.teamId) ? { level: true } : {}) }));
     out.push({ key, label: g.label, rows });
   }
   return out.sort((a, b) => a.label.localeCompare(b.label));
