@@ -17,6 +17,8 @@ import { buildPlayerNameFilter } from "@/lib/search/playerNameFilter";
 /** Name matches considered before the (more expensive) visibility check. */
 export const PLAYER_CANDIDATE_LIMIT = 40;
 export const PLAYER_RESULT_LIMIT = 10;
+/** Name matches among a club or association's own members, looked at before the general list. */
+export const SCOPED_CANDIDATE_LIMIT = 200;
 
 export type PlayerSearchHit = {
   memberId: string;
@@ -82,18 +84,16 @@ export async function searchPublicPlayers(
   const filter = buildPlayerNameFilter(q);
   if (!filter) return [];
 
-  const members = await db
-    .collection("members")
-    .find(filter)
-    // Data minimisation: names only.
-    .project({
-      memberId: 1,
-      "personalInfo.firstName": 1,
-      "personalInfo.lastName": 1,
-      "personalInfo.displayName": 1,
-    })
-    .limit(PLAYER_CANDIDATE_LIMIT)
-    .toArray();
+  // Data minimisation: names only.
+  const projection = { memberId: 1, "personalInfo.firstName": 1, "personalInfo.lastName": 1, "personalInfo.displayName": 1 };
+  // On a club or association site, look first among that site's own members, so a common name elsewhere
+  // can't fill the candidate list before the right person is reached.
+  const scoped = opts.allowedClubIds?.length
+    ? await db.collection("members").find({ $and: [filter, { $or: [{ "membership.clubId": { $in: opts.allowedClubIds } }, { clubId: { $in: opts.allowedClubIds } }] }] }).project(projection).limit(SCOPED_CANDIDATE_LIMIT).toArray()
+    : [];
+  const general = await db.collection("members").find(filter).project(projection).limit(PLAYER_CANDIDATE_LIMIT).toArray();
+  const seen = new Set<string>();
+  const members = [...scoped, ...general].filter((m) => { const id = String(m.memberId ?? ""); if (!id || seen.has(id)) return false; seen.add(id); return true; });
 
   const candidates = members
     .map((m) => ({

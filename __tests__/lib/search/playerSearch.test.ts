@@ -178,4 +178,28 @@ describe("searchPublicPlayers", () => {
     const { db } = fakeDb(base);
     expect(await searchPublicPlayers(db, "jan", { allowedClubIds: ["club-other"] })).toEqual([]);
   });
+
+  it("looks among the site's own members first, so a crowded name list elsewhere cannot hide them", async () => {
+    const filters: Array<Record<string, unknown>> = [];
+    const { db: inner } = fakeDb(base);
+    const coll = inner.collection.bind(inner);
+    const db = {
+      collection(name: string) {
+        if (name !== "members") return coll(name);
+        return {
+          find(f: Record<string, unknown>) {
+            filters.push(f);
+            const scoped = JSON.stringify(f).includes("membership.clubId");
+            const rows = scoped ? base.members.slice(0, 1) : [];
+            const c = { project: () => c, limit: () => c, toArray: async () => rows };
+            return c;
+          },
+        };
+      },
+    } as unknown as Db;
+    const hits = await searchPublicPlayers(db, "jan", { allowedClubIds: ["club-bay"] });
+    expect(hits.map((h) => h.memberId)).toEqual(["m-pub"]);
+    expect(filters).toHaveLength(2);
+    expect(JSON.stringify(filters[0])).toContain("club-bay");
+  });
 });

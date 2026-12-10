@@ -3,6 +3,7 @@
 // three-column frame (sponsors left, page middle, next games and results right) above the full-width footer.
 
 import SiteTracker from "@/components/website/SiteTracker";
+import IdleNotice from "@/components/website/IdleNotice";
 import Footer from "@/components/layout/Footer";
 import AssociationPortalFrame from "@/components/website/associations/AssociationPortalFrame";
 import ClubPageFrame from "@/components/clubs/ClubPageFrame";
@@ -45,6 +46,7 @@ export default async function WebsiteLayout({
       </main>
 
       <SiteTracker />
+      <IdleNotice />
 
       {/* Footer */}
       <Footer />
