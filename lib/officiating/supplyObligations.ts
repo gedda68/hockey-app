@@ -53,7 +53,8 @@ async function accredited(db: Db, hostAssociationId: string, kind: "umpire" | "t
 /** Who each association has actually put into this competition: engaged (not declined) and holding the required level now. */
 export async function suppliedByAssociation(db: Db, sc: Doc, req: SupplyRequirements, now = new Date()): Promise<{ associations: string[]; supplied: Map<string, Supplied> }> {
   const id = String(sc.seasonCompetitionId), host = String(sc.owningAssociationId);
-  const associations = await participatingAssociations(db, { seasonCompetitionId: id, owningAssociationId: host, participatingAssociationIds: (sc.participatingAssociationIds as string[] | undefined) ?? [] });
+  const associations = await participatingAssociations(db, { seasonCompetitionId: id, owningAssociationId: host, participatingAssociationIds: (sc.participatingAssociationIds as string[] | undefined) ?? [], _rep: sc._rep === true });
+  if (sc._rep) return suppliedForTournament(db, sc, req, associations, now);
   const fx = (await db.collection("league_fixtures").find({ seasonCompetitionId: id }, { projection: { umpires: 1 } }).limit(3000).toArray()) as Doc[];
   const umpireIds = new Set<string>(), techIds = new Set<string>();
   for (const f of fx) for (const s of (Array.isArray(f.umpires) ? (f.umpires as Doc[]) : [])) {
@@ -98,4 +99,25 @@ export function validPenalty(raw: unknown, participants: string[]): { ok: true; 
     return { ok: true, value: { associationId, kind, reason, teamId, points: p } };
   }
   return { ok: false, error: "Choose a fine, a team suspension or a points deduction." };
+}
+
+/** A tournament engages officials by appointment: umpires (role "umpire") and technical roles, each counted for the association they belong to. */
+async function suppliedForTournament(db: Db, sc: Doc, req: SupplyRequirements, associations: string[], now: Date): Promise<{ associations: string[]; supplied: Map<string, Supplied> }> {
+  const id = String(sc.seasonCompetitionId), host = String(sc.owningAssociationId);
+  const appts = (await db.collection(APPOINTMENTS_COL).find({ seasonCompetitionId: id, status: { $ne: "declined" } }, { projection: { memberId: 1, roleKey: 1, memberAssociationId: 1 } }).limit(2000).toArray()) as Doc[];
+  const umpireIds = [...new Set(appts.filter((a) => a.roleKey === "umpire").map((a) => String(a.memberId)))];
+  const techIds = [...new Set(appts.filter((a) => a.roleKey !== "umpire").map((a) => String(a.memberId)))];
+  const okU = await accredited(db, host, "umpire", umpireIds, req.umpireMinLevel, now);
+  const okT = await accredited(db, host, "technical", techIds, req.technicalMinLevel, now);
+  const supplied = new Map<string, Supplied>();
+  const seen = new Set<string>();
+  for (const a of appts) {
+    const m = String(a.memberId), assoc = String(a.memberAssociationId ?? ""), umpire = a.roleKey === "umpire";
+    const key = `${umpire ? "u" : "t"}|${assoc}|${m}`;
+    if (!assoc || seen.has(key) || !(umpire ? okU : okT).has(m)) continue;
+    seen.add(key);
+    const cur = supplied.get(assoc) ?? { umpires: 0, technical: 0 };
+    supplied.set(assoc, umpire ? { ...cur, umpires: cur.umpires + 1 } : { ...cur, technical: cur.technical + 1 });
+  }
+  return { associations, supplied };
 }

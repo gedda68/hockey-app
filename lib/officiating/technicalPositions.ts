@@ -60,8 +60,18 @@ export function matchPositions(reqs: TechRequirement[], fixtures: { fixtureId: s
 }
 
 /** The associations taking part: the host, any listed explicitly, and those of the clubs behind the teams in its fixtures. */
-export async function participatingAssociations(db: Db, comp: { seasonCompetitionId: string; owningAssociationId: string; participatingAssociationIds?: string[] }): Promise<string[]> {
-  const ids = new Set<string>([comp.owningAssociationId, ...(comp.participatingAssociationIds ?? [])]);
+export async function participatingAssociations(db: Db, comp: { seasonCompetitionId: string; owningAssociationId: string; participatingAssociationIds?: string[]; _rep?: boolean }): Promise<string[]> {
+  const ids = new Set<string>([comp.owningAssociationId, ...(comp.participatingAssociationIds ?? [])].filter(Boolean));
+  if (comp._rep) {
+    // A rep tournament: the associations behind the clubs whose teams are entered.
+    const entries = (await db.collection("team_tournament_entries").find({ tournamentId: comp.seasonCompetitionId, status: { $nin: ["withdrawn", "draft"] } }, { projection: { clubId: 1 } }).limit(2000).toArray()) as Doc[];
+    const clubIds = [...new Set(entries.map((e) => String(e.clubId)).filter(Boolean))];
+    if (clubIds.length) {
+      const clubs = (await db.collection("clubs").find({ $or: [{ id: { $in: clubIds } }, { clubId: { $in: clubIds } }] }, { projection: { parentAssociationId: 1 } }).limit(2000).toArray()) as Doc[];
+      for (const c of clubs) if (typeof c.parentAssociationId === "string" && c.parentAssociationId) ids.add(c.parentAssociationId);
+    }
+    return [...ids];
+  }
   const fx = (await db.collection("league_fixtures").find({ seasonCompetitionId: comp.seasonCompetitionId }, { projection: { homeTeamId: 1, awayTeamId: 1 } }).limit(3000).toArray()) as Doc[];
   const teamIds = [...new Set(fx.flatMap((f) => [f.homeTeamId, f.awayTeamId]).filter((t): t is string => typeof t === "string" && !!t))];
   if (teamIds.length) {
@@ -79,7 +89,15 @@ export async function participatingAssociations(db: Db, comp: { seasonCompetitio
 export interface PoolPerson { memberId: string; displayName: string; associationId: string; roleKeys: string[] }
 
 /** Everyone on a participating association's technical register, optionally only those holding a role. */
-export async function technicalPool(db: Db, associationIds: string[], roleKey?: string): Promise<PoolPerson[]> {
+export async function technicalPool(db: Db, associationIds: string[], roleKey?: string, includeUmpires = false): Promise<PoolPerson[]> {
+  if (roleKey === "umpire") return umpirePool(db, associationIds);
   const rows = (await db.collection(REGISTER_COL).find({ associationId: { $in: associationIds }, isActive: { $ne: false }, ...(roleKey ? { roleKeys: roleKey } : {}) }, { projection: { memberId: 1, displayName: 1, associationId: 1, roleKeys: 1 } }).limit(2000).toArray()) as Doc[];
-  return rows.map((r) => ({ memberId: String(r.memberId), displayName: String(r.displayName ?? r.memberId), associationId: String(r.associationId), roleKeys: (r.roleKeys as string[] | undefined) ?? [] }));
+  const tech = rows.map((r) => ({ memberId: String(r.memberId), displayName: String(r.displayName ?? r.memberId), associationId: String(r.associationId), roleKeys: (r.roleKeys as string[] | undefined) ?? [] }));
+  return includeUmpires && !roleKey ? [...tech, ...(await umpirePool(db, associationIds))] : tech;
+}
+
+/** Umpires on the participating associations' official registers. */
+export async function umpirePool(db: Db, associationIds: string[]): Promise<PoolPerson[]> {
+  const rows = (await db.collection("association_official_register").find({ associationId: { $in: associationIds }, isActive: { $ne: false } }, { projection: { memberId: 1, displayName: 1, associationId: 1 } }).limit(3000).toArray()) as Doc[];
+  return rows.filter((r) => r.memberId).map((r) => ({ memberId: String(r.memberId), displayName: String(r.displayName ?? r.memberId), associationId: String(r.associationId), roleKeys: ["umpire"] }));
 }

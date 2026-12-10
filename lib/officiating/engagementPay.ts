@@ -59,6 +59,7 @@ export interface Engaged { memberId: string; displayName: string; kind: "umpire"
 /** Everyone engaged at the competition: allocated (not declined or no-show) to a match, or appointed to a role. */
 export async function engagedOfficials(db: Db, sc: Doc): Promise<{ officials: Engaged[]; days: number }> {
   const id = String(sc.seasonCompetitionId), host = String(sc.owningAssociationId);
+  if (sc._rep) return engagedAtRepTournament(db, sc);
   const fx = (await db.collection("league_fixtures").find({ seasonCompetitionId: id, status: { $ne: "cancelled" } }, { projection: { umpires: 1, scheduledStart: 1 } }).limit(3000).toArray()) as Doc[];
   const umpires = new Map<string, string>(), tech = new Map<string, string>();
   for (const f of fx) for (const s of (Array.isArray(f.umpires) ? (f.umpires as Doc[]) : [])) {
@@ -127,4 +128,18 @@ export interface Funding { mode: "annual_fees" | "player_levy"; playerCount?: nu
 /** The levy each representing player would pay to cover the total, rounded up to the cent. */
 export function levyPerPlayerCents(totalCents: number, playerCount: number): number {
   return playerCount > 0 && totalCents > 0 ? Math.ceil(totalCents / playerCount) : 0;
+}
+
+/** A representative tournament engages officials by appointment (umpires and technical roles); each is paid for every day of the tournament. */
+async function engagedAtRepTournament(db: Db, sc: Doc): Promise<{ officials: Engaged[]; days: number }> {
+  const id = String(sc.seasonCompetitionId);
+  const appts = (await db.collection(APPOINTMENTS_COL).find({ seasonCompetitionId: id, status: { $ne: "declined" } }, { projection: { memberId: 1, displayName: 1, roleKey: 1, memberAssociationId: 1 } }).limit(2000).toArray()) as Doc[];
+  const out = new Map<string, Engaged>();
+  for (const a of appts) {
+    const m = String(a.memberId);
+    if (out.has(m)) continue; // one fee per person, whatever their role or how many roles they hold
+    out.set(m, { memberId: m, displayName: String(a.displayName ?? m), kind: a.roleKey === "umpire" ? "umpire" : "technical", homeAssociationId: String(a.memberAssociationId ?? sc.owningAssociationId) });
+  }
+  const from = String(sc.startDate ?? "").slice(0, 10), to = String(sc.endDate ?? "").slice(0, 10);
+  return { officials: [...out.values()], days: from && to ? daysInSpan({ fromDay: from, toDay: to }) : 0 };
 }

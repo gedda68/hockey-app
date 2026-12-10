@@ -29,10 +29,15 @@ export async function GET(): Promise<NextResponse> {
     const rows = (await w.db.collection(APPOINTMENTS_COL).find({ memberId: w.me }, { projection: { _id: 0 } }).sort({ dateAllocated: -1 }).limit(100).toArray()) as Doc[];
     const comps = rows.length ? (await w.db.collection("season_competitions").find({ seasonCompetitionId: { $in: rows.map((r) => String(r.seasonCompetitionId)) } }, { projection: { seasonCompetitionId: 1, displayName: 1, name: 1, owningAssociationId: 1 } }).toArray()) as Doc[] : [];
     const cname = new Map(comps.map((c) => [String(c.seasonCompetitionId), String(c.displayName ?? c.name ?? c.seasonCompetitionId)]));
+    const missing = rows.map((r) => String(r.seasonCompetitionId)).filter((id) => !cname.has(id));
+    if (missing.length) { // appointments to a representative tournament
+      const reps = (await w.db.collection("rep_tournaments").find({ tournamentId: { $in: missing } }, { projection: { tournamentId: 1, title: 1 } }).toArray()) as Doc[];
+      for (const t of reps) cname.set(String(t.tournamentId), String(t.title ?? t.tournamentId));
+    }
     const labels = new Map<string, Map<string, string>>();
     for (const r of rows) {
       const host = String(r.owningAssociationId ?? "");
-      if (!labels.has(host)) labels.set(host, new Map((await loadTechRoles(w.db, host)).map((x) => [x.key, x.label])));
+      if (!labels.has(host)) labels.set(host, new Map([...(await loadTechRoles(w.db, host)), { key: "umpire", label: "Umpire" }].map((x) => [x.key, x.label])));
     }
     return NextResponse.json({ appointments: rows.map((r) => ({ ...r, competitionName: cname.get(String(r.seasonCompetitionId)) ?? String(r.seasonCompetitionId), roleLabel: labels.get(String(r.owningAssociationId ?? ""))?.get(String(r.roleKey)) ?? String(r.roleKey) })) });
   } catch (e) {
