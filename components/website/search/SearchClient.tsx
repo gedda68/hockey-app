@@ -19,7 +19,7 @@ function groupLabel(kind: SearchResult["kind"]): string {
   return "Teams";
 }
 
-export default function SearchClient({ initialQuery = "" }: { initialQuery?: string }) {
+export default function SearchClient({ initialQuery = "", clubKey }: { initialQuery?: string; /** On a club's own search page: that club only. */ clubKey?: string }) {
   const [q, setQ] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -38,7 +38,7 @@ export default function SearchClient({ initialQuery = "" }: { initialQuery?: str
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}${clubKey ? `&club=${encodeURIComponent(clubKey)}` : ""}`, {
           signal: ctrl.signal,
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -57,7 +57,7 @@ export default function SearchClient({ initialQuery = "" }: { initialQuery?: str
       ctrl.abort();
       clearTimeout(t);
     };
-  }, [q]);
+  }, [q, clubKey]);
 
   const grouped = useMemo(() => {
     const m = new Map<SearchResult["kind"], SearchResult[]>();
@@ -72,7 +72,7 @@ export default function SearchClient({ initialQuery = "" }: { initialQuery?: str
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <PageBanner title="Search" subtitle="Search news, clubs, teams, and players within this portal." back={{ href: "/", label: "Home" }} />
+        <PageBanner title="Search" subtitle={clubKey ? "Search this club's news, teams and players." : "Search news, clubs, teams, and players within this portal."} back={{ href: clubKey ? `/clubs/${encodeURIComponent(clubKey)}` : "/", label: "Home" }} />
 
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <label className="block text-xs font-black uppercase tracking-widest text-slate-500">

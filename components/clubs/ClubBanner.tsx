@@ -110,7 +110,7 @@ export default function ClubBanner({
         </div>
         <div className="flex items-center gap-3 px-3 sm:px-4 pb-2">
           {tickerLines.length > 0 ? <HomeResultsTicker lines={tickerLines} fill /> : <div className="flex-1" />}
-          <HeaderSearch />
+          <HeaderSearch action={`/clubs/${routeSlug}/search`} placeholder="Search this club" />
         </div>
       </header>
   );
