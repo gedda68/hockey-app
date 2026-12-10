@@ -22,12 +22,13 @@ import { officialsReport } from "@/lib/insights/officials";
 import { squadReport } from "@/lib/insights/squads";
 import { groupCounts, targetsReport, type Baseline } from "@/lib/insights/targets";
 import { channelsReport, leavingReport, lapsedPeople } from "@/lib/insights/journey";
-import { channelSheets, leavingSheets } from "@/lib/insights/files";
+import { reminderSheets, channelSheets, leavingSheets } from "@/lib/insights/files";
 import { assocMoneyReport, competitionReport, officiatingCover } from "@/lib/insights/assoc";
 import { countGames, mostGamesReport, topMemberIds } from "@/lib/insights/mostgames";
 import { fairnessReport } from "@/lib/insights/fairness";
 import { privacyClockReport } from "@/lib/insights/privacyClock";
 import { checkoutReport } from "@/lib/insights/checkouts";
+import { reminderReport } from "@/lib/insights/reminders";
 import { reachReport } from "@/lib/insights/reach";
 import { volunteerReport } from "@/lib/insights/volunteers";
 import { KIND_LABELS } from "@/lib/volunteers/logic";
@@ -46,11 +47,11 @@ import { countsSheets, leagueSheets, moneySheets, salesSheets, type Sheet } from
 export const SNAPSHOTS = "report_snapshots";
 export const TARGETS = "report_targets";
 export const LEAVING = "member_leaving";
-export const KINDS = ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "volunteers", "checkouts", "reach", "privacyclock", "fairness", "mostgames"] as const;
+export const KINDS = ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "volunteers", "checkouts", "reach", "privacyclock", "fairness", "mostgames", "reminders"] as const;
 export type Kind = (typeof KINDS)[number];
-export const KIND_LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash forecast", counts: "Member and player counts", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels and dates", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injury trends", squads: "Squad health", officials: "Officials and credentials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table", matchstats: "Match statistics", sitestats: "Site statistics", playerload: "Games played per player", trends: "Ladder and scoring trends", volunteers: "Volunteer shifts and hours", checkouts: "Online checkouts", reach: "Notification reach", privacyclock: "Privacy deadlines", fairness: "Selection fairness", mostgames: "Most games in a year" };
+export const KIND_LABEL: Record<Kind, string> = { sales: "Sales and events", money: "Money by purpose", cash: "90-day cash forecast", counts: "Member and player counts", targets: "Growth targets", forecast: "Age forecast", channels: "Registration channels and dates", leaving: "Who did not come back", families: "Family groups", catchment: "Where members live", engagement: "Engagement", safety: "Safety and injury trends", squads: "Squad health", officials: "Officials and credentials", competition: "Competition health", assocmoney: "Association money", officiating: "Umpire cover", league: "Club league table", matchstats: "Match statistics", sitestats: "Site statistics", playerload: "Games played per player", trends: "Ladder and scoring trends", volunteers: "Volunteer shifts and hours", checkouts: "Online checkouts", reminders: "Overdue reminders", reach: "Notification reach", privacyclock: "Privacy deadlines", fairness: "Selection fairness", mostgames: "Most games in a year" };
 /** Money and sales need treasurer-level access; counts and the league need report access. */
-export const needsFinance = (k: Kind) => k === "sales" || k === "money" || k === "cash" || k === "assocmoney";
+export const needsFinance = (k: Kind) => k === "sales" || k === "money" || k === "cash" || k === "assocmoney" || k === "reminders";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Params = { params: Promise<{ scopeType: string; scopeId: string }> };
 
@@ -385,6 +386,32 @@ export async function loadCheckouts(db: Db, scope: Scope, p: ReportParams) {
   return checkoutReport({ from: p.from, to: p.to, now: new Date(), paymentStatus: status, attempts: mine.map((a) => ({ attemptId: String(a.attemptId), method: String(a.method), totalCents: Number(a.totalCents ?? 0), status: String(a.status), createdAt: a.createdAt, paymentIds: (a.paymentIds as string[]) ?? [] })) });
 }
 
+export async function loadReminders(db: Db, scope: Scope, p: ReportParams) {
+  const { refs } = await clubRefsOf(db, scope);
+  if (!refs.length) return reminderReport({ from: p.from, to: p.to, items: [] });
+  const rows = await db.collection("fee_reminders").find({ lastSentAt: { $gte: `${p.from}T00:00:00`, $lte: `${p.to}T23:59:59.999Z` } }, { projection: { key: 1, stages: 1, lastSentAt: 1 } }).limit(30000).toArray();
+  const payIds = rows.map((r) => String(r.key)).filter((k) => k.startsWith("pay:")).map((k) => k.slice(4));
+  const planIds = [...new Set(rows.map((r) => String(r.key)).filter((k) => k.startsWith("inst:")).map((k) => k.split(":")[1]))];
+  const pays = new Map<string, Doc>(), plans = new Map<string, Doc>();
+  for (const c of chunks(payIds)) for (const x of await db.collection("payments").find({ paymentId: { $in: c }, clubId: { $in: refs } }, { projection: { paymentId: 1, status: 1, paidDate: 1, amount: 1, amountCents: 1 } }).toArray()) pays.set(String(x.paymentId), x);
+  for (const c of chunks(planIds)) for (const x of await db.collection("fee_plans").find({ planId: { $in: c }, clubId: { $in: refs } }, { projection: { planId: 1, instalments: 1 } }).toArray()) plans.set(String(x.planId), x);
+  const items = [] as { key: string; stages: number[]; lastSentAt: string; amountCents: number; paidAt: string | null }[];
+  const iso = (d: unknown) => (d instanceof Date ? d.toISOString() : d ? String(d) : null);
+  for (const r of rows) {
+    const key = String(r.key), stages = (r.stages as number[]) ?? [], lastSentAt = String(r.lastSentAt ?? "");
+    if (key.startsWith("pay:")) {
+      const x = pays.get(key.slice(4)); if (!x) continue;
+      const cents = Number.isFinite(x.amountCents) ? Math.round(x.amountCents as number) : Math.round(Number(x.amount ?? 0) * 100);
+      items.push({ key, stages, lastSentAt, amountCents: cents, paidAt: x.status === "paid" ? (iso(x.paidDate) ?? lastSentAt) : null });
+    } else {
+      const [, planId, n] = key.split(":"); const pl = plans.get(planId); if (!pl) continue;
+      const inst = ((pl.instalments as Doc[]) ?? []).find((i) => String(i.n) === n); if (!inst) continue;
+      items.push({ key, stages, lastSentAt, amountCents: Number(inst.amountCents ?? 0), paidAt: inst.status === "paid" ? (iso(inst.paidAt) ?? lastSentAt) : null });
+    }
+  }
+  return reminderReport({ from: p.from, to: p.to, items });
+}
+
 export async function loadReach(db: Db, scope: Scope, p: ReportParams) {
   const { refs } = await clubRefsOf(db, scope);
   const club = { $in: refs.length ? refs : ["__none__"] };
@@ -539,6 +566,7 @@ export async function buildReport(db: Db, scope: Scope, kind: Kind, p: ReportPar
   if (kind === "fairness") { const d = await loadFairness(db, scope, p); return { data: d, sheets: fairnessSheets(d) }; }
   if (kind === "privacyclock") { const d = await loadPrivacyClock(db, scope, p); return { data: d, sheets: privacyClockSheets(d) }; }
   if (kind === "checkouts") { const d = await loadCheckouts(db, scope, p); return { data: d, sheets: checkoutSheets(d) }; }
+  if (kind === "reminders") { const d = await loadReminders(db, scope, p); return { data: d, sheets: reminderSheets(d) }; }
   if (kind === "reach") { const d = await loadReach(db, scope, p); return { data: d, sheets: reachSheets(d) }; }
   if (kind === "volunteers") { const d = await loadVolunteers(db, scope, p); return { data: d, sheets: volunteerSheets(d) }; }
   if (kind === "playerload") { const d = await loadPlayerLoad(db, scope, p); return { data: d, sheets: playerLoadSheets(d) }; }

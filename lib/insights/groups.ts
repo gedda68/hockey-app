@@ -3,7 +3,7 @@
 export interface InsightGroup { key: string; label: string; icon: string; description: string; kinds: readonly string[] }
 
 export const INSIGHT_GROUPS: readonly InsightGroup[] = [
-  { key: "money", label: "Money & sales", icon: "💰", description: "Sales, money by purpose, cash, targets and online checkouts", kinds: ["sales", "money", "cash", "targets", "forecast", "assocmoney", "checkouts"] },
+  { key: "money", label: "Money & sales", icon: "💰", description: "Sales, money by purpose, cash, targets and online checkouts", kinds: ["sales", "money", "cash", "targets", "forecast", "assocmoney", "checkouts", "reminders"] },
   { key: "people", label: "Members & participation", icon: "👥", description: "Member counts, leaving, families, catchment, squads, volunteers and who plays most", kinds: ["counts", "leaving", "families", "catchment", "engagement", "squads", "playerload", "mostgames", "volunteers"] },
   { key: "competition", label: "Competition & matches", icon: "🏑", description: "Competition health, league table, match statistics, trends and selection fairness", kinds: ["competition", "league", "matchstats", "trends", "fairness"] },
   { key: "officials", label: "Officials", icon: "🧑‍⚖️", description: "Umpires and technical officials", kinds: ["officials", "officiating"] },
