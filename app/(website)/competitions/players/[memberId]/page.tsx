@@ -4,6 +4,7 @@ import { getPublicPlayerProfile } from "@/lib/data/publicPlayer";
 
 import { PlayerViewBeacon } from "@/components/website/SiteTracker";
 import BackLink from "@/components/ui/BackLink";
+import { DarkPanel, StatTiles, dpHead, dpLink, dpRow } from "@/components/website/DarkPanel";
 export const dynamic = "force-dynamic";
 
 export default async function PublicPlayerPage({ params }: { params: Promise<{ memberId: string }> }) {
@@ -54,56 +55,40 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
             </div>
           </div>
 
-          <dl className="grid grid-cols-2 gap-px bg-slate-200 sm:grid-cols-5">
-            {[
-              ["Games", p.career.appearances],
-              ["Goals", p.career.goals],
-              ["Green cards", p.career.greenCards],
-              ["Yellow cards", p.career.yellowCards],
-              ["Red cards", p.career.redCards],
-            ].map(([label, value]) => (
-              <div key={String(label)} className="bg-white px-4 py-5 text-center">
-                <dt className="text-xs font-semibold uppercase tracking-widest text-slate-500">{label}</dt>
-                <dd className="mt-1 text-3xl font-black tabular-nums text-[var(--brand-ink,#06054e)]">{value}</dd>
-              </div>
-            ))}
-          </dl>
         </section>
 
+        <StatTiles items={[["Games", p.career.appearances], ["Goals", p.career.goals], ["Green cards", p.career.greenCards], ["Yellow cards", p.career.yellowCards], ["Red cards", p.career.redCards]]} />
+
         {/* Seasons */}
-        <section className="mt-8 overflow-hidden rounded-3xl bg-white shadow-xl">
-          <h2 className="bg-gradient-to-r from-blue-700 to-blue-500 px-6 py-4 text-xl font-black text-white">Competitions</h2>
+        <DarkPanel title="Competitions">
           {p.seasons.length === 0 ? (
-            <p className="px-6 py-10 text-center text-slate-500">No games recorded yet.</p>
+            <p className="px-4 py-8 text-center text-sm text-white/60">No games recorded yet.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-base text-slate-800">
+              <table className="w-full min-w-[560px] text-base">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
-                    <th scope="col" className="py-3 pl-6 text-left">Season</th>
-                    <th scope="col" className="py-3 text-left">Competition</th>
-                    <th scope="col" className="py-3 text-left">Team</th>
-                    <th scope="col" className="w-16 py-3 text-center">Games</th>
-                    <th scope="col" className="w-16 py-3 text-center">Goals</th>
-                    <th scope="col" className="w-24 py-3 pr-6 text-center">Cards</th>
+                  <tr>
+                    <th scope="col" className={`${dpHead} text-left`}>Season</th>
+                    <th scope="col" className={`${dpHead} text-left`}>Competition</th>
+                    <th scope="col" className={`${dpHead} text-left`}>Team</th>
+                    <th scope="col" className={`${dpHead} w-16 text-center`}>Games</th>
+                    <th scope="col" className={`${dpHead} w-16 text-center`}>Goals</th>
+                    <th scope="col" className={`${dpHead} w-24 text-center`}>Cards</th>
                   </tr>
                 </thead>
                 <tbody>
                   {p.seasons.map((s) => (
-                    <tr key={s.seasonCompetitionId} className="border-b border-slate-100 hover:bg-indigo-50/60">
-                      <td className="py-3 pl-6 font-semibold tabular-nums">{s.season}</td>
-                      <td className="py-3">
-                        <Link
-                          href={`/competitions/standings?seasonCompetitionId=${encodeURIComponent(s.seasonCompetitionId)}`}
-                          className="font-semibold text-[var(--brand-ink,#06054e)] underline-offset-4 hover:underline"
-                        >
+                    <tr key={s.seasonCompetitionId} className={dpRow}>
+                      <td className="px-4 py-2 font-semibold tabular-nums">{s.season}</td>
+                      <td className="px-4 py-2">
+                        <Link href={`/competitions/standings?seasonCompetitionId=${encodeURIComponent(s.seasonCompetitionId)}`} className={dpLink}>
                           {s.competitionName}
                         </Link>
                       </td>
-                      <td className="py-3 text-slate-600">{s.teamName ?? "—"}</td>
-                      <td className="py-3 text-center tabular-nums">{s.appearances}</td>
-                      <td className="py-3 text-center font-bold tabular-nums">{s.totals?.goals ?? 0}</td>
-                      <td className="py-3 pr-6">
+                      <td className="px-4 py-2 text-white/70">{s.teamName ?? "—"}</td>
+                      <td className="px-4 py-2 text-center tabular-nums">{s.appearances}</td>
+                      <td className="px-4 py-2 text-center font-black tabular-nums">{s.totals?.goals ?? 0}</td>
+                      <td className="px-4 py-2">
                         <CardTally green={s.totals?.greenCards ?? 0} yellow={s.totals?.yellowCards ?? 0} red={s.totals?.redCards ?? 0} />
                       </td>
                     </tr>
@@ -112,34 +97,33 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
               </table>
             </div>
           )}
-        </section>
+        </DarkPanel>
 
         {/* Recent matches */}
         {p.recentMatches.length > 0 && (
-          <section className="mt-8 overflow-hidden rounded-3xl bg-white shadow-xl">
-            <h2 className="bg-gradient-to-r from-blue-700 to-blue-500 px-6 py-4 text-xl font-black text-white">Recent matches</h2>
-            <ul className="divide-y divide-slate-100">
-              {p.recentMatches.map((m) => {
+          <DarkPanel title="Recent matches">
+            <ul>
+              {p.recentMatches.map((m, idx) => {
                 const res =
                   m.teamScore == null || m.opponentScore == null ? null : m.teamScore > m.opponentScore ? "W" : m.teamScore < m.opponentScore ? "L" : "D";
                 return (
-                  <li key={m.fixtureId}>
+                  <li key={m.fixtureId} className={idx ? dpRow : ""}>
                     <Link
                       href={`/competitions/matches/${encodeURIComponent(m.fixtureId)}`}
-                      className="flex flex-wrap items-center gap-4 px-6 py-4 transition-colors hover:bg-indigo-50/60"
+                      className="flex flex-wrap items-center gap-4 px-4 py-3 focus-visible:bg-white/10 focus-visible:outline-none"
                     >
                       <span
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black text-white ${
-                          res === "W" ? "bg-emerald-500" : res === "L" ? "bg-rose-500" : res === "D" ? "bg-slate-400" : "bg-slate-300"
+                          res === "W" ? "bg-emerald-500" : res === "L" ? "bg-rose-500" : res === "D" ? "bg-slate-500" : "bg-white/20"
                         }`}
                       >
                         {res ?? "–"}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-bold text-slate-900">
+                        <span className="block truncate font-bold">
                           {m.isHome ? "vs" : "@"} {m.opponentName}
                         </span>
-                        <span className="block text-sm text-slate-500">
+                        <span className="block text-sm text-white/60">
                           {m.competitionName}
                           {m.round != null ? ` · Round ${m.round}` : ""}
                           {m.dateTime
@@ -147,10 +131,10 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
                             : ""}
                         </span>
                       </span>
-                      <span className="text-xl font-black tabular-nums text-[var(--brand-ink,#06054e)]">
-                        {m.teamScore ?? "-"} – {m.opponentScore ?? "-"}
+                      <span className="text-xl font-black tabular-nums">
+                        {m.teamScore ?? "-"}:{m.opponentScore ?? "-"}
                       </span>
-                      <span className="flex w-28 justify-end gap-2 text-sm font-semibold text-slate-600">
+                      <span className="flex w-28 items-center justify-end gap-2 text-sm font-semibold text-white/70">
                         {m.goals > 0 && <span>● {m.goals}</span>}
                         {m.cards.map((c, i) => (
                           <span
@@ -159,14 +143,14 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
                             aria-label={c.replace("_", " ")}
                           />
                         ))}
-                        {m.shirtNumber != null && <span className="text-slate-400">#{m.shirtNumber}</span>}
+                        {m.shirtNumber != null && <span className="text-white/50">#{m.shirtNumber}</span>}
                       </span>
                     </Link>
                   </li>
                 );
               })}
             </ul>
-          </section>
+          </DarkPanel>
         )}
       </div>
     </div>
@@ -174,7 +158,7 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
 }
 
 function CardTally({ green, yellow, red }: { green: number; yellow: number; red: number }) {
-  if (!green && !yellow && !red) return <span className="block text-center text-slate-400">—</span>;
+  if (!green && !yellow && !red) return <span className="block text-center text-white/40">—</span>;
   return (
     <span className="flex items-center justify-center gap-2 text-sm font-semibold tabular-nums">
       {green > 0 && <span className="flex items-center gap-1"><i className="inline-block h-4 w-3 rounded-[3px] bg-emerald-500" aria-label="green cards" />{green}</span>}

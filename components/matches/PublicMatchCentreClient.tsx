@@ -123,7 +123,7 @@ export default function PublicMatchCentreClient({
             match={match}
             teamNameById={centre.teamNameById}
             venue={centre.venue}
-            umpires={centre.umpires}
+            officials={centre.officials}
             players={centre.players}
             teamColorById={centre.teamColorById}
             staffByTeam={centre.staffByTeam}
