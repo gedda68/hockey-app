@@ -10,6 +10,7 @@ import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { openTechnicalFor } from "@/lib/officiating/openTechnical";
+import { notifyTechnicalKeen, shouldNotify } from "@/lib/officiating/technicalKeenNotice";
 import { TECH_INTEREST_COL } from "@/lib/officiating/technicalPositions";
 
 async function who() {
@@ -40,7 +41,10 @@ async function POST_handler(request: NextRequest): Promise<NextResponse> {
     const seasonCompetitionId = String(b.seasonCompetitionId ?? "").trim(), roleKey = String(b.roleKey ?? "").trim();
     const p = (await openTechnicalFor(w.db, w.me)).find((x) => x.seasonCompetitionId === seasonCompetitionId && x.roleKey === roleKey);
     if (!p) return NextResponse.json({ error: "That role is not open to you." }, { status: 404 });
+    const prev = await w.db.collection(TECH_INTEREST_COL).findOne({ seasonCompetitionId, roleKey, memberId: w.me }, { projection: { withdrawnAt: 1 } });
     await w.db.collection(TECH_INTEREST_COL).updateOne({ seasonCompetitionId, roleKey, memberId: w.me }, { $set: { withdrawnAt: null, createdAt: new Date().toISOString(), owningAssociationId: p.associationId } }, { upsert: true });
+    // Tell the people who allocate officials, once per person and role.
+    if (shouldNotify(prev)) await notifyTechnicalKeen(w.db, { memberId: w.me, associationId: p.associationId, seasonCompetitionId, competitionName: p.competitionName, roleLabel: p.roleLabel, open: p.open });
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("open-technical POST error:", e);
