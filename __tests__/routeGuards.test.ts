@@ -30,6 +30,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "public/associations/[associationId]": "public association page",
   "public/associations/[associationId]/pitch-week-calendar": "published pitch calendar",
   "public/awards": "published awards",
+  "public/person/[memberId]": "name, teams and published results only, and only for people already findable on that club or association site",
   "public/school-suggestions": "school name autocomplete",
   "public/club-team-rosters": "coaching staff only; contacts respect showEmail/showPhone consent",
   "nominations/windows": "open nomination windows listing",
