@@ -3,6 +3,7 @@
 // app/admin/tournaments/page.tsx
 // Representative Tournament / Competition management
 
+import { addId, parseIds, removeId } from "@/lib/tournaments/idList";
 import PointsSystemEditor from "@/components/admin/PointsSystemEditor";
 import TieBreakEditor from "@/components/admin/TieBreakEditor";
 import { DEFAULT_LADDER_ORDER, type KnockoutStage, type LadderCriterion } from "@/lib/competitions/tieBreaks";
@@ -1212,8 +1213,20 @@ function TournamentModal({
             <p className="text-xs font-black uppercase text-slate-500">Nominations, players, withdrawals and forfeits</p>
             <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.social} onChange={(e) => setForm((f) => ({ ...f, social: e.target.checked }))} /> Social tournament: relaxed rules (no nomination chasing, no player-list deadline, no late-withdrawal fine, no forfeits for short squads)</label>
             <div>
-              <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">Associations taking part (association ids, comma separated)</label>
-              <input value={form.participatingAssociationsText} onChange={(e) => setForm((f) => ({ ...f, participatingAssociationsText: e.target.value }))} className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm" placeholder="e.g. gha, bha, qld-metro" />
+              <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">Associations taking part</label>
+              <div className="mb-2 flex flex-wrap gap-2">
+                {parseIds(form.participatingAssociationsText).map((id) => (
+                  <span key={id} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+                    {assocOptions.find((o) => o.id === id)?.name ?? id}
+                    <button type="button" aria-label={`Remove ${id}`} onClick={() => setForm((f) => ({ ...f, participatingAssociationsText: removeId(f.participatingAssociationsText, id) }))} className="text-slate-500 hover:text-red-600">×</button>
+                  </span>
+                ))}
+                {!form.participatingAssociationsText.trim() && <span className="text-xs font-semibold text-slate-500">None chosen yet.</span>}
+              </div>
+              <select value="" onChange={(e) => { const v = e.target.value; if (v) setForm((f) => ({ ...f, participatingAssociationsText: addId(f.participatingAssociationsText, v) })); }} className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm">
+                <option value="">Add an association…</option>
+                {assocOptions.filter((o) => !parseIds(form.participatingAssociationsText).includes(o.id)).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              </select>
               <p className="mt-1 text-[11px] font-semibold text-slate-500">Every one of these must nominate its teams. They are reminded until they do.</p>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -1228,7 +1241,11 @@ function TournamentModal({
               </div>
               <label className="text-[10px] font-black uppercase text-slate-500">Minimum registered players or forfeit (7 field, 4 indoor)<input type="number" min={1} max={30} value={form.minPlayersToPlay} onChange={(e) => setForm((f) => ({ ...f, minPlayersToPlay: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" /></label>
               <label className="text-[10px] font-black uppercase text-slate-500">Full squad to take the field (11 field, 6 indoor)<input type="number" min={1} max={30} value={form.playersRequired} onChange={(e) => setForm((f) => ({ ...f, playersRequired: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" /></label>
-              <label className="text-[10px] font-black uppercase text-slate-500">Fines invoiced by (association id; blank = this tournament&apos;s parent)<input value={form.fineIssuerAssociationId} onChange={(e) => setForm((f) => ({ ...f, fineIssuerAssociationId: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" placeholder="e.g. hockey-queensland" /></label>
+              <label className="text-[10px] font-black uppercase text-slate-500">Fines invoiced by (blank = this tournament&apos;s parent)<select value={form.fineIssuerAssociationId} onChange={(e) => setForm((f) => ({ ...f, fineIssuerAssociationId: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case">
+                <option value="">This tournament&apos;s parent</option>
+                {form.fineIssuerAssociationId && !assocOptions.some((o) => o.id === form.fineIssuerAssociationId) && <option value={form.fineIssuerAssociationId}>{form.fineIssuerAssociationId}</option>}
+                {assocOptions.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              </select></label>
               <label className="text-[10px] font-black uppercase text-slate-500">Goals conceded in a forfeit<input type="number" min={0} max={20} value={form.forfeitGoalsConceded} onChange={(e) => setForm((f) => ({ ...f, forfeitGoalsConceded: e.target.value }))} className="mt-1 w-full px-3 py-2 border-2 border-slate-200 rounded-xl text-sm normal-case" /></label>
             </div>
             <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.enforceFullComplement} onChange={(e) => setForm((f) => ({ ...f, enforceFullComplement: e.target.checked }))} /> Once the tournament has started, a team below the minimum registered players forfeits its matches</label>
