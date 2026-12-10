@@ -38,7 +38,40 @@ export function seasonLadderMeta(fixtures: Doc[], requiresApproval: boolean): La
   return { gamesPlayed: done.length, day: days.size || null, asOf };
 }
 
-export interface SeasonLadderView { ladders: Ladder[]; meta: LadderMeta; points: PointsSystem; shootouts: boolean; title: string; knockoutTieBreak: string; ladderOrder: string[] }
+export const FORM_GAMES = 5;
+const isPlaceholder = (id: unknown) => typeof id === "string" && id.startsWith("slot:");
+
+/** Last results (oldest first) and the next game for each team, from regular-season fixtures only. */
+export function formAndNext(fixtures: Doc[], teams: SeasonLadderTeam[], requiresApproval: boolean, seasonCompetitionId: string, now: Date = new Date()): Map<string, { form: ("W" | "D" | "L")[]; next: LadderRow["next"] }> {
+  const logo = new Map(teams.map((t) => [t.teamId ?? t.club, t.icon ?? null]));
+  const name = new Map(teams.map((t) => [t.teamId ?? t.club, t.club]));
+  const when = (f: Doc) => String(f.scheduledStart ?? "");
+  const regular = fixtures.filter((f) => !isFinals(f) && !isPlaceholder(f.homeTeamId) && !isPlaceholder(f.awayTeamId));
+  const played = regular.filter((f) => counts(f, requiresApproval) && (f.result as Doc).resultType !== "abandoned").sort((a, b) => when(a).localeCompare(when(b)) || num(a.round)! - num(b.round)!);
+  const upcoming = regular.filter((f) => !f.result && !["completed", "cancelled", "postponed"].includes(String(f.status ?? "")) && (!when(f) || new Date(when(f)).getTime() >= now.getTime() - 3 * 3600_000)).sort((a, b) => (when(a) || "9").localeCompare(when(b) || "9") || (num(a.round) ?? 0) - (num(b.round) ?? 0));
+  const out = new Map<string, { form: ("W" | "D" | "L")[]; next: LadderRow["next"] }>();
+  const get = (id: string) => out.get(id) ?? (out.set(id, { form: [], next: null }), out.get(id)!);
+  for (const f of played) {
+    const r = f.result as Doc, h = String(f.homeTeamId), a = String(f.awayTeamId);
+    let hr: "W" | "D" | "L";
+    if (r.resultType === "forfeit" && r.forfeitingTeamId) hr = String(r.forfeitingTeamId) === h ? "L" : "W";
+    else { const hs = num(r.homeScore), as = num(r.awayScore); if (hs === null || as === null) continue; hr = hs > as ? "W" : hs < as ? "L" : "D"; }
+    get(h).form.push(hr); get(a).form.push(hr === "W" ? "L" : hr === "L" ? "W" : "D");
+  }
+  for (const f of upcoming) {
+    const h = String(f.homeTeamId), a = String(f.awayTeamId);
+    for (const [me, opp, home] of [[h, a, true], [a, h, false]] as const) {
+      const e = get(me);
+      if (e.next) continue;
+      const q = new URLSearchParams({ view: "upcoming", seasonCompetitionId, teamId: me, round: f.round != null ? String(f.round) : "All", status: "All" });
+      e.next = { href: `/competitions/matches?${q.toString()}`, opponent: name.get(opp) ?? opp, logo: logo.get(opp) ?? null, when: when(f) || null, home };
+    }
+  }
+  for (const v of out.values()) v.form = v.form.slice(-FORM_GAMES);
+  return out;
+}
+
+export interface SeasonLadderView { ladders: Ladder[]; meta: LadderMeta; points: PointsSystem; shootouts: boolean; title: string; knockoutTieBreak: string; ladderOrder: string[]; /** Full season competitions show Form and Next in the extended ladder. */ formAndNext: boolean }
 
 export function buildSeasonLadderView(o: { teams: SeasonLadderTeam[]; fixtures: Doc[]; sc: Doc; title: string; label: string; finalsPlaces?: number }): SeasonLadderView {
   const rules = (o.sc.ladderRules ?? {}) as Doc;
@@ -46,14 +79,15 @@ export function buildSeasonLadderView(o: { teams: SeasonLadderTeam[]; fixtures: 
   const shootouts = rules.shootouts === true;
   const points = withStandardPoints({ ...(rules as Partial<PointsSystem>), shootouts });
   const so = shootoutCounts(o.fixtures, requiresApproval, shootouts);
+  const fn = formAndNext(o.fixtures, o.teams, requiresApproval, String(o.sc.seasonCompetitionId ?? ""));
   const rows: LadderRow[] = o.teams.map((t, i) => {
-    const id = t.teamId ?? t.club, c = so.get(id) ?? { sw: 0, sl: 0 };
-    return { pos: t.pos ?? i + 1, entryId: id, teamName: t.club, logo: t.icon ?? null, p: t.p ?? 0, w: (t.w ?? 0) - c.sw, sw: c.sw, d: t.d ?? 0, sl: c.sl, l: (t.l ?? 0) - c.sl, gf: t.goalsFor ?? 0, ga: t.goalsAgainst ?? 0, gd: t.gd ?? 0, pts: t.pts, adjustment: 0, ...(t.level ? { level: true } : {}), href: t.href ?? null };
+    const id = t.teamId ?? t.club, c = so.get(id) ?? { sw: 0, sl: 0 }, x = fn.get(id);
+    return { pos: t.pos ?? i + 1, entryId: id, teamName: t.club, logo: t.icon ?? null, p: t.p ?? 0, w: (t.w ?? 0) - c.sw, sw: c.sw, d: t.d ?? 0, sl: c.sl, l: (t.l ?? 0) - c.sl, gf: t.goalsFor ?? 0, ga: t.goalsAgainst ?? 0, gd: t.gd ?? 0, pts: t.pts, adjustment: 0, ...(t.level ? { level: true } : {}), href: t.href ?? null, form: x?.form ?? [], next: x?.next ?? null };
   });
   const k = validKnockoutTieBreak(o.sc.knockoutTieBreak);
   return {
     ladders: [{ key: "ladder", label: o.label, rows, ...(o.finalsPlaces ? { finalsPlaces: o.finalsPlaces } : {}) }],
-    meta: seasonLadderMeta(o.fixtures, requiresApproval), points, shootouts, title: o.title,
+    meta: seasonLadderMeta(o.fixtures, requiresApproval), points, shootouts, title: o.title, formAndNext: true,
     knockoutTieBreak: describeKnockoutTieBreak(k.ok ? k.value : null),
     ladderOrder: Array.isArray(rules.tieBreakers) ? (rules.tieBreakers as string[]) : ["points", "gd", "gf"],
   };

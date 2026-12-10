@@ -8,7 +8,7 @@ import { Download } from "lucide-react";
 import type { Ladder, LadderMeta, LadderRow } from "@/lib/tournaments/ladders";
 import type { PointsSystem } from "@/lib/competitions/pointsSystem";
 
-export interface LadderBundleView { ladders: Ladder[]; meta?: LadderMeta; points?: PointsSystem; shootouts?: boolean; title?: string; knockoutTieBreak?: string }
+export interface LadderBundleView { ladders: Ladder[]; meta?: LadderMeta; points?: PointsSystem; shootouts?: boolean; title?: string; knockoutTieBreak?: string; formAndNext?: boolean }
 
 type Col = { key: string; compact: string; extended: string; get: (r: LadderRow) => number };
 function columns(shootouts: boolean): Col[] {
@@ -46,6 +46,12 @@ async function downloadPdf(b: LadderBundleView, l: Ladder, cols: Col[]) {
   await exportToPdf(rows, [{ header: "Rank", key: "pos" }, { header: "Team", key: "team" }, ...cols.map((c) => ({ header: c.extended, key: c.key }))], `${(b.title || "tournament").replace(/\W+/g, "-")}-${l.label.replace(/\W+/g, "-")}-standings`, { title: `${b.title ? `${b.title} – ` : ""}${l.label} standings`, subtitle: sub, orientation: "landscape" });
 }
 
+const FORM_STYLE: Record<string, string> = { W: "bg-emerald-600 text-white", D: "bg-slate-200 text-slate-700", L: "bg-red-600 text-white" };
+function FormDots({ form }: { form: ("W" | "D" | "L")[] }) {
+  if (!form.length) return <span className="text-slate-300">–</span>;
+  return <span className="flex items-center justify-center gap-1" aria-label={`Last results: ${form.join(", ")}`}>{form.map((f, i) => <span key={i} className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black ${FORM_STYLE[f]}`}>{f}</span>)}</span>;
+}
+
 export default function RepLadders({ bundle }: { bundle?: LadderBundleView | null }) {
   const [extended, setExtended] = useState(false);
   if (!bundle?.ladders?.length) return null;
@@ -72,7 +78,7 @@ export default function RepLadders({ bundle }: { bundle?: LadderBundleView | nul
             {extended && <p className="px-4 pt-3 text-base font-semibold text-slate-500">{l.label}</p>}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-xs font-black text-slate-700"><tr className="border-b-2 border-slate-100"><th className="px-3 py-2 text-left">{extended ? "Rank" : "R"}</th><th className="px-2 text-left">Team</th>{cols.map((c) => <th key={c.key} className="px-3 text-right">{extended ? c.extended : c.compact}</th>)}</tr></thead>
+                <thead className="text-xs font-black text-slate-700"><tr className="border-b-2 border-slate-100"><th className="px-3 py-2 text-left">{extended ? "Rank" : "R"}</th><th className="px-2 text-left">Team</th>{cols.map((c) => <th key={c.key} className="px-3 text-right">{extended ? c.extended : c.compact}</th>)}{extended && bundle.formAndNext && <><th className="px-3 text-center">Form</th><th className="px-3 text-center">Next</th></>}</tr></thead>
                 <tbody>
                   {l.rows.map((r) => (
                     <tr key={r.entryId} className={`border-b font-semibold text-slate-700 ${l.finalsPlaces && r.pos === l.finalsPlaces ? "border-b-2 border-b-emerald-400" : "border-slate-100"}`}>
@@ -84,6 +90,12 @@ export default function RepLadders({ bundle }: { bundle?: LadderBundleView | nul
                           {c.key === "pts" && r.adjustment ? <span title="Includes a points adjustment decided by the tournament panel" className="ml-1 text-[10px] text-red-600">({r.adjustment > 0 ? "+" : ""}{r.adjustment})</span> : null}
                         </td>
                       ))}
+                      {extended && bundle.formAndNext && (
+                        <>
+                          <td className="px-3 py-2"><FormDots form={r.form ?? []} /></td>
+                          <td className="px-3 py-2 text-center">{r.next ? <Link href={r.next.href} title={`${r.next.home ? "vs" : "at"} ${r.next.opponent}${r.next.when ? ` · ${new Date(r.next.when).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}` : ""}`} className="inline-flex">{r.next.logo ? <Image src={r.next.logo} alt={r.next.opponent} width={32} height={32} unoptimized className="h-8 w-8 object-contain" /> : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-[10px] font-black text-slate-600">{r.next.opponent.slice(0, 3).toUpperCase()}</span>}</Link> : <span className="text-slate-300">–</span>}</td>
+                        </>
+                      )}
                     </tr>
                   ))}
                 </tbody>
