@@ -1,7 +1,6 @@
 "use client";
 
-import RepLadders from "@/components/tournaments/RepLadders";
-import type { Ladder } from "@/lib/tournaments/ladders";
+import RepLadders, { type LadderBundleView } from "@/components/tournaments/RepLadders";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -41,7 +40,7 @@ type ApiResponse = {
   title: string;
   requiresResultApproval?: boolean;
   championTeamName?: string | null;
-  ladders?: Ladder[];
+  ladderBundle?: LadderBundleView;
   fixtures: PublicFx[];
   error?: string;
 };
@@ -219,7 +218,7 @@ export default function PublicTournamentPage() {
               </div>
             </header>
 
-            <div className="mb-8"><RepLadders ladders={data.ladders} /></div>
+            <div className="mb-8"><RepLadders bundle={data.ladderBundle} /></div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2">
                 {view === "bracket" ? (

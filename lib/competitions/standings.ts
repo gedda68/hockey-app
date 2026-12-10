@@ -33,6 +33,8 @@ export type LadderRules = {
   forfeitLoserGoals?: number;
   tieBreakers?: Array<"points" | "gd" | "gf" | "h2h">;
   includeAbandonedInPlayed?: boolean;
+  /** false: a recorded shootout is ignored and the match is a draw. Unset: legacy (shootout scores count). */
+  shootouts?: boolean;
 };
 
 /** Row before ladder position and display name enrichment (E5 rollups). */
@@ -130,8 +132,9 @@ export function accumulateStandingsRowsFromFixtures(
     const canUseResult = requiresResultApproval ? rs === "approved" : isCompleted;
     if (!canUseResult) continue;
 
-    const result = (f.result ?? null) as Record<string, unknown> | null;
-    if (!result) continue;
+    const rawResult = (f.result ?? null) as Record<string, unknown> | null;
+    if (!rawResult) continue;
+    const result = rules.shootouts === false ? { ...rawResult, shootoutHomeScore: null, shootoutAwayScore: null } : rawResult;
 
     const resultType = (result.resultType as string | undefined) ?? "normal";
 

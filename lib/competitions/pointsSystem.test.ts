@@ -20,12 +20,26 @@ describe("points system", () => {
   });
   it("awards 4 for a win, 1 for a draw and a bonus for a shootout win", () => {
     const fixtures = [win("1", "a", "b"), draw("2", "a", "c", [3, 2]), draw("3", "b", "c")];
-    const [l] = computeTournamentLadders(fixtures, { requiresApproval: true, ladderRules: ladderRulesFrom(SHOOTOUT_BONUS_POINTS) });
+    const [l] = computeTournamentLadders(fixtures, { requiresApproval: true, shootouts: true, ladderRules: ladderRulesFrom(SHOOTOUT_BONUS_POINTS) });
     const pts = Object.fromEntries(l.rows.map((r) => [r.entryId, r.pts]));
     expect(pts).toEqual({ a: 6, c: 2, b: 1 }); // a: win 4 + shootout win 2; c: shootout loss 1 + draw 1; b: loss 0 + draw 1
   });
   it("standard system gives the shootout winner 2", () => {
-    const [l] = computeTournamentLadders([draw("1", "a", "b", [3, 2])], { requiresApproval: true, ladderRules: ladderRulesFrom(STANDARD_POINTS) });
+    const [l] = computeTournamentLadders([draw("1", "a", "b", [3, 2])], { requiresApproval: true, shootouts: true, ladderRules: ladderRulesFrom({ ...STANDARD_POINTS, shootouts: true }) });
     expect(l.rows.map((r) => [r.entryId, r.pts])).toEqual([["a", 2], ["b", 1]]);
+  });
+});
+
+describe("shootouts on or off", () => {
+  const f = [draw("1", "a", "b", [3, 2])];
+  it("off by default: a shootout-scored draw is just a draw", () => {
+    const [l] = computeTournamentLadders(f, { requiresApproval: true, ladderRules: ladderRulesFrom(STANDARD_POINTS) });
+    expect(l.rows.map((r) => [r.pts, r.d, r.sw, r.sl])).toEqual([[1, 1, 0, 0], [1, 1, 0, 0]]);
+  });
+  it("on: shootout wins and losses are counted apart from wins and losses", () => {
+    const [l] = computeTournamentLadders([win("0", "a", "c"), ...f], { requiresApproval: true, shootouts: true, ladderRules: ladderRulesFrom(SHOOTOUT_BONUS_POINTS) });
+    const a = l.rows.find((r) => r.entryId === "a")!, b = l.rows.find((r) => r.entryId === "b")!;
+    expect([a.w, a.sw, a.sl, a.l, a.pts]).toEqual([1, 1, 0, 0, 6]);
+    expect([b.w, b.sw, b.sl, b.l, b.pts]).toEqual([0, 0, 1, 0, 1]);
   });
 });

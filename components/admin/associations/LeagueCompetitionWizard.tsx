@@ -636,6 +636,7 @@ export default function LeagueCompetitionWizard({
       forfeitLoserGoals: ladderRules.forfeitLoserGoals,
       tieBreakers: ladderRules.tieBreakers,
       includeAbandonedInPlayed: ladderRules.includeAbandonedInPlayed,
+      shootouts: (ladderRules as { shootouts?: boolean }).shootouts,
     };
 
     const res = await fetch("/api/admin/competitions", {
@@ -722,6 +723,7 @@ export default function LeagueCompetitionWizard({
           forfeitLoserGoals: ladderRules.forfeitLoserGoals,
           tieBreakers: ladderRules.tieBreakers,
           includeAbandonedInPlayed: ladderRules.includeAbandonedInPlayed,
+          shootouts: (ladderRules as { shootouts?: boolean }).shootouts,
         },
         resultApprovalRequired,
         logoUrl: logoUrl.trim() || null,

@@ -3,8 +3,7 @@
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
-import { ladderRulesFrom, withStandardPoints } from "@/lib/competitions/pointsSystem";
-import { computeTournamentLadders } from "@/lib/tournaments/ladders";
+import { loadLadderBundle } from "@/lib/tournaments/ladderData";
 
 function publicFixture(
   f: Record<string, unknown>,
@@ -80,7 +79,7 @@ export async function GET(request: NextRequest) {
       tournamentId,
       title: tournament.title ?? tournamentId,
       requiresResultApproval: requiresApproval,
-      ladders: computeTournamentLadders(fixtures as Record<string, unknown>[], { ladderRules: ladderRulesFrom(withStandardPoints(tournament.pointsSystem)), requiresApproval, adjustments: tournament.pointsAdjustments as never }),
+      ladderBundle: await loadLadderBundle(db, tournament as Record<string, unknown>, fixtures as Record<string, unknown>[]),
       championEntryId: tournament.championEntryId ?? null,
       championTeamName: tournament.championTeamName ?? null,
       fixtures: fixtures.map((x) => publicFixture(x as Record<string, unknown>, requiresApproval)),

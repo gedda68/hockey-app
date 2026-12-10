@@ -7,8 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
 
 import BackLink from "@/components/ui/BackLink";
-import RepLadders from "@/components/tournaments/RepLadders";
-import type { Ladder } from "@/lib/tournaments/ladders";
+import RepLadders, { type LadderBundleView } from "@/components/tournaments/RepLadders";
 type RepFx = {
   fixtureId: string;
   phase?: string;
@@ -38,7 +37,7 @@ export default function RepTournamentFixturesPage() {
   const [title, setTitle] = useState("");
   const [resultApprovalRequired, setResultApprovalRequired] = useState(false);
   const [fixtures, setFixtures] = useState<RepFx[]>([]);
-  const [ladders, setLadders] = useState<Ladder[]>([]);
+  const [ladders, setLadders] = useState<LadderBundleView | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -65,7 +64,7 @@ export default function RepTournamentFixturesPage() {
       setTitle(j.title ?? "");
       setResultApprovalRequired(Boolean(j.resultApprovalRequired));
       setFixtures(j.fixtures ?? []);
-      setLadders(j.ladders ?? []);
+      setLadders(j.ladderBundle ?? null);
     } catch {
       setMsg("Failed to load");
       setFixtures([]);
@@ -364,7 +363,7 @@ export default function RepTournamentFixturesPage() {
         <p className="text-slate-500 text-sm">No fixtures yet. Generate from the draw above.</p>
       ) : (
         <>
-        <RepLadders ladders={ladders} />
+        <RepLadders bundle={ladders} />
         <div className="overflow-x-auto rounded-2xl border border-slate-200">
           <table className="w-full text-sm min-w-[720px]">
             <thead className="bg-slate-100 text-left text-[10px] font-black uppercase text-slate-500">
