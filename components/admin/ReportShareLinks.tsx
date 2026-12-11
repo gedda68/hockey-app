@@ -3,7 +3,7 @@
 // Private view-only links to saved reports: make one with an expiry, copy or email it, switch it off.
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { SHAREABLE } from "@/lib/insights/share";
+import { SHAREABLE } from "@/lib/insights/shareKinds";
 
 interface Snap { snapshotId: string; kind: string; title: string; createdAt: string }
 interface Share { shareId: string; title: string; createdAt: string; expiresAt: string; active: boolean; revokedAt?: string }
@@ -11,7 +11,7 @@ interface Share { shareId: string; title: string; createdAt: string; expiresAt: 
 const day = (s: string) => new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 
 export default function ReportShareLinks({ base, snaps }: { base: string; snaps: Snap[] }) {
-  const options = snaps.filter((s) => (SHAREABLE as readonly string[]).includes(s.kind));
+  const options = snaps.filter((s) => SHAREABLE.includes(s.kind));
   const [shares, setShares] = useState<Share[]>([]);
   const [denied, setDenied] = useState(false);
   const [pick, setPick] = useState("");
