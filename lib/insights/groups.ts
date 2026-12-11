@@ -9,6 +9,7 @@ export const INSIGHT_GROUPS: readonly InsightGroup[] = [
   { key: "officials", label: "Officials", icon: "🧑‍⚖️", description: "Umpires and technical officials", kinds: ["officials", "officiating"] },
   { key: "safety", label: "Safety & privacy", icon: "🛡️", description: "Injuries and incidents, privacy deadlines", kinds: ["safety", "privacyclock"] },
   { key: "comms", label: "Website & messages", icon: "📣", description: "Channels, site statistics, notification reach and public figures", kinds: ["channels", "sitestats", "reach", "public"] },
+  { key: "other", label: "Other reports", icon: "🧾", description: "Treasurer's summary, books, club health, delivery log and the older report pages", kinds: ["other"] },
   { key: "saved", label: "Saved reports", icon: "🗄️", description: "Reports saved for the AGM and committee", kinds: ["archive"] },
 ];
 
@@ -30,3 +31,14 @@ export const isGroupKey = (k: string | null | undefined): boolean => !!k && INSI
 export function insightMenuItems(): { label: string; href: string; icon: string; description: string }[] {
   return INSIGHT_GROUPS.map((g) => ({ label: g.label, href: `/admin/insights?group=${g.key}`, icon: g.icon, description: g.description }));
 }
+
+/** The older report pages, listed from Insights so reports are found in one place. Each opens only for the roles its own page allows. */
+export const OTHER_REPORTS: readonly { label: string; href: string; icon: string; description: string; association?: boolean }[] = [
+  { label: "Member analytics", href: "/admin/reports", icon: "👥", description: "Total members, players, roles by gender and age group" },
+  { label: "Committee reports", href: "/admin/committee-reports", icon: "📊", description: "Registration trends, retention, participation by age and gender, officials, schools" },
+  { label: "Treasurer's summary", href: "/admin/finance-summary", icon: "🧮", description: "Income, expenses and balances for the treasurer" },
+  { label: "Books, budget and GST", href: "/admin/books", icon: "📚", description: "The books, the budget and GST" },
+  { label: "Club health", href: "/admin/club-health", icon: "💓", description: "How each club is going: members, finances and compliance", association: true },
+  { label: "Delivery log", href: "/admin/deliveries", icon: "📬", description: "Emails, texts and notifications sent, and whether they arrived" },
+  { label: "Sponsor report", href: "/admin/sponsor-report", icon: "🤝", description: "How often each sponsor's logo was shown and clicked" },
+];
