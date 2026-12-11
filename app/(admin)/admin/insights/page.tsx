@@ -832,7 +832,7 @@ function LeavingView({ d, base, live }: { d: LeavingReport; base: string; live: 
   );
 }
 
-interface AccessInfo { others: { label: string; href: string; icon: string; description: string }[]; kinds: string[]; who: Record<string, string>; canEdit: boolean; roleLabels: Record<string, string>; defaults: Record<string, string[]>; overrides: Record<string, string[]> }
+interface AccessInfo { why?: { reports: boolean; finance: boolean; roles: string[] }; others: { label: string; href: string; icon: string; description: string }[]; kinds: string[]; who: Record<string, string>; canEdit: boolean; roleLabels: Record<string, string>; defaults: Record<string, string[]>; overrides: Record<string, string[]> }
 
 /** The "who can see this" line, with a small editor for administrators. */
 function WhoCanSee({ kind, acc, base, onChanged }: { kind: Kind; acc: AccessInfo; base: string; onChanged: () => Promise<void> }) {
@@ -960,6 +960,12 @@ function Insights() {
             {kind === "squads" || kind === "league" ? <label className="text-xs font-black uppercase text-slate-500">Minimum squad<input type="number" min={1} max={40} className={`${inputCls} ml-2 w-20`} value={minSquad} onChange={(e) => setMinSquad(Math.max(1, Math.min(40, Number(e.target.value) || 11)))} /></label> : null}
             {kind === "cash" && <label className="text-xs font-black uppercase text-slate-500">Bank balance today ($)<input type="number" inputMode="decimal" className={`${inputCls} ml-2 w-32`} value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="optional" /></label>}
           </div>
+
+          {acc && acc.kinds.length === 0 && (
+            <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+              No reports are open to you here. Report access: {acc.why?.reports ? "yes" : "no"}; finance access: {acc.why?.finance ? "yes" : "no"}; your roles: {acc.why?.roles?.length ? acc.why.roles.join(", ") : "none found"}. Ask an administrator to check your access, or the Roles and Access settings.
+            </p>
+          )}
 
           {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
 
