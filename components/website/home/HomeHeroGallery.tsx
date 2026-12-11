@@ -107,9 +107,8 @@ export default function HomeHeroGallery({
   return (
     <div className="space-y-3 sm:space-y-4">
       {current.items?.length ? (
-        <div className="flex flex-wrap items-baseline gap-x-3 px-1" aria-live="polite">
-          <h3 className="text-lg sm:text-xl font-black uppercase tracking-tight text-white">{current.title}</h3>
-          {current.subtitle && <p className="text-xs font-bold uppercase tracking-widest text-white/70">{current.subtitle}</p>}
+        <div className="px-5 sm:px-6" aria-live="polite">
+          <h3 className="text-lg sm:text-xl font-black uppercase tracking-tight text-white">{current.subtitle || current.title}</h3>
         </div>
       ) : null}
       <div
