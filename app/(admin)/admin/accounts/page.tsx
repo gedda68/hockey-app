@@ -354,7 +354,7 @@ function SettingsTab({ setSecret }: { setSecret: (s: { title: string; lines: { l
       <section className="space-y-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
         <h3 className="text-base font-black text-slate-800">Sign-in settings</h3>
         <label className="block text-sm font-semibold text-slate-700">Sign people out after being idle for
-          <span className="ml-2 inline-flex items-center gap-2"><input type="number" min={1} max={60} className={`${input} w-24`} value={s.idleMinutes} onChange={(e) => setS({ ...s, idleMinutes: Number(e.target.value) })} /> minutes (1 to 60)</span>
+          <span className="ml-2 inline-flex items-center gap-2"><input type="number" min={1} max={240} className={`${input} w-24`} value={s.idleMinutes} onChange={(e) => setS({ ...s, idleMinutes: Number(e.target.value) })} /> minutes (1 to 240)</span>
           <span className="mt-1 block text-xs font-normal text-slate-500">They are signed out completely and returned to the club or association home page they were using.</span></label>
         <label className="block text-sm font-semibold text-slate-700">Juniors under
           <span className="ml-2 inline-flex items-center gap-2"><input type="number" min={10} max={18} className={`${input} w-24`} value={s.juniorLoginAge} onChange={(e) => setS({ ...s, juniorLoginAge: Number(e.target.value) })} /> years</span>

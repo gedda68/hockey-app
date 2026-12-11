@@ -176,7 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Idle time-out in minutes: set by an administrator (1-60, default 5).
-  const [idleMinutes, setIdleMinutes] = useState(5);
+  const [idleMinutes, setIdleMinutes] = useState(30);
 
   const refreshUser = useCallback(async () => {
     try {

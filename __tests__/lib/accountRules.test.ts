@@ -122,10 +122,10 @@ describe("reconcile", () => {
 });
 
 describe("settings", () => {
-  it("idle minutes are 1 to 60, default 5", () => {
-    expect(clampIdleMinutes(undefined)).toBe(5);
+  it("idle minutes are 1 to 240, default 30", () => {
+    expect(clampIdleMinutes(undefined)).toBe(30);
     expect(clampIdleMinutes(0)).toBe(1);
-    expect(clampIdleMinutes(500)).toBe(60);
+    expect(clampIdleMinutes(500)).toBe(240);
     expect(clampIdleMinutes("30")).toBe(30);
   });
   it("plans an admin only where none exists, with unique usernames", () => {

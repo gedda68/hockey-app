@@ -3,9 +3,9 @@ import { idleExpired, idleMs, homePathFromLocation, encodeActivity, lastActivity
 import { idleDestination, safeHomePath } from "@/lib/auth/logoutDestination";
 
 describe("idle time-out", () => {
-  it("defaults to 5 minutes and is limited to 1-60", () => {
-    expect(idleMs(undefined)).toBe(5 * 60_000);
-    expect(idleMs(90)).toBe(60 * 60_000);
+  it("defaults to 30 minutes and is limited to 1-240", () => {
+    expect(idleMs(undefined)).toBe(30 * 60_000);
+    expect(idleMs(500)).toBe(240 * 60_000);
     expect(idleMs(0)).toBe(60_000);
   });
   it("expires only after the idle time", () => {
