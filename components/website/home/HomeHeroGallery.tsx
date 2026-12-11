@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HomeGallerySlide } from "@/lib/data/homeGallery";
+import { videoEmbedUrl } from "@/lib/gallery/tiles";
 import { usePrefersReducedMotion } from "@/lib/a11y/usePrefersReducedMotion";
 
 export type GallerySlide = HomeGallerySlide;
@@ -23,6 +24,7 @@ export default function HomeHeroGallery({
   autoAdvanceMs = 6000,
 }: Props) {
   const [active, setActive] = useState(0);
+  const [itemIdx, setItemIdx] = useState(0);
   const thumbRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const regionRef = useRef<HTMLDivElement>(null);
   const reduceMotion = usePrefersReducedMotion();
@@ -30,6 +32,10 @@ export default function HomeHeroGallery({
   const n = slides.length;
   const safeIndex = n ? ((active % n) + n) % n : 0;
   const current = slides[safeIndex];
+  const itemCount = current?.items?.length ?? 0;
+  const itemSafe = itemCount ? ((itemIdx % itemCount) + itemCount) % itemCount : 0;
+  const playingVideo = current?.items?.[itemSafe]?.type === "video";
+  const stepItem = (d: number) => setItemIdx((i) => (((i + d) % itemCount) + itemCount) % itemCount);
 
   const scrollThumbIntoView = useCallback(
     (index: number) => {
@@ -51,15 +57,18 @@ export default function HomeHeroGallery({
   }, [safeIndex, scrollThumbIntoView]);
 
   useEffect(() => {
-    if (n <= 1 || autoAdvanceMs <= 0 || reduceMotion) return;
+    // Don't slide away from a movie someone may be watching, or from a tile with several photos they are paging through.
+    if (n <= 1 || autoAdvanceMs <= 0 || reduceMotion || playingVideo || itemCount > 1) return;
     const t = window.setInterval(() => {
       setActive((i) => (i + 1) % n);
+      setItemIdx(0);
     }, autoAdvanceMs);
     return () => window.clearInterval(t);
-  }, [n, autoAdvanceMs, reduceMotion]);
+  }, [n, autoAdvanceMs, reduceMotion, playingVideo, itemCount]);
 
   const select = (index: number) => {
     setActive(index);
+    setItemIdx(0);
     scrollThumbIntoView(index);
   };
 
@@ -70,10 +79,12 @@ export default function HomeHeroGallery({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") {
         e.preventDefault();
-        setActive((i) => (i + 1) % n);
+        if (itemCount > 1) stepItem(1);
+        else { setActive((i) => (i + 1) % n); setItemIdx(0); }
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        setActive((i) => (i - 1 + n) % n);
+        if (itemCount > 1) stepItem(-1);
+        else { setActive((i) => (i - 1 + n) % n); setItemIdx(0); }
       } else if (e.key === "Home") {
         e.preventDefault();
         setActive(0);
@@ -85,7 +96,7 @@ export default function HomeHeroGallery({
 
     el.addEventListener("keydown", onKeyDown);
     return () => el.removeEventListener("keydown", onKeyDown);
-  }, [n]);
+  }, [n, itemCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!n || !current) return null;
 
@@ -111,10 +122,20 @@ export default function HomeHeroGallery({
             }`}
             aria-hidden={i !== safeIndex}
           >
-            {slide.imageUrl ? (
+            {slide.items?.length && i === safeIndex && slide.items[itemSafe].type === "video" ? (
+              <iframe
+                src={videoEmbedUrl(slide.items[itemSafe].url) ?? undefined}
+                title={slide.items[itemSafe].caption || slide.title || "Video"}
+                className="absolute inset-0 h-full w-full bg-black"
+                allow="fullscreen; picture-in-picture; encrypted-media"
+                allowFullScreen
+                loading="lazy"
+              />
+            ) : slide.imageUrl ? (
               <Image
-                src={slide.imageUrl}
-                alt={slideAltText(slide, i, n)}
+                key={slide.items?.length && i === safeIndex ? slide.items[itemSafe].id : "cover"}
+                src={slide.items?.length && i === safeIndex && slide.items[itemSafe].type === "image" ? slide.items[itemSafe].url : slide.imageUrl}
+                alt={slide.items?.[i === safeIndex ? itemSafe : 0]?.caption || slideAltText(slide, i, n)}
                 fill
                 className="object-cover"
                 sizes="(max-width: 1024px) 100vw, min(896px, 75vw)"
@@ -140,6 +161,34 @@ export default function HomeHeroGallery({
             )}
           </div>
         ))}
+        {itemCount > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => stepItem(-1)}
+              aria-label="Previous photo"
+              className="absolute left-3 top-1/2 z-[2] -translate-y-1/2 rounded-full bg-black/50 p-2 text-white backdrop-blur hover:bg-black/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => stepItem(1)}
+              aria-label="Next photo"
+              className="absolute right-3 top-1/2 z-[2] -translate-y-1/2 rounded-full bg-black/50 p-2 text-white backdrop-blur hover:bg-black/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+            <p className="absolute bottom-3 right-3 z-[2] rounded-full bg-black/50 px-2.5 py-0.5 text-xs font-bold text-white" aria-live="polite">
+              {itemSafe + 1} / {itemCount}
+            </p>
+          </>
+        )}
+        {current.title && current.items?.length ? (
+          <p className="pointer-events-none absolute bottom-3 left-4 z-[2] rounded-full bg-black/50 px-3 py-1 text-xs font-black uppercase tracking-wider text-white">
+            {current.title}
+          </p>
+        ) : null}
       </div>
 
       <div className="relative mx-auto w-full max-w-3xl px-1 py-1.5 sm:px-1.5">

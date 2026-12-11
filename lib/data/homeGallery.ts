@@ -3,6 +3,8 @@ import path from "path";
 import { HOME_GALLERY_CATEGORY } from "@/lib/constants/homeGallery";
 import type { PublicTenantPayload } from "@/lib/tenant/portalHost";
 import { homeGallerySegmentFromTenant } from "@/lib/tenant/homeGalleryScope";
+import { loadTilesForTenant } from "@/lib/data/homeGalleryTiles";
+import { visibleTiles, TILE_GRADIENTS, type GalleryItem } from "@/lib/gallery/tiles";
 
 const ICONS_SEGMENT = path.join("public", "icons", HOME_GALLERY_CATEGORY);
 
@@ -14,6 +16,8 @@ export type HomeGallerySlide = {
   /** Used when imageUrl is absent */
   gradient: string;
   imageUrl?: string;
+  /** Several photos / movies under one tile (when set, arrows move between them) */
+  items?: GalleryItem[];
 };
 
 const PLACEHOLDER_POOL: Omit<HomeGallerySlide, "id">[] = [
@@ -126,4 +130,27 @@ export async function getRandomHomeGallerySlides(
   }
 
   return slides;
+}
+
+/**
+ * The home gallery: tiles set up in admin (only those with photos or movies), or the older random gallery
+ * when the site has never set tiles up.
+ */
+export async function getHomeGallerySlides(
+  slotCount = 7,
+  tenant: PublicTenantPayload | null = null,
+): Promise<HomeGallerySlide[]> {
+  const configured = await loadTilesForTenant(tenant).catch(() => null);
+  if (configured === null) return getRandomHomeGallerySlides(slotCount, tenant);
+  return visibleTiles(configured).map((t, i) => {
+    const first = t.items.find((x) => x.type === "image");
+    return {
+      id: t.id,
+      title: t.title,
+      subtitle: t.subtitle,
+      gradient: t.gradient ?? TILE_GRADIENTS[i % TILE_GRADIENTS.length],
+      imageUrl: t.items[0].type === "image" ? first?.url : undefined,
+      items: t.items,
+    };
+  });
 }
