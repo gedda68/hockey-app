@@ -55,6 +55,7 @@ function defs(a: string): Def[] {
     { section: "a_competition", href: x("/competition-panel"), label: "Competition panel", icon: "🏑", description: "Run a season: teams, ladder, umpire allocations, publishing", extra: true },
     { section: "a_competition", href: x("/draw-generator"), label: "Draw", icon: "🗓️", description: "Build the fixtures", extra: true },
     { section: "a_competition", href: x("/fixtures-console"), label: "Fixtures", icon: "📅", description: "Reschedule and manage fixtures", extra: true },
+    { section: "a_competition", href: "/admin/scorer", label: "Live scorer", icon: "⏱️", description: "Score a match from your phone" },
     { section: "a_competition", href: x("/division-teams"), label: "Divisions & teams", icon: "👥", extra: true },
     { section: "a_competition", href: x("/finals"), label: "Finals", icon: "🏅", extra: true },
     { section: "a_competition", href: x("/venues"), label: "Venues & pitches", icon: "🏟️", extra: true },
