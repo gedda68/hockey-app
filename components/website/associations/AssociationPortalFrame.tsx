@@ -5,7 +5,7 @@ import NextGamesStrip from "@/components/website/home/NextGamesStrip";
 import PortalFrameGate from "@/components/website/associations/PortalFrameGate";
 import PortalMenu from "@/components/website/associations/PortalMenu";
 import PortalRightRail from "@/components/website/associations/PortalRightRail";
-import { PortalClubs, PortalPartnerBar, PortalRelated } from "@/components/website/associations/PortalFooter";
+import { PortalFooterBar } from "@/components/website/associations/PortalFooter";
 import { loadPortalFrameData } from "@/lib/public/portalFrame";
 import { frameFrom } from "@/lib/brand/portalPalette";
 import { portalMenu } from "@/lib/public/portalMenu";
@@ -23,13 +23,7 @@ export default async function AssociationPortalFrame({ tenant, children }: { ten
       top={<NextGamesStrip games={data.games} divisions={data.ladders.map((l) => l.label)} allHref="/competitions/matches" />}
       left={<PortalMenu items={portalMenu(directory)} />}
       right={<PortalRightRail news={data.news} events={data.events} nominations={data.nominations} ladders={data.ladders} />}
-      bottom={
-        <>
-          <PortalClubs clubs={data.clubs} members={data.members} directoryHref={directory} />
-          <PortalRelated related={data.related} />
-          <PortalPartnerBar partners={tenant.partners ?? []} associationId={tenant.id} />
-        </>
-      }
+      bottom={<PortalFooterBar clubs={data.clubs} members={data.members} related={data.related} directoryHref={directory} partners={tenant.partners ?? []} associationId={tenant.id} name={tenant.displayName ?? "Brisbane Hockey Association"} />}
     >
       {children}
     </PortalFrameGate>

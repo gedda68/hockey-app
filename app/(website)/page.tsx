@@ -26,7 +26,6 @@ import {
 import { clubPortalHomeUrl } from "@/lib/tenant/subdomainUrls";
 import ClubSiteShell from "@/components/clubs/ClubSiteShell";
 import ClubPublicHome from "@/components/clubs/ClubPublicHome";
-import HomeDivisionExplorer from "@/components/website/home/HomeDivisionExplorer";
 import HomeNewsAside from "@/components/website/home/HomeNewsAside";
 import NextGamesStrip from "@/components/website/home/NextGamesStrip";
 import { PUBLIC_NAV } from "@/lib/public/publicNav";
@@ -409,13 +408,6 @@ export default async function HomePage({
                 />
               </section>
             ) : null}
-
-            <section className="rounded-3xl bg-white border border-slate-200 shadow-sm p-6 md:p-8">
-              <HomeDivisionExplorer
-                divisions={divisionExplorerData}
-                upcoming={upcomingLite}
-              />
-            </section>
           </div>
   );
 

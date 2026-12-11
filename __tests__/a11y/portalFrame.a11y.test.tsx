@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
-import { PortalClubs, PortalPartnerBar, PortalRelated } from "@/components/website/associations/PortalFooter";
+import { PortalFooterBar } from "@/components/website/associations/PortalFooter";
 import PortalMenu from "@/components/website/associations/PortalMenu";
 import PortalRightRail from "@/components/website/associations/PortalRightRail";
 import NextGamesStrip from "@/components/website/home/NextGamesStrip";
@@ -28,15 +28,15 @@ describe("the checker itself", () => {
 });
 
 describe("portal frame accessibility", () => {
-  it("club logo row", async () => { expect(await violations(<PortalClubs clubs={[club]} directoryHref="/associations/bha" />)).toEqual([]); });
-  it("member association row", async () => { expect(await violations(<PortalClubs clubs={[]} members={[assoc]} directoryHref="/associations/hq" />)).toEqual([]); });
-  it("related associations", async () => { expect(await violations(<PortalRelated related={{ above: [assoc], alongside: [{ ...assoc, id: "rha", name: "Rockhampton Hockey Association" }] }} />)).toEqual([]); });
+  const bar = (over: Partial<React.ComponentProps<typeof PortalFooterBar>> = {}) => <PortalFooterBar clubs={[club]} related={{ above: [assoc], alongside: [{ ...assoc, id: "rha", name: "Rockhampton Hockey Association" }] }} directoryHref="/associations/bha" partners={[{ name: "Acme", logoUrl: "/acme.png", url: "https://acme.example" }]} associationId="bha" name="Brisbane Hockey Association" {...over} />;
+  it("the single footer bar", async () => { expect(await violations(bar())).toEqual([]); });
+  it("footer with member associations and no clubs", async () => { expect(await violations(bar({ clubs: [], members: [assoc], related: { above: [], alongside: [] } }))).toEqual([]); });
+  it("footer with nothing but links", async () => { expect(await violations(bar({ clubs: [], related: { above: [], alongside: [] }, partners: [] }))).toEqual([]); });
   it("a club whose logos all fail to load still has its name", async () => {
     document.body.innerHTML = `<main>${renderToStaticMarkup(<LogoBadge urls={[]} name="Mudgeeraba Hockey Club" initials="MUD" />)}</main>`;
     expect(document.body.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Mudgeeraba Hockey Club");
-    expect(await violations(<PortalClubs clubs={[{ ...club, logo: undefined }]} directoryHref="/associations/bha" />)).toEqual([]);
+    expect(await violations(bar({ clubs: [{ ...club, logo: undefined }] }))).toEqual([]);
   });
-  it("partners bar", async () => { expect(await violations(<PortalPartnerBar partners={[]} associationId="bha" />)).toEqual([]); });
   it("menu", async () => { expect(await violations(<PortalMenu items={portalMenu("/associations/bha")} />)).toEqual([]); });
   it("right rail", async () => {
     expect(await violations(<PortalRightRail news={[{ id: "n1", title: "Season launch", date: "2026-03-01T00:00:00Z" }]} events={[{ id: "e1", title: "AGM", start: "2026-03-10T09:00:00Z" }]} nominations={[{ id: "w1", title: "State squad", closeDate: "2026-04-01", scopeName: "BHA" }]} ladders={[{ id: "sc1", label: "Premier League" }]} />)).toEqual([]);
