@@ -70,10 +70,11 @@ export async function insightAccess(request: NextRequest, params: Params["params
   const fin = await requireAnyPermission(request, ["club.fees", "association.fees", "reports.financial", "system.manage"]);
   const rep = await requireAnyPermission(request, ["reports.view", "system.manage"]);
   if (fin.response && rep.response) return { ok: false, res: fin.response };
+  const senior = await requireAnyPermission(request, ["reports.financial", "system.manage"]); // people at this level are never held back by a report's role list
   const session = await getSession();
   const db = await getDatabase();
   const scoped = ((session as { scopedRoles?: { role: string; scopeType: string; scopeId?: string }[] } | null)?.scopedRoles ?? []).filter((r) => r.scopeType === "global" || r.scopeType === "association" || r.scopeId === id).map((r) => r.role);
-  const roles = [...new Set([session?.role, ...scoped].filter(Boolean).map(String))];
+  const roles = [...new Set([session?.role, ...scoped, ...(senior.response ? [] : ["association-admin"])].filter(Boolean).map(String))];
   const ov = await db.collection("report_audiences").findOne({ scopeType, scopeId: id }).catch(() => null);
   return { ok: true, a: { scope: { type: scopeType, id }, db, roles, overrides: ((ov as { audiences?: AudienceOverrides } | null)?.audiences ?? {}), userId: String(session?.userId ?? (rep.user ?? fin.user)?.userId ?? ""), finance: !fin.response, reports: !rep.response } };
 }

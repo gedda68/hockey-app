@@ -15,10 +15,12 @@ vi.mock("@/lib/audit/auditedRoute", () => ({ auditedRoute: (h: unknown) => h }))
 vi.mock("@/lib/tenant/requestTenant", () => ({ getPublicTenantFromRequest: async () => ({ kind: "club", id: "c1" }) }));
 vi.mock("@/lib/rateLimit", () => ({ rateLimitResponse: () => null }));
 let sessionRole = "club-admin";
+let seniorPerm = false;
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ userId: "u-1", role: sessionRole }) }));
 vi.mock("@/lib/auth/middleware", () => ({
   requireResourceAccess: async () => (resourceDenied ? { response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) } : { user: {} }),
   requireAnyPermission: async (_r: unknown, list: string[]) => {
+    if (list.includes("reports.financial") && !list.includes("club.fees")) return seniorPerm ? { user: { userId: "u-1" } } : { response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
     const isFinance = list.includes("club.fees");
     return (isFinance ? perms.finance : perms.reports) ? { user: { userId: "u-1" } } : { response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   },
@@ -42,7 +44,7 @@ const req = (path: string, method = "GET", body?: unknown, headers: Record<strin
 const ctx = (scopeType = "club", scopeId = "c1", extra: Record<string, string> = {}): any => ({ params: Promise.resolve({ scopeType, scopeId, ...extra }) });
 
 beforeEach(() => {
-  perms = { finance: true, reports: true }; area = null; resourceDenied = false; sessionRole = "club-admin";
+  perms = { finance: true, reports: true }; area = null; resourceDenied = false; sessionRole = "club-admin"; seniorPerm = false;
   current = fakeDb({
     associations: [{ associationId: "a1", name: "Queensland Hockey" }],
     clubs: [{ id: "c1", name: "Northside HC", parentAssociationId: "a1" }, { id: "c2", name: "Southside HC", parentAssociationId: "a1" }],
@@ -418,5 +420,15 @@ describe("older report pages listed from Insights", () => {
     sessionRole = "umpire";
     const u = await (await accessList(req("x/access"), ctx("club", "c1"))).json();
     expect(u.others.map((o: { href: string }) => o.href)).not.toContain("/admin/books");
+  });
+});
+
+describe("senior access", () => {
+  it("a person with financial reporting rights is not held back by a report's role list, whatever their role is called", async () => {
+    perms = { finance: true, reports: true };
+    sessionRole = "some-custom-role";
+    expect((await report(req(url("safety")), ctx("club", "c1", { kind: "safety" })))!.status).toBe(403);
+    seniorPerm = true;
+    expect((await report(req(url("safety")), ctx("club", "c1", { kind: "safety" })))!.status).toBe(200);
   });
 });

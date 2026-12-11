@@ -854,7 +854,7 @@ export const menuConfig: MenuItem[] = [
     description: "Every page of your public website: edit the text, pictures and videos, and add buttons such as History",
     color: "from-indigo-500 to-indigo-600",
     section: "content",
-    allowedRoles: ["super-admin", "club-admin", "club-committee"],
+    allowedRoles: ["super-admin", "association-admin", "assoc-committee", "club-admin", "club-committee"],
   },
   {
     label: "Social pages",
@@ -1275,7 +1275,7 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: CONFIG_ROLES,
     subItems: [
       { label: "Branding", href: "/admin/configuration/go/branding", icon: "🎨", description: "Colours, logo and name", allowedRoles: CONFIG_ROLES },
-      { label: "Website", href: "/admin/configuration/go/website", icon: "🌐", description: "Header, menu names, pages and sponsors", allowedRoles: ["super-admin", "club-admin", "club-committee"] },
+      { label: "Website", href: "/admin/configuration/go/website", icon: "🌐", description: "Header, menu names, pages and sponsors", allowedRoles: ["super-admin", "association-admin", "assoc-committee", "club-admin", "club-committee"] },
       { label: "Home page gallery", href: "/admin/settings/home-gallery", icon: "🖼️", description: "Pictures on the public home page", allowedRoles: CONFIG_ROLES },
     ],
   },

@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   }
   const others = OTHER_REPORTS.filter((o) => (!o.association || acc.a.scope.type === "association") && (acc.a.roles.length === 0 || canOpenAdminPath(o.href.split("?")[0], acc.a.roles)));
   const canEdit = acc.a.roles.some((r) => ADMIN_ROLES.includes(r));
-  return NextResponse.json({ others, kinds: allowed, who, canEdit, roleLabels: ROLE_LABEL, defaults: DEFAULT_AUDIENCE, overrides: acc.a.overrides });
+  return NextResponse.json({ why: { reports: acc.a.reports, finance: acc.a.finance, roles: acc.a.roles }, others, kinds: allowed, who, canEdit, roleLabels: ROLE_LABEL, defaults: DEFAULT_AUDIENCE, overrides: acc.a.overrides });
 }
 
 /** An administrator sets who may open one report: { kind, roles } (roles beyond administrators and committee), or { kind, roles: null } to go back to the default. */
