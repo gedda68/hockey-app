@@ -267,9 +267,9 @@ export function reconcile(users: Doc[], members: Doc[], opts: ReconcileOptions):
 
 // ── Idle time-out setting ───────────────────────────────────────────────────
 
-export const IDLE_DEFAULT_MINUTES = 5;
+export const IDLE_DEFAULT_MINUTES = 30;
 export const IDLE_MIN_MINUTES = 1;
-export const IDLE_MAX_MINUTES = 60;
+export const IDLE_MAX_MINUTES = 240;
 
 export function clampIdleMinutes(v: unknown): number {
   const n = Math.round(Number(v));
