@@ -71,3 +71,13 @@ describe("queue of changes waiting to send", () => {
     expect(newEventId().length).toBeGreaterThanOrEqual(8);
   });
 });
+
+describe("events entered after the game", () => {
+  it("keep the minute and period they were given, and a missing minute stays empty", () => {
+    const withTime: ScorerEvent = { ...ev("a", "goal", "H"), period: 3, minute: 41 };
+    const noTime: ScorerEvent = { ...ev("b", "goal", "A"), period: 2, minute: null };
+    const out = applyOps([], [{ op: "add", event: withTime }, { op: "add", event: noTime }]);
+    expect(out.map((e) => [e.period, e.minute])).toEqual([[3, 41], [2, null]]);
+    expect(scoreFromEvents(out, "H", "A")).toEqual({ home: 1, away: 1 });
+  });
+});
