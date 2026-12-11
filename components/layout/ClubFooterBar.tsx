@@ -37,8 +37,8 @@ export default function ClubFooterBar({ governing = [] }: { governing?: RelatedA
         {governing.length > 0 && (
           <>
             <ul aria-label="Governing bodies" className="flex shrink-0 items-center gap-1.5">
-              {governing.map((a) => (
-                <li key={a.id}>
+              {governing.map((a, gi) => (
+                <li key={`${a.id}-${gi}`}>
                   <a href={a.href} title={a.name} aria-label={a.name} className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full ring-1 ring-white/40 transition hover:scale-105">
                     <LogoBadge urls={a.logos ?? (a.logo ? [a.logo] : [])} name={a.name} initials={(a.code || a.name).slice(0, 3).toUpperCase()} className="h-full w-full" />
                   </a>
@@ -56,7 +56,7 @@ export default function ClubFooterBar({ governing = [] }: { governing?: RelatedA
                 ? <img src={p.logoUrl} alt={p.name} className="h-6 w-auto max-w-[6rem] rounded bg-white/95 object-contain px-1.5 py-0.5" />
                 : <span className="whitespace-nowrap rounded bg-white/20 px-2 py-1 text-[10px] font-bold uppercase">{p.name}</span>;
               return (
-                <li key={p.name} className="shrink-0">
+                <li key={`${p.name}-${slot}`} className="shrink-0">
                   {p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer sponsored" title={p.name} onClick={() => recordPartnerStripClick("club", scopeId, slot, "portal")}>{inner}</a> : inner}
                 </li>
               );
