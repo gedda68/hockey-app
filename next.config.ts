@@ -2,6 +2,9 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Development only: lets a phone on the same wifi open the site on this computer's address (for example
+  // http://192.168.1.20:3001) without the dev server refusing its requests. Has no effect on a live site.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.16.*.*", "172.17.*.*", "172.18.*.*", "172.19.*.*", "172.2*.*.*", "172.30.*.*", "172.31.*.*"],
   images: {
     // Remote club logos used by imported data (next/image needs each host listed)
     remotePatterns: [
