@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
+import { createPortal } from "react-dom";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, Loader2, Undo2 } from "lucide-react";
@@ -72,6 +73,14 @@ function ScorerMatch() {
   const [clock, setClock] = useState<ScorerClock>(newClock());
   const [now, setNow] = useState(() => Date.now());
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Keep the page behind from scrolling while a choosing sheet is open.
+  const sheetOpen = draft !== null;
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [sheetOpen]);
   // A game that has already been played: events are entered afterwards, each with the time it happened.
   const [late, setLate] = useState(search.get("late") === "1");
   const lastWhen = useRef({ period: 1 });
@@ -230,9 +239,10 @@ function ScorerMatch() {
       </section>
 
       {/* Choosing sheet */}
-      {draft && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/50 sm:items-center sm:justify-center" onClick={() => setDraft(null)}>
-          <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-4 sm:max-w-md sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+      {draft && createPortal(
+        // Drawn on the page itself (not inside the admin layout) and above the admin header (z-1000) and footer.
+        <div className="fixed inset-0 z-[1100] flex items-end bg-black/50 sm:items-center sm:justify-center" onClick={() => setDraft(null)}>
+          <div className="max-h-[85dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
             {draft.step === "team" && (
               <>
                 <h3 className="mb-3 text-lg font-black">{draft.kind === "gk_save" ? "Save: which team's goalkeeper?" : `${QUICK_LABEL[draft.kind]}: which team?`}</h3>
@@ -294,7 +304,8 @@ function ScorerMatch() {
             )}
             <button onClick={() => setDraft(null)} className="mt-4 w-full rounded-2xl border-2 border-slate-200 px-3 py-3 text-sm font-bold text-slate-600">Cancel</button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
