@@ -17,7 +17,7 @@ export default function PortalFrameGate({
 }) {
   const pathname = usePathname();
   if (!inPortalFrame(pathname)) return <>{children}</>;
-  const sticky = "lg:sticky lg:top-[calc(var(--public-header-height)+0.75rem)] lg:max-h-[calc(100vh-var(--public-header-height)-8rem)] lg:self-start lg:overflow-y-auto";
+  const sticky = "lg:sticky lg:top-[calc(var(--public-header-height)+0.75rem)] lg:max-h-[calc(100vh-var(--public-header-height)-9.5rem)] lg:self-start lg:overflow-y-auto";
   return (
     <div style={{ background }} className="min-h-screen">
       {/* Keyboard and screen-reader users skip the menu to reach the page. */}
