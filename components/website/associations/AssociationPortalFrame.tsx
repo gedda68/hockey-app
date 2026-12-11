@@ -20,10 +20,10 @@ export default async function AssociationPortalFrame({ tenant, children }: { ten
   return (
     <PortalFrameGate
       background={`linear-gradient(135deg, ${primary} 0%, ${primary}bf 55%, #0b1220 100%)`}
-      top={<NextGamesStrip games={data.games} divisions={data.ladders.map((l) => l.label)} allHref="/competitions/matches" />}
-      left={<PortalMenu items={portalMenu(directory)} />}
-      right={<PortalRightRail news={data.news} events={data.events} nominations={data.nominations} ladders={data.ladders} />}
-      bottom={<PortalFooterBar clubs={data.clubs} members={data.members} related={data.related} directoryHref={directory} partners={tenant.partners ?? []} associationId={tenant.id} name={tenant.displayName ?? "Brisbane Hockey Association"} />}
+      top={<NextGamesStrip key="top" games={data.games} divisions={data.ladders.map((l) => l.label)} allHref="/competitions/matches" />}
+      left={<PortalMenu key="left" items={portalMenu(directory)} />}
+      right={<PortalRightRail key="right" news={data.news} events={data.events} nominations={data.nominations} ladders={data.ladders} />}
+      bottom={<PortalFooterBar key="bottom" clubs={data.clubs} members={data.members} related={data.related} directoryHref={directory} partners={tenant.partners ?? []} associationId={tenant.id} name={tenant.displayName ?? "Brisbane Hockey Association"} />}
     >
       {children}
     </PortalFrameGate>
