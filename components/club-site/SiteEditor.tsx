@@ -16,7 +16,7 @@ import {
 
 import BackLink from "@/components/ui/BackLink";
 interface Sec { id: string; label: string; heading?: string; html: string }
-interface PageRow { pageId: string; kind: "builtin" | "custom"; key?: string; slug?: string; title: string; menuLabel: string; heading?: string; mainLabel?: string; html: string; sections?: Sec[]; published: boolean; order: number }
+interface PageRow { pageId: string; kind: "builtin" | "custom"; key?: string; slug?: string; title: string; menuLabel: string; heading?: string; mainLabel?: string; html: string; sections?: Sec[]; published: boolean; order: number; placement?: "menu" | "more"; group?: string }
 interface Loaded { club: { id: string; slug: string; name: string }; config: ClubSiteConfig; sponsors: ClubPartnerRow[]; pages: PageRow[] }
 
 const MAIN_DEFAULTS: Record<string, string> = { competitions: "Competitions", tournaments: "Tournaments", clubs: "Clubs", home: "Home", news: "News", mens: "Teams", womens: "Teams", fixtures: "Fixtures", events: "Events", info: "About", shop: "Shop", join: "Join", contact: "Contact" };
@@ -26,7 +26,7 @@ const card = "rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100";
 const input = "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm";
 const primary = "rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2.5 text-sm font-black uppercase tracking-wide text-white hover:bg-[#1a1870] disabled:opacity-50";
 
-type Editing = { pageId: string | null; kind: "builtin" | "custom"; key?: string; title: string; menuLabel: string; heading: string; mainLabel: string; html: string; sections: Sec[]; published: boolean; order: number };
+type Editing = { pageId: string | null; kind: "builtin" | "custom"; key?: string; title: string; menuLabel: string; heading: string; mainLabel: string; html: string; sections: Sec[]; published: boolean; order: number; placement?: "menu" | "more"; group?: string };
 
 export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { ownerType: SiteOwnerType; id: string; backHref: string; siteUrl: string }) {
   const kind = siteKind(ownerType);
@@ -79,7 +79,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
     setSaving(true);
     try {
       const url = editing.pageId ? `/api/admin/club-site/pages/${encodeURIComponent(editing.pageId)}` : "/api/admin/club-site/pages";
-      const body = { clubId: data.club.id, ownerType, heading: editing.heading, mainLabel: editing.mainLabel, html: editing.html, sections: editing.sections.filter((s) => s.label.trim()), published: editing.published, ...(editing.kind === "custom" ? { title: editing.title, menuLabel: editing.menuLabel, order: editing.order } : {}) };
+      const body = { clubId: data.club.id, ownerType, heading: editing.heading, mainLabel: editing.mainLabel, html: editing.html, sections: editing.sections.filter((s) => s.label.trim()), published: editing.published, ...(editing.kind === "custom" ? { title: editing.title, menuLabel: editing.menuLabel, order: editing.order, placement: editing.placement ?? "menu", group: editing.group ?? "" } : {}) };
       const res = await fetch(url, { method: editing.pageId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Save failed");
       toast.success("Page saved"); setEditing(null); await load();
@@ -87,7 +87,15 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
     finally { setSaving(false); }
   };
 
-  const editCustom = (p: PageRow) => { setSec(-1); setEditing({ pageId: p.pageId, kind: "custom", title: p.title, menuLabel: p.menuLabel, heading: p.heading ?? "", mainLabel: p.mainLabel ?? "", html: p.html, sections: p.sections ?? [], published: p.published, order: p.order }); setTab("pages"); };
+  const editCustom = (p: PageRow) => { setSec(-1); setEditing({ pageId: p.pageId, kind: "custom", title: p.title, menuLabel: p.menuLabel, heading: p.heading ?? "", mainLabel: p.mainLabel ?? "", html: p.html, sections: p.sections ?? [], published: p.published, order: p.order, placement: p.placement, group: p.group }); setTab("pages"); };
+  const addStandard = async () => {
+    if (!data) return;
+    const res = await fetch("/api/admin/club-site/pages/standard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clubId: data.club.id, ownerType }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { toast.error(j.error || "Couldn’t add the pages"); return; }
+    toast.success(j.created?.length ? `Added ${j.created.length} draft page${j.created.length === 1 ? "" : "s"}. Open each to write it and publish.` : "Those pages already exist");
+    await load();
+  };
   const links = config.links ?? [];
   const setLinks = (next: MenuLink[]) => setConfig((c) => ({ ...c, links: next }));
   const removePage = async (p: PageRow) => {
@@ -196,13 +204,18 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
               <h2 className="text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">Your pages</h2>
               <button className={`${primary} inline-flex items-center gap-2`} onClick={() => { setSec(-1); setEditing({ pageId: null, kind: "custom", title: "", menuLabel: "", heading: "", mainLabel: "", html: "", sections: [], published: true, order: custom.length }); }}><Plus size={16} />New page</button>
             </div>
+            {ownerType === "association" && (
+              <div className="mb-3 rounded-2xl bg-slate-50 p-3 text-xs text-slate-600 ring-1 ring-slate-100">
+                The hamburger menu at the top right of the header lists pages set to “Hamburger menu”. <button type="button" className="font-black text-[var(--brand-ink,#06054e)] underline" onClick={() => void addStandard()}>Add the standard About pages</button> (Board Members, Safeguarding &amp; Integrity, Life Members, Judiciary, Annual Reports, Policies &amp; Governance) as drafts to fill in and publish.
+              </div>
+            )}
             {custom.length === 0 ? <p className="text-sm text-slate-500">No extra pages yet. A new page gets its own menu item.</p> : (
               <ul className="space-y-2">
                 {custom.map((p) => (
                   <li key={p.pageId} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-100">
-                    <div className="min-w-0"><p className="truncate font-bold text-slate-800">{p.title}</p><p className="text-xs text-slate-500">Menu: {p.menuLabel} · {p.published ? "Published" : "Draft"}</p></div>
+                    <div className="min-w-0"><p className="truncate font-bold text-slate-800">{p.title}</p><p className="text-xs text-slate-500">{p.placement === "more" ? `Hamburger menu${p.group ? ` · ${p.group}` : ""}` : "Menu"}: {p.menuLabel} · {p.published ? "Published" : "Draft"}</p></div>
                     <div className="flex shrink-0 gap-2">
-                      <button className="rounded-lg bg-white px-3 py-1.5 text-xs font-black uppercase ring-1 ring-slate-300" onClick={() => { setSec(-1); setEditing({ pageId: p.pageId, kind: "custom", title: p.title, menuLabel: p.menuLabel, heading: p.heading ?? "", mainLabel: p.mainLabel ?? "", html: p.html, sections: p.sections ?? [], published: p.published, order: p.order }); }}>Edit</button>
+                      <button className="rounded-lg bg-white px-3 py-1.5 text-xs font-black uppercase ring-1 ring-slate-300" onClick={() => { setSec(-1); setEditing({ pageId: p.pageId, kind: "custom", title: p.title, menuLabel: p.menuLabel, heading: p.heading ?? "", mainLabel: p.mainLabel ?? "", html: p.html, sections: p.sections ?? [], published: p.published, order: p.order, placement: p.placement, group: p.group }); }}>Edit</button>
                       <button aria-label={`Delete ${p.title}`} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50" onClick={() => removePage(p)}><Trash2 size={16} /></button>
                     </div>
                   </li>
@@ -235,6 +248,17 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-bold text-slate-600">Page title<input className={`${input} mt-1`} value={editing.title} maxLength={120} onChange={(e) => setEditing({ ...editing, title: e.target.value })} /></label>
               <label className="text-xs font-bold text-slate-600">Menu name<input className={`${input} mt-1`} value={editing.menuLabel} maxLength={MAX_LABEL} placeholder={editing.title.slice(0, MAX_LABEL) || "Shown in the menu"} onChange={(e) => setEditing({ ...editing, menuLabel: e.target.value })} /></label>
+              {ownerType === "association" && (
+                <>
+                  <label className="text-xs font-bold text-slate-600">Where it appears
+                    <select className={`${input} mt-1`} value={editing.placement ?? "menu"} onChange={(e) => setEditing({ ...editing, placement: e.target.value as "menu" | "more" })}>
+                      <option value="menu">In the site menu</option>
+                      <option value="more">Hamburger menu (top right of the header)</option>
+                    </select>
+                  </label>
+                  {editing.placement === "more" && <label className="text-xs font-bold text-slate-600">Heading in the hamburger menu<input className={`${input} mt-1`} value={editing.group ?? ""} maxLength={30} placeholder="About" onChange={(e) => setEditing({ ...editing, group: e.target.value })} /></label>}
+                </>
+              )}
             </div>
           )}
           <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100">

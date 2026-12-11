@@ -27,6 +27,8 @@ import { portalPalette, textOnBlend } from "@/lib/brand/portalPalette";
 import ClubsDrawer from "@/components/ui/ClubsDrawer";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { useFocusTrap } from "@/lib/a11y/useFocusTrap";
+import MoreMenu, { groupMorePages } from "@/components/layout/MoreMenu";
+import type { MorePage } from "@/lib/public/clubSiteMenu";
 import HeaderSearch from "@/components/website/HeaderSearch";
 import HomeResultsTicker, {
   type TickerLine,
@@ -51,6 +53,8 @@ interface TopNavbarProps {
   tickerLines?: TickerLine[];
   /** The tenant the server resolved for this request: used until the page has hydrated so both renders agree. */
   serverTenant?: PublicTenantPayload | null;
+  /** Pages the association put under the hamburger menu at the top right. */
+  morePages?: MorePage[];
 }
 
 /** Small external sponsor links either side of the association name. */
@@ -87,7 +91,7 @@ function TenantMark({ tenant, className }: { tenant: PublicTenantPayload | null 
   );
 }
 
-export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null }: TopNavbarProps) {
+export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null, morePages = [] }: TopNavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [openSubMenu, setOpenSubMenu] = useState<string | null>(null);
   const [openDesktopMenu, setOpenDesktopMenu] = useState<string | null>(null);
@@ -211,6 +215,7 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
                   <LogIn className="h-4 w-4" />
                   Login
                 </LinkButton>
+                {isAssoc && <MoreMenu pages={morePages} />}
               </div>
             </div>
             </div>
@@ -456,6 +461,16 @@ export default function TopNavbar({ clubs, tickerLines = [], serverTenant = null
               </Link>
             );
           })}
+
+          {/* Mobile: the pages from the hamburger menu */}
+          {isAssoc && groupMorePages(morePages).map((g) => (
+            <div key={g.group} className="px-2 pt-2">
+              <p className="px-4 pb-1 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">{g.group}</p>
+              {g.pages.map((p) => (
+                <Link key={p.href} href={p.href} onClick={() => setIsOpen(false)} className="block rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-white">{p.label}</Link>
+              ))}
+            </div>
+          ))}
 
           {/* Mobile Clubs */}
           <button

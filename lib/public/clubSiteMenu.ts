@@ -49,7 +49,15 @@ export interface ClubSiteConfig {
   menu: Partial<Record<MenuKey, { label?: string; hidden?: boolean }>>;
   links?: MenuLink[];
 }
-export interface CustomPageLink { slug: string; menuLabel: string; order: number }
+/** Where a custom page is listed: in the site menu, or under the hamburger menu at the top right of the header (grouped, e.g. "About"). */
+export type PagePlacement = "menu" | "more";
+export interface CustomPageLink { slug: string; menuLabel: string; order: number; placement?: PagePlacement; group?: string }
+export interface MorePage { label: string; href: string; group: string }
+export const cleanPlacement = (v: unknown): PagePlacement => (v === "more" ? "more" : "menu");
+export const cleanGroup = (v: unknown): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 30) : "");
+/** The pages a governing body is usually expected to publish. Created as drafts for the association to fill in. */
+export const STANDARD_ABOUT_PAGES = ["Board Members", "Safeguarding & Integrity", "Life Members", "Judiciary", "Annual Reports", "Policies & Governance"] as const;
+export const STANDARD_GROUP = "About";
 export interface NavItem { key: MenuKey | "custom" | "link"; label: string; href: string; newTab?: boolean }
 
 export const MAX_LABEL = 24;
@@ -123,7 +131,7 @@ export function resolveNav(
     if (m?.hidden && !ALWAYS_SHOWN.includes(key)) continue;
     items.push({ key, label: m?.label || DEFAULT_MENU_LABELS[key], href: hrefs[key] });
     if (key === "shop") {
-      for (const p of [...custom].sort((a, b) => a.order - b.order || a.menuLabel.localeCompare(b.menuLabel)))
+      for (const p of [...custom].filter((c) => c.placement !== "more").sort((a, b) => a.order - b.order || a.menuLabel.localeCompare(b.menuLabel)))
         items.push({ key: "custom", label: p.menuLabel, href: `${base}/p/${p.slug}` });
       for (const l of config.links ?? []) items.push({ key: "link", label: l.label, href: l.url, ...(l.newTab ? { newTab: true } : {}) });
     }
@@ -175,10 +183,17 @@ export function resolveAssocNav(config: ClubSiteConfig, custom: CustomPageLink[]
     if (m?.hidden && !ASSOC_ALWAYS_SHOWN.includes(key)) continue;
     items.push({ key: key as unknown as NavItem["key"], label: m?.label || ASSOC_DEFAULT_MENU_LABELS[key], href: hrefs[key] });
     if (key === "tournaments") {
-      for (const p of [...custom].sort((a, b) => a.order - b.order || a.menuLabel.localeCompare(b.menuLabel)))
+      for (const p of [...custom].filter((c) => c.placement !== "more").sort((a, b) => a.order - b.order || a.menuLabel.localeCompare(b.menuLabel)))
         items.push({ key: "custom", label: p.menuLabel, href: `${base}/p/${p.slug}` });
       for (const l of config.links ?? []) items.push({ key: "link", label: l.label, href: l.url, ...(l.newTab ? { newTab: true } : {}) });
     }
   }
   return items;
+}
+
+/** The pages listed under the hamburger menu, in order, each with its group heading. */
+export function morePagesOf(custom: CustomPageLink[], associationId: string): MorePage[] {
+  return [...custom].filter((c) => c.placement === "more")
+    .sort((a, b) => (a.group ?? "").localeCompare(b.group ?? "") || a.order - b.order || a.menuLabel.localeCompare(b.menuLabel))
+    .map((p) => ({ label: p.menuLabel, group: p.group || "More", href: `/associations/${encodeURIComponent(associationId)}/p/${p.slug}` }));
 }

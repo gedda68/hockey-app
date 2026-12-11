@@ -8,7 +8,7 @@ import { asOwnerType, authorizeClubSite } from "@/lib/public/clubSiteAdmin";
 import { cleanLabel } from "@/lib/public/clubSiteContent";
 import { siteKind, type SiteOwnerType } from "@/lib/public/clubSiteMenu";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
-import { cleanHeading, cleanMainLabel, cleanSections } from "@/lib/public/clubSiteMenu";
+import { cleanGroup, cleanHeading, cleanMainLabel, cleanPlacement, cleanSections } from "@/lib/public/clubSiteMenu";
 
 const Body = z.object({
   clubId: z.string().min(1),
@@ -20,6 +20,8 @@ const Body = z.object({
   mainLabel: z.string().max(30).optional(),
   sections: z.array(z.object({ id: z.string().max(40).optional(), label: z.string().max(60), heading: z.string().max(80).optional(), html: z.string().max(200_000).default("") })).max(8).optional(),
   published: z.boolean().optional(),
+  placement: z.enum(["menu", "more"]).optional(),
+  group: z.string().max(30).optional(),
   order: z.number().int().min(0).max(999).optional(),
 });
 
@@ -56,6 +58,8 @@ async function PUT_handler(request: NextRequest, { params }: { params: Promise<{
   if (b.title !== undefined) $set.title = b.title;
   if (b.menuLabel !== undefined) $set.menuLabel = cleanLabel(b.menuLabel, cleanLabel(b.title, "Page"));
   if (b.order !== undefined) $set.order = b.order;
+  if (b.placement !== undefined) $set.placement = cleanPlacement(b.placement);
+  if (b.group !== undefined) $set.group = cleanGroup(b.group);
   const res = await col.updateOne({ clubId, kind: "custom", pageId }, { $set });
   if (!res.matchedCount) return NextResponse.json({ error: "Page not found" }, { status: 404 });
   return NextResponse.json({ success: true });
