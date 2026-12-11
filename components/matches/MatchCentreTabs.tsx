@@ -1,5 +1,6 @@
 "use client";
 
+import { isTeamEvent } from "@/lib/competitions/eventKinds";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Match, FixtureMatchEventPublic } from "@/types";
@@ -310,6 +311,8 @@ const EVENT_LABEL: Record<string, string> = {
   red_card: "Red card",
   gk_save: "Goalkeeper save",
   penalty_corner: "Penalty corner",
+  long_corner: "Long corner",
+  circle_entry: "Circle entry",
 };
 
 const CORNER_OUTCOME_LABEL: Record<string, string> = {
@@ -322,6 +325,7 @@ const CORNER_OUTCOME_LABEL: Record<string, string> = {
 
 function eventDetail(e: FixtureMatchEventPublic): string | null {
   if (e.kind === "penalty_corner") return e.outcome ? CORNER_OUTCOME_LABEL[e.outcome] ?? null : null;
+  if (e.kind.endsWith("_card") && e.durationMinutes) return `${e.durationMinutes} min`;
   const notes = (e.notes ?? "").trim();
   if (!notes) return null;
   if (e.kind === "goal") {
@@ -427,7 +431,7 @@ export function TimelineEvent({
           </Link>
         ) : (
           <span className="block truncate text-base font-bold text-white/80">
-            {e.kind === "penalty_corner" ? teamName : "Unknown player"}
+            {isTeamEvent(e.kind) ? teamName : "Unknown player"}
           </span>
         )}
         <span className="block truncate text-sm text-white/80">{teamName}</span>
