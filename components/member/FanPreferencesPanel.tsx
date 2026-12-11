@@ -320,6 +320,21 @@ export default function FanPreferencesPanel() {
               </span>
             </span>
           </label>
+          <label className="mt-3 flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 rounded border-white/30 bg-transparent"
+              checked={prefs.notifyLiveScoresPush}
+              disabled={!pushAvailable}
+              onChange={(e) => setPrefs({ ...prefs, notifyLiveScoresPush: e.target.checked })}
+            />
+            <span>
+              <span className="block text-sm font-black">Live scores</span>
+              <span className="mt-1 block text-xs text-white/60">
+                A push when a team you follow scores, and at full time.
+              </span>
+            </span>
+          </label>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"

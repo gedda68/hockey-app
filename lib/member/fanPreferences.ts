@@ -23,6 +23,8 @@ export type FanPreferences = {
   notifyFixtureChangesEmail: boolean;
   /** Web Push when fixture time/venue changes (VAPID; see `lib/push/vapidConfig.ts`). */
   notifyFixtureChangesPush: boolean;
+  /** Web Push for goals and full time in matches of followed teams (live scores). */
+  notifyLiveScoresPush: boolean;
   /** Stored push endpoints (managed via `/api/member/push/subscribe`). */
   pushSubscriptions: FanPushSubscription[];
   /** Weekly tips digest email (cron: `/api/cron/weekly-fan-tips`). */
@@ -38,6 +40,7 @@ export function defaultFanPreferences(): FanPreferences {
     favouriteClubIds: [],
     notifyFixtureChangesEmail: true,
     notifyFixtureChangesPush: false,
+    notifyLiveScoresPush: false,
     pushSubscriptions: [],
     weeklyTipsEmail: false,
     showMatchDayTips: true,
@@ -85,6 +88,7 @@ export function normalizeFanPreferences(raw: unknown): FanPreferences {
     favouriteClubIds,
     notifyFixtureChangesEmail: o.notifyFixtureChangesEmail !== false,
     notifyFixtureChangesPush: o.notifyFixtureChangesPush === true,
+    notifyLiveScoresPush: o.notifyLiveScoresPush === true,
     pushSubscriptions,
     weeklyTipsEmail: o.weeklyTipsEmail === true,
     showMatchDayTips: o.showMatchDayTips !== false,

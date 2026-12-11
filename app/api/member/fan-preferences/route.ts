@@ -148,6 +148,8 @@ async function PUT_handler(request: NextRequest) {
       typeof body.notifyFixtureChangesPush === "boolean"
         ? body.notifyFixtureChangesPush
         : cur.notifyFixtureChangesPush,
+    notifyLiveScoresPush:
+      typeof body.notifyLiveScoresPush === "boolean" ? body.notifyLiveScoresPush : cur.notifyLiveScoresPush,
     pushSubscriptions: cur.pushSubscriptions,
     weeklyTipsEmail:
       typeof body.weeklyTipsEmail === "boolean" ? body.weeklyTipsEmail : cur.weeklyTipsEmail,

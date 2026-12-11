@@ -9,6 +9,8 @@ import { scopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError, z } from "zod";
 import clientPromise from "@/lib/mongodb";
+import { runAfter } from "@/lib/notifications/runAfter";
+import { notifyLiveScore } from "@/lib/notifications/liveScoreNotify";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { FixtureMatchEventSchema } from "@/lib/db/schemas/leagueFixture.schema";
 import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
@@ -95,6 +97,10 @@ export async function POST(request: NextRequest, { params }: Params) {
         summary: `Recorded ${event.kind.replace(/_/g, " ")}`,
         metadata: { seasonCompetitionId, owningAssociationId: ctx.owningAssociationId, eventId: event.eventId, kind: event.kind, teamId: event.teamId },
       });
+    }
+    // Followers who asked for live scores get a push for a goal (once, and only while the match is on).
+    if (!duplicate && (event.kind === "goal" || event.kind === "penalty_stroke_goal")) {
+      runAfter(() => notifyLiveScore(db, { fixtureId, eventId: event.eventId }));
     }
     return NextResponse.json({ ok: true, duplicate, eventId: event.eventId });
   } catch (e) {

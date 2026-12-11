@@ -31,6 +31,8 @@ export async function sendFanFixturePushForFollowedTeams(
     homeTeamId: string;
     awayTeamId: string;
     payload: FanFixturePushPayload;
+    /** Which opt-in the member must have switched on. Defaults to fixture changes. */
+    preference?: "notifyFixtureChangesPush" | "notifyLiveScoresPush";
   },
 ): Promise<{ attempted: number; delivered: number; failed: number }> {
   if (!ensureVapid()) {
@@ -49,7 +51,7 @@ export async function sendFanFixturePushForFollowedTeams(
     .find(
       {
         "fanPreferences.followedTeamIds": { $in: [...teamSet] },
-        "fanPreferences.notifyFixtureChangesPush": true,
+        [`fanPreferences.${input.preference ?? "notifyFixtureChangesPush"}`]: true,
       },
       { projection: { memberId: 1, fanPreferences: 1 } },
     )

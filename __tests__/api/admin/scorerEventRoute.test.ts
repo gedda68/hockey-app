@@ -22,6 +22,8 @@ vi.mock("@/lib/mongodb", () => ({
 }));
 vi.mock("@/lib/access/enforce", () => ({ scopeGuard: vi.fn(async () => null) }));
 vi.mock("@/lib/audit/platformAuditLog", () => ({ logPlatformAudit: vi.fn() }));
+const notifyLiveScore = vi.hoisted(() => vi.fn<(db: unknown, arg: Record<string, unknown>) => Promise<{ sent: number }>>().mockResolvedValue({ sent: 0 }));
+vi.mock("@/lib/notifications/liveScoreNotify", () => ({ notifyLiveScore }));
 vi.mock("@/lib/competitions/matchEventRoster", async (orig) => ({
   ...(await orig<typeof import("@/lib/competitions/matchEventRoster")>()),
   loadRosterMemberIdsByTeamId: vi.fn(async () => new Map([["H", new Set(["M1", "M2"])], ["A", new Set(["M3"])]])),
@@ -43,6 +45,8 @@ beforeEach(() => {
   updateOne.mockReset().mockResolvedValue({ matchedCount: 1 });
   fixture.resultStatus = "pending";
   lineupPlayers = null;
+  notifyLiveScore.mockClear();
+  notifyLiveScore.mockResolvedValue({ sent: 0 });
 });
 
 describe("POST add one event", () => {
@@ -54,6 +58,16 @@ describe("POST add one event", () => {
     expect(filter["matchEvents.eventId"]).toEqual({ $ne: "evt-12345678" });
     expect(update.$push.matchEvents).toMatchObject({ kind: "goal", memberId: "M1" });
     expect(update.$set.matchEvents).toBeUndefined();
+  });
+
+  it("tells followers about a new goal, but not about a repeat or a card", async () => {
+    await POST(req("POST", { event: goal }), params);
+    expect(notifyLiveScore).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ eventId: "evt-12345678" }));
+    notifyLiveScore.mockClear();
+    updateOne.mockResolvedValue({ matchedCount: 0 });
+    await POST(req("POST", { event: goal }), params);
+    await POST(req("POST", { event: { ...goal, eventId: "evt-card0001", kind: "green_card", reason: "dissent" } }), params);
+    expect(notifyLiveScore).not.toHaveBeenCalled();
   });
 
   it("says duplicate, and changes nothing, when the same event is sent twice", async () => {
