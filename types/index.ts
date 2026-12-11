@@ -52,6 +52,8 @@ export interface FixtureMatchEventPublic {
   outcome?: PenaltyCornerOutcome | null;
   /** Green and yellow cards: minutes the player is off the field. */
   durationMinutes?: number | null;
+  /** Cards: why it was given. Kept to the match officials, not shown publicly. */
+  reason?: string | null;
   period?: number | null;
   minute?: number | null;
   notes?: string | null;

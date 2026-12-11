@@ -13,11 +13,13 @@ import {
   applyOps, clockLabel, clockMinute, clockNextPeriod, clockSetMinute, clockStart, clockStop, enqueueUndo, newClock, newEventId, QUICK_LABEL,
   scoreFromEvents, type QuickKind, type ScorerClock, type ScorerEvent, type ScorerOp,
 } from "@/lib/scoring/scorerRules";
-import { CARD_DURATIONS, hasDuration, isTeamEvent } from "@/lib/competitions/eventKinds";
+import { CARD_DURATIONS, hasDuration, isCard, isTeamEvent } from "@/lib/competitions/eventKinds";
+import { CARD_REASON_SUGGESTIONS } from "@/lib/competitions/cardReasons";
 import type { PenaltyCornerOutcome } from "@/types";
 
-type Player = { memberId: string; displayName: string; jerseyNumber?: number | null; isPlayer?: boolean };
-type Ctx = { homeTeamId: string; awayTeamId: string; homeTeamName: string; awayTeamName: string; homeRoster: Player[]; awayRoster: Player[]; matchEvents: ScorerEvent[] };
+type Player = { memberId: string; displayName: string; jerseyNumber?: number | null; isPlayer?: boolean; isGoalkeeper?: boolean };
+/** homePlayed / awayPlayed: who played, from the match line-up; null when no line-up has been recorded. */
+type Ctx = { homeTeamId: string; awayTeamId: string; homeTeamName: string; awayTeamName: string; homeRoster: Player[]; awayRoster: Player[]; homePlayed: Player[] | null; awayPlayed: Player[] | null; matchEvents: ScorerEvent[] };
 
 const BUTTONS: { kind: QuickKind; tone: string }[] = [
   { kind: "goal", tone: "bg-emerald-600 text-white" },
@@ -41,8 +43,8 @@ type Draft =
   | { step: "outcome"; teamId: string }
   | { step: "player"; kind: QuickKind; teamId: string; viaCorner?: boolean }
   | { step: "assist"; teamId: string; scorerId: string; viaCorner?: boolean }
-  /** Cards: how many minutes the player is off. */
-  | { step: "duration"; kind: "green_card" | "yellow_card"; teamId: string; memberId: string }
+  /** Cards: the length (green and yellow) and the reason. */
+  | { step: "card"; kind: "green_card" | "yellow_card" | "red_card"; teamId: string; memberId: string }
   /** After the game: ask when each event happened. */
   | { step: "when"; events: Omit<ScorerEvent, "eventId" | "period" | "minute">[]; period: number; minute: string };
 
@@ -125,7 +127,7 @@ function ScorerMatch() {
 
   const nameOf = useCallback((id: string) => {
     if (!ctx) return id;
-    const p = [...ctx.homeRoster, ...ctx.awayRoster].find((x) => x.memberId === id);
+    const p = [...(ctx.homePlayed ?? []), ...(ctx.awayPlayed ?? []), ...ctx.homeRoster, ...ctx.awayRoster].find((x) => x.memberId === id);
     return p ? `${p.jerseyNumber != null ? `#${p.jerseyNumber} ` : ""}${p.displayName}` : id;
   }, [ctx]);
   const teamName = (id: string) => (ctx ? (id === ctx.homeTeamId ? ctx.homeTeamName : ctx.awayTeamName) : id);
@@ -141,11 +143,14 @@ function ScorerMatch() {
     queueEvents(e, clock.period, clockMinute(clock, Date.now()));
   };
 
-  const players = (teamId: string) => (ctx ? (teamId === ctx.homeTeamId ? ctx.homeRoster : ctx.awayRoster) : []).filter((p) => p.isPlayer !== false);
+  // Only people who played: from the match line-up when there is one, otherwise the team's roster.
+  const lineupFor = (teamId: string) => (ctx ? (teamId === ctx.homeTeamId ? ctx.homePlayed : ctx.awayPlayed) : null);
+  const players = (teamId: string): Player[] => lineupFor(teamId) ?? (ctx ? (teamId === ctx.homeTeamId ? ctx.homeRoster : ctx.awayRoster) : []).filter((p) => p.isPlayer !== false);
+  const noLineup = (teamId: string) => lineupFor(teamId) === null;
 
   const tapPlayer = (d: Extract<Draft, { step: "player" }>, p: Player) => {
     if (d.kind === "goal") { setDraft({ step: "assist", teamId: d.teamId, scorerId: p.memberId, viaCorner: d.viaCorner }); return; }
-    if (hasDuration(d.kind)) { setDraft({ step: "duration", kind: d.kind, teamId: d.teamId, memberId: p.memberId }); return; }
+    if (isCard(d.kind)) { setDraft({ step: "card", kind: d.kind as "green_card" | "yellow_card" | "red_card", teamId: d.teamId, memberId: p.memberId }); return; }
     record([{ kind: d.kind, teamId: d.teamId, memberId: p.memberId }]);
   };
   const finishGoal = (d: Extract<Draft, { step: "assist" }>, assistId: string | null) => {
@@ -216,7 +221,7 @@ function ScorerMatch() {
             <li key={e.eventId} className="flex items-center justify-between gap-2 py-2 text-sm">
               <span className="min-w-0">
                 <span className="font-bold text-slate-900">{e.minute != null ? `${e.minute}' ` : ""}{e.kind === "penalty_corner" ? `Penalty corner${e.outcome ? ` (${e.outcome.replace(/_/g, " ")})` : ""}` : `${QUICK_LABEL[e.kind as QuickKind] ?? e.kind}${e.durationMinutes ? ` (${e.durationMinutes} min)` : ""}`}</span>
-                <span className="block truncate text-slate-600">{teamName(e.teamId)}{e.memberId && !isTeamEvent(e.kind) ? ` · ${nameOf(e.memberId)}` : ""}{e.assistMemberId ? ` (assist ${nameOf(e.assistMemberId)})` : ""}</span>
+                <span className="block truncate text-slate-600">{teamName(e.teamId)}{e.memberId && !isTeamEvent(e.kind) ? ` · ${nameOf(e.memberId)}` : ""}{e.assistMemberId ? ` (assist ${nameOf(e.assistMemberId)})` : ""}{e.reason ? ` · ${e.reason}` : ""}</span>
               </span>
               <button onClick={() => updateQueue((q) => enqueueUndo(q, e.eventId))} className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700"><Undo2 className="h-3 w-3" /> Undo</button>
             </li>
@@ -251,20 +256,21 @@ function ScorerMatch() {
             {draft.step === "player" && (
               <>
                 <h3 className="mb-3 text-lg font-black">{draft.kind === "goal" ? "Who scored?" : draft.kind === "gk_save" ? "Who made the save?" : draft.kind === "circle_entry" ? "Who entered the circle?" : `${QUICK_LABEL[draft.kind]}: which player?`} <span className="text-sm font-semibold text-slate-500">{teamName(draft.teamId)}</span></h3>
-                <PlayerGrid list={players(draft.teamId)} onPick={(p) => tapPlayer(draft, p)} />
+                <PlayerGrid list={players(draft.teamId)} keepersFirst={draft.kind === "gk_save"} noLineup={noLineup(draft.teamId)} onPick={(p) => tapPlayer(draft, p)} />
               </>
             )}
-            {draft.step === "duration" && (
-              <DurationPicker
+            {draft.step === "card" && (
+              <CardDetails
                 kind={draft.kind}
-                onPick={(mins) => record([{ kind: draft.kind, teamId: draft.teamId, memberId: draft.memberId, durationMinutes: mins }])}
+                who={nameOf(draft.memberId)}
+                onSave={(mins, reason) => record([{ kind: draft.kind, teamId: draft.teamId, memberId: draft.memberId, durationMinutes: mins, reason }])}
               />
             )}
             {draft.step === "assist" && (
               <>
                 <h3 className="mb-3 text-lg font-black">Assist?</h3>
                 <button onClick={() => finishGoal(draft, null)} className="mb-3 w-full rounded-2xl bg-slate-200 px-3 py-4 text-base font-black text-slate-800">No assist</button>
-                <PlayerGrid list={players(draft.teamId).filter((p) => p.memberId !== draft.scorerId)} onPick={(p) => finishGoal(draft, p.memberId)} />
+                <PlayerGrid list={players(draft.teamId).filter((p) => p.memberId !== draft.scorerId)} noLineup={noLineup(draft.teamId)} onPick={(p) => finishGoal(draft, p.memberId)} />
               </>
             )}
             {draft.step === "when" && (
@@ -294,40 +300,68 @@ function ScorerMatch() {
   );
 }
 
-function PlayerGrid({ list, onPick }: { list: Player[]; onPick: (p: Player) => void }) {
-  if (!list.length) return <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">No players are listed for this team yet. Ask the team manager to set the match roster.</p>;
+function PlayerGrid({ list, onPick, keepersFirst, noLineup }: { list: Player[]; onPick: (p: Player) => void; keepersFirst?: boolean; noLineup?: boolean }) {
+  if (!list.length) return <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">No players are listed for this team yet. Ask the team manager to set the match line-up.</p>;
   const sorted = [...list].sort((a, b) => (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999));
+  const keepers = keepersFirst ? sorted.filter((p) => p.isGoalkeeper) : [];
+  const rest = keepersFirst ? sorted.filter((p) => !p.isGoalkeeper) : sorted;
+  const button = (p: Player, big = false) => (
+    <button key={p.memberId} onClick={() => onPick(p)} className={`flex items-center gap-2 rounded-xl border-2 px-3 text-left font-bold text-slate-900 active:bg-slate-100 ${big ? "border-slate-900 bg-slate-50 py-4 text-base" : "border-slate-200 py-3 text-sm"}`}>
+      <span className="w-8 shrink-0 text-center text-lg font-black text-slate-500">{p.jerseyNumber ?? "–"}</span>
+      <span className="min-w-0 truncate">{p.displayName}</span>
+    </button>
+  );
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {sorted.map((p) => (
-        <button key={p.memberId} onClick={() => onPick(p)} className="flex items-center gap-2 rounded-xl border-2 border-slate-200 px-3 py-3 text-left text-sm font-bold text-slate-900 active:bg-slate-100">
-          <span className="w-8 shrink-0 text-center text-lg font-black text-slate-500">{p.jerseyNumber ?? "–"}</span>
-          <span className="min-w-0 truncate">{p.displayName}</span>
-        </button>
-      ))}
-    </div>
+    <>
+      {noLineup && <p className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">No match line-up has been recorded, so the whole team roster is shown. Once the line-up is set, only players who played will appear.</p>}
+      {keepers.length > 0 && (
+        <>
+          <p className="mb-1 text-xs font-black uppercase tracking-wide text-slate-500">Goalkeeper</p>
+          <div className="mb-3 grid grid-cols-1 gap-2">{keepers.map((p) => button(p, true))}</div>
+          {rest.length > 0 && <p className="mb-1 text-xs font-black uppercase tracking-wide text-slate-500">Someone else</p>}
+        </>
+      )}
+      <div className="grid grid-cols-2 gap-2">{rest.map((p) => button(p))}</div>
+    </>
   );
 }
 
-function DurationPicker({ kind, onPick }: { kind: "green_card" | "yellow_card"; onPick: (mins: number | null) => void }) {
+function CardDetails({ kind, who, onSave }: { kind: "green_card" | "yellow_card" | "red_card"; who: string; onSave: (mins: number | null, reason: string) => void }) {
+  const timed = hasDuration(kind);
+  const opts = timed ? CARD_DURATIONS[kind as "green_card" | "yellow_card"] : null;
+  const [mins, setMins] = useState<number | null>(opts ? opts.default : null);
   const [other, setOther] = useState("");
-  const { options, default: def } = CARD_DURATIONS[kind];
-  const valid = other !== "" && Number(other) >= 1 && Number(other) <= 60;
+  const [reason, setReason] = useState("");
+  const otherOk = other !== "" && Number(other) >= 1 && Number(other) <= 60;
+  const chosen = otherOk ? Math.round(Number(other)) : mins;
+  const canSave = reason.trim().length >= 2;
   return (
     <>
-      <h3 className="mb-3 text-lg font-black">{QUICK_LABEL[kind]}: how many minutes?</h3>
-      <div className="grid grid-cols-2 gap-2">
-        {options.map((n) => (
-          <button key={n} onClick={() => onPick(n)} className={`rounded-2xl px-3 py-5 text-lg font-black ${n === def ? "bg-slate-900 text-white" : "border-2 border-slate-200 text-slate-800"}`}>
-            {n} min{n === def ? " (usual)" : ""}
-          </button>
-        ))}
-      </div>
-      <div className="mt-3 flex gap-2">
-        <input type="number" inputMode="numeric" min={1} max={60} value={other} onChange={(e) => setOther(e.target.value)} placeholder="Other minutes" className="min-w-0 flex-1 rounded-xl border-2 border-slate-300 px-3 py-3 text-base font-bold" />
-        <button disabled={!valid} onClick={() => onPick(Math.round(Number(other)))} className="rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white disabled:opacity-40">Save</button>
-      </div>
-      <button onClick={() => onPick(null)} className="mt-3 w-full rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 underline">Not sure</button>
+      <h3 className="mb-1 text-lg font-black">{QUICK_LABEL[kind]}</h3>
+      <p className="mb-3 text-sm font-semibold text-slate-600">{who}</p>
+      {opts && (
+        <>
+          <p className="mb-1 text-xs font-black uppercase tracking-wide text-slate-500">Minutes off</p>
+          <div className="grid grid-cols-4 gap-2">
+            {opts.options.map((n) => (
+              <button key={n} onClick={() => { setMins(n); setOther(""); }} className={`rounded-xl border-2 py-3 text-base font-black ${!otherOk && mins === n ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 text-slate-800"}`}>{n}</button>
+            ))}
+          </div>
+          <input type="number" inputMode="numeric" min={1} max={60} value={other} onChange={(e) => setOther(e.target.value)} placeholder="Other minutes" className="mt-2 w-full rounded-xl border-2 border-slate-300 px-3 py-3 text-base font-bold" />
+        </>
+      )}
+      <label className="mt-4 block text-xs font-black uppercase tracking-wide text-slate-500">Reason (required)
+        <input
+          list={CARD_REASON_SUGGESTIONS.length ? "card-reasons" : undefined}
+          value={reason}
+          maxLength={200}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="e.g. dangerous tackle"
+          className="mt-1 w-full rounded-xl border-2 border-slate-300 px-3 py-3 text-base font-bold normal-case tracking-normal text-slate-900"
+        />
+      </label>
+      {CARD_REASON_SUGGESTIONS.length > 0 && <datalist id="card-reasons">{CARD_REASON_SUGGESTIONS.map((r) => <option key={r} value={r} />)}</datalist>}
+      <button disabled={!canSave} onClick={() => onSave(chosen, reason.trim())} className="mt-4 w-full rounded-2xl bg-emerald-600 px-3 py-4 text-base font-black text-white disabled:opacity-40">Save card</button>
     </>
   );
 }
