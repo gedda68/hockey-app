@@ -8,6 +8,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import SuggestionStrip from "@/components/admin/scorer/SuggestionStrip";
 import { ArrowLeft, Loader2, Undo2 } from "lucide-react";
 
 import {
@@ -208,6 +209,15 @@ function ScorerMatch() {
           </>
         )}
       </section>
+
+      {/* What the AI thinks happened: nothing counts until the scorer confirms it */}
+      <SuggestionStrip
+        base={base}
+        teamName={teamName}
+        playerName={(id) => { const p = [...(ctx?.homeRoster ?? []), ...(ctx?.awayRoster ?? [])].find((x) => x.memberId === id); return p ? `${p.jerseyNumber != null ? `#${p.jerseyNumber} ` : ""}${p.displayName}` : "Player"; }}
+        fallback={() => ({ minute: clockMinute(clock, Date.now()), period: clock.period })}
+        onChanged={loadServer}
+      />
 
       {/* Waiting to send */}
       {queue.length > 0 && <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{queue.length} change{queue.length === 1 ? "" : "s"} waiting to send. They are safe on this phone and will go when there is signal.</p>}

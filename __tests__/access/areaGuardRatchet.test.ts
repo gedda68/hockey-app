@@ -29,6 +29,7 @@ export const EXEMPT: Record<string, string> = {
   "clubs/[clubId]/register": "public registration: the invite token is the authority",
   "clubs/[clubId]/registration-fees": "public fee quote for an open registration",
   "clubs/[clubId]/registration-photo": "public registration photo, rate-limited and type-checked",
+  "ingest": "outside services: possession of the ingest token is the authority, and they only propose events for a person to confirm",
   "umpire/respond": "emailed link: possession of the token is the authority",
 };
 const exempt = (route: string) => Object.keys(EXEMPT).some((p) => route === p || route.startsWith(p + "/"));
