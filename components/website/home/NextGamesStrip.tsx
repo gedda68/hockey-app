@@ -9,18 +9,18 @@ import { nextWeek } from "@/lib/public/fuzzy";
 import DivisionCombobox from "@/components/website/home/DivisionCombobox";
 import type { UpcomingLite } from "@/components/website/home/HomeDivisionExplorer";
 
-/** Club logo (or an initial when there isn't one); the name is kept for screen readers and the hover tip. */
+/** Club logo, or the club's first letter when there is no logo or it fails to load; the name is the hover tip and the accessible label. */
 function TeamBadge({ team }: { team: { name: string; icon?: string } }) {
-  const isImg = Boolean(team.icon && /^(\/|https?:)/.test(team.icon));
+  const [broken, setBroken] = useState(false);
+  const isImg = Boolean(team.icon && /^(\/|https?:)/.test(team.icon)) && !broken;
   return (
-    <span title={team.name} className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-sm font-black text-slate-500">
+    <span role="img" aria-label={team.name} title={team.name} className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-sm font-black text-slate-500">
       {isImg ? (
         // eslint-disable-next-line @next/next/no-img-element -- club logo URL
-        <img src={team.icon} alt="" className="h-full w-full object-contain" />
+        <img src={team.icon} alt="" width={36} height={36} onError={() => setBroken(true)} className="h-9 w-9 object-contain" />
       ) : (
-        team.icon || team.name.charAt(0)
+        (team.icon && !/^(\/|https?:)/.test(team.icon) ? team.icon : team.name).charAt(0)
       )}
-      <span className="sr-only">{team.name}</span>
     </span>
   );
 }
@@ -77,10 +77,12 @@ export default function NextGamesStrip({ games, divisions = [], allHref }: { gam
             {shown.map((g) => {
               const d = new Date(g.dateTime);
               return (
-                <Link key={g.matchId} href={`/competitions/matches/${encodeURIComponent(g.matchId)}`} aria-label={`${g.homeTeam.name} v ${g.awayTeam.name}, ${g.division}`} className="w-40 shrink-0 snap-start rounded-2xl bg-white p-3 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                  <p className="truncate text-[10px] font-black uppercase tracking-widest text-[var(--brand-ink)]">{g.division}</p>
-                  <p className="mt-0.5 truncate text-[11px] font-bold text-slate-500">
-                    {d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })} · {d.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}
+                <Link key={g.matchId} href={`/competitions/matches/${encodeURIComponent(g.matchId)}`} aria-label={`${g.homeTeam.name} v ${g.awayTeam.name}, ${g.division}`} className="w-44 shrink-0 snap-start rounded-2xl bg-white p-3 text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                  <p className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate text-[10px] font-black uppercase tracking-widest text-[var(--brand-ink)]">{g.division}</span>
+                    <span className="shrink-0 text-[9px] font-bold text-slate-500">
+                      {d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })} {d.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(" ", "")}
+                    </span>
                   </p>
                   <div className="mt-2 flex items-center justify-between">
                     <TeamBadge team={g.homeTeam} />
