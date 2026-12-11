@@ -309,9 +309,19 @@ const EVENT_LABEL: Record<string, string> = {
   yellow_card: "Yellow card",
   red_card: "Red card",
   gk_save: "Goalkeeper save",
+  penalty_corner: "Penalty corner",
+};
+
+const CORNER_OUTCOME_LABEL: Record<string, string> = {
+  goal: "Goal",
+  saved: "Saved",
+  missed: "Missed",
+  cleared: "Cleared",
+  short_corner_lost: "Lost",
 };
 
 function eventDetail(e: FixtureMatchEventPublic): string | null {
+  if (e.kind === "penalty_corner") return e.outcome ? CORNER_OUTCOME_LABEL[e.outcome] ?? null : null;
   const notes = (e.notes ?? "").trim();
   if (!notes) return null;
   if (e.kind === "goal") {
@@ -416,7 +426,9 @@ export function TimelineEvent({
             {roleTag(player) ? <span className="ml-1.5 text-xs font-bold text-yellow-200">{roleTag(player)}</span> : null}
           </Link>
         ) : (
-          <span className="block truncate text-base font-bold text-white/80">Unknown player</span>
+          <span className="block truncate text-base font-bold text-white/80">
+            {e.kind === "penalty_corner" ? teamName : "Unknown player"}
+          </span>
         )}
         <span className="block truncate text-sm text-white/80">{teamName}</span>
       </div>
