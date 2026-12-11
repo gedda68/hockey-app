@@ -3,7 +3,15 @@
 import { formatFixtureLabel } from "@/lib/competitions/fixtureLabel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ListOrdered, Loader2, Plus, Save, Trash2 } from "lucide-react";
-import type { FixtureMatchEventKind } from "@/types";
+import type { FixtureMatchEventKind, PenaltyCornerOutcome } from "@/types";
+
+const CORNER_OUTCOMES: { value: PenaltyCornerOutcome; label: string }[] = [
+  { value: "goal", label: "Goal" },
+  { value: "saved", label: "Saved" },
+  { value: "missed", label: "Missed" },
+  { value: "cleared", label: "Cleared" },
+  { value: "short_corner_lost", label: "Lost" },
+];
 
 const KIND_OPTIONS: { value: FixtureMatchEventKind; label: string }[] = [
   { value: "goal", label: "Field goal" },
@@ -12,6 +20,7 @@ const KIND_OPTIONS: { value: FixtureMatchEventKind; label: string }[] = [
   { value: "shootout_goal", label: "Shootout (goal)" },
   { value: "shootout_miss", label: "Shootout (miss)" },
   { value: "gk_save", label: "GK save" },
+  { value: "penalty_corner", label: "Penalty corner (won)" },
   { value: "green_card", label: "Green card" },
   { value: "yellow_card", label: "Yellow card" },
   { value: "red_card", label: "Red card" },
@@ -36,6 +45,7 @@ type Context = {
     memberId: string;
     assistMemberId?: string | null;
     goalkeeperMemberId?: string | null;
+    outcome?: PenaltyCornerOutcome | null;
     period?: number | null;
     minute?: number | null;
     notes?: string | null;
@@ -263,7 +273,8 @@ export default function MatchEventsEditorClient({
           eventId: r.eventId || undefined,
           kind: r.kind,
           teamId: r.teamId,
-          memberId: r.memberId.trim(),
+          memberId: r.kind === "penalty_corner" ? "" : r.memberId.trim(),
+          outcome: r.kind === "penalty_corner" ? r.outcome ?? null : undefined,
           assistMemberId: r.kind === "goal" ? r.assistMemberId ?? null : undefined,
           goalkeeperMemberId: r.kind.startsWith("shootout") ? r.goalkeeperMemberId ?? null : undefined,
           period: r.period ?? null,
@@ -273,7 +284,7 @@ export default function MatchEventsEditorClient({
         skipRosterValidation: skipRoster,
       };
       for (const e of payload.events) {
-        if (!e.memberId) throw new Error("Each event needs a memberId");
+        if (!e.memberId && e.kind !== "penalty_corner") throw new Error("Each event needs a player");
       }
       const res = await fetch(
         `/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}/fixtures/${encodeURIComponent(fixtureId)}/match-events`,
@@ -421,7 +432,9 @@ export default function MatchEventsEditorClient({
                         </select>
                       </td>
                       <td className="py-2 pr-2">
-                        {hasRoster ? (
+                        {row.kind === "penalty_corner" ? (
+                          <span className="text-slate-400">Team event</span>
+                        ) : hasRoster ? (
                           <select
                             className="w-full max-w-[12rem] rounded border border-slate-300 px-1 py-1"
                             value={row.memberId}
@@ -475,6 +488,22 @@ export default function MatchEventsEditorClient({
                               }
                             />
                           )
+                        ) : row.kind === "penalty_corner" ? (
+                          <select
+                            className="w-full max-w-[8rem] rounded border border-slate-300 px-1 py-1"
+                            title="How the corner ended"
+                            value={row.outcome ?? ""}
+                            onChange={(e) =>
+                              updateRow(i, { outcome: (e.target.value || null) as PenaltyCornerOutcome | null })
+                            }
+                          >
+                            <option value="">Result…</option>
+                            {CORNER_OUTCOMES.map((o) => (
+                              <option key={o.value} value={o.value}>
+                                {o.label}
+                              </option>
+                            ))}
+                          </select>
                         ) : row.kind.startsWith("shootout") ? (
                           <select
                             className="w-full max-w-[12rem] rounded border border-slate-300 px-1 py-1"

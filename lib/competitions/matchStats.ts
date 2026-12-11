@@ -76,6 +76,7 @@ export function computeMatchStats(
 
   const rows: MatchStatsRow[] = [
     { key: "goals", label: "Goals", ...count((e) => goalType(e) !== null && goalType(e) !== "shootout") },
+    { key: "pcs", label: "Penalty corners", ...count((e) => e.kind === "penalty_corner") },
     { key: "field", label: "Field goals", ...count((e) => goalType(e) === "field") },
     { key: "corner", label: "Penalty corner goals", ...count((e) => goalType(e) === "corner") },
     { key: "stroke", label: "Penalty stroke goals", ...count((e) => goalType(e) === "stroke") },

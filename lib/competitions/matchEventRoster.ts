@@ -75,6 +75,8 @@ export function validateMatchEventsAgainstRosters(
       };
     }
 
+    if (e.kind === "penalty_corner") continue;
+
     const allowed = rosterByTeam.get(e.teamId);
     if (allowed && allowed.size > 0 && !allowed.has(e.memberId)) {
       return {

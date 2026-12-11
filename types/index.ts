@@ -29,7 +29,12 @@ export type FixtureMatchEventKind =
   | "green_card"
   | "yellow_card"
   | "red_card"
-  | "gk_save";
+  | "gk_save"
+  /** A penalty corner won by a team (not tied to one player). */
+  | "penalty_corner";
+
+/** How a penalty corner ended. A goal is also recorded as its own goal event. */
+export type PenaltyCornerOutcome = "goal" | "saved" | "missed" | "cleared" | "short_corner_lost";
 
 export interface FixtureMatchEventPublic {
   eventId: string;
@@ -39,6 +44,8 @@ export interface FixtureMatchEventPublic {
   assistMemberId?: string | null;
   /** Shootout attempts: the keeper faced. */
   goalkeeperMemberId?: string | null;
+  /** Penalty corner events only. */
+  outcome?: PenaltyCornerOutcome | null;
   period?: number | null;
   minute?: number | null;
   notes?: string | null;

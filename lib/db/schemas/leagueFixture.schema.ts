@@ -44,6 +44,15 @@ export const FixtureMatchEventKindSchema = z.enum([
   "yellow_card",
   "red_card",
   "gk_save",
+  "penalty_corner",
+]);
+
+export const PenaltyCornerOutcomeSchema = z.enum([
+  "goal",
+  "saved",
+  "missed",
+  "cleared",
+  "short_corner_lost",
 ]);
 
 export const FixtureMatchEventSchema = z
@@ -51,16 +60,40 @@ export const FixtureMatchEventSchema = z
     eventId: z.string().min(1).optional(),
     kind: FixtureMatchEventKindSchema,
     teamId: z.string().min(1),
-    memberId: z.string().min(1),
+    /** Required for every kind except penalty_corner, which belongs to the team. */
+    memberId: z.string().default(""),
     assistMemberId: z.string().min(1).nullable().optional(),
     /** Shootout attempts only: the keeper the shooter faced. */
     goalkeeperMemberId: z.string().min(1).nullable().optional(),
+    /** Penalty corner events only. */
+    outcome: PenaltyCornerOutcomeSchema.nullable().optional(),
     period: z.number().int().min(1).max(99).nullable().optional(),
     minute: z.number().int().min(0).max(150).nullable().optional(),
     notes: z.string().max(500).nullable().optional(),
   })
   .strict()
   .superRefine((e, ctx) => {
+    if (e.kind !== "penalty_corner" && !e.memberId) {
+      ctx.addIssue({
+        code: "custom",
+        message: "memberId is required",
+        path: ["memberId"],
+      });
+    }
+    if (e.kind !== "penalty_corner" && e.outcome != null) {
+      ctx.addIssue({
+        code: "custom",
+        message: "outcome is only valid for penalty corner events",
+        path: ["outcome"],
+      });
+    }
+    if (e.kind === "penalty_corner" && (e.memberId || e.assistMemberId)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "A penalty corner belongs to the team, so it has no player",
+        path: ["memberId"],
+      });
+    }
     if (e.kind !== "goal" && e.assistMemberId != null && e.assistMemberId !== undefined) {
       ctx.addIssue({
         code: "custom",
