@@ -284,6 +284,17 @@ export const menuConfig: MenuItem[] = [
     ],
   },
 
+  {
+    label: "Live scorer",
+    href: "/admin/scorer",
+    areas: ["fixturesResults"],
+    icon: "⏱️",
+    description: "Score a match from your phone: goals, assists, cards and penalty corners as they happen",
+    color: "from-emerald-500 to-teal-600",
+    section: "competition",
+    allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-competition", "umpire", "technical-official", "volunteer"],
+  },
+
   // ── Representative (association-level only) ──────────────────────────────────
   {
     label: "Representative",
