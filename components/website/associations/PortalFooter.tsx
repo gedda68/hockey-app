@@ -36,8 +36,8 @@ export function PortalFooterBar({ clubs, members = [], related, partners, associ
   const showClubs = clubs.length > 0;
   const clubsNode = (
     <Group title="Clubs">
-      {clubs.map((c) => (
-        <li key={c.slug}>
+      {clubs.map((c, i) => (
+        <li key={`${c.slug}-${i}`}>
           <a href={clubPortalHomeUrl({ shortName: c.shortName, slug: c.slug })} title={c.name} aria-label={c.name} className={small}>
             <LogoBadge urls={clubLogoUrls([c.shortName, c.slug], c.logo)} name={c.name} initials={(c.shortName || c.name).slice(0, 3).toUpperCase()} className="h-full w-full" />
           </a>
@@ -47,16 +47,16 @@ export function PortalFooterBar({ clubs, members = [], related, partners, associ
   );
   const groups = [
     ...(showClubs ? [{ title: "Clubs", node: clubsNode }] : []),
-    ...(!showClubs && members.length > 0 ? [{ title: "Member associations", node: <Group title="Member associations">{members.map((m) => <Logo key={m.id} a={m} />)}</Group> }] : []),
-    ...(related.above.length > 0 ? [{ title: "Governing bodies", node: <Group title="Governing bodies">{related.above.map((a) => <Logo key={a.id} a={a} />)}</Group> }] : []),
-    ...(related.alongside.length > 0 ? [{ title: "Member associations ", node: <Group title="Member associations">{related.alongside.map((a) => <Logo key={a.id} a={a} />)}</Group> }] : []),
+    ...(!showClubs && members.length > 0 ? [{ title: "Member associations", node: <Group title="Member associations">{members.map((m, i) => <Logo key={`${m.id}-${i}`} a={m} />)}</Group> }] : []),
+    ...(related.above.length > 0 ? [{ title: "Governing bodies", node: <Group title="Governing bodies">{related.above.map((a, i) => <Logo key={`${a.id}-${i}`} a={a} />)}</Group> }] : []),
+    ...(related.alongside.length > 0 ? [{ title: "Member associations ", node: <Group title="Member associations">{related.alongside.map((a, i) => <Logo key={`${a.id}-${i}`} a={a} />)}</Group> }] : []),
   ];
   return (
     <footer className="sticky bottom-0 z-30 border-t border-white/20 bg-[var(--brand-frame)]/95 text-white backdrop-blur">
       <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-5 gap-y-1 px-4 py-1.5 sm:px-6">
         <div className="flex min-w-0 max-w-full flex-1 items-center gap-3 overflow-x-auto [scrollbar-width:none]">
           {groups.map((g, i) => (
-            <div key={g.title} className="flex shrink-0 items-center gap-3">
+            <div key={`${g.title}-${i}`} className="flex shrink-0 items-center gap-3">
               {i > 0 && <Pipe />}
               {g.node}
             </div>
@@ -71,7 +71,7 @@ export function PortalFooterBar({ clubs, members = [], related, partners, associ
                 ? <img src={p.logoUrl} alt={p.name} className="h-6 w-auto max-w-[6rem] rounded bg-white/95 object-contain px-1.5 py-0.5" />
                 : <span className="whitespace-nowrap rounded bg-white/15 px-2 py-1 text-[10px] font-bold uppercase text-white">{p.name}</span>;
               return (
-                <li key={p.name} className="shrink-0">
+                <li key={`${p.name}-${slot}`} className="shrink-0">
                   {p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer sponsored" title={p.name} onClick={() => recordPartnerStripClick("association", associationId, slot, "portal")}>{inner}</a> : inner}
                 </li>
               );
