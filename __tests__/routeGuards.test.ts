@@ -32,6 +32,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "public/awards": "published awards",
   "public/person/[memberId]": "name, teams and published results only, and only for people already findable on that club or association site",
   "public/figures": "season totals the organisation chose to publish; counts only, small numbers held back",
+  "public/report-share/[token]": "one saved report by its private link; the token is random, only its hash is stored, and the link expires and can be switched off",
   "public/school-suggestions": "school name autocomplete",
   "public/club-team-rosters": "coaching staff only; contacts respect showEmail/showPhone consent",
   "nominations/windows": "open nomination windows listing",

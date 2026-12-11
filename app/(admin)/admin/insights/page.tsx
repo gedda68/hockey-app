@@ -5,6 +5,7 @@
 // in a board-pack workbook for the AGM.
 
 import { groupTabs, INSIGHT_GROUPS } from "@/lib/insights/groups";
+import ReportShareLinks from "@/components/admin/ReportShareLinks";
 import PublicFiguresPanel from "@/components/admin/PublicFiguresPanel";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -995,11 +996,14 @@ function Insights() {
               {view(open.snap.kind, open.data)}
             </div>
           ) : (
+            <div className="space-y-4">
             <section className={card}>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="font-black text-slate-800">Saved reports</h3><p className="text-xs text-slate-500">A copy is saved automatically at the start of each month. Save your own before an AGM or board meeting.</p></div>
               <Table head={["Report", "Saved", "Year", "Type", ""]} empty="Nothing saved yet. Open a report and choose Save to archive."
                 rows={snaps.map((s) => [s.title, when(s.createdAt), `${s.params.year - 1}–${String(s.params.year).slice(2)}`, s.auto ? "Monthly" : "Saved by hand", <button key="o" className="font-black text-teal-700 underline" onClick={() => void openSnap(s)}>Open</button>])} />
             </section>
+            <ReportShareLinks base={base} snaps={snaps} />
+            </div>
           ))}
         </>
       )}
