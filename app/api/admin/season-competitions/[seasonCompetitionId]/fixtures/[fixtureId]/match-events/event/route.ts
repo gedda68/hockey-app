@@ -1,0 +1,126 @@
+// POST   .../fixtures/[fixtureId]/match-events/event   — add ONE event (safe to send twice)
+// DELETE .../fixtures/[fixtureId]/match-events/event   — take ONE event off again (undo)
+//
+// Used by the phone scorer screen. Unlike the PATCH next door, which replaces the whole list, these change a
+// single event, so two scorers (or a phone that reconnects) can never wipe each other's events out.
+
+import { dbName } from "@/lib/dbName";
+import { scopeGuard } from "@/lib/access/enforce";
+import { NextRequest, NextResponse } from "next/server";
+import { ZodError, z } from "zod";
+import clientPromise from "@/lib/mongodb";
+import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
+import { FixtureMatchEventSchema } from "@/lib/db/schemas/leagueFixture.schema";
+import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
+import { loadRosterMemberIdsByTeamId, validateMatchEventsAgainstRosters } from "@/lib/competitions/matchEventRoster";
+
+type Params = { params: Promise<{ seasonCompetitionId: string; fixtureId: string }> };
+
+const AddBody = z.object({ event: FixtureMatchEventSchema.safeExtend({ eventId: z.string().trim().min(8).max(80) }) }).strict();
+const UndoBody = z.object({ eventId: z.string().trim().min(1).max(80) }).strict();
+
+/** Same checks as the page that edits the whole list: the right permission, the right match, the right association. */
+async function open(request: NextRequest, params: Params["params"]) {
+  const { seasonCompetitionId, fixtureId } = await params;
+  const { user, response } = await requirePermission(request, "results.manage");
+  if (response) return { response } as const;
+
+  const db = (await clientPromise).db(dbName());
+  const sc = await db.collection("season_competitions").findOne({ seasonCompetitionId });
+  if (!sc) return { response: NextResponse.json({ error: "Season competition not found" }, { status: 404 }) } as const;
+  const scope = await requireResourceAccess(request, "association", sc.owningAssociationId as string);
+  if (scope.response) return { response: scope.response } as const;
+  const fixture = await db.collection("league_fixtures").findOne({ seasonCompetitionId, fixtureId });
+  if (!fixture) return { response: NextResponse.json({ error: "Fixture not found" }, { status: 404 }) } as const;
+  if (fixture.resultStatus === "approved") {
+    return { response: NextResponse.json({ error: "This result has been approved, so events can't be changed here." }, { status: 409 }) } as const;
+  }
+  return { db, user, seasonCompetitionId, fixtureId, fixture, owningAssociationId: String(sc.owningAssociationId ?? "") } as const;
+}
+
+const fail = (error: unknown) => {
+  if (error instanceof ZodError) return NextResponse.json({ error: "Validation failed", details: error.issues }, { status: 400 });
+  console.error("scorer event route error:", error);
+  return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
+};
+
+export async function POST(request: NextRequest, { params }: Params) {
+  // A scorer appointed to particular matches may only change those matches.
+  const denied = await scopeGuard("fixtures", "PATCH", { fixtureId: (await params).fixtureId });
+  if (denied) return denied;
+  try {
+    const ctx = await open(request, params);
+    if ("response" in ctx && ctx.response) return ctx.response;
+    const { db, user, seasonCompetitionId, fixtureId, fixture } = ctx as Exclude<typeof ctx, { response: NextResponse }>;
+
+    const { event } = AddBody.parse(await request.json());
+    const home = String(fixture.homeTeamId ?? "");
+    const away = String(fixture.awayTeamId ?? "");
+
+    if (event.teamId !== home && event.teamId !== away) {
+      return NextResponse.json({ error: `Event teamId must be home or away team (${home} / ${away})` }, { status: 400 });
+    }
+    if (event.kind === "goal" && event.assistMemberId && event.assistMemberId === event.memberId) {
+      return NextResponse.json({ error: "assistMemberId cannot match scorer memberId" }, { status: 400 });
+    }
+    const rosterByTeam = await loadRosterMemberIdsByTeamId(db, [home, away]);
+    const check = validateMatchEventsAgainstRosters([event], home, away, rosterByTeam);
+    if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });
+
+    // Add it only if no event with this id is already there, so a repeat send changes nothing.
+    const res = await db.collection("league_fixtures").updateOne(
+      { fixtureId, seasonCompetitionId, "matchEvents.eventId": { $ne: event.eventId } },
+      { $push: { matchEvents: event } as never, $set: { updatedAt: new Date().toISOString(), updatedBy: user.userId } },
+    );
+    const duplicate = res.matchedCount === 0;
+
+    if (!duplicate) {
+      await logPlatformAudit({
+        userId: user.userId,
+        userEmail: user.email,
+        category: "fixture",
+        action: "match_event_added",
+        resourceType: "fixture",
+        resourceId: fixtureId,
+        summary: `Recorded ${event.kind.replace(/_/g, " ")}`,
+        metadata: { seasonCompetitionId, owningAssociationId: ctx.owningAssociationId, eventId: event.eventId, kind: event.kind, teamId: event.teamId },
+      });
+    }
+    return NextResponse.json({ ok: true, duplicate, eventId: event.eventId });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function DELETE(request: NextRequest, { params }: Params) {
+  // A scorer appointed to particular matches may only change those matches.
+  const denied = await scopeGuard("fixtures", "PATCH", { fixtureId: (await params).fixtureId });
+  if (denied) return denied;
+  try {
+    const ctx = await open(request, params);
+    if ("response" in ctx && ctx.response) return ctx.response;
+    const { db, user, seasonCompetitionId, fixtureId } = ctx as Exclude<typeof ctx, { response: NextResponse }>;
+
+    const { eventId } = UndoBody.parse(await request.json());
+    const res = await db.collection("league_fixtures").updateOne(
+      { fixtureId, seasonCompetitionId, "matchEvents.eventId": eventId },
+      { $pull: { matchEvents: { eventId } } as never, $set: { updatedAt: new Date().toISOString(), updatedBy: user.userId } },
+    );
+    const removed = res.matchedCount > 0;
+    if (removed) {
+      await logPlatformAudit({
+        userId: user.userId,
+        userEmail: user.email,
+        category: "fixture",
+        action: "match_event_removed",
+        resourceType: "fixture",
+        resourceId: fixtureId,
+        summary: "Took back a recorded event",
+        metadata: { seasonCompetitionId, owningAssociationId: ctx.owningAssociationId, eventId },
+      });
+    }
+    return NextResponse.json({ ok: true, removed });
+  } catch (e) {
+    return fail(e);
+  }
+}

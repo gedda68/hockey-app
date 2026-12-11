@@ -1,0 +1,250 @@
+// The phone scorer screen: big buttons to record goals, assists, cards, saves and penalty corners as they happen.
+// Changes are saved one at a time and wait on the phone when there is no signal, then send when it returns.
+
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { ArrowLeft, Loader2, Undo2 } from "lucide-react";
+
+import {
+  applyOps, clockLabel, clockMinute, clockNextPeriod, clockSetMinute, clockStart, clockStop, enqueueUndo, newClock, newEventId, QUICK_LABEL,
+  scoreFromEvents, type QuickKind, type ScorerClock, type ScorerEvent, type ScorerOp,
+} from "@/lib/scoring/scorerRules";
+import type { PenaltyCornerOutcome } from "@/types";
+
+type Player = { memberId: string; displayName: string; jerseyNumber?: number | null; isPlayer?: boolean };
+type Ctx = { homeTeamId: string; awayTeamId: string; homeTeamName: string; awayTeamName: string; homeRoster: Player[]; awayRoster: Player[]; matchEvents: ScorerEvent[] };
+
+const BUTTONS: { kind: QuickKind; tone: string }[] = [
+  { kind: "goal", tone: "bg-emerald-600 text-white" },
+  { kind: "penalty_corner", tone: "bg-sky-600 text-white" },
+  { kind: "gk_save", tone: "bg-slate-700 text-white" },
+  { kind: "green_card", tone: "bg-green-500 text-white" },
+  { kind: "yellow_card", tone: "bg-yellow-400 text-slate-900" },
+  { kind: "red_card", tone: "bg-red-600 text-white" },
+  { kind: "penalty_stroke_goal", tone: "bg-emerald-800 text-white" },
+];
+
+const OUTCOMES: { value: PenaltyCornerOutcome; label: string }[] = [
+  { value: "goal", label: "Goal" }, { value: "saved", label: "Saved" }, { value: "missed", label: "Missed" }, { value: "cleared", label: "Cleared" }, { value: "short_corner_lost", label: "Lost" },
+];
+
+/** What the scorer is part-way through choosing. */
+type Draft =
+  | { step: "team"; kind: QuickKind }
+  | { step: "outcome"; teamId: string }
+  | { step: "player"; kind: QuickKind; teamId: string; viaCorner?: boolean }
+  | { step: "assist"; teamId: string; scorerId: string; viaCorner?: boolean };
+
+export default function ScorerMatchPage() {
+  const { seasonCompetitionId, fixtureId } = useParams<{ seasonCompetitionId: string; fixtureId: string }>();
+  const storeKey = `scorer:${fixtureId}`;
+  const base = `/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}/fixtures/${encodeURIComponent(fixtureId)}`;
+
+  const [ctx, setCtx] = useState<Ctx | null>(null);
+  const [saved, setSaved] = useState<ScorerEvent[]>([]);
+  const [queue, setQueue] = useState<ScorerOp[]>([]);
+  // The queue lives in a ref as well, so the sender always sees the very latest list.
+  const queueRef = useRef<ScorerOp[]>([]);
+  const updateQueue = useCallback((fn: (q: ScorerOp[]) => ScorerOp[]) => { queueRef.current = fn(queueRef.current); setQueue(queueRef.current); }, []);
+  const [clock, setClock] = useState<ScorerClock>(newClock());
+  const [now, setNow] = useState(() => Date.now());
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const sending = useRef(false);
+
+  // Restore what was on this phone (clock and anything not yet sent).
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storeKey);
+      if (raw) { const s = JSON.parse(raw); if (s.clock) setClock(s.clock); if (Array.isArray(s.queue)) updateQueue(() => s.queue); }
+    } catch { /* a fresh start is fine */ }
+  }, [storeKey, updateQueue]);
+  useEffect(() => { try { localStorage.setItem(storeKey, JSON.stringify({ clock, queue })); } catch { /* storage may be off */ } }, [storeKey, clock, queue]);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+
+  const loadServer = useCallback(async () => {
+    const r = await fetch(`${base}/match-events-context`, { credentials: "include" }).catch(() => null);
+    if (!r) return;
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setError(j.error || "Couldn't open this match."); return; }
+    setCtx(j as Ctx);
+    setSaved((j.matchEvents ?? []) as ScorerEvent[]);
+    setError(null);
+  }, [base]);
+  useEffect(() => { loadServer(); const t = setInterval(loadServer, 20000); return () => clearInterval(t); }, [loadServer]);
+
+  // Send waiting changes in order. A network problem keeps them; a refusal drops that one and says why.
+  const flush = useCallback(async () => {
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      for (;;) {
+        const next = queueRef.current[0];
+        if (!next) break;
+        const res = await fetch(`${base}/match-events/event`, {
+          method: next.op === "add" ? "POST" : "DELETE", credentials: "include", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(next.op === "add" ? { event: next.event } : { eventId: next.eventId }),
+        }).catch(() => null);
+        if (!res) break; // no signal: try again later
+        if (!res.ok && res.status >= 500) break;
+        if (!res.ok) { const j = await res.json().catch(() => ({})); toast.error(j.error || "That change was refused"); }
+        const sentKey = JSON.stringify(next);
+        updateQueue((cur) => { const i = cur.findIndex((x) => JSON.stringify(x) === sentKey); return i < 0 ? cur : [...cur.slice(0, i), ...cur.slice(i + 1)]; });
+      }
+    } finally { sending.current = false; loadServer(); }
+  }, [base, loadServer, updateQueue]);
+  useEffect(() => { if (queue.length) flush(); }, [queue.length, flush]);
+  useEffect(() => { const on = () => flush(); window.addEventListener("online", on); const t = setInterval(on, 15000); return () => { window.removeEventListener("online", on); clearInterval(t); }; }, [flush]);
+
+  const events = useMemo(() => applyOps(saved, queue), [saved, queue]);
+  const score = ctx ? scoreFromEvents(events, ctx.homeTeamId, ctx.awayTeamId) : { home: 0, away: 0 };
+
+  const nameOf = useCallback((id: string) => {
+    if (!ctx) return id;
+    const p = [...ctx.homeRoster, ...ctx.awayRoster].find((x) => x.memberId === id);
+    return p ? `${p.jerseyNumber != null ? `#${p.jerseyNumber} ` : ""}${p.displayName}` : id;
+  }, [ctx]);
+  const teamName = (id: string) => (ctx ? (id === ctx.homeTeamId ? ctx.homeTeamName : ctx.awayTeamName) : id);
+
+  const record = (e: Omit<ScorerEvent, "eventId" | "period" | "minute">[]) => {
+    const t = Date.now();
+    updateQueue((q) => [...q, ...e.map((x) => ({ op: "add" as const, event: { ...x, eventId: newEventId(), period: clock.period, minute: clockMinute(clock, t) } }))]);
+    setDraft(null);
+    if (navigator.vibrate) navigator.vibrate(30);
+  };
+
+  const players = (teamId: string) => (ctx ? (teamId === ctx.homeTeamId ? ctx.homeRoster : ctx.awayRoster) : []).filter((p) => p.isPlayer !== false);
+
+  const tapPlayer = (d: Extract<Draft, { step: "player" }>, p: Player) => {
+    if (d.kind === "goal") { setDraft({ step: "assist", teamId: d.teamId, scorerId: p.memberId, viaCorner: d.viaCorner }); return; }
+    record([{ kind: d.kind, teamId: d.teamId, memberId: p.memberId }]);
+  };
+  const finishGoal = (d: Extract<Draft, { step: "assist" }>, assistId: string | null) => {
+    const goal = { kind: "goal" as const, teamId: d.teamId, memberId: d.scorerId, assistMemberId: assistId, notes: d.viaCorner ? "Penalty corner" : null };
+    record(d.viaCorner ? [{ kind: "penalty_corner", teamId: d.teamId, memberId: "", outcome: "goal" }, goal] : [goal]);
+  };
+
+  if (error && !ctx) return <div className="mx-auto max-w-xl p-6"><p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p><Link href="/admin/scorer" className="mt-4 inline-block font-semibold underline">Back to matches</Link></div>;
+  if (!ctx) return <p className="flex items-center gap-2 p-6 text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Opening match…</p>;
+
+  const recent = [...events].reverse().slice(0, 8);
+  const running = clock.runningSince != null;
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4 p-3 pb-24 sm:p-6">
+      <Link href="/admin/scorer" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-600"><ArrowLeft className="h-4 w-4" /> Matches</Link>
+
+      {/* Score and clock */}
+      <section className="rounded-3xl bg-slate-900 p-4 text-white shadow-lg">
+        <div className="flex items-center justify-between gap-2 text-center">
+          <span className="min-w-0 flex-1 truncate text-sm font-bold">{ctx.homeTeamName}</span>
+          <span className="text-4xl font-black tabular-nums">{score.home} – {score.away}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-bold">{ctx.awayTeamName}</span>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <div>
+            <p className="text-3xl font-black tabular-nums">{clockLabel(clock, now)}</p>
+            <p className="text-xs font-semibold text-slate-300">Period {clock.period}</p>
+          </div>
+          <div className="flex gap-2">
+            {running
+              ? <button onClick={() => setClock((c) => clockStop(c, Date.now()))} className="rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-slate-900">Pause</button>
+              : <button onClick={() => setClock((c) => clockStart(c, Date.now()))} className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-black text-white">{clock.accumulatedMs ? "Resume" : "Start"}</button>}
+            <button onClick={() => setClock((c) => clockNextPeriod(c, Date.now()))} className="rounded-xl bg-white/15 px-4 py-3 text-sm font-bold">End period</button>
+          </div>
+        </div>
+        <button onClick={() => { const v = window.prompt("Set the minute of play (1 or more):", String(clockMinute(clock, Date.now()))); const n = Number(v); if (v && Number.isFinite(n) && n >= 1) setClock((c) => clockSetMinute(c, n, Date.now())); }} className="mt-2 text-xs font-semibold text-slate-300 underline">Fix the clock</button>
+      </section>
+
+      {/* Waiting to send */}
+      {queue.length > 0 && <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{queue.length} change{queue.length === 1 ? "" : "s"} waiting to send. They are safe on this phone and will go when there is signal.</p>}
+
+      {/* Buttons */}
+      <section className="grid grid-cols-2 gap-3">
+        {BUTTONS.map((b) => (
+          <button key={b.kind} onClick={() => setDraft(b.kind === "penalty_corner" ? { step: "team", kind: b.kind } : { step: "team", kind: b.kind })} className={`rounded-2xl px-3 py-5 text-base font-black shadow-sm active:scale-95 ${b.tone} ${b.kind === "goal" ? "col-span-2 py-7 text-2xl" : ""}`}>
+            {QUICK_LABEL[b.kind]}
+          </button>
+        ))}
+      </section>
+
+      {/* Recent events with undo */}
+      <section className="rounded-2xl border-2 border-slate-100 bg-white p-3">
+        <h2 className="mb-2 text-xs font-black uppercase tracking-wide text-slate-500">Recorded</h2>
+        {recent.length === 0 && <p className="text-sm text-slate-500">Nothing yet.</p>}
+        <ul className="divide-y divide-slate-100">
+          {recent.map((e) => (
+            <li key={e.eventId} className="flex items-center justify-between gap-2 py-2 text-sm">
+              <span className="min-w-0">
+                <span className="font-bold text-slate-900">{e.minute != null ? `${e.minute}' ` : ""}{e.kind === "penalty_corner" ? `Penalty corner${e.outcome ? ` (${e.outcome.replace(/_/g, " ")})` : ""}` : QUICK_LABEL[e.kind as QuickKind] ?? e.kind}</span>
+                <span className="block truncate text-slate-600">{teamName(e.teamId)}{e.memberId ? ` · ${nameOf(e.memberId)}` : ""}{e.assistMemberId ? ` (assist ${nameOf(e.assistMemberId)})` : ""}</span>
+              </span>
+              <button onClick={() => updateQueue((q) => enqueueUndo(q, e.eventId))} className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700"><Undo2 className="h-3 w-3" /> Undo</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Choosing sheet */}
+      {draft && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/50 sm:items-center sm:justify-center" onClick={() => setDraft(null)}>
+          <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-4 sm:max-w-md sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+            {draft.step === "team" && (
+              <>
+                <h3 className="mb-3 text-lg font-black">{QUICK_LABEL[draft.kind]}: which team?</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {[ctx.homeTeamId, ctx.awayTeamId].map((id) => (
+                    <button key={id} onClick={() => setDraft(draft.kind === "penalty_corner" ? { step: "outcome", teamId: id } : { step: "player", kind: draft.kind, teamId: id })} className="rounded-2xl bg-slate-900 px-3 py-6 text-base font-black text-white">{teamName(id)}</button>
+                  ))}
+                </div>
+              </>
+            )}
+            {draft.step === "outcome" && (
+              <>
+                <h3 className="mb-3 text-lg font-black">Penalty corner for {teamName(draft.teamId)}: how did it end?</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {OUTCOMES.map((o) => (
+                    <button key={o.value} onClick={() => o.value === "goal" ? setDraft({ step: "player", kind: "goal", teamId: draft.teamId, viaCorner: true }) : record([{ kind: "penalty_corner", teamId: draft.teamId, memberId: "", outcome: o.value }])} className="rounded-2xl bg-sky-600 px-3 py-5 text-base font-black text-white">{o.label}</button>
+                  ))}
+                </div>
+              </>
+            )}
+            {draft.step === "player" && (
+              <>
+                <h3 className="mb-3 text-lg font-black">{draft.kind === "goal" ? "Who scored?" : `${QUICK_LABEL[draft.kind]}: which player?`} <span className="text-sm font-semibold text-slate-500">{teamName(draft.teamId)}</span></h3>
+                <PlayerGrid list={players(draft.teamId)} onPick={(p) => tapPlayer(draft, p)} />
+              </>
+            )}
+            {draft.step === "assist" && (
+              <>
+                <h3 className="mb-3 text-lg font-black">Assist?</h3>
+                <button onClick={() => finishGoal(draft, null)} className="mb-3 w-full rounded-2xl bg-slate-200 px-3 py-4 text-base font-black text-slate-800">No assist</button>
+                <PlayerGrid list={players(draft.teamId).filter((p) => p.memberId !== draft.scorerId)} onPick={(p) => finishGoal(draft, p.memberId)} />
+              </>
+            )}
+            <button onClick={() => setDraft(null)} className="mt-4 w-full rounded-2xl border-2 border-slate-200 px-3 py-3 text-sm font-bold text-slate-600">Cancel</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlayerGrid({ list, onPick }: { list: Player[]; onPick: (p: Player) => void }) {
+  if (!list.length) return <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">No players are listed for this team yet. Ask the team manager to set the match roster.</p>;
+  const sorted = [...list].sort((a, b) => (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999));
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {sorted.map((p) => (
+        <button key={p.memberId} onClick={() => onPick(p)} className="flex items-center gap-2 rounded-xl border-2 border-slate-200 px-3 py-3 text-left text-sm font-bold text-slate-900 active:bg-slate-100">
+          <span className="w-8 shrink-0 text-center text-lg font-black text-slate-500">{p.jerseyNumber ?? "–"}</span>
+          <span className="min-w-0 truncate">{p.displayName}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
