@@ -405,3 +405,18 @@ describe("share links", () => {
     expect((await open(token)).status).toBe(404);
   });
 });
+
+describe("older report pages listed from Insights", () => {
+  it("lists only the older pages this role can open, and club health only for associations", async () => {
+    sessionRole = "club-admin";
+    const club = await (await accessList(req("x/access"), ctx("club", "c1"))).json();
+    const hrefs = club.others.map((o: { href: string }) => o.href);
+    expect(hrefs).toContain("/admin/reports");
+    expect(hrefs).not.toContain("/admin/club-health");
+    const assoc = await (await accessList(req("x/access"), ctx("association", "a1"))).json();
+    expect(assoc.others.map((o: { href: string }) => o.href)).toContain("/admin/club-health");
+    sessionRole = "umpire";
+    const u = await (await accessList(req("x/access"), ctx("club", "c1"))).json();
+    expect(u.others.map((o: { href: string }) => o.href)).not.toContain("/admin/books");
+  });
+});
