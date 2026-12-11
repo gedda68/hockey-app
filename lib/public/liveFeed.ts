@@ -109,3 +109,46 @@ export function buildLiveFeed(centre: PublicMatchCentre, opts: { since?: string 
     updatedAt: new Date(nowMs).toISOString(),
   };
 }
+
+const KIND_LABEL: Record<string, string> = {
+  goal: "Goal",
+  penalty_stroke_goal: "Penalty stroke goal",
+  penalty_stroke_miss: "Penalty stroke missed",
+  shootout_goal: "Shootout goal",
+  shootout_miss: "Shootout miss",
+  green_card: "Green card",
+  yellow_card: "Yellow card",
+  red_card: "Red card",
+  gk_save: "Save",
+  penalty_corner: "Penalty corner",
+  long_corner: "Long corner",
+  circle_entry: "Circle entry",
+};
+
+const OUTCOME_LABEL: Record<string, string> = { goal: "goal", saved: "saved", missed: "missed", cleared: "cleared", short_corner_lost: "lost" };
+
+export const isGoalKind = (kind: string) => kind === "goal" || kind === "penalty_stroke_goal" || kind === "shootout_goal";
+
+/** One line for the ticker, e.g. "Goal – #7 Sam Smith (assist Jo Lee)". Team events name the team instead. */
+export function describeLiveEvent(e: LiveFeedEvent): { title: string; detail: string } {
+  const title = KIND_LABEL[e.kind] ?? e.kind.replace(/_/g, " ");
+  const parts: string[] = [];
+  if (e.playerName) parts.push(`${e.shirtNumber != null ? `#${e.shirtNumber} ` : ""}${e.playerName}`);
+  else if (e.teamName) parts.push(e.teamName);
+  if (e.assistName) parts.push(`assist ${e.assistName}`);
+  if (e.outcome) parts.push(OUTCOME_LABEL[e.outcome] ?? e.outcome);
+  if (e.durationMinutes) parts.push(`${e.durationMinutes} min`);
+  return { title, detail: parts.join(" · ") };
+}
+
+/** Adds newly arrived events to the ones already shown (by id), keeping order and the cap. */
+export function mergeLiveEvents(have: LiveFeedEvent[], incoming: LiveFeedEvent[], cap = MAX_EVENTS): LiveFeedEvent[] {
+  const seen = new Set(have.map((e) => e.eventId));
+  const added = incoming.filter((e) => !seen.has(e.eventId));
+  return added.length === 0 ? have : [...have, ...added].slice(-cap);
+}
+
+/** How often a page should ask for the feed: fast while live, slow before the start, never once final. */
+export function livePollMs(status: LiveFeed["status"]): number | null {
+  return status === "live" ? 5000 : status === "scheduled" ? 30000 : null;
+}
