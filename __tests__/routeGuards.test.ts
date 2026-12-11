@@ -25,6 +25,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "public/ladder": "published ladder with club logos for the portal frame",
   "public/division-matches": "published fixtures",
   "public/match-centre/[fixtureId]": "published match page data",
+  "public/live/[fixtureId]": "published live match feed (same data as the match page)",
   "public/leagues": "published leagues",
   "public/clubs": "public club directory",
   "public/associations/[associationId]": "public association page",
