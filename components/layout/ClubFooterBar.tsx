@@ -5,6 +5,8 @@
 import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { usePublicTenant } from "@/lib/contexts/PublicTenantContext";
+import { LogoBadge } from "@/components/brand/LogoBadge";
+import type { RelatedAssociation } from "@/lib/public/portalFrame";
 import { recordPartnerImpressions, recordPartnerStripClick } from "@/components/website/PartnerStripClickable";
 
 const DEFAULT_PRIMARY = "#06054e";
@@ -16,7 +18,7 @@ function isLight(hex: string): boolean {
   return 0.2126 * c(0) + 0.7152 * c(2) + 0.0722 * c(4) > 0.55;
 }
 
-export default function ClubFooterBar() {
+export default function ClubFooterBar({ governing = [] }: { governing?: RelatedAssociation[] }) {
   const { tenant } = usePublicTenant();
   const primary = String(tenant?.primaryColor ?? DEFAULT_PRIMARY).trim() || DEFAULT_PRIMARY;
   const accent = String(tenant?.accentColor ?? "#facc15").trim() || "#facc15";
@@ -32,9 +34,22 @@ export default function ClubFooterBar() {
   return (
     <footer className={`sticky bottom-0 z-30 border-t backdrop-blur ${light ? "border-slate-300" : "border-white/20"}`} style={{ backgroundColor: `${primary}f2` }}>
       <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-5 gap-y-1 px-4 py-1.5 sm:px-6">
+        {governing.length > 0 && (
+          <>
+            <ul aria-label="Governing bodies" className="flex shrink-0 items-center gap-1.5">
+              {governing.map((a) => (
+                <li key={a.id}>
+                  <a href={a.href} title={a.name} aria-label={a.name} className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full ring-1 ring-white/40 transition hover:scale-105">
+                    <LogoBadge urls={a.logos ?? (a.logo ? [a.logo] : [])} name={a.name} initials={(a.code || a.name).slice(0, 3).toUpperCase()} className="h-full w-full" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {count > 0 && <span aria-hidden className="h-6 w-0.5 shrink-0 rounded-full" style={{ backgroundColor: accent }} />}
+          </>
+        )}
         {count > 0 ? (
           <ul aria-label="Partners and sponsors" className="flex min-w-0 max-w-full flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-            <li className={`hidden shrink-0 text-[9px] font-black uppercase tracking-[0.2em] lg:block ${text}`}>Partners</li>
             {partners.map((p, slot) => {
               const inner = p.logoUrl
                 // eslint-disable-next-line @next/next/no-img-element -- sponsor logo URL

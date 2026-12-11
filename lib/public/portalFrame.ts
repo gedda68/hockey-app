@@ -96,6 +96,22 @@ export async function loadRelatedAssociations(associationId: string): Promise<Re
   };
 }
 
+/** The associations a club answers to: the one it belongs to, then those above it, nearest first. */
+export async function loadClubGoverningBodies(clubId: string): Promise<RelatedAssociation[]> {
+  if (!clubId) return [];
+  const db = (await clientPromise).db(dbName());
+  const club = await db.collection("clubs").findOne({ $or: [{ id: clubId }, { clubId }, { slug: clubId }] }, { projection: { parentAssociationId: 1, associationId: 1 } });
+  const parentId = String(club?.parentAssociationId ?? club?.associationId ?? "");
+  if (!parentId) return [];
+  const active = { active: { $ne: false }, status: { $nin: ["inactive", "archived"] } };
+  const proj = { associationId: 1, name: 1, fullName: 1, code: 1, portalSlug: 1, branding: 1, logo: 1 };
+  const [own, related] = await Promise.all([
+    db.collection("associations").findOne({ associationId: parentId, ...active }, { projection: proj }),
+    loadRelatedAssociations(parentId),
+  ]);
+  return [...(own ? [relatedFromDoc(own)] : []), ...related.above];
+}
+
 export function loadPortalFrameData(tenant: PublicTenantPayload): Promise<PortalFrameData> {
   return frames.get(tenant.id, async () => {
     const state = { failed: 0 };

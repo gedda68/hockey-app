@@ -9,6 +9,7 @@ import ClubFooterBar from "@/components/layout/ClubFooterBar";
 import AssociationPortalFrame from "@/components/website/associations/AssociationPortalFrame";
 import ClubPageFrame from "@/components/clubs/ClubPageFrame";
 import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
+import { loadClubGoverningBodies } from "@/lib/public/portalFrame";
 import { portalPalette } from "@/lib/brand/portalPalette";
 import { loadClubPublicDocumentByUrlKey } from "@/lib/public/loadClubPublicDocument";
 
@@ -39,6 +40,8 @@ export default async function WebsiteLayout({
       }
     : null;
 
+  const governing = tenant?.kind === "club" ? await loadClubGoverningBodies(tenant.id).catch(() => []) : [];
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Main content - no padding needed (in root layout) */}
@@ -50,7 +53,7 @@ export default async function WebsiteLayout({
       <IdleNotice />
 
       {/* Footer: an association portal has its own single footer inside the frame; a club gets one slim line */}
-      {tenant?.kind === "association" ? null : tenant?.kind === "club" ? <ClubFooterBar /> : <Footer />}
+      {tenant?.kind === "association" ? null : tenant?.kind === "club" ? <ClubFooterBar governing={governing} /> : <Footer />}
     </div>
   );
 }
