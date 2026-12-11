@@ -30,7 +30,7 @@ import HomeNewsAside from "@/components/website/home/HomeNewsAside";
 import NextGamesStrip from "@/components/website/home/NextGamesStrip";
 import { PUBLIC_NAV } from "@/lib/public/publicNav";
 import HomeHeroGallery from "@/components/website/home/HomeHeroGallery";
-import { getRandomHomeGallerySlides } from "@/lib/data/homeGallery";
+import { getHomeGallerySlides } from "@/lib/data/homeGallery";
 import { listPublicClubsByAssociation } from "@/lib/public/publicClubs";
 import { buildPathwaysCards } from "@/lib/website/pathwaysCards";
 import PathwaysGrid from "@/components/website/pathways/PathwaysGrid";
@@ -210,7 +210,7 @@ export default async function HomePage({
     ? listPublicClubsByAssociation(associationId, { limit: 24 })
     : Promise.resolve([] as Awaited<ReturnType<typeof listPublicClubsByAssociation>>);
   const jsonClubsP = getClubs();
-  const gallerySlidesP = getRandomHomeGallerySlides(7, associationPortal);
+  const gallerySlidesP = getHomeGallerySlides(7, associationPortal);
   const sectionsP = Promise.all([
     getUpcomingMatches(
       associationId ? { owningAssociationId: associationId } : undefined,
