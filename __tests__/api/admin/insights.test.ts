@@ -27,6 +27,8 @@ vi.mock("@/lib/auth/middleware", () => ({
 import { GET as report } from "@/app/api/admin/insights/[scopeType]/[scopeId]/report/[kind]/route";
 import { GET as getFigures, PUT as putFigures } from "@/app/api/admin/insights/[scopeType]/[scopeId]/public-figures/route";
 import { GET as publicGet } from "@/app/api/public/figures/route";
+import { GET as listShares, POST as makeShare, DELETE as revokeShare } from "@/app/api/admin/insights/[scopeType]/[scopeId]/share/route";
+import { GET as openShared } from "@/app/api/public/report-share/[token]/route";
 import { GET as accessList } from "@/app/api/admin/insights/[scopeType]/[scopeId]/access/route";
 import { GET as pack } from "@/app/api/admin/insights/[scopeType]/[scopeId]/pack/route";
 import { GET as listArchive, POST as saveArchive } from "@/app/api/admin/insights/[scopeType]/[scopeId]/archive/route";
@@ -361,5 +363,45 @@ describe("public figures", () => {
   it("refuses a coach changing what is public", async () => {
     sessionRole = "coach";
     expect((await putFigures(req("x/public-figures", "PUT", { enabled: ["members"] }), ctx("club", "c1"))).status).toBe(403);
+  });
+});
+
+describe("share links", () => {
+  const saveOne = async (kind: string) => (await (await saveArchive(req("x/archive", "POST", { kinds: [kind], year: 2026, season: "2026" }), ctx("club", "c1"))).json()).saved[0].snapshotId as string;
+  const open = (token: string) => openShared(req(`public/report-share/${token}`), { params: Promise.resolve({ token }) });
+
+  it("makes a private link that opens one saved report, then can be switched off", async () => {
+    const id = await saveOne("counts");
+    const made = (await makeShare(req("x/share", "POST", { snapshotId: id, days: 7 }), ctx("club", "c1")))!;
+    expect(made.status).toBe(201);
+    const { token, shareId } = await made.json();
+    expect(token.length).toBeGreaterThanOrEqual(40);
+    const seen = await (await open(token)).json();
+    expect(seen.organisation).toBe("Northside HC");
+    expect(seen.sheets.length).toBeGreaterThan(0);
+    // only a hash is stored, never the token itself
+    expect(JSON.stringify(current.db.collection("report_shares"))).not.toContain(token);
+    const list = await (await listShares(req("x/share"), ctx("club", "c1")))!.json();
+    expect(list.shares[0].active).toBe(true);
+    expect(list.shares[0].tokenHash).toBeUndefined();
+    expect((await revokeShare(req(`x/share?shareId=${shareId}`, "DELETE"), ctx("club", "c1")))!.status).toBe(200);
+    expect((await open(token)).status).toBe(404);
+  });
+  it("refuses unknown tokens and reports that could list people", async () => {
+    expect((await open("a".repeat(43))).status).toBe(404);
+    expect((await open("short")).status).toBe(404);
+    const id = await saveOne("safety");
+    expect((await makeShare(req("x/share", "POST", { snapshotId: id }), ctx("club", "c1")))!.status).toBe(400);
+  });
+  it("only administrators and committee can share", async () => {
+    const id = await saveOne("counts");
+    sessionRole = "registrar";
+    expect((await makeShare(req("x/share", "POST", { snapshotId: id }), ctx("club", "c1")))!.status).toBe(403);
+  });
+  it("a link stops working after its expiry date", async () => {
+    const id = await saveOne("counts");
+    const { token } = await (await makeShare(req("x/share", "POST", { snapshotId: id, days: 1 }), ctx("club", "c1")))!.json();
+    await current.db.collection("report_shares").updateMany({}, { $set: { expiresAt: "2020-01-01T00:00:00.000Z" } });
+    expect((await open(token)).status).toBe(404);
   });
 });

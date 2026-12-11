@@ -104,6 +104,8 @@ function isPublicPath(path: string): boolean {
     "/api/member/payments/checkout",
     "/news",
     "/search",
+    "/figures",
+    "/shared",
     "/api/auth/login",
     "/api/auth/two-step",
     "/api/auth/consume-session",
