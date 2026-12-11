@@ -1,6 +1,7 @@
 // lib/competitions/matchEventRoster.ts
 // Validate match event memberIds against team rosters (E6 follow-up).
 
+import { isTeamEvent } from "@/lib/competitions/eventKinds";
 import type { Db } from "mongodb";
 import type { FixtureMatchEvent } from "@/lib/db/schemas/leagueFixture.schema";
 import { memberDisplayName } from "@/lib/competitions/playerSeasonStats";
@@ -75,7 +76,7 @@ export function validateMatchEventsAgainstRosters(
       };
     }
 
-    if (e.kind === "penalty_corner") continue;
+    if (isTeamEvent(e.kind)) continue;
 
     const allowed = rosterByTeam.get(e.teamId);
     if (allowed && allowed.size > 0 && !allowed.has(e.memberId)) {

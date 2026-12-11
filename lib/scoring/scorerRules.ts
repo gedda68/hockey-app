@@ -11,6 +11,8 @@ export type ScorerEvent = {
   memberId: string;
   assistMemberId?: string | null;
   outcome?: PenaltyCornerOutcome | null;
+  /** Green and yellow cards: minutes off the field. */
+  durationMinutes?: number | null;
   period?: number | null;
   minute?: number | null;
   notes?: string | null;
@@ -104,7 +106,7 @@ export const newEventId = (): string =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ev-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
 /** Shorthand for what each button records. */
-export type QuickKind = "goal" | "penalty_stroke_goal" | "green_card" | "yellow_card" | "red_card" | "gk_save" | "penalty_corner";
+export type QuickKind = "goal" | "penalty_stroke_goal" | "green_card" | "yellow_card" | "red_card" | "gk_save" | "penalty_corner" | "long_corner" | "circle_entry";
 
 export const QUICK_LABEL: Record<QuickKind, string> = {
   goal: "Goal",
@@ -114,4 +116,6 @@ export const QUICK_LABEL: Record<QuickKind, string> = {
   red_card: "Red card",
   gk_save: "Save",
   penalty_corner: "Penalty corner",
+  long_corner: "Long corner",
+  circle_entry: "Circle entry",
 };

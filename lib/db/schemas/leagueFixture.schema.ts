@@ -1,6 +1,7 @@
 // lib/db/schemas/leagueFixture.schema.ts
 // League fixtures: scheduling, venue, publish to public (E2).
 
+import { hasDuration, isTeamEvent } from "@/lib/competitions/eventKinds";
 import { z } from "zod";
 
 export const FixtureMatchStatusSchema = z.enum([
@@ -45,6 +46,8 @@ export const FixtureMatchEventKindSchema = z.enum([
   "red_card",
   "gk_save",
   "penalty_corner",
+  "long_corner",
+  "circle_entry",
 ]);
 
 export const PenaltyCornerOutcomeSchema = z.enum([
@@ -67,13 +70,15 @@ export const FixtureMatchEventSchema = z
     goalkeeperMemberId: z.string().min(1).nullable().optional(),
     /** Penalty corner events only. */
     outcome: PenaltyCornerOutcomeSchema.nullable().optional(),
+    /** Green and yellow cards only: minutes off the field. */
+    durationMinutes: z.number().int().min(1).max(60).nullable().optional(),
     period: z.number().int().min(1).max(99).nullable().optional(),
     minute: z.number().int().min(0).max(150).nullable().optional(),
     notes: z.string().max(500).nullable().optional(),
   })
   .strict()
   .superRefine((e, ctx) => {
-    if (e.kind !== "penalty_corner" && !e.memberId) {
+    if (!isTeamEvent(e.kind) && !e.memberId) {
       ctx.addIssue({
         code: "custom",
         message: "memberId is required",
@@ -87,11 +92,18 @@ export const FixtureMatchEventSchema = z
         path: ["outcome"],
       });
     }
-    if (e.kind === "penalty_corner" && (e.memberId || e.assistMemberId)) {
+    if (isTeamEvent(e.kind) && (e.memberId || e.assistMemberId)) {
       ctx.addIssue({
         code: "custom",
-        message: "A penalty corner belongs to the team, so it has no player",
+        message: "A corner belongs to the team, so it has no player",
         path: ["memberId"],
+      });
+    }
+    if (e.durationMinutes != null && !hasDuration(e.kind)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "durationMinutes is only valid for green and yellow cards",
+        path: ["durationMinutes"],
       });
     }
     if (e.kind !== "goal" && e.assistMemberId != null && e.assistMemberId !== undefined) {
