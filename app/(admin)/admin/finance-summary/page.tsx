@@ -4,8 +4,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Download, Loader2 } from "lucide-react";
-import PageHeader from "@/components/admin/PageHeader";
+import { Loader2 } from "lucide-react";
+import { DownloadLink, PrintButton, ReportHeader, ReportNotes, ReportTile, ReportTiles } from "@/components/admin/ReportKit";
 import { FREQUENCIES, FREQUENCY_LABELS, money, type Frequency, type Instalment, type PlanProgress } from "@/lib/fees/plans";
 import { BUCKET_LABELS, type Bucket } from "@/lib/fees/overdue";
 
@@ -62,21 +62,21 @@ export default function FinanceSummaryPage() {
   const run = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast.success(ok); await load(); } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } };
   const sum = data?.summary;
   const maxAge = sum ? Math.max(1, ...Object.values(sum.ageing)) : 1;
-  const tile = (label: string, value: string, tone = "text-[var(--brand-ink,#06054e)]", sub?: string) => <div className={card}><p className="text-xs font-black uppercase tracking-wide text-slate-500">{label}</p><p className={`text-2xl font-black ${tone}`}>{value}</p>{sub && <p className="text-xs font-semibold text-slate-500">{sub}</p>}</div>;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
-      <PageHeader eyebrow="Finance" title="Treasurer's summary" subtitle="What's been billed and collected, who owes, payment plans and family discounts."
-        aside={sum && <a href="/api/admin/fees-summary?format=csv" className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)]"><Download size={14} /> Who owes (CSV)</a>} />
+      <ReportHeader title="Treasurer's summary" period={data ? `as at ${dmy(data.today)}` : undefined} subtitle="What's been billed and collected, who owes, payment plans and family discounts.">
+        {sum && <><DownloadLink href="/api/admin/fees-summary?format=csv">Who owes (CSV)</DownloadLink><PrintButton /></>}
+      </ReportHeader>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
       {!data && !error ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div> : data && sum && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {tile("Billed", money(sum.billedCents), undefined, sum.discountsCents ? `after ${money(sum.discountsCents)} family discounts` : undefined)}
-            {tile("Collected", money(sum.collectedCents), "text-emerald-700", sum.collectionRate !== null ? `${sum.collectionRate}% of billed · ${money(sum.collectedThisMonthCents)} this month` : undefined)}
-            {tile("Owing", money(sum.outstandingCents), "text-amber-700", sum.onPlansCents ? `${money(sum.onPlansCents)} on payment plans` : undefined)}
-            {tile("Overdue", money(sum.overdueCents), sum.overdueCents ? "text-red-700" : "text-slate-700")}
-          </div>
+          <ReportTiles>
+            <ReportTile label="Billed" value={money(sum.billedCents)} note={sum.discountsCents ? `after ${money(sum.discountsCents)} family discounts` : undefined} />
+            <ReportTile label="Collected" value={money(sum.collectedCents)} tone="good" note={sum.collectionRate !== null ? `${sum.collectionRate}% of billed · ${money(sum.collectedThisMonthCents)} this month` : undefined} />
+            <ReportTile label="Owing" value={money(sum.outstandingCents)} tone="warn" note={sum.onPlansCents ? `${money(sum.onPlansCents)} on payment plans` : undefined} />
+            <ReportTile label="Overdue" value={money(sum.overdueCents)} tone={sum.overdueCents ? "bad" : undefined} />
+          </ReportTiles>
 
           <section className={card}>
             <h2 className="mb-3 text-sm font-black text-[var(--brand-ink,#06054e)]">How old is what's owing</h2>
@@ -107,8 +107,10 @@ export default function FinanceSummaryPage() {
             )}
           </section>
 
+          <ReportNotes>Figures are as at {dmy(data.today)} and count fees for this {data.clubId ? "club" : "organisation"} only. The tools below (payment plans and discounts) change what is owed.</ReportNotes>
+
           {plans && plans.length > 0 && (
-            <section className="space-y-3">
+            <section className="space-y-3 print:hidden">
               <h2 className="text-sm font-black uppercase tracking-wide text-slate-500">Payment plans</h2>
               {plans.map((p) => (
                 <div key={p.planId} className={`${card} space-y-3`}>
@@ -153,7 +155,7 @@ export default function FinanceSummaryPage() {
           )}
 
           {settings && data.clubId && (
-            <section className={`${card} space-y-4`}>
+            <section className={`${card} space-y-4 print:hidden`}>
               <h2 className="text-sm font-black text-[var(--brand-ink,#06054e)]">Terms and family discounts</h2>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div><label className={labelCls}>Fees are due after (days)</label><input type="number" min={1} max={180} className={inputCls} value={settings.dueDays} onChange={(e) => setSettings({ ...settings, dueDays: Number(e.target.value) })} /></div>
