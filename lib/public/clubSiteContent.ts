@@ -5,7 +5,7 @@ import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 import {
-  cleanLabel, normalizeSiteConfig, resolveNav,
+  cleanLabel, cleanPlacement, cleanGroup, morePagesOf, normalizeSiteConfig, resolveNav,
   cleanHeading, cleanMainLabel, cleanSections, type CustomPageLink, type EditableBuiltin, type PageSection,
 } from "@/lib/public/clubSiteMenu";
 
@@ -14,8 +14,8 @@ export * from "@/lib/public/clubSiteMenu";
 export async function loadCustomPageLinks(clubId: string): Promise<CustomPageLink[]> {
   try {
     const db = (await clientPromise).db(dbName());
-    const rows = await db.collection("club_site_pages").find({ clubId, kind: "custom", published: true }, { projection: { slug: 1, menuLabel: 1, title: 1, order: 1 } }).toArray();
-    return rows.map((r) => ({ slug: String(r.slug), menuLabel: cleanLabel(r.menuLabel, String(r.title ?? "Page")), order: Number(r.order ?? 0) }));
+    const rows = await db.collection("club_site_pages").find({ clubId, kind: "custom", published: true }, { projection: { slug: 1, menuLabel: 1, title: 1, order: 1, placement: 1, group: 1 } }).toArray();
+    return rows.map((r) => ({ slug: String(r.slug), menuLabel: cleanLabel(r.menuLabel, String(r.title ?? "Page")), order: Number(r.order ?? 0), placement: cleanPlacement(r.placement), group: cleanGroup(r.group) }));
   } catch {
     return [];
   }
@@ -56,4 +56,9 @@ export async function loadCustomPage(clubId: string, slug: string) {
   const row = await db.collection("club_site_pages").findOne({ clubId, kind: "custom", slug, published: true });
   if (!row) return null;
   return { title: String(row.title ?? ""), html: sanitizeSiteHtml(String(row.html ?? "")), heading: cleanHeading(row.heading), mainLabel: cleanMainLabel(row.mainLabel), sections: cleanSections(row.sections, sanitizeSiteHtml), updatedAt: row.updatedAt ? new Date(row.updatedAt as string | Date).toISOString() : undefined };
+}
+
+/** The association's pages listed under the hamburger menu in the public header. */
+export async function loadMorePages(associationId: string) {
+  return morePagesOf(await loadCustomPageLinks(associationId), associationId);
 }
