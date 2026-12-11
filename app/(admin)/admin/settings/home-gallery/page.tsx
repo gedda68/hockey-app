@@ -130,6 +130,7 @@ export default function HomeGalleryAdminPage() {
 
   const used = new Set(tiles.flatMap((t) => t.items.map((i) => i.url)));
   const unused = library.filter((l) => !used.has(l.url));
+  const unusedCount = unused.length;
   const btn = "rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40";
 
   return (
@@ -151,16 +152,27 @@ export default function HomeGalleryAdminPage() {
         </div>
       )}
 
-      {!configured && !loading && (
+      {!loading && (!configured || tiles.length === 0) && (
         <div className="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-950">
-          Tiles aren&apos;t set up for this site yet, so the home page still shows the older random gallery. Add your tiles
-          and photos below, then Save to switch over.
+          {!configured
+            ? "Tiles aren't set up for this site yet, so the home page still shows the older random gallery. Add your tiles and photos below, then Save to switch over."
+            : "There are no tiles at the moment, so the home page shows no gallery tiles."}
           {tiles.length === 0 && (
-            <button type="button" className="mt-3 block rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-black uppercase text-white" onClick={() => STANDARD.forEach((t) => addTile(t))}>
-              Start with the seven standard tiles
-            </button>
+            <>
+              <p className="mt-2">The tiles you see on the home page today (Club hockey, Premier division and so on) are placeholders, not saved tiles. Create them here, then add photos to each:</p>
+              <button type="button" className="mt-3 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-black uppercase text-white" onClick={() => STANDARD.forEach((t) => addTile(t))}>
+                Start with the seven standard tiles
+              </button>
+            </>
           )}
         </div>
+      )}
+
+      {!loading && library.length > 0 && (
+        <p className="mt-3 text-xs text-slate-600">
+          You have {library.length} photo{library.length === 1 ? "" : "s"} uploaded earlier
+          {unusedCount > 0 ? ` (${unusedCount} not in a tile yet). Add them to a tile with "Add an earlier upload".` : "."}
+        </p>
       )}
 
       {error && <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">{error}</div>}
