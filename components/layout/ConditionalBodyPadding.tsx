@@ -27,7 +27,8 @@ export default function ConditionalBodyPadding({
   const isAdmin = pathname?.startsWith("/admin");
   const { tenant } = usePublicTenant();
 
-  const isPublic = !isAdmin;
+  // The stream overlay is a bare page: no header, no padding.
+  const isPublic = !isAdmin && !pathname?.startsWith("/overlay");
 
   // Avoid a thin "body background" seam under the fixed navbar by giving the padding
   // wrapper an appropriate background for dark/tenant portals.

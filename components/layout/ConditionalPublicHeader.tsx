@@ -18,7 +18,7 @@ export default function ConditionalPublicHeader({
   const { tenant } = usePublicTenant();
 
   // Hide the public header entirely on all admin pages
-  if (pathname?.startsWith("/admin")) return null;
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/overlay")) return null;
 
   // The club banner is the top bar on a club's own portal
   if (clubBannerOwnsTop(tenant, pathname)) return null;
