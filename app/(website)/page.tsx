@@ -16,7 +16,7 @@ import { getUpcomingMatches } from "@/lib/data/matches";
 import { getCurrentSeasonStandings } from "@/lib/data/standings";
 import { getClubs } from "@/lib/data/clubs";
 import { getPublicNewsItems } from "@/lib/data/publicNews";
-import clientPromise, { isMongoConnectionError } from "@/lib/mongodb";
+import clientPromise, { getDatabase, isMongoConnectionError } from "@/lib/mongodb";
 import {
   isLocalDevHostname,
   resolvePortalSlugForRequest,
@@ -41,6 +41,8 @@ import {
   canonicalFromPath,
 } from "@/lib/seo/absolutizeMediaUrl";
 import { resolveTenantFaviconUrl } from "@/lib/tenant/resolveTenantFavicon";
+import PublicFiguresStrip from "@/components/website/PublicFiguresStrip";
+import { publicFigures } from "@/lib/insights/publicFigures";
 import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import { requestMetadataBase } from "@/lib/tenant/requestMetadataBase";
 import { alignLocalOriginPort, localDevOrigin } from "@/lib/utils/devServerOrigin";
@@ -220,6 +222,9 @@ export default async function HomePage({
   // Avoid unhandled-rejection noise if an earlier await throws before these are read.
   for (const p of [tenantClubRowsP, jsonClubsP, gallerySlidesP, sectionsP]) p.catch(() => {});
 
+  const figures = associationPortal?.kind === "association"
+    ? await getDatabase().then((d) => publicFigures(d, { type: "association", id: associationPortal!.id })).catch(() => [])
+    : [];
   const tenantClubRows = await tenantClubRowsP;
   const jsonClubs = await jsonClubsP;
   const gallerySlides = await gallerySlidesP;
@@ -325,6 +330,8 @@ export default async function HomePage({
             <section aria-label="Gallery">
               <HomeHeroGallery slides={gallerySlides} autoAdvanceMs={6500} />
             </section>
+
+            {figures.length > 0 && <PublicFiguresStrip figures={figures} />}
 
             {featureMatch && !assocHome && (
               <section

@@ -93,6 +93,11 @@ export function paramsFrom(request: NextRequest, now = new Date()): ReportParams
   return { year, season, minSquad, opening: Number.isFinite(ov) && Math.abs(ov) < 1e11 ? ov : null, from: dstr(sp.get("from"), `${year - 1}-07-01`), to: dstr(sp.get("to"), `${year}-06-30`) };
 }
 
+export async function countTeams(db: Db, scope: Scope, season: string): Promise<number> {
+  const { refs } = await clubRefsOf(db, scope);
+  return (await teamsFor(db, refs, season)).reduce((n, r) => n + r.teams, 0);
+}
+
 async function teamsFor(db: Db, refs: string[], season: string): Promise<{ teams: number; sizes: number[] }[]> {
   const rosters = refs.length ? await db.collection("teamRosters").find({ clubId: { $in: refs }, season: String(season) }).project({ clubId: 1, teams: 1 }).toArray() : [];
   return rosters.map((r) => { const t = (r.teams as Doc[] | undefined) ?? []; return { teams: t.length, sizes: t.map((x) => ((x.players as unknown[] | undefined) ?? []).length) }; });

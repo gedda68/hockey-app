@@ -12,6 +12,7 @@ vi.mock("@/lib/mongodb", () => ({ getDatabase: async () => current.db, default: 
 vi.mock("@/lib/dbName", () => ({ dbName: () => "hockey-app" }));
 vi.mock("@/lib/access/enforce", () => ({ areaGuard: async (a: string) => (a === area ? NextResponse.json({ error: "no" }, { status: 403 }) : null) }));
 vi.mock("@/lib/audit/auditedRoute", () => ({ auditedRoute: (h: unknown) => h }));
+vi.mock("@/lib/tenant/requestTenant", () => ({ getPublicTenantFromRequest: async () => ({ kind: "club", id: "c1" }) }));
 vi.mock("@/lib/rateLimit", () => ({ rateLimitResponse: () => null }));
 let sessionRole = "club-admin";
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ userId: "u-1", role: sessionRole }) }));
@@ -24,6 +25,8 @@ vi.mock("@/lib/auth/middleware", () => ({
 }));
 
 import { GET as report } from "@/app/api/admin/insights/[scopeType]/[scopeId]/report/[kind]/route";
+import { GET as getFigures, PUT as putFigures } from "@/app/api/admin/insights/[scopeType]/[scopeId]/public-figures/route";
+import { GET as publicGet } from "@/app/api/public/figures/route";
 import { GET as accessList } from "@/app/api/admin/insights/[scopeType]/[scopeId]/access/route";
 import { GET as pack } from "@/app/api/admin/insights/[scopeType]/[scopeId]/pack/route";
 import { GET as listArchive, POST as saveArchive } from "@/app/api/admin/insights/[scopeType]/[scopeId]/archive/route";
@@ -339,5 +342,24 @@ describe("who may open which report", () => {
     const a = await (await accessList(req("x/access"), ctx("club", "c1"))).json();
     expect(a.kinds).toContain("safety");
     expect(a.canEdit).toBe(true);
+  });
+});
+
+describe("public figures", () => {
+  it("shows nothing until an administrator chooses figures, then only those large enough", async () => {
+    expect((await (await publicGet(req("public/figures"))).json()).figures).toEqual([]);
+    const put = await putFigures(req("x/public-figures", "PUT", { enabled: ["members", "teams", "nope"] }), ctx("club", "c1"));
+    expect(put.status).toBe(200);
+    expect((await put.json()).enabled).toEqual(["members", "teams"]);
+    // the fixture club has two members and two teams: both are under the minimum, so nothing is public
+    expect((await (await publicGet(req("public/figures"))).json()).figures).toEqual([]);
+    const j = await (await getFigures(req("x/public-figures"), ctx("club", "c1"))).json();
+    const members = j.preview.find((r: { key: string }) => r.key === "members");
+    expect(members.enabled).toBe(true);
+    expect(members.shown).toBe(false);
+  });
+  it("refuses a coach changing what is public", async () => {
+    sessionRole = "coach";
+    expect((await putFigures(req("x/public-figures", "PUT", { enabled: ["members"] }), ctx("club", "c1"))).status).toBe(403);
   });
 });

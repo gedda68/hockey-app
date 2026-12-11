@@ -8,7 +8,7 @@ export const INSIGHT_GROUPS: readonly InsightGroup[] = [
   { key: "competition", label: "Competition & matches", icon: "🏑", description: "Competition health, league table, match statistics, trends and selection fairness", kinds: ["competition", "league", "matchstats", "trends", "fairness"] },
   { key: "officials", label: "Officials", icon: "🧑‍⚖️", description: "Umpires and technical officials", kinds: ["officials", "officiating"] },
   { key: "safety", label: "Safety & privacy", icon: "🛡️", description: "Injuries and incidents, privacy deadlines", kinds: ["safety", "privacyclock"] },
-  { key: "comms", label: "Website & messages", icon: "📣", description: "Channels, site statistics and notification reach", kinds: ["channels", "sitestats", "reach"] },
+  { key: "comms", label: "Website & messages", icon: "📣", description: "Channels, site statistics, notification reach and public figures", kinds: ["channels", "sitestats", "reach", "public"] },
   { key: "saved", label: "Saved reports", icon: "🗄️", description: "Reports saved for the AGM and committee", kinds: ["archive"] },
 ];
 
