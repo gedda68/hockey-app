@@ -33,7 +33,7 @@ export default function ClubFooterBar({ governing = [] }: { governing?: RelatedA
   const text = light ? "text-slate-700" : "text-white/75";
   return (
     <footer className={`sticky bottom-0 z-30 border-t backdrop-blur ${light ? "border-slate-300" : "border-white/20"}`} style={{ backgroundColor: `${primary}f2` }}>
-      <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-5 gap-y-1 px-4 py-1.5 sm:px-6">
+      <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6 sm:py-3.5">
         {governing.length > 0 && (
           <>
             <ul aria-label="Governing bodies" className="flex shrink-0 items-center gap-1.5">

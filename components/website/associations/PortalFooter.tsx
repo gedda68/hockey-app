@@ -53,7 +53,7 @@ export function PortalFooterBar({ clubs, members = [], related, partners, associ
   ];
   return (
     <footer className="sticky bottom-0 z-30 border-t border-white/20 bg-[var(--brand-frame)]/95 text-white backdrop-blur">
-      <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-5 gap-y-1 px-4 py-1.5 sm:px-6">
+      <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6 sm:py-3.5">
         <div className="flex min-w-0 max-w-full flex-1 items-center gap-3 overflow-x-auto [scrollbar-width:none]">
           {groups.map((g, i) => (
             <div key={`${g.title}-${i}`} className="flex shrink-0 items-center gap-3">
