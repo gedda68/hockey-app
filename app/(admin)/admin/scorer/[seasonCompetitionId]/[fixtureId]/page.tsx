@@ -4,8 +4,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, Loader2, Undo2 } from "lucide-react";
 
@@ -37,11 +37,23 @@ type Draft =
   | { step: "team"; kind: QuickKind }
   | { step: "outcome"; teamId: string }
   | { step: "player"; kind: QuickKind; teamId: string; viaCorner?: boolean }
-  | { step: "assist"; teamId: string; scorerId: string; viaCorner?: boolean };
+  | { step: "assist"; teamId: string; scorerId: string; viaCorner?: boolean }
+  /** After the game: ask when each event happened. */
+  | { step: "when"; events: Omit<ScorerEvent, "eventId" | "period" | "minute">[]; period: number; minute: string };
 
 export default function ScorerMatchPage() {
+  // useSearchParams needs a Suspense boundary above it.
+  return (
+    <Suspense fallback={<p className="flex items-center gap-2 p-6 text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Opening match…</p>}>
+      <ScorerMatch />
+    </Suspense>
+  );
+}
+
+function ScorerMatch() {
   const { seasonCompetitionId, fixtureId } = useParams<{ seasonCompetitionId: string; fixtureId: string }>();
   const storeKey = `scorer:${fixtureId}`;
+  const search = useSearchParams();
   const base = `/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}/fixtures/${encodeURIComponent(fixtureId)}`;
 
   const [ctx, setCtx] = useState<Ctx | null>(null);
@@ -53,6 +65,9 @@ export default function ScorerMatchPage() {
   const [clock, setClock] = useState<ScorerClock>(newClock());
   const [now, setNow] = useState(() => Date.now());
   const [draft, setDraft] = useState<Draft | null>(null);
+  // A game that has already been played: events are entered afterwards, each with the time it happened.
+  const [late, setLate] = useState(search.get("late") === "1");
+  const lastWhen = useRef({ period: 1 });
   const [error, setError] = useState<string | null>(null);
   const sending = useRef(false);
 
@@ -110,11 +125,15 @@ export default function ScorerMatchPage() {
   }, [ctx]);
   const teamName = (id: string) => (ctx ? (id === ctx.homeTeamId ? ctx.homeTeamName : ctx.awayTeamName) : id);
 
-  const record = (e: Omit<ScorerEvent, "eventId" | "period" | "minute">[]) => {
-    const t = Date.now();
-    updateQueue((q) => [...q, ...e.map((x) => ({ op: "add" as const, event: { ...x, eventId: newEventId(), period: clock.period, minute: clockMinute(clock, t) } }))]);
+  const queueEvents = (e: Omit<ScorerEvent, "eventId" | "period" | "minute">[], period: number, minute: number | null) => {
+    updateQueue((q) => [...q, ...e.map((x) => ({ op: "add" as const, event: { ...x, eventId: newEventId(), period, minute } }))]);
     setDraft(null);
     if (navigator.vibrate) navigator.vibrate(30);
+  };
+  const record = (e: Omit<ScorerEvent, "eventId" | "period" | "minute">[]) => {
+    // After the game there is no running clock, so ask when it happened.
+    if (late) { setDraft({ step: "when", events: e, period: lastWhen.current.period, minute: "" }); return; }
+    queueEvents(e, clock.period, clockMinute(clock, Date.now()));
   };
 
   const players = (teamId: string) => (ctx ? (teamId === ctx.homeTeamId ? ctx.homeRoster : ctx.awayRoster) : []).filter((p) => p.isPlayer !== false);
@@ -145,19 +164,29 @@ export default function ScorerMatchPage() {
           <span className="text-4xl font-black tabular-nums">{score.home} – {score.away}</span>
           <span className="min-w-0 flex-1 truncate text-sm font-bold">{ctx.awayTeamName}</span>
         </div>
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <div>
-            <p className="text-3xl font-black tabular-nums">{clockLabel(clock, now)}</p>
-            <p className="text-xs font-semibold text-slate-300">Period {clock.period}</p>
+        {late ? (
+          <div className="mt-3 rounded-2xl bg-white/10 p-3 text-sm font-semibold">
+            Entering a game that has been played. You will be asked the period and minute for each event.
+            <button onClick={() => setLate(false)} className="mt-2 block text-xs text-slate-300 underline">This game is live: use the clock</button>
           </div>
-          <div className="flex gap-2">
-            {running
-              ? <button onClick={() => setClock((c) => clockStop(c, Date.now()))} className="rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-slate-900">Pause</button>
-              : <button onClick={() => setClock((c) => clockStart(c, Date.now()))} className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-black text-white">{clock.accumulatedMs ? "Resume" : "Start"}</button>}
-            <button onClick={() => setClock((c) => clockNextPeriod(c, Date.now()))} className="rounded-xl bg-white/15 px-4 py-3 text-sm font-bold">End period</button>
+        ) : (
+          <>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-3xl font-black tabular-nums">{clockLabel(clock, now)}</p>
+              <p className="text-xs font-semibold text-slate-300">Period {clock.period}</p>
+            </div>
+            <div className="flex gap-2">
+              {running
+                ? <button onClick={() => setClock((c) => clockStop(c, Date.now()))} className="rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-slate-900">Pause</button>
+                : <button onClick={() => setClock((c) => clockStart(c, Date.now()))} className="rounded-xl bg-emerald-500 px-4 py-3 text-sm font-black text-white">{clock.accumulatedMs ? "Resume" : "Start"}</button>}
+              <button onClick={() => setClock((c) => clockNextPeriod(c, Date.now()))} className="rounded-xl bg-white/15 px-4 py-3 text-sm font-bold">End period</button>
+            </div>
           </div>
-        </div>
-        <button onClick={() => { const v = window.prompt("Set the minute of play (1 or more):", String(clockMinute(clock, Date.now()))); const n = Number(v); if (v && Number.isFinite(n) && n >= 1) setClock((c) => clockSetMinute(c, n, Date.now())); }} className="mt-2 text-xs font-semibold text-slate-300 underline">Fix the clock</button>
+          <button onClick={() => { const v = window.prompt("Set the minute of play (1 or more):", String(clockMinute(clock, Date.now()))); const n = Number(v); if (v && Number.isFinite(n) && n >= 1) setClock((c) => clockSetMinute(c, n, Date.now())); }} className="mt-2 text-xs font-semibold text-slate-300 underline">Fix the clock</button>
+            <button onClick={() => setLate(true)} className="mt-1 block text-xs font-semibold text-slate-300 underline">Game already played? Enter events afterwards</button>
+          </>
+        )}
       </section>
 
       {/* Waiting to send */}
@@ -224,6 +253,25 @@ export default function ScorerMatchPage() {
                 <h3 className="mb-3 text-lg font-black">Assist?</h3>
                 <button onClick={() => finishGoal(draft, null)} className="mb-3 w-full rounded-2xl bg-slate-200 px-3 py-4 text-base font-black text-slate-800">No assist</button>
                 <PlayerGrid list={players(draft.teamId).filter((p) => p.memberId !== draft.scorerId)} onPick={(p) => finishGoal(draft, p.memberId)} />
+              </>
+            )}
+            {draft.step === "when" && (
+              <>
+                <h3 className="mb-3 text-lg font-black">When did it happen?</h3>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Period</p>
+                <div className="mb-4 grid grid-cols-4 gap-2">
+                  {[1, 2, 3, 4].map((n) => (
+                    <button key={n} onClick={() => setDraft({ ...draft, period: n })} className={`rounded-xl border-2 py-3 text-base font-black ${draft.period === n ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 text-slate-700"}`}>{n}</button>
+                  ))}
+                </div>
+                <label className="mb-4 block text-sm font-semibold text-slate-700">Minute of the game (leave blank if you do not know)
+                  <input type="number" inputMode="numeric" min={1} max={150} value={draft.minute} onChange={(e) => setDraft({ ...draft, minute: e.target.value })} className="mt-1 w-full rounded-xl border-2 border-slate-300 px-3 py-3 text-lg font-bold" autoFocus />
+                </label>
+                <button
+                  disabled={draft.minute !== "" && !(Number(draft.minute) >= 1 && Number(draft.minute) <= 150)}
+                  onClick={() => { lastWhen.current = { period: draft.period }; queueEvents(draft.events, draft.period, draft.minute === "" ? null : Math.round(Number(draft.minute))); }}
+                  className="w-full rounded-2xl bg-emerald-600 px-3 py-4 text-base font-black text-white disabled:opacity-40"
+                >Save</button>
               </>
             )}
             <button onClick={() => setDraft(null)} className="mt-4 w-full rounded-2xl border-2 border-slate-200 px-3 py-3 text-sm font-bold text-slate-600">Cancel</button>

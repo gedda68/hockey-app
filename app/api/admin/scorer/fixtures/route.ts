@@ -10,7 +10,7 @@ import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware"
 import { scoreFromEvents } from "@/lib/scoring/scorerRules";
 import { teamLabel } from "@/lib/draw/finalsFill";
 
-const MAX_SPAN_MS = 3 * 24 * 3600 * 1000;
+const MAX_SPAN_MS = 31 * 24 * 3600 * 1000;
 
 export async function GET(request: NextRequest) {
   const { response } = await requirePermission(request, "results.manage");
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "from and to must be dates, with to after from" }, { status: 400 });
   }
   if (to.getTime() - from.getTime() > MAX_SPAN_MS) {
-    return NextResponse.json({ error: "Ask for no more than three days at a time" }, { status: 400 });
+    return NextResponse.json({ error: "Ask for no more than 31 days at a time" }, { status: 400 });
   }
 
   try {
