@@ -3,13 +3,17 @@ import { vi, describe, it, expect, beforeEach } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 const updateOne = vi.fn();
+let lineupPlayers: unknown[] | null = null;
 const fixture = { fixtureId: "F1", seasonCompetitionId: "SC1", homeTeamId: "H", awayTeamId: "A", resultStatus: "pending" } as Record<string, unknown>;
 
 vi.mock("@/lib/mongodb", () => ({
   default: Promise.resolve({
     db: () => ({
       collection: (name: string) => ({
-        findOne: vi.fn(async () => (name === "season_competitions" ? { seasonCompetitionId: "SC1", owningAssociationId: "ASSOC" } : fixture)),
+        findOne: vi.fn(async () =>
+          name === "season_competitions" ? { seasonCompetitionId: "SC1", owningAssociationId: "ASSOC" }
+          : name === "fixture_lineups" ? (lineupPlayers ? { players: lineupPlayers } : null)
+          : fixture),
         updateOne,
       }),
     }),
@@ -38,6 +42,7 @@ const goal = { eventId: "evt-12345678", kind: "goal", teamId: "H", memberId: "M1
 beforeEach(() => {
   updateOne.mockReset().mockResolvedValue({ matchedCount: 1 });
   fixture.resultStatus = "pending";
+  lineupPlayers = null;
 });
 
 describe("POST add one event", () => {
@@ -84,6 +89,29 @@ describe("POST add one event", () => {
   it("passes on the sign-in refusal", async () => {
     vi.mocked(requirePermission).mockResolvedValueOnce({ user: undefined as never, response: NextResponse.json({ error: "no" }, { status: 401 }) });
     expect((await POST(req("POST", { event: goal }), params)).status).toBe(401);
+  });
+});
+
+describe("only people who played", () => {
+  it("accepts a player who is in the match line-up", async () => {
+    lineupPlayers = [{ memberId: "M1", started: true }];
+    expect((await POST(req("POST", { event: goal }), params)).status).toBe(200);
+  });
+  it("refuses a player named in the squad as not having played", async () => {
+    lineupPlayers = [{ memberId: "M1", didNotPlay: true }, { memberId: "M2", started: true }];
+    expect((await POST(req("POST", { event: goal }), params)).status).toBe(400);
+  });
+  it("refuses a player who is on the roster but not in the line-up", async () => {
+    lineupPlayers = [{ memberId: "M2", started: true }];
+    expect((await POST(req("POST", { event: goal }), params)).status).toBe(400);
+  });
+  it("checks the assist too", async () => {
+    lineupPlayers = [{ memberId: "M1", started: true }];
+    expect((await POST(req("POST", { event: { ...goal, assistMemberId: "M2" } }), params)).status).toBe(400);
+  });
+  it("does not need a line-up for a team event", async () => {
+    lineupPlayers = [{ memberId: "M2", started: true }];
+    expect((await POST(req("POST", { event: { eventId: "evt-lc000001", kind: "long_corner", teamId: "H" } }), params)).status).toBe(200);
   });
 });
 

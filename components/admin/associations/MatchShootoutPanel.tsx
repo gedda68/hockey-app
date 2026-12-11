@@ -85,6 +85,7 @@ export default function MatchShootoutPanel({
         goalkeeperMemberId: String(e.kind).startsWith("shootout") ? (e.goalkeeperMemberId as string | null) ?? null : undefined,
         outcome: e.kind === "penalty_corner" ? ((e as { outcome?: string | null }).outcome ?? null) : undefined,
         durationMinutes: (e as { durationMinutes?: number | null }).durationMinutes ?? undefined,
+        reason: (e as { reason?: string | null }).reason ?? undefined,
         period: (e.period as number | null) ?? null,
         minute: (e.minute as number | null) ?? null,
         notes: (e.notes as string | null) ?? null,

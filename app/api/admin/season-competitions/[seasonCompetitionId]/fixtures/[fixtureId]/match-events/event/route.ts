@@ -11,6 +11,8 @@ import { ZodError, z } from "zod";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { FixtureMatchEventSchema } from "@/lib/db/schemas/leagueFixture.schema";
+import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
+import { playedMemberIds, playersToCheck, type LineupPlayerRow } from "@/lib/competitions/matchLineup";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { loadRosterMemberIdsByTeamId, validateMatchEventsAgainstRosters } from "@/lib/competitions/matchEventRoster";
 
@@ -66,6 +68,14 @@ export async function POST(request: NextRequest, { params }: Params) {
     const rosterByTeam = await loadRosterMemberIdsByTeamId(db, [home, away]);
     const check = validateMatchEventsAgainstRosters([event], home, away, rosterByTeam);
     if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });
+
+    // When the match line-up is recorded, only people who played can have events. (No line-up: the roster check above stands.)
+    const lineup = await db.collection(FIXTURE_LINEUPS_COLLECTION).findOne({ fixtureId, teamId: event.teamId }, { projection: { players: 1 } });
+    if (lineup && Array.isArray(lineup.players) && lineup.players.length > 0) {
+      const played = playedMemberIds(lineup.players as LineupPlayerRow[]);
+      const absent = playersToCheck(event).find((id) => !played.has(id));
+      if (absent) return NextResponse.json({ error: "That player is not in the match line-up for this team, so they can't have events." }, { status: 400 });
+    }
 
     // Add it only if no event with this id is already there, so a repeat send changes nothing.
     const res = await db.collection("league_fixtures").updateOne(

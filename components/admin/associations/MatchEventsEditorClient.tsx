@@ -1,6 +1,6 @@
 "use client";
 
-import { CARD_DURATIONS, hasDuration, isTeamEvent } from "@/lib/competitions/eventKinds";
+import { CARD_DURATIONS, hasDuration, isCard, isTeamEvent } from "@/lib/competitions/eventKinds";
 import { formatFixtureLabel } from "@/lib/competitions/fixtureLabel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ListOrdered, Loader2, Plus, Save, Trash2 } from "lucide-react";
@@ -50,6 +50,7 @@ type Context = {
     goalkeeperMemberId?: string | null;
     outcome?: PenaltyCornerOutcome | null;
     durationMinutes?: number | null;
+    reason?: string | null;
     period?: number | null;
     minute?: number | null;
     notes?: string | null;
@@ -253,6 +254,7 @@ export default function MatchEventsEditorClient({
         cur.goalkeeperMemberId = null;
       }
       if (patch.kind && !hasDuration(patch.kind)) cur.durationMinutes = null;
+      if (patch.kind && !isCard(patch.kind)) cur.reason = null;
       if (patch.kind && patch.kind !== "penalty_corner") cur.outcome = null;
       next[index] = cur;
       return next;
@@ -282,6 +284,7 @@ export default function MatchEventsEditorClient({
           memberId: isTeamEvent(r.kind) ? "" : r.memberId.trim(),
           outcome: r.kind === "penalty_corner" ? r.outcome ?? null : undefined,
           durationMinutes: hasDuration(r.kind) ? r.durationMinutes ?? null : undefined,
+          reason: isCard(r.kind) ? r.reason?.trim() || null : undefined,
           assistMemberId: r.kind === "goal" ? r.assistMemberId ?? null : undefined,
           goalkeeperMemberId: r.kind.startsWith("shootout") ? r.goalkeeperMemberId ?? null : undefined,
           period: r.period ?? null,
@@ -495,18 +498,29 @@ export default function MatchEventsEditorClient({
                               }
                             />
                           )
-                        ) : hasDuration(row.kind) ? (
-                          <select
-                            className="w-full max-w-[8rem] rounded border border-slate-300 px-1 py-1"
-                            title="Minutes off the field"
-                            value={row.durationMinutes ?? ""}
-                            onChange={(e) => updateRow(i, { durationMinutes: e.target.value ? Number(e.target.value) : null })}
-                          >
-                            <option value="">Minutes…</option>
-                            {[...new Set([...CARD_DURATIONS[row.kind].options, ...(row.durationMinutes ? [row.durationMinutes] : [])])].sort((a, b) => a - b).map((n) => (
-                              <option key={n} value={n}>{n} min</option>
-                            ))}
-                          </select>
+                        ) : isCard(row.kind) ? (
+                          <div className="flex flex-col gap-1">
+                            {hasDuration(row.kind) && (
+                              <select
+                                className="w-full max-w-[8rem] rounded border border-slate-300 px-1 py-1"
+                                title="Minutes off the field"
+                                value={row.durationMinutes ?? ""}
+                                onChange={(e) => updateRow(i, { durationMinutes: e.target.value ? Number(e.target.value) : null })}
+                              >
+                                <option value="">Minutes…</option>
+                                {[...new Set([...CARD_DURATIONS[row.kind].options, ...(row.durationMinutes ? [row.durationMinutes] : [])])].sort((a, b) => a - b).map((n) => (
+                                  <option key={n} value={n}>{n} min</option>
+                                ))}
+                              </select>
+                            )}
+                            <input
+                              className="w-full max-w-[12rem] rounded border border-slate-300 px-2 py-1"
+                              placeholder="Reason for the card"
+                              maxLength={200}
+                              value={row.reason ?? ""}
+                              onChange={(e) => updateRow(i, { reason: e.target.value || null })}
+                            />
+                          </div>
                         ) : row.kind === "penalty_corner" ? (
                           <select
                             className="w-full max-w-[8rem] rounded border border-slate-300 px-1 py-1"

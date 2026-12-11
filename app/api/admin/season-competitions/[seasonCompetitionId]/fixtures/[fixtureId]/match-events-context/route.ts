@@ -10,6 +10,9 @@ import {
   requireResourceAccess,
 } from "@/lib/auth/middleware";
 import { buildRosterOptionsForTeams } from "@/lib/competitions/matchEventRoster";
+import { memberDisplayName } from "@/lib/competitions/playerSeasonStats";
+import { playedOptions, type LineupPlayerRow } from "@/lib/competitions/matchLineup";
+import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
 
 type Params = {
   params: Promise<{ seasonCompetitionId: string; fixtureId: string }>;
@@ -82,10 +85,22 @@ export async function GET(request: NextRequest, { params }: Params) {
       awayTeamId,
     );
 
+    // Who actually played, when the match line-up has been recorded (otherwise null and the whole roster is used).
+    const lineups = await db.collection(FIXTURE_LINEUPS_COLLECTION).find({ fixtureId }, { projection: { teamId: 1, players: 1 } }).toArray();
+    const playersByTeam = new Map(lineups.map((l) => [String(l.teamId), (l.players ?? []) as LineupPlayerRow[]]));
+    const names = new Map([...home, ...away].map((r) => [r.memberId, { displayName: r.displayName, jerseyNumber: r.jerseyNumber ?? null }]));
+    const unnamed = [...new Set([...playersByTeam.values()].flat().map((p) => String(p.memberId)))].filter((id) => !names.has(id));
+    if (unnamed.length) {
+      const ms = await db.collection("members").find({ memberId: { $in: unnamed } }).project({ memberId: 1, personalInfo: 1 }).toArray();
+      for (const m of ms) names.set(String(m.memberId), { displayName: memberDisplayName(m) || String(m.memberId), jerseyNumber: null });
+    }
+
     return NextResponse.json({
       seasonCompetitionId,
       fixtureId,
       round: fixture.round ?? null,
+      homePlayed: playedOptions(playersByTeam.get(homeTeamId), names),
+      awayPlayed: playedOptions(playersByTeam.get(awayTeamId), names),
       homeTeamId,
       awayTeamId,
       homeTeamName: teamLabel(homeTeamId, (x) => nameByTeam.get(x)),

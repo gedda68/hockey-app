@@ -1,7 +1,7 @@
 // lib/db/schemas/leagueFixture.schema.ts
 // League fixtures: scheduling, venue, publish to public (E2).
 
-import { hasDuration, isTeamEvent } from "@/lib/competitions/eventKinds";
+import { hasDuration, isCard, isTeamEvent } from "@/lib/competitions/eventKinds";
 import { z } from "zod";
 
 export const FixtureMatchStatusSchema = z.enum([
@@ -72,6 +72,8 @@ export const FixtureMatchEventSchema = z
     outcome: PenaltyCornerOutcomeSchema.nullable().optional(),
     /** Green and yellow cards only: minutes off the field. */
     durationMinutes: z.number().int().min(1).max(60).nullable().optional(),
+    /** Cards only: why it was given. */
+    reason: z.string().trim().max(200).nullable().optional(),
     period: z.number().int().min(1).max(99).nullable().optional(),
     minute: z.number().int().min(0).max(150).nullable().optional(),
     notes: z.string().max(500).nullable().optional(),
@@ -97,6 +99,13 @@ export const FixtureMatchEventSchema = z
         code: "custom",
         message: "A corner belongs to the team, so it has no player",
         path: ["memberId"],
+      });
+    }
+    if (e.reason && !isCard(e.kind)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "reason is only valid for card events",
+        path: ["reason"],
       });
     }
     if (e.durationMinutes != null && !hasDuration(e.kind)) {

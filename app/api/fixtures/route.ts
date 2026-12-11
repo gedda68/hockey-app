@@ -1,6 +1,7 @@
 // GET /api/fixtures?seasonCompetitionId=...
 // Published fixtures only; season competition must be visible (not draft/archived).
 
+import { withoutPrivateFields } from "@/lib/competitions/eventKinds";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -134,7 +135,7 @@ export async function GET(request: NextRequest) {
         (f.resultStatus === "approved" ||
           (!requiresApproval && f.result && f.status === "completed")) &&
         Array.isArray(f.matchEvents)
-          ? f.matchEvents
+          ? withoutPrivateFields(f.matchEvents as object[])
           : null,
     }));
 

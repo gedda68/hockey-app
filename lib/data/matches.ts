@@ -4,6 +4,7 @@
  * Live match data derived from MongoDB (`league_fixtures`) (E2–E4).
  */
 
+import { withoutPrivateFields } from "@/lib/competitions/eventKinds";
 import { loadMatchOfficials, type PublicMatchOfficial } from "@/lib/data/matchOfficials";
 import type { FinalDecision } from "@/lib/competitions/finalOutcome";
 import { dbName } from "@/lib/dbName";
@@ -309,7 +310,7 @@ export async function getMatches(opts?: GetMatchesOptions): Promise<Match[]> {
       const rawEvents = f.matchEvents as FixtureMatchEventPublic[] | null | undefined;
       const matchEvents =
         showEvents && Array.isArray(rawEvents) && rawEvents.length > 0
-          ? rawEvents
+          ? withoutPrivateFields(rawEvents)
           : undefined;
 
       out.push({
@@ -481,7 +482,7 @@ export async function getPublicMatchById(
 
   const rawEvents = fx.matchEvents as FixtureMatchEventPublic[] | null | undefined;
   const matchEvents =
-    showEvents && Array.isArray(rawEvents) && rawEvents.length > 0 ? rawEvents : undefined;
+    showEvents && Array.isArray(rawEvents) && rawEvents.length > 0 ? withoutPrivateFields(rawEvents) : undefined;
 
   const venue =
     String(fx.venueName ?? "") ||
@@ -635,7 +636,7 @@ export async function getPublicMatchCentreById(
 
   const rawEvents = fx.matchEvents as FixtureMatchEventPublic[] | null | undefined;
   const matchEvents =
-    showEvents && Array.isArray(rawEvents) && rawEvents.length > 0 ? rawEvents : undefined;
+    showEvents && Array.isArray(rawEvents) && rawEvents.length > 0 ? withoutPrivateFields(rawEvents) : undefined;
 
   const venueName = fx.venueName ? String(fx.venueName) : null;
   const addressLine = fx.addressLine ? String(fx.addressLine) : null;

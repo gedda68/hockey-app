@@ -13,6 +13,8 @@ export type ScorerEvent = {
   outcome?: PenaltyCornerOutcome | null;
   /** Green and yellow cards: minutes off the field. */
   durationMinutes?: number | null;
+  /** Cards: why it was given. */
+  reason?: string | null;
   period?: number | null;
   minute?: number | null;
   notes?: string | null;

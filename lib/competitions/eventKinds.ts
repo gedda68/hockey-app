@@ -13,3 +13,15 @@ export const CARD_DURATIONS: Record<"green_card" | "yellow_card", { options: num
   yellow_card: { options: [5, 10, 15], default: 5 },
 };
 export const hasDuration = (kind: string): kind is "green_card" | "yellow_card" => kind === "green_card" || kind === "yellow_card";
+
+export const isCard = (kind: string): boolean => kind === "green_card" || kind === "yellow_card" || kind === "red_card";
+
+/** Fields kept to the people running the match: they are removed before events go to public pages. */
+export function withoutPrivateFields<T extends object>(events: T[]): T[] {
+  return events.map((e) => {
+    if (!("reason" in e)) return e;
+    const { reason: _reason, ...rest } = e as T & { reason?: unknown };
+    void _reason;
+    return rest as T;
+  });
+}
