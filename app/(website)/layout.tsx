@@ -48,8 +48,8 @@ export default async function WebsiteLayout({
       <SiteTracker />
       <IdleNotice />
 
-      {/* Footer */}
-      <Footer />
+      {/* Footer: an association portal has its own single footer inside the frame */}
+      {tenant?.kind === "association" ? null : <Footer />}
     </div>
   );
 }
