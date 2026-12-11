@@ -25,6 +25,8 @@ export type FanPreferences = {
   notifyFixtureChangesPush: boolean;
   /** Web Push for goals and full time in matches of followed teams (live scores). */
   notifyLiveScoresPush: boolean;
+  /** In-app (bell) alert for goals and full time of followed teams. On unless switched off. */
+  notifyLiveScoresInApp: boolean;
   /** Stored push endpoints (managed via `/api/member/push/subscribe`). */
   pushSubscriptions: FanPushSubscription[];
   /** Weekly tips digest email (cron: `/api/cron/weekly-fan-tips`). */
@@ -41,6 +43,7 @@ export function defaultFanPreferences(): FanPreferences {
     notifyFixtureChangesEmail: true,
     notifyFixtureChangesPush: false,
     notifyLiveScoresPush: false,
+    notifyLiveScoresInApp: true,
     pushSubscriptions: [],
     weeklyTipsEmail: false,
     showMatchDayTips: true,
@@ -89,6 +92,7 @@ export function normalizeFanPreferences(raw: unknown): FanPreferences {
     notifyFixtureChangesEmail: o.notifyFixtureChangesEmail !== false,
     notifyFixtureChangesPush: o.notifyFixtureChangesPush === true,
     notifyLiveScoresPush: o.notifyLiveScoresPush === true,
+    notifyLiveScoresInApp: o.notifyLiveScoresInApp !== false,
     pushSubscriptions,
     weeklyTipsEmail: o.weeklyTipsEmail === true,
     showMatchDayTips: o.showMatchDayTips !== false,

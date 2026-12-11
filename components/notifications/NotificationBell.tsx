@@ -10,7 +10,8 @@ import { Bell } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import type { InboxNotification } from "@/app/api/member/notifications/route";
 
-const POLL_MS = 5 * 60_000;
+// Goal alerts should arrive while a match is on, so check often (only while the tab is showing).
+const POLL_MS = 45_000;
 
 export default function NotificationBell({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const { user } = useAuth();
@@ -34,7 +35,7 @@ export default function NotificationBell({ tone = "dark" }: { tone?: "dark" | "l
 
   useEffect(() => {
     load();
-    const t = setInterval(load, POLL_MS);
+    const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, POLL_MS);
     const onFocus = () => load();
     window.addEventListener("focus", onFocus);
     return () => { clearInterval(t); window.removeEventListener("focus", onFocus); };

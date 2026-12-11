@@ -24,7 +24,7 @@ vi.mock("@/lib/mongodb", () => ({
 }));
 vi.mock("@/lib/access/enforce", () => ({ scopeGuard: vi.fn(async () => null) }));
 vi.mock("@/lib/audit/platformAuditLog", () => ({ logPlatformAudit: vi.fn() }));
-const notifyLiveScore = vi.hoisted(() => vi.fn<(db: unknown, arg: Record<string, unknown>) => Promise<{ sent: number }>>().mockResolvedValue({ sent: 0 }));
+const notifyLiveScore = vi.hoisted(() => vi.fn<(db: unknown, arg: Record<string, unknown>) => Promise<{ sent: number; inApp: number }>>().mockResolvedValue({ sent: 0, inApp: 0 }));
 vi.mock("@/lib/notifications/liveScoreNotify", () => ({ notifyLiveScore }));
 vi.mock("@/lib/competitions/matchEventRoster", async (orig) => ({
   ...(await orig<typeof import("@/lib/competitions/matchEventRoster")>()),

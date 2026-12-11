@@ -302,6 +302,21 @@ export default function FanPreferencesPanel() {
           </span>
         </label>
 
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-4">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 rounded border-white/30 bg-transparent"
+            checked={prefs.notifyLiveScoresInApp}
+            onChange={(e) => setPrefs({ ...prefs, notifyLiveScoresInApp: e.target.checked })}
+          />
+          <span>
+            <span className="block text-sm font-black">Goal alerts in the app</span>
+            <span className="mt-1 block text-xs text-white/60">
+              A bell alert when a team you follow scores, and at full time.
+            </span>
+          </span>
+        </label>
+
         <div className="rounded-xl border border-white/10 bg-white/5 p-4">
           <label className="flex cursor-pointer items-start gap-3">
             <input
