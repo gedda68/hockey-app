@@ -142,9 +142,9 @@ export default function HomeHeroGallery({
         ))}
       </div>
 
-      <div className="relative w-full">
+      <div className="relative mx-auto w-full max-w-3xl px-1 py-1.5 sm:px-1.5">
         <div
-          className="grid w-full gap-1 sm:gap-1.5 md:gap-2"
+          className="grid w-full gap-1.5 sm:gap-2"
           style={{
             gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`,
           }}
@@ -157,7 +157,7 @@ export default function HomeHeroGallery({
                 thumbRefs.current[i] = el;
               }}
               onClick={() => select(i)}
-              className={`relative w-full aspect-[4/3] min-w-0 rounded-lg sm:rounded-xl md:rounded-2xl overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-offset-2 ${
+              className={`relative w-full aspect-[16/10] min-w-0 rounded-lg sm:rounded-xl overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400 focus-visible:ring-offset-2 ${
                 reduceMotion ? "" : "transition-all duration-300"
               } ${
                 i === safeIndex
