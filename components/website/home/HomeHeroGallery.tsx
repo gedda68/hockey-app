@@ -106,6 +106,12 @@ export default function HomeHeroGallery({
 
   return (
     <div className="space-y-3 sm:space-y-4">
+      {current.items?.length ? (
+        <div className="flex flex-wrap items-baseline gap-x-3 px-1" aria-live="polite">
+          <h3 className="text-lg sm:text-xl font-black uppercase tracking-tight text-white">{current.title}</h3>
+          {current.subtitle && <p className="text-xs font-bold uppercase tracking-widest text-white/70">{current.subtitle}</p>}
+        </div>
+      ) : null}
       <div
         ref={regionRef}
         tabIndex={0}
@@ -184,11 +190,6 @@ export default function HomeHeroGallery({
             </p>
           </>
         )}
-        {current.title && current.items?.length ? (
-          <p className="pointer-events-none absolute bottom-3 left-4 z-[2] rounded-full bg-black/50 px-3 py-1 text-xs font-black uppercase tracking-wider text-white">
-            {current.title}
-          </p>
-        ) : null}
       </div>
 
       <div className="relative mx-auto w-full max-w-3xl px-1 py-1.5 sm:px-1.5">
@@ -221,14 +222,21 @@ export default function HomeHeroGallery({
               aria-selected={i === safeIndex}
             >
               {slide.imageUrl ? (
-                <Image
-                  src={slide.imageUrl}
-                  alt=""
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 640px) 14vw, 120px"
-                  fetchPriority="low"
-                />
+                <>
+                  <Image
+                    src={slide.imageUrl}
+                    alt=""
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 640px) 14vw, 120px"
+                    fetchPriority="low"
+                  />
+                  {slide.title && slide.items?.length ? (
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-1 pb-0.5 pt-4 text-left text-[7px] sm:text-[9px] font-black uppercase leading-tight text-white line-clamp-2" aria-hidden>
+                      {slide.title}
+                    </span>
+                  ) : null}
+                </>
               ) : (
                 <>
                   <div
