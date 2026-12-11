@@ -10,7 +10,7 @@ export const INSIGHT_GROUPS: readonly InsightGroup[] = [
   { key: "safety", label: "Safety & privacy", icon: "🛡️", description: "Injuries and incidents, privacy deadlines", kinds: ["safety", "privacyclock"] },
   { key: "comms", label: "Website & messages", icon: "📣", description: "Channels, site statistics, notification reach and public figures", kinds: ["channels", "sitestats", "reach", "public"] },
   { key: "other", label: "Other reports", icon: "🧾", description: "Treasurer's summary, books, club health, delivery log and the older report pages", kinds: ["other"] },
-  { key: "saved", label: "Saved reports", icon: "🗄️", description: "Reports saved for the AGM and committee", kinds: ["archive"] },
+  { key: "saved", label: "Saved reports", icon: "🗄️", description: "Reports saved for the AGM and committee, and who can see which report", kinds: ["archive", "access"] },
 ];
 
 /** The groups that have at least one of the given reports, each holding only those reports, in the group's order. */

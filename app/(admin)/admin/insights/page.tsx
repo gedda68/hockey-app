@@ -875,7 +875,7 @@ function Insights() {
   const qs = useSearchParams();
   const [scope, setScope] = useState<{ type: "club" | "association"; id: string } | null>(() => { const t = qs.get("scope"), id = qs.get("id"); return (t === "club" || t === "association") && id ? { type: t, id } : null; });
   const [year, setYear] = useState(defaultYear());
-  const [kind, setKind] = useState<Kind | "archive" | "public" | "other">(() => { const k = qs.get("kind"); if (k && (k === "archive" || k === "public" || k === "other" || k in LABEL)) return k as Kind | "archive" | "public" | "other"; const g = INSIGHT_GROUPS.find((x) => x.key === qs.get("group")); return (g?.kinds[0] as Kind | "archive" | "public" | "other" | undefined) ?? "sales"; });
+  const [kind, setKind] = useState<Kind | "archive" | "public" | "other" | "access">(() => { const k = qs.get("kind"); if (k && (k === "archive" || k === "public" || k === "other" || k === "access" || k in LABEL)) return k as Kind | "archive" | "public" | "other" | "access"; const g = INSIGHT_GROUPS.find((x) => x.key === qs.get("group")); return (g?.kinds[0] as Kind | "archive" | "public" | "other" | "access" | undefined) ?? "sales"; });
   const [data, setData] = useState<unknown>(null);
   const [org, setOrg] = useState("");
   const [error, setError] = useState("");
@@ -899,10 +899,10 @@ function Insights() {
   const loadAccess = useCallback(async () => { if (!base) return; try { setAcc(await call(`${base}/access`)); } catch { setAcc(null); } }, [base]);
   useEffect(() => { void loadAccess(); }, [loadAccess]);
   const qsYear = `year=${year}&season=${year}&minSquad=${minSquad}${kindUsesOpening(kind) && opening.trim() ? `&opening=${encodeURIComponent(opening.trim())}` : ""}`;
-  const allTabs: (Kind | "archive" | "public" | "other")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "fines", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "fairness", "mostgames", "volunteers", "checkouts", "reminders", "reach", "privacyclock", "public", "other", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "sitestats", "playerload", "mostgames", "volunteers", "checkouts", "reminders", "reach", "privacyclock", "public", "other", "archive"]), [scope]);
+  const allTabs: (Kind | "archive" | "public" | "other" | "access")[] = useMemo(() => (scope?.type === "association" ? ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "competition", "assocmoney", "fines", "officiating", "league", "matchstats", "sitestats", "playerload", "trends", "fairness", "mostgames", "volunteers", "checkouts", "reminders", "reach", "privacyclock", "public", "other", "access", "archive"] : ["sales", "money", "cash", "counts", "targets", "forecast", "channels", "leaving", "families", "catchment", "engagement", "safety", "squads", "officials", "sitestats", "playerload", "mostgames", "volunteers", "checkouts", "reminders", "reach", "privacyclock", "public", "other", "access", "archive"]), [scope]);
   // Only the reports this person's role may open; until the list arrives, everything is shown and the server still refuses.
-  const tabs = useMemo(() => (acc ? allTabs.filter((t) => t === "archive" || t === "public" || (t === "other" ? acc.others.length > 0 : acc.kinds.includes(t))) : allTabs), [allTabs, acc]);
-  useEffect(() => { if (acc && kind !== "archive" && kind !== "public" && kind !== "other" && !acc.kinds.includes(kind) && tabs.length) setKind(tabs[0]); }, [acc, kind, tabs]);
+  const tabs = useMemo(() => (acc ? allTabs.filter((t) => t === "archive" || t === "public" || t === "access" || (t === "other" ? acc.others.length > 0 : acc.kinds.includes(t))) : allTabs), [allTabs, acc]);
+  useEffect(() => { if (acc && kind !== "archive" && kind !== "public" && kind !== "other" && kind !== "access" && !acc.kinds.includes(kind) && tabs.length) setKind(tabs[0]); }, [acc, kind, tabs]);
 
   const groups = useMemo(() => groupTabs(tabs), [tabs]);
   const activeGroup = groups.find((g) => g.kinds.includes(kind)) ?? groups[0];
@@ -946,11 +946,11 @@ function Insights() {
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <div className="flex w-full flex-col gap-2">
               <div role="tablist" aria-label="Report group" className="flex flex-wrap gap-1">
-                {groups.map((g) => <button key={g.key} role="tab" aria-selected={g.key === activeGroup?.key} onClick={() => setKind(g.kinds[0] as Kind | "archive" | "public" | "other")} className={`rounded-xl border-2 px-3 py-1.5 text-sm font-black ${g.key === activeGroup?.key ? "border-teal-600 bg-teal-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-teal-400"}`}><span aria-hidden>{g.icon}</span> {g.label}</button>)}
+                {groups.map((g) => <button key={g.key} role="tab" aria-selected={g.key === activeGroup?.key} onClick={() => setKind(g.kinds[0] as Kind | "archive" | "public" | "other" | "access")} className={`rounded-xl border-2 px-3 py-1.5 text-sm font-black ${g.key === activeGroup?.key ? "border-teal-600 bg-teal-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-teal-400"}`}><span aria-hidden>{g.icon}</span> {g.label}</button>)}
               </div>
               {activeGroup && activeGroup.kinds.length > 1 && (
                 <div role="tablist" aria-label="Report" className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">
-                  {activeGroup.kinds.map((t) => <button key={t} role="tab" aria-selected={kind === t} onClick={() => setKind(t as Kind | "archive" | "public" | "other")} className={`rounded-xl px-3 py-1.5 text-sm font-black ${kind === t ? "bg-white text-slate-900 shadow" : "text-slate-600"}`}>{t === "archive" ? "Archive" : t === "public" ? "Public figures" : t === "other" ? "Older report pages" : LABEL[t as Kind]}</button>)}
+                  {activeGroup.kinds.map((t) => <button key={t} role="tab" aria-selected={kind === t} onClick={() => setKind(t as Kind | "archive" | "public" | "other" | "access")} className={`rounded-xl px-3 py-1.5 text-sm font-black ${kind === t ? "bg-white text-slate-900 shadow" : "text-slate-600"}`}>{t === "archive" ? "Archive" : t === "public" ? "Public figures" : t === "other" ? "Older report pages" : t === "access" ? "Who sees what" : LABEL[t as Kind]}</button>)}
                 </div>
               )}
             </div>
@@ -965,6 +965,14 @@ function Insights() {
 
           {kind === "public" && <PublicFiguresPanel base={base} />}
 
+          {kind === "access" && acc && (
+            <section className={card}>
+              <h3 className="font-black text-slate-800">Who can see each report</h3>
+              <p className="mb-3 text-sm text-slate-600">Administrators and committee can open every report their access allows. The other roles are listed per report. {acc.canEdit ? "Open a report and choose Change to alter who sees it." : "Only administrators and committee can change these."}</p>
+              <Table head={["Report", "Who can see it"]} rows={tabs.filter((t): t is Kind => t in LABEL && acc.kinds.includes(t)).map((t) => [<button key={t} className="font-black text-teal-700 underline" onClick={() => setKind(t)}>{LABEL[t]}</button>, <span key="w" className="block text-left font-normal text-slate-700">{acc.who[t] ?? ""}</span>])} empty="No reports to show." />
+            </section>
+          )}
+
           {kind === "other" && acc && (
             <ul className="grid gap-3 sm:grid-cols-2">
               {acc.others.map((o) => (
@@ -973,7 +981,7 @@ function Insights() {
             </ul>
           )}
 
-          {kind !== "archive" && kind !== "public" && kind !== "other" && !error && (
+          {kind !== "archive" && kind !== "public" && kind !== "other" && kind !== "access" && !error && (
             <>
               <div className="flex flex-wrap items-center gap-2 print:hidden">
                 <a className="inline-flex items-center gap-1 rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-black text-slate-700 hover:border-teal-400" href={`${base}/report/${kind}?${qsYear}&format=csv`}><Download size={14} /> CSV</a>
