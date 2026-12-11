@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PublicMatchCentre } from "@/lib/data/matches";
 import MatchCentreTabs from "@/components/matches/MatchCentreTabs";
 
+import Link from "next/link";
 import BackLink from "@/components/ui/BackLink";
 function pollIntervalMs(status: string): number | null {
   if (status === "Final" || status === "Final (SO)") return null;
@@ -88,6 +89,11 @@ export default function PublicMatchCentreClient({
               <span className="inline-flex rounded-full border border-white/15 bg-black/20 px-3 py-1 text-[11px] font-black">
                 {match.status}
               </span>
+              {match.status === "Live" ? (
+                <Link href={`/competitions/matches/${encodeURIComponent(fixtureId)}/live`} className="rounded-full bg-red-600 px-3 py-1 text-[11px] font-black text-white hover:bg-red-500">
+                  Watch live view
+                </Link>
+              ) : null}
               {intervalMs != null ? (
                 <span className="text-[10px] font-black uppercase tracking-widest text-white/40">
                   Auto-refresh on

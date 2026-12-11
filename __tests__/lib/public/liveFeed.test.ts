@@ -58,3 +58,25 @@ describe("buildLiveFeed", () => {
     expect([f.status, f.clock, f.home.score]).toEqual(["scheduled", "", null]);
   });
 });
+
+import { describeLiveEvent, mergeLiveEvents, livePollMs, isGoalKind, type LiveFeedEvent } from "@/lib/public/liveFeed";
+
+const lf = (o: Partial<LiveFeedEvent>): LiveFeedEvent => ({ eventId: "x", kind: "goal", teamId: "H", teamName: "Home", period: 1, minute: 3, playerName: "", shirtNumber: null, assistName: "", outcome: null, durationMinutes: null, ...o });
+
+describe("ticker helpers", () => {
+  it("describes player and team events", () => {
+    expect(describeLiveEvent(lf({ playerName: "Sam Smith", shirtNumber: 7, assistName: "Jo Lee" }))).toEqual({ title: "Goal", detail: "#7 Sam Smith · assist Jo Lee" });
+    expect(describeLiveEvent(lf({ kind: "penalty_corner", outcome: "saved" }))).toEqual({ title: "Penalty corner", detail: "Home · saved" });
+    expect(describeLiveEvent(lf({ kind: "yellow_card", playerName: "Jo Lee", durationMinutes: 5 })).detail).toBe("Jo Lee · 5 min");
+  });
+  it("merges only new events and keeps them in order", () => {
+    const a = [lf({ eventId: "1" }), lf({ eventId: "2" })];
+    expect(mergeLiveEvents(a, [lf({ eventId: "2" })])).toBe(a);
+    expect(mergeLiveEvents(a, [lf({ eventId: "2" }), lf({ eventId: "3" })]).map((e) => e.eventId)).toEqual(["1", "2", "3"]);
+    expect(mergeLiveEvents(a, [lf({ eventId: "3" })], 2).map((e) => e.eventId)).toEqual(["2", "3"]);
+  });
+  it("polls fast when live, slowly before, never after", () => {
+    expect([livePollMs("live"), livePollMs("scheduled"), livePollMs("final")]).toEqual([5000, 30000, null]);
+    expect([isGoalKind("goal"), isGoalKind("gk_save")]).toEqual([true, false]);
+  });
+});
