@@ -84,6 +84,28 @@ export async function getPublicNewsItems(
   }
 }
 
+/** Parent associations whose news flows down to this site (nearest first). */
+async function parentAssociationIds(db: Db, tenant: PublicTenantPayload | null): Promise<string[]> {
+  if (!tenant) return [];
+  try {
+    let direct = "";
+    let hierarchy: string[] = [];
+    if (tenant.kind === "association") {
+      const a = await db.collection("associations").findOne({ associationId: tenant.id }, { projection: { hierarchy: 1 } });
+      hierarchy = Array.isArray(a?.hierarchy) ? a.hierarchy.map((x: unknown) => String(x).trim()).filter(Boolean) : [];
+    } else {
+      const c = await db.collection("clubs").findOne({ id: tenant.id }, { projection: { associationId: 1, parentAssociationId: 1 } });
+      direct = String(c?.associationId ?? c?.parentAssociationId ?? "").trim();
+      if (!direct) return [];
+      const p = await db.collection("associations").findOne({ associationId: direct }, { projection: { hierarchy: 1 } });
+      hierarchy = Array.isArray(p?.hierarchy) ? p.hierarchy.map((x: unknown) => String(x).trim()).filter(Boolean) : [];
+    }
+    return [...new Set([direct, ...[...hierarchy].reverse()].filter(Boolean))];
+  } catch {
+    return [];
+  }
+}
+
 /** Association hub: always scope news to this association (`scopeType` / `scopeId`), not the request host alone. */
 /** Single published news row visible for this tenant (or platform on apex). */
 export async function getPublicNewsItemById(
@@ -96,7 +118,13 @@ export async function getPublicNewsItemById(
   try {
     const client = await clientPromise;
     const db = client.db(dbName());
-    const scope = publicNewsMongoFilter(tenant);
+    // News from parent associations is listed on a club's or association's pages ("flows down"), so its
+    // article must open there too, not only the site's own news.
+    const parents = await parentAssociationIds(db, tenant);
+    const own = publicNewsMongoFilter(tenant);
+    const scope: Filter<Record<string, unknown>> = parents.length
+      ? { $or: [own, ...parents.map((a) => publicNewsMongoFilterForAssociationHub(a))] }
+      : own;
     const now = new Date();
 
     const idMatch: Filter<Record<string, unknown>>[] = [{ id }];
