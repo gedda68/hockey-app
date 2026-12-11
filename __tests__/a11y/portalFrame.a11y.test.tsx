@@ -39,6 +39,13 @@ describe("portal frame accessibility", () => {
     expect(await violations(bar({ clubs: [{ ...club, logo: undefined }] }))).toEqual([]);
   });
   it("club footer line", async () => { expect(await violations(<ClubFooterBar />)).toEqual([]); });
+  it("club footer line with governing body icons", async () => { expect(await violations(<ClubFooterBar governing={[assoc]} />)).toEqual([]); });
+  it("footer shows icons only: the group names are for screen readers", async () => {
+    const html = renderToStaticMarkup(bar());
+    expect(html).not.toMatch(/>\s*(Clubs|Governing bodies|Member associations)\s*</);
+    expect(html).toContain('aria-label="Governing bodies"');
+    expect(html.match(/h-6 w-0\.5/g)?.length).toBe(3); // clubs | governing bodies | member associations | partners
+  });
   it("menu", async () => { expect(await violations(<PortalMenu items={portalMenu("/associations/bha")} />)).toEqual([]); });
   it("right rail", async () => {
     expect(await violations(<PortalRightRail news={[{ id: "n1", title: "Season launch", date: "2026-03-01T00:00:00Z" }]} events={[{ id: "e1", title: "AGM", start: "2026-03-10T09:00:00Z" }]} nominations={[{ id: "w1", title: "State squad", closeDate: "2026-04-01", scopeName: "BHA" }]} ladders={[{ id: "sc1", label: "Premier League" }]} />)).toEqual([]);
