@@ -22,6 +22,8 @@ import { applyFinalOutcome, isDeclaredDraw } from "@/lib/competitions/finalOutco
 import { DRAWN_FINAL_MESSAGE, drawnFinalNeedsWinner, isFinalsFixture, takersFor } from "@/lib/competitions/finalsDecision";
 import { forfeitScores, suspensionCovering, type TeamSuspension } from "@/lib/competitions/suspensions";
 import { createPayLinesForFixture } from "@/lib/officiating/autoPayLines";
+import { runAfter } from "@/lib/notifications/runAfter";
+import { notifyLiveScore } from "@/lib/notifications/liveScoreNotify";
 import { invalidateStandingsBundleCache } from "@/lib/competitions/standingsReadCache";
 
 type Params = {
@@ -187,6 +189,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     await db
       .collection("league_fixtures")
       .updateOne({ fixtureId, seasonCompetitionId }, { $set });
+
+    // The match has just been finalised: tell followers who asked for live scores.
+    if ($set.status === "completed" && fixture.status !== "completed") {
+      runAfter(() => notifyLiveScore(db, { fixtureId, fullTime: true }));
+    }
 
     const updated = await db.collection("league_fixtures").findOne({
       fixtureId,
