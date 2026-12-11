@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import PageHeader from "@/components/admin/PageHeader";
+import { DownloadLink, PrintButton, ReportHeader, ReportNotes, ReportTile, ReportTiles } from "@/components/admin/ReportKit";
 import type { Report, SponsorLine } from "@/lib/sponsors/report";
 
 type Data = Report & { org: { name: string; type: string; id: string }; reach: { members: number } | null };
@@ -43,20 +43,22 @@ export default function SponsorReportClient({ scopeType, scopeId }: { scopeType?
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
-      <PageHeader eyebrow="Sponsors" title="Sponsor reports" subtitle="How often each sponsor's logo was shown and clicked, so you can show them what they get from backing you. Nothing about visitors is recorded." />
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border-2 border-slate-100 bg-white p-4">
+      <ReportHeader title="Sponsor reports" organisation={data?.org.name} period={`${from} to ${to}`} subtitle="How often each sponsor's logo was shown and clicked, so you can show them what they get from backing you. Nothing about visitors is recorded.">
+        {data && <><DownloadLink href={`/api/admin/sponsor-report?${qs({ format: "csv" })}`}>Spreadsheet</DownloadLink><PrintButton /></>}
+      </ReportHeader>
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border-2 border-slate-100 bg-white p-4 print:hidden">
         <label className="text-xs font-bold text-slate-600">From<input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="mt-1 block rounded-lg border-2 border-slate-200 px-3 py-1.5 text-sm" /></label>
         <label className="text-xs font-bold text-slate-600">To<input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} className="mt-1 block rounded-lg border-2 border-slate-200 px-3 py-1.5 text-sm" /></label>
         <div className="flex flex-wrap gap-2">{PRESETS.map((p) => <button key={p.days} type="button" onClick={() => preset(p.days)} className="rounded-lg border-2 border-slate-200 px-3 py-1.5 text-xs font-black text-slate-700">{p.label}</button>)}</div>
-        <a href={`/api/admin/sponsor-report?${qs({ format: "csv" })}`} className="ml-auto rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-black text-white">Download spreadsheet</a>
       </div>
       {error ? <p className="rounded-2xl bg-white p-6 text-center text-sm font-semibold text-slate-500">{error}</p> : !data ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div> : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {[["Times shown", data.totals.impressions], ["Clicks", data.totals.clicks], ["Click-through", `${data.totals.ctr}%`], [data.org.type === "club" ? "Club members" : "Sponsors", data.reach ? data.reach.members : data.sponsors.length]].map(([l, v]) => (
-              <div key={String(l)} className="rounded-2xl border-2 border-slate-100 bg-white p-4"><p className="text-2xl font-black text-[var(--brand-ink,#06054e)]">{typeof v === "number" ? v.toLocaleString("en-AU") : v}</p><p className="text-xs font-bold uppercase tracking-wide text-slate-400">{l}</p></div>
-            ))}
-          </div>
+          <ReportTiles>
+            <ReportTile label="Times shown" value={data.totals.impressions.toLocaleString("en-AU")} />
+            <ReportTile label="Clicks" value={data.totals.clicks.toLocaleString("en-AU")} />
+            <ReportTile label="Click-through" value={`${data.totals.ctr}%`} />
+            <ReportTile label={data.org.type === "club" ? "Club members" : "Sponsors"} value={(data.reach ? data.reach.members : data.sponsors.length).toLocaleString("en-AU")} />
+          </ReportTiles>
           {data.sponsors.length === 0 ? <p className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-6 text-center text-sm font-semibold text-slate-400">No sponsors are listed yet. Add them in the club's settings and their numbers will appear here.</p> : (
             <div className="space-y-3">
               {data.sponsors.map((s) => (
@@ -81,7 +83,7 @@ export default function SponsorReportClient({ scopeType, scopeId }: { scopeType?
               ))}
             </div>
           )}
-          <p className="text-xs font-semibold text-slate-400">"Shown" counts once per visitor's browser tab each hour, on the public website and in the members' portal. Automated visits are left out. Comparisons are with the {data.previousRange.from} to {data.previousRange.to} period.</p>
+          <ReportNotes>"Shown" counts once per visitor's browser tab each hour, on the public website and in the members' portal. Automated visits are left out. Comparisons are with the {data.previousRange.from} to {data.previousRange.to} period.</ReportNotes>
         </>
       )}
     </div>
