@@ -4,14 +4,13 @@ import { createHash, randomBytes } from "crypto";
 import type { Db } from "mongodb";
 import { SNAPSHOTS, type Kind } from "@/lib/insights/server";
 import type { Sheet } from "@/lib/insights/files";
+import { isShareableKind } from "@/lib/insights/shareKinds";
 
 export const SHARES = "report_shares";
 export const DEFAULT_DAYS = 14;
 export const MAX_DAYS = 90;
-/** Only reports of totals and rankings of clubs can leave the organisation; anything that can list people stays inside. */
-export const SHAREABLE: readonly Kind[] = ["counts", "targets", "forecast", "channels", "catchment", "competition", "league", "matchstats", "sitestats", "trends", "reach", "money", "assocmoney", "cash"];
-
-export const isShareable = (k: Kind) => SHAREABLE.includes(k);
+export { SHAREABLE } from "@/lib/insights/shareKinds";
+export const isShareable = (k: Kind) => isShareableKind(k);
 export const newToken = () => randomBytes(32).toString("base64url");
 export const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 export const clampDays = (v: unknown) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 1 ? Math.min(n, MAX_DAYS) : DEFAULT_DAYS; };
