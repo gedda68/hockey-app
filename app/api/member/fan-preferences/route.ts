@@ -150,6 +150,8 @@ async function PUT_handler(request: NextRequest) {
         : cur.notifyFixtureChangesPush,
     notifyLiveScoresPush:
       typeof body.notifyLiveScoresPush === "boolean" ? body.notifyLiveScoresPush : cur.notifyLiveScoresPush,
+    notifyLiveScoresInApp:
+      typeof body.notifyLiveScoresInApp === "boolean" ? body.notifyLiveScoresInApp : cur.notifyLiveScoresInApp,
     pushSubscriptions: cur.pushSubscriptions,
     weeklyTipsEmail:
       typeof body.weeklyTipsEmail === "boolean" ? body.weeklyTipsEmail : cur.weeklyTipsEmail,

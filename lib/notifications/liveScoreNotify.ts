@@ -9,6 +9,7 @@ import { isLiveNow } from "@/lib/public/liveClock";
 import { isProtected } from "@/lib/members/protection";
 import { memberPublicName } from "@/lib/data/matchPlayers";
 import { scoreFromEvents } from "@/lib/scoring/scorerRules";
+import { liveCandidate, storeLiveInApp } from "@/lib/notifications/liveInApp";
 import { sendFanFixturePushForFollowedTeams, type FanFixturePushPayload } from "@/lib/notifications/fanFixturePushNotify";
 
 export const LIVE_NOTIFICATIONS_COLLECTION = "live_notifications";
@@ -41,9 +42,9 @@ async function teamNames(db: Db, ids: string[]): Promise<Record<string, string>>
 }
 
 /** `eventId` for a goal that was just recorded, or `fullTime: true` when the match has just finished. */
-export async function notifyLiveScore(db: Db, input: { fixtureId: string; eventId?: string; fullTime?: boolean; nowMs?: number }): Promise<{ sent: number }> {
+export async function notifyLiveScore(db: Db, input: { fixtureId: string; eventId?: string; fullTime?: boolean; nowMs?: number }): Promise<{ sent: number; inApp: number }> {
   const fx = (await db.collection("league_fixtures").findOne({ fixtureId: input.fixtureId, published: true })) as Doc | null;
-  if (!fx) return { sent: 0 };
+  if (!fx) return { sent: 0, inApp: 0 };
   const homeId = String(fx.homeTeamId ?? "");
   const awayId = String(fx.awayTeamId ?? "");
   const events = (Array.isArray(fx.matchEvents) ? fx.matchEvents : []) as Doc[];
@@ -54,19 +55,22 @@ export async function notifyLiveScore(db: Db, input: { fixtureId: string; eventI
   const url = `${APP_URL}/competitions/matches/${encodeURIComponent(input.fixtureId)}/live`;
 
   let payload: FanFixturePushPayload;
+  let key = "";
   if (input.fullTime) {
-    if (!(await firstTime(db, `${input.fixtureId}:fulltime`))) return { sent: 0 };
+    key = `${input.fixtureId}:fulltime`;
+    if (!(await firstTime(db, key))) return { sent: 0, inApp: 0 };
     const stored = fx.result as Doc | undefined;
     const hs = typeof stored?.homeScore === "number" ? stored.homeScore : score.home;
     const as = typeof stored?.awayScore === "number" ? stored.awayScore : score.away;
     payload = buildFullTimePush({ home, away, homeScore: hs, awayScore: as, url });
   } else {
     const ev = events.find((e) => e.eventId === input.eventId);
-    if (!ev || !["goal", "penalty_stroke_goal"].includes(String(ev.kind))) return { sent: 0 };
+    if (!ev || !["goal", "penalty_stroke_goal"].includes(String(ev.kind))) return { sent: 0, inApp: 0 };
     // Only matches being played now: a scorer filling in a finished match must not buzz everyone's phone.
     const start = fx.scheduledStart ? new Date(fx.scheduledStart).toISOString() : "";
-    if (fx.status === "completed" || !start || !isLiveNow(start, input.nowMs ?? Date.now())) return { sent: 0 };
-    if (!(await firstTime(db, `${input.fixtureId}:${input.eventId}`))) return { sent: 0 };
+    if (fx.status === "completed" || !start || !isLiveNow(start, input.nowMs ?? Date.now())) return { sent: 0, inApp: 0 };
+    key = `${input.fixtureId}:${input.eventId}`;
+    if (!(await firstTime(db, key))) return { sent: 0, inApp: 0 };
     let scorer = "";
     if (ev.memberId) {
       const m = (await db.collection("members").findOne({ memberId: String(ev.memberId) }, { projection: { personalInfo: 1, "privacy.protected": 1 } })) as Doc | null;
@@ -75,6 +79,9 @@ export async function notifyLiveScore(db: Db, input: { fixtureId: string; eventI
     payload = buildGoalPush({ home, away, homeScore: score.home, awayScore: score.away, scoringTeam: ev.teamId === homeId ? home : away, scorer, minute: typeof ev.minute === "number" ? ev.minute : null, url });
   }
 
+  // The bell (in-app) first: it needs nothing configured. Then web push for those who asked for it.
+  const nowMs = input.nowMs ?? Date.now();
+  const inApp = await storeLiveInApp(db, { homeTeamId: homeId, awayTeamId: awayId, candidate: liveCandidate({ key, title: payload.title, message: payload.body, link: `/competitions/matches/${encodeURIComponent(input.fixtureId)}/live`, nowMs }) }).catch(() => 0);
   const r = await sendFanFixturePushForFollowedTeams(db, { homeTeamId: homeId, awayTeamId: awayId, payload, preference: "notifyLiveScoresPush" });
-  return { sent: r.delivered };
+  return { sent: r.delivered, inApp };
 }

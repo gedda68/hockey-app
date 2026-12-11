@@ -11,11 +11,17 @@ const NOW = START.getTime() + 25 * 60_000;
 let fixture: Record<string, unknown>;
 let member: Record<string, unknown>;
 const seen = new Set<string>();
+let followers: Record<string, unknown>[] = [];
+const inbox: Record<string, unknown>[] = [];
 
 const db = {
   collection: (name: string) => ({
     findOne: async () => (name === "league_fixtures" ? fixture : name === "members" ? member : null),
-    find: () => ({ toArray: async () => [{ teamId: "H", name: "Home HC" }, { teamId: "A", name: "Away HC" }] }),
+    find: () => {
+      const rows = name === "members" ? followers : [{ teamId: "H", name: "Home HC" }, { teamId: "A", name: "Away HC" }];
+      return { toArray: async () => rows, limit: () => ({ toArray: async () => rows }) };
+    },
+    bulkWrite: async (ops: { updateOne: { filter: { memberId: string }; update: { $setOnInsert: Record<string, unknown> } } }[]) => { inbox.push(...ops.map((o) => o.updateOne.update.$setOnInsert)); return { upsertedCount: ops.length }; },
     updateOne: async (f: { key: string }) => { const first = !seen.has(f.key); seen.add(f.key); return { upsertedCount: first ? 1 : 0 }; },
   }),
 } as never;
@@ -24,6 +30,8 @@ beforeEach(() => {
   send.mockClear();
   send.mockResolvedValue({ attempted: 2, delivered: 2, failed: 0 });
   seen.clear();
+  inbox.length = 0;
+  followers = [{ memberId: "f1" }, { memberId: "f2", notificationPrefs: { enabled: false } }];
   fixture = { fixtureId: "fx", published: true, status: "in_progress", scheduledStart: START.toISOString(), homeTeamId: "H", awayTeamId: "A", result: { homeScore: 2, awayScore: 1 }, matchEvents: [
     { eventId: "e1", kind: "goal", teamId: "H", memberId: "m1", minute: 24 },
     { eventId: "e0", kind: "goal", teamId: "A", memberId: "m2", minute: 5 },
@@ -39,6 +47,19 @@ describe("live score push", () => {
     const arg = send.mock.calls[0][1] as { payload: { title: string; body: string; url: string }; preference: string; homeTeamId: string };
     expect(arg.preference).toBe("notifyLiveScoresPush");
     expect(arg.payload).toEqual({ title: "GOAL! Home HC", body: "Home HC 1–1 Away HC (Sam Smith 24')", url: "https://app.test/competitions/matches/fx/live" });
+  });
+
+  it("puts the goal in the bell of followers whose preferences allow it", async () => {
+    const r = await notifyLiveScore(db, { fixtureId: "fx", eventId: "e1", nowMs: NOW });
+    expect(r.inApp).toBe(1);
+    expect(inbox).toHaveLength(1);
+    expect(inbox[0]).toMatchObject({ memberId: "f1", source: "live", category: "matches", title: "GOAL! Home HC", message: "Home HC 1–1 Away HC (Sam Smith 24')", link: "/competitions/matches/fx/live", dedupeKey: "live:fx:e1", readAt: null, dismissedAt: null });
+  });
+
+  it("puts full time in the bell too", async () => {
+    fixture.status = "completed";
+    await notifyLiveScore(db, { fixtureId: "fx", fullTime: true });
+    expect(inbox[0]).toMatchObject({ dedupeKey: "live:fx:fulltime", title: "Full time: Home HC win" });
   });
 
   it("sends each goal once", async () => {
