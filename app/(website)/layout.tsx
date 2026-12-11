@@ -5,6 +5,7 @@
 import SiteTracker from "@/components/website/SiteTracker";
 import IdleNotice from "@/components/website/IdleNotice";
 import Footer from "@/components/layout/Footer";
+import ClubFooterBar from "@/components/layout/ClubFooterBar";
 import AssociationPortalFrame from "@/components/website/associations/AssociationPortalFrame";
 import ClubPageFrame from "@/components/clubs/ClubPageFrame";
 import { loadPublicTenantFromIncomingHost } from "@/lib/tenant/serverTenant";
@@ -48,8 +49,8 @@ export default async function WebsiteLayout({
       <SiteTracker />
       <IdleNotice />
 
-      {/* Footer: an association portal has its own single footer inside the frame */}
-      {tenant?.kind === "association" ? null : <Footer />}
+      {/* Footer: an association portal has its own single footer inside the frame; a club gets one slim line */}
+      {tenant?.kind === "association" ? null : tenant?.kind === "club" ? <ClubFooterBar /> : <Footer />}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 import { PortalFooterBar } from "@/components/website/associations/PortalFooter";
+import ClubFooterBar from "@/components/layout/ClubFooterBar";
 import PortalMenu from "@/components/website/associations/PortalMenu";
 import PortalRightRail from "@/components/website/associations/PortalRightRail";
 import NextGamesStrip from "@/components/website/home/NextGamesStrip";
@@ -37,6 +38,7 @@ describe("portal frame accessibility", () => {
     expect(document.body.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Mudgeeraba Hockey Club");
     expect(await violations(bar({ clubs: [{ ...club, logo: undefined }] }))).toEqual([]);
   });
+  it("club footer line", async () => { expect(await violations(<ClubFooterBar />)).toEqual([]); });
   it("menu", async () => { expect(await violations(<PortalMenu items={portalMenu("/associations/bha")} />)).toEqual([]); });
   it("right rail", async () => {
     expect(await violations(<PortalRightRail news={[{ id: "n1", title: "Season launch", date: "2026-03-01T00:00:00Z" }]} events={[{ id: "e1", title: "AGM", start: "2026-03-10T09:00:00Z" }]} nominations={[{ id: "w1", title: "State squad", closeDate: "2026-04-01", scopeName: "BHA" }]} ladders={[{ id: "sc1", label: "Premier League" }]} />)).toEqual([]);
