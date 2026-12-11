@@ -322,19 +322,7 @@ export default async function HomePage({
 
   const mainColumn = (
           <div className="flex-1 min-w-0 space-y-10 order-1 lg:order-2">
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <h2
-                  className={`text-xl font-black uppercase ${assocHome ? "text-white" : "text-[var(--brand-ink,#06054e)]"}`}
-                >
-                  Gallery
-                </h2>
-                <span
-                  className={`text-xs hidden sm:inline ${assocHome ? "text-white/55" : "text-slate-500"}`}
-                >
-                  Tap a thumbnail or wait — slides advance automatically
-                </span>
-              </div>
+            <section aria-label="Gallery">
               <HomeHeroGallery slides={gallerySlides} autoAdvanceMs={6500} />
             </section>
 
