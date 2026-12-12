@@ -116,3 +116,29 @@ describe("team chats from rosters", () => {
     expect(teamChatsFromRosters(rosters, "nobody", club)).toEqual([]);
   });
 });
+
+import { ageOf, canUsePrivateChat, directGroupId, wouldLeaveNoAdmin, CreateGroupBody } from "@/lib/chat/rules";
+describe("private chats and administrators", () => {
+  const now = new Date("2026-12-12");
+  it("private chats are for 16 and over, and unknown age doesn't count", () => {
+    expect(ageOf("2010-12-13", now)).toBe(15);
+    expect(canUsePrivateChat("2010-12-12", now)).toBe(true);
+    expect(canUsePrivateChat("2010-12-13", now)).toBe(false);
+    expect(canUsePrivateChat("2008-01-01", now)).toBe(true);
+    expect(canUsePrivateChat(undefined, now)).toBe(false);
+    expect(canUsePrivateChat("garbage", now)).toBe(false);
+  });
+  it("a private chat has one id whoever starts it", () => {
+    expect(directGroupId("B", "A")).toBe(directGroupId("A", "B"));
+  });
+  it("never leaves a chat without an administrator", () => {
+    expect(wouldLeaveNoAdmin(["A"], "A")).toBe(true);
+    expect(wouldLeaveNoAdmin(["A", "B"], "A")).toBe(false);
+    expect(wouldLeaveNoAdmin(["A"], "B")).toBe(false);
+  });
+  it("validates new chats", () => {
+    expect(CreateGroupBody.safeParse({ kind: "group", name: "Social", memberIds: ["M2"] }).success).toBe(true);
+    expect(CreateGroupBody.safeParse({ kind: "group", name: " " }).success).toBe(false);
+    expect(CreateGroupBody.safeParse({ kind: "direct", memberId: "M2" }).success).toBe(true);
+  });
+});
