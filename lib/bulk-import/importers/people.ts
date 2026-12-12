@@ -1,3 +1,4 @@
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import type { Db } from "mongodb";
 import bcrypt from "bcryptjs";
 import { generateSlug } from "@/lib/utils/slug";
@@ -184,6 +185,7 @@ export async function importMembers(db: Db, rows: ImportRow[]): Promise<ImportRe
     if (existing) {
       const { _id, memberId: _m, createdAt, createdBy, migratedFrom, ...update } = doc;
       await db.collection("members").updateOne({ _id: existing._id }, { $set: update });
+      await recordMemberChange(db, { memberId: String(existing.memberId ?? ""), clubId: String(existing.clubId ?? ""), action: "update", before: existing, after: { ...existing, ...update }, actor: { userId: "bulk-import" }, reason: "Bulk import" });
       result.updated++;
     } else {
       await db.collection("members").insertOne({
@@ -191,6 +193,7 @@ export async function importMembers(db: Db, rows: ImportRow[]): Promise<ImportRe
         createdAt: new Date(),
         createdBy: "bulk-import",
       });
+      await recordMemberChange(db, { memberId: String(doc.memberId ?? ""), clubId: String(doc.clubId ?? ""), action: "create", actor: { userId: "bulk-import" }, reason: "Bulk import" });
       result.imported++;
     }
 

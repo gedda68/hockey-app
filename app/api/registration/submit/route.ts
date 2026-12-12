@@ -1,6 +1,7 @@
 // app/api/registration/submit/route.ts
 // Complete registration submission - creates member, associations, club, and payment
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db, Document, WithId } from "mongodb";
 import clientPromise from "@/lib/mongodb";
@@ -178,6 +179,7 @@ export async function POST(request: NextRequest) {
           };
 
           await db.collection("members").insertOne(newMember, { session });
+          await recordMemberChange(db, { memberId: String(newMember.memberId), clubId: String((newMember as { clubId?: unknown }).clubId ?? ""), action: "create", reason: "Online registration" });
         } else {
           // Update existing member if data provided
           const updateData: Record<string, unknown> = {

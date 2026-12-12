@@ -4,6 +4,7 @@
  *  • withdraw — only the person who sent it (or a super-admin), while it is still pending.
  */
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -76,10 +77,11 @@ async function POST_handler(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ success: true, status: "declined" });
     }
 
-    const member = await db.collection("members").findOne({ memberId: me }, { projection: { roleHoldings: 1, blueCard: 1 } });
+    const member = await db.collection("members").findOne({ memberId: me }, { projection: { roleHoldings: 1, blueCard: 1, clubId: 1 } });
     if (!member) return NextResponse.json({ error: "Member record not found" }, { status: 404 });
     if (!hasHolding((member.roleHoldings as any[]) ?? [], appt.roleKey, appt.orgId)) {
       await db.collection("members").updateOne({ memberId: me }, { $push: { roleHoldings: holdingFromAppointment(appt) } as any, $set: { updatedAt: now }, $inc: { roleVersion: 1 } });
+      await recordMemberChange(db, { memberId: me, clubId: String(member.clubId ?? ""), action: "update", before: { [`role ${appt.roleKey} at ${appt.orgId}`]: null }, after: { [`role ${appt.roleKey} at ${appt.orgId}`]: "accepted" }, actor: { userId: session.userId, name: session.name }, reason: "Accepted a role" });
     }
     await db.collection("role_appointments").updateOne({ appointmentId: id }, { $set: { status: "accepted", respondedAt: now } });
 

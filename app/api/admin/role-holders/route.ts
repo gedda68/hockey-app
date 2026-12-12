@@ -7,6 +7,7 @@
  * Who may change which role follows the appointment rules (same authority, never above your own level, not your own roles).
  */
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
@@ -101,7 +102,7 @@ async function PATCH_handler(request: NextRequest) {
     const verdict = canManageHolding({ access, isSuperAdmin: session.role === "super-admin" }, role, { self: !!me && me === memberId });
     if (!verdict.ok) return NextResponse.json({ error: verdict.reason }, { status: 403 });
 
-    const member = await db.collection("members").findOne({ memberId }, { projection: { roleHoldings: 1 } });
+    const member = await db.collection("members").findOne({ memberId }, { projection: { roleHoldings: 1, clubId: 1 } });
     const current = ((member?.roleHoldings ?? []) as (RoleHolding & { status?: string })[])
       .find((h) => h.roleKey === roleKey && h.orgId === org.orgId && h.orgType === org.orgType && h.status !== "ended");
     if (!current) return NextResponse.json({ error: "They don't currently hold this role here" }, { status: 404 });
@@ -123,6 +124,7 @@ async function PATCH_handler(request: NextRequest) {
       await db.collection("members").updateOne(match, { $set, $inc: { roleVersion: 1 } });
     }
 
+    await recordMemberChange(db, { memberId, clubId: String(member?.clubId ?? ""), action: "update", before: { [`role ${roleKey} at ${org.orgId}`]: before }, after: { [`role ${roleKey} at ${org.orgId}`]: { ...(before as object), ...(after as object) } }, actor: { userId: me ?? session.userId, name: session.name }, reason: action === "end" ? "Role ended" : "Role changed" });
     await db.collection("role_holding_log").insertOne({
       memberId, roleKey, orgType: org.orgType, orgId: org.orgId, action, before, after, by: me ?? null, byName: session.name, at: now,
     }).catch(() => undefined);

@@ -15,6 +15,7 @@
  *   { deactivated: number, dryRun: boolean, details: DeactivatedRole[] }
  */
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { syncMatrixHoldingsForRemoval } from "@/lib/access/legacySync";
@@ -117,6 +118,7 @@ async function POST_handler(req: NextRequest) {
         { memberId: member.memberId },
         { $set: { roles: updatedRoles, updatedAt: now }, $inc: { roleVersion: 1 } }
       );
+      await recordMemberChange(db, { memberId: String(member.memberId), clubId: String((member as { clubId?: unknown }).clubId ?? ""), action: "update", before: { roles: roles.map((r: { role?: string; active?: boolean }) => `${r.role}:${r.active}`).join(", ") }, after: { roles: updatedRoles.map((r: { role?: string; active?: boolean }) => `${r.role}:${r.active}`).join(", ") }, actor: { userId: session.userId ?? "system" }, reason: "Roles expired" });
       await syncMatrixHoldingsForRemoval(db, member.memberId as string, roles as never, updatedRoles as never, session.userId ?? "system");
     }
   }

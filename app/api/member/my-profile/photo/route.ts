@@ -4,6 +4,7 @@
  * Scoped to the signed-in member; honours an admin lock on personalInfo.photoUrl; audit-logged.
  */
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -30,6 +31,7 @@ async function apply(ctx: Exclude<Awaited<ReturnType<typeof load>>, { error: Nex
   const { session, db, memberKey, existing } = ctx;
   const now = new Date().toISOString();
   await db.collection("members").updateOne({ memberId: memberKey }, { $set: { "personalInfo.photoUrl": photoUrl, updatedAt: now } });
+  await recordMemberChange(db, { memberId: memberKey, clubId: String((existing as { clubId?: unknown }).clubId ?? ""), action: "update", before: { "personalInfo.photoUrl": existing.personalInfo?.photoUrl ? "(photo)" : null }, after: { "personalInfo.photoUrl": photoUrl ? "(photo)" : null }, actor: { userId: session.userId, email: session.email, name: session.name }, reason: "Edited by the member" });
   await db.collection("member_change_logs").insertOne({
     memberId: memberKey,
     section: "self-service",

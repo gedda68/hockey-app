@@ -6,6 +6,7 @@
  * The legacy flat strings (conditions/medications/allergies) are kept in sync.
  */
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -39,6 +40,7 @@ async function apply(request: NextRequest, change: (current: ReturnType<typeof i
     { memberId: memberKey },
     { $set: { "medical.items": result.items, "medical.conditions": flat.conditions, "medical.medications": flat.medications, "medical.allergies": flat.allergies, updatedAt: now } },
   );
+  await recordMemberChange(db, { memberId: memberKey, clubId: String((existing as { clubId?: unknown }).clubId ?? ""), action: "update", before: { "medical.items": before }, after: { "medical.items": result.items }, actor: { userId: session.userId, email: session.email, name: session.name }, reason: "Edited by the member" });
   await db.collection("member_change_logs").insertOne({
     memberId: memberKey,
     section: "self-service",

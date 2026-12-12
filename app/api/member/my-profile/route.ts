@@ -20,6 +20,7 @@
  * in the session — the endpoint is inherently scoped to the caller's own record.
  */
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
@@ -271,6 +272,7 @@ async function PATCH_handler(request: NextRequest) {
     });
 
     const updated = await db.collection("members").findOne({ memberId: memberKey });
+    await recordMemberChange(db, { memberId: memberKey, clubId: String((existing as { clubId?: unknown }).clubId ?? ""), action: "update", before: existing, after: updated, actor: { userId: session.userId, email: session.email, name: session.name }, reason: "Edited by the member" });
     return NextResponse.json({ success: true, member: updated });
   } catch (error: unknown) {
     console.error("💥 my-profile PATCH error:", error);
