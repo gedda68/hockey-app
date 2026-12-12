@@ -12,6 +12,8 @@ const nextConfig = {
       { protocol: "https", hostname: "hockey-cdn.altius.live", pathname: "/**" },
       // Brisbane Hockey Association website (Revolutionise CDN) — BHA club logos
       { protocol: "https", hostname: "cdn.revolutionise.com.au", pathname: "/**" },
+      // Files uploaded to Vercel Blob (photos, logos, news pictures)
+      { protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/**" },
     ],
   },
   async headers() {

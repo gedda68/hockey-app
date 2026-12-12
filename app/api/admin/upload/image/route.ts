@@ -1,6 +1,7 @@
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir, readdir } from "fs/promises";
+import { readdir } from "fs/promises";
+import { storeFile } from "@/lib/uploads/storage";
 import path from "path";
 import {
   requirePermission,
@@ -121,22 +122,8 @@ async function POST_handler(request: NextRequest) {
     // 3. Safe unique filename: our own extension from the real type, never the one the browser sent
     const filename = `${Date.now()}-${safeStem(file.name)}.${extensionFor(type)}`;
 
-    // 5. Define local storage path (category may be nested e.g. home-gallery/platform)
-    const uploadDir = path.join(process.cwd(), "public", "icons", ...segments);
-    const filepath = path.join(uploadDir, filename);
-
-    // 6. Ensure directory exists
-    try {
-      await mkdir(uploadDir, { recursive: true });
-    } catch (err) {
-      // Directory exists or permission issue handled by writeFile
-    }
-
-    // 7. Save file to disk
-    await writeFile(filepath, buffer);
-
-    // 8. Construct public URL
-    const publicUrl = `/icons/${category.replace(/\\/g, "/")}/${filename}`;
+    // 5. Save it (category may be nested e.g. home-gallery/platform): Vercel Blob when connected, else public/icons
+    const publicUrl = await storeFile(`icons/${segments.join("/")}/${filename}`, buffer, type);
 
     console.log(`✅ Uploaded to ${category}:`, publicUrl);
 

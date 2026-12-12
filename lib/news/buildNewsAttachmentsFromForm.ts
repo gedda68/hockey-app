@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { mkdir, writeFile } from "fs/promises";
+import { contentTypeFor, storeFile } from "@/lib/uploads/storage";
 import path from "path";
 import type { NewsAttachment } from "@/types/news";
 import {
@@ -30,9 +30,6 @@ export async function buildNewsAttachmentsFromFormData(
   if (!Array.isArray(meta)) {
     return { ok: false, error: "Invalid attachments payload", status: 400 };
   }
-
-  const uploadsDir = path.join(process.cwd(), "public", "uploads", "news");
-  await mkdir(uploadsDir, { recursive: true });
 
   const attachments: NewsAttachment[] = [];
   let order = 0;
@@ -100,16 +97,14 @@ export async function buildNewsAttachmentsFromFormData(
     const mime = file.type || "application/octet-stream";
     const extension = path.extname(originalName) || "";
     const filename = `news-${id}-${Date.now()}${extension}`;
-    const filepath = path.join(uploadsDir, filename);
-
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-    await writeFile(filepath, buffer);
+    const storedUrl = await storeFile(`uploads/news/${filename}`, buffer, contentTypeFor(mime));
 
     attachments.push({
       id,
       kind,
-      url: `/uploads/news/${filename}`,
+      url: storedUrl,
       title: typeof r.title === "string" ? r.title : undefined,
       mime,
       filename: originalName,

@@ -7,7 +7,7 @@ import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/middleware";
 import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
-import { writeFile, mkdir } from "fs/promises";
+import { storeFile } from "@/lib/uploads/storage";
 import path from "path";
 
 // Max file sizes
@@ -71,19 +71,11 @@ async function POST_handler(request: NextRequest) {
       );
     }
 
-    // Write to disk
-    const uploadsDir = path.join(process.cwd(), "public", "uploads", config.subdir);
-    await mkdir(uploadsDir, { recursive: true });
-
     const timestamp = Date.now();
     const ext = path.extname(file.name) || `.${config.docType}`;
     const filename = `${timestamp}${ext}`;
-    const filepath = path.join(uploadsDir, filename);
-
     const bytes = await file.arrayBuffer();
-    await writeFile(filepath, Buffer.from(bytes));
-
-    const url = `/uploads/${config.subdir}/${filename}`;
+    const url = await storeFile(`uploads/${config.subdir}/${filename}`, Buffer.from(bytes), mime);
 
     return NextResponse.json({
       url,

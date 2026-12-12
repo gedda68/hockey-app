@@ -2,9 +2,8 @@
 // Simple file upload endpoint - works immediately without external services
 
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import { join } from "path";
 import { requireAuth } from "@/lib/auth/middleware";
+import { storeFile } from "@/lib/uploads/storage";
 import { safeStem, sniffPublicFile, extensionFor } from "@/lib/uploads/safeUpload";
 
 export async function POST(request: NextRequest) {
@@ -39,16 +38,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create uploads directory if it doesn't exist
-    const uploadsDir = join(process.cwd(), "public", "uploads", "players");
-    await mkdir(uploadsDir, { recursive: true });
-
     // Unique filename with our own extension from the real type
     const randomString = Math.random().toString(36).substring(2, 11);
     const filename = `${Date.now()}-${randomString}-${safeStem(file.name)}.${extensionFor(real)}`;
-    await writeFile(join(uploadsDir, filename), buffer);
-
-    const url = `/uploads/players/${filename}`;
+    const url = await storeFile(`uploads/players/${filename}`, buffer, real);
 
     return NextResponse.json({
       url,
