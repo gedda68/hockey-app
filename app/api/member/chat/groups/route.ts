@@ -9,9 +9,9 @@ import { chatKeyConfigured, openMessage } from "@/lib/chat/crypto";
 import { CHAT_GROUPS, CHAT_MEMBERS, CHAT_MESSAGES, ensureMemberGroups } from "@/lib/chat/groups";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { CreateGroupBody, MAX_GROUP_MEMBERS, canPost, canUsePrivateChat, directGroupId } from "@/lib/chat/rules";
-import { contactIds, nameOf } from "@/lib/chat/contacts";
+import { contactIds, inviteesFor, nameOf } from "@/lib/chat/contacts";
 import { stickerById } from "@/lib/chat/stickers";
-import { chatMemberId, noAuth } from "@/lib/chat/server";
+import { chatMemberId, lockedGroupIds, noAuth } from "@/lib/chat/server";
 
 export async function GET() {
   const me = await chatMemberId();
@@ -26,9 +26,11 @@ export async function GET() {
 
     const invites = places.filter((p) => p.status === "invited" && byId.has(String(p.groupId))).map((p) => ({ groupId: String(p.groupId), name: String(byId.get(String(p.groupId))?.name ?? ""), invitedAt: String(p.joinedAt ?? "") }));
     const active = places.filter((p) => p.status !== "invited" && byId.has(String(p.groupId)));
+    const locked = await lockedGroupIds(db, me, active.map((m) => String(m.groupId)));
     const rows = await Promise.all(active.map(async (m) => {
       const groupId = String(m.groupId);
       const g = byId.get(groupId)!;
+      if (locked.has(groupId)) return { groupId, kind: String(g.kind), name: String(g.kind === "direct" ? m.dmName ?? "Private chat" : g.name ?? ""), role: "member", muted: false, unread: 0, canPost: false, locked: true, last: null };
       const last = await db.collection(CHAT_MESSAGES).find({ groupId, deletedAt: { $exists: false } }).sort({ createdAt: -1 }).limit(1).next();
       const unread = m.muted ? 0 : await db.collection(CHAT_MESSAGES).countDocuments({ groupId, senderId: { $ne: me }, deletedAt: { $exists: false }, createdAt: { $gt: String(m.lastReadAt ?? "") } }, { limit: 100 });
       const sealed = last?.sealed ? openMessage(String(last.sealed), groupId, String(last.messageId)) : null;
@@ -39,7 +41,7 @@ export async function GET() {
       }
       return {
         groupId, kind: String(g.kind), name, role: String(m.role ?? "member"), muted: Boolean(m.muted), unread,
-        canPost: canPost({ isMinor: minor, groupHasStaff: Boolean(g.hasStaff) }),
+        canPost: canPost({ isMinor: minor, groupHasStaff: Boolean(g.hasStaff) }), locked: false,
         last: last ? { senderName: sealed?.n ?? "", preview: sealed?.s ? stickerById(sealed.s)?.glyph ?? "Sticker" : (sealed?.t ?? "").slice(0, 80), createdAt: String(last.createdAt) } : null,
       };
     }));
@@ -64,28 +66,32 @@ async function POST_handler(request: NextRequest) {
     const now = new Date().toISOString();
     await ensureMemberGroups(db, me);
     const known = await contactIds(db, me);
-    const people = async (ids: string[]) => (await members.find({ memberId: { $in: ids } }, { projection: { memberId: 1, personalInfo: 1 } }).toArray())
-      .filter((p) => canUsePrivateChat(p.personalInfo?.dateOfBirth) && known.has(String(p.memberId)) && String(p.memberId) !== me);
 
     if (parsed.data.kind === "direct") {
-      const [other] = await people([parsed.data.memberId]);
-      if (!other) return NextResponse.json({ error: "You can only message people 16 or over who are in a chat with you." }, { status: 403 });
-      const groupId = directGroupId(me, String(other.memberId));
-      await db.collection(CHAT_GROUPS).updateOne({ groupId }, { $setOnInsert: { groupId, kind: "direct", name: "Private chat", pair: [me, String(other.memberId)], hasStaff: true, createdAt: now, createdBy: me } }, { upsert: true });
-      for (const [id, nm] of [[me, other], [String(other.memberId), mine]] as const) {
-        await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: id }, { $setOnInsert: { groupId, memberId: id, joinedAt: now, lastReadAt: now, muted: false }, $set: { role: "member", status: "active", dmName: nameOf(nm, true) } }, { upsert: true });
+      const otherId = parsed.data.memberId;
+      if (!known.has(otherId) || otherId === me) return NextResponse.json({ error: "You can only message people who are in a chat with you." }, { status: 403 });
+      const { adds } = await inviteesFor(db, [otherId]);
+      if (!adds.some((a) => a.memberId === otherId)) return NextResponse.json({ error: "That person can't be messaged: they're under 16 with no parent or guardian on record, or too young." }, { status: 403 });
+      const other = await members.findOne({ memberId: otherId }, { projection: { personalInfo: 1 } });
+      const groupId = directGroupId(me, otherId);
+      await db.collection(CHAT_GROUPS).updateOne({ groupId }, { $setOnInsert: { groupId, kind: "direct", name: "Private chat", pair: [me, otherId], hasStaff: true, createdAt: now, createdBy: me } }, { upsert: true });
+      const base = { joinedAt: now, lastReadAt: now, muted: false };
+      await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: me }, { $setOnInsert: { groupId, memberId: me, ...base }, $set: { role: "member", status: "active", dmName: nameOf(other, true) } }, { upsert: true });
+      // The other person, and a child's parents or guardians, are invited and join when they accept.
+      for (const a of adds) {
+        await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: a.memberId }, { $setOnInsert: { groupId, memberId: a.memberId, ...base, role: a.role, status: "invited", invitedBy: me, dmName: nameOf(mine, true) } }, { upsert: true });
       }
-      return NextResponse.json({ ok: true, groupId });
+      return NextResponse.json({ ok: true, groupId, waitingForGuardian: adds.some((x) => x.role === "guardian") });
     }
 
-    const invitees = (await people(parsed.data.memberIds.slice(0, MAX_GROUP_MEMBERS))).map((p) => String(p.memberId));
+    const { adds } = await inviteesFor(db, [...new Set(parsed.data.memberIds.filter((id) => known.has(id) && id !== me))].slice(0, MAX_GROUP_MEMBERS), new Set([me]));
     const groupId = `grp-${randomUUID()}`;
     await db.collection(CHAT_GROUPS).insertOne({ groupId, kind: "group", name: parsed.data.name, hasStaff: true, createdAt: now, createdBy: me });
     await db.collection(CHAT_MEMBERS).insertOne({ groupId, memberId: me, role: "moderator", status: "active", joinedAt: now, lastReadAt: now, muted: false });
-    for (const id of invitees) {
-      await db.collection(CHAT_MEMBERS).insertOne({ groupId, memberId: id, role: "member", status: "invited", invitedBy: me, joinedAt: now, lastReadAt: now, muted: false });
+    for (const a of adds) {
+      await db.collection(CHAT_MEMBERS).insertOne({ groupId, memberId: a.memberId, role: a.role, status: "invited", invitedBy: me, joinedAt: now, lastReadAt: now, muted: false });
     }
-    return NextResponse.json({ ok: true, groupId, invited: invitees.length });
+    return NextResponse.json({ ok: true, groupId, invited: adds.length });
   } catch (e) {
     console.error("POST /api/member/chat/groups:", e);
     return NextResponse.json({ error: "Couldn't start that chat" }, { status: 500 });

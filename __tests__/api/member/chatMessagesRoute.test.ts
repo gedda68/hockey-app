@@ -17,7 +17,8 @@ import { PATCH } from "@/app/api/member/chat/groups/[groupId]/messages/[messageI
 const ctx = { params: Promise.resolve({ groupId: "g1" }) };
 const req = (method: string, body?: unknown) => new NextRequest("http://localhost/x", { method, body: body ? JSON.stringify(body) : undefined, headers: { "content-type": "application/json" } });
 const adult = { personalInfo: { firstName: "Alex", lastName: "Jones", dateOfBirth: "1985-01-01" } };
-const kid = { personalInfo: { firstName: "Sam", lastName: "Kelly", dateOfBirth: "2015-01-01" } };
+const kid = { memberId: "M1", personalInfo: { firstName: "Sam", lastName: "Kelly", dateOfBirth: "2015-01-01", relatedMembers: [{ memberId: "MUM", relationshipType: "mother" }] } };
+const guardianIn = (yes: boolean) => col("chat_members").find.mockReturnValue({ toArray: async () => (yes ? [{ groupId: "g1" }] : []) });
 
 function setup(profile: unknown, hasStaff = true, role = "member") {
   col("chat_members").findOne.mockResolvedValue({ groupId: "g1", memberId: "M1", role });
@@ -61,7 +62,18 @@ describe("chat messages API", () => {
     expect(col("chat_messages").insertOne).not.toHaveBeenCalled();
   });
 
+  it("shuts an under-16 out of a chat until a parent or guardian is in it", async () => {
+    setup(kid, true);
+    guardianIn(false);
+    expect((await POST(req("POST", { text: "hi" }), ctx)).status).toBe(404);
+    expect((await GET(req("GET"), ctx)).status).toBe(404);
+    expect(col("chat_messages").insertOne).not.toHaveBeenCalled();
+    guardianIn(true);
+    expect((await POST(req("POST", { text: "hi" }), ctx)).status).toBe(200);
+  });
+
   it("keeps young players out of a team chat with no adult staff, and labels them by initial", async () => {
+    guardianIn(true);
     setup(kid, false);
     expect((await POST(req("POST", { text: "hi" }), ctx)).status).toBe(403);
     setup(kid, true);

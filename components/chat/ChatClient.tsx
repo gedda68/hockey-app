@@ -7,7 +7,7 @@ import { splitLinks } from "@/lib/chat/links";
 import type { ChatMessageView } from "@/lib/chat/server";
 import { MembersPanel, NewChatPanel } from "@/components/chat/ChatPanels";
 
-type GroupRow = { groupId: string; kind: string; name: string; role: string; muted: boolean; unread: number; canPost: boolean; last: { senderName: string; preview: string; createdAt: string } | null };
+type GroupRow = { groupId: string; kind: string; name: string; role: string; muted: boolean; unread: number; canPost: boolean; locked?: boolean; last: { senderName: string; preview: string; createdAt: string } | null };
 type Thread = { group: { groupId: string; name: string; role: string; muted: boolean }; canPost: boolean; encrypted: boolean; messages: ChatMessageView[] };
 
 const api = (path: string, init?: RequestInit) => fetch(`/api/member/chat${path}`, { credentials: "include", cache: "no-store", headers: { "Content-Type": "application/json" }, ...init });
@@ -119,7 +119,7 @@ export default function ChatClient() {
                 <span aria-hidden className="text-lg">{g.kind === "club" ? "🏢" : g.kind === "direct" ? "👤" : g.kind === "group" ? "👥" : "🏑"}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-black text-slate-900">{g.name}</span>
-                  <span className="block truncate text-xs text-slate-500">{g.last ? `${g.last.senderName ? `${g.last.senderName}: ` : ""}${g.last.preview}` : "No messages yet"}</span>
+                  <span className="block truncate text-xs text-slate-500">{g.locked ? "Waiting for a parent or guardian to join" : g.last ? `${g.last.senderName ? `${g.last.senderName}: ` : ""}${g.last.preview}` : "No messages yet"}</span>
                 </span>
                 {g.unread > 0 && <span aria-label={`${g.unread} unread`} className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-black text-white">{g.unread > 99 ? "99+" : g.unread}</span>}
               </button>
@@ -132,7 +132,7 @@ export default function ChatClient() {
         {panel === "new" ? (
           <div className="p-3"><NewChatPanel onClose={() => setPanel(null)} onDone={(id) => { loadGroups(); pick(id); }} /></div>
         ) : !open || !thread ? (
-          <p className="m-auto p-6 text-sm text-slate-500">{open ? "Loading…" : "Pick a chat"}</p>
+          <p className="m-auto max-w-sm p-6 text-center text-sm text-slate-500">{open && groups.find((g) => g.groupId === open)?.locked ? "Players under 16 can only be in a chat while a parent or guardian is in it too. This chat opens once one of them joins." : open ? "Loading…" : "Pick a chat"}</p>
         ) : (
           <>
             <header className="flex items-center gap-2 border-b border-slate-100 px-3 py-2">

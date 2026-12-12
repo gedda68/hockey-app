@@ -27,7 +27,7 @@ async function PATCH_handler(request: NextRequest, { params }: { params: Promise
     return NextResponse.json({ ok: true });
   }
 
-  const place = await membershipOf(db, groupId, me);
+  const place = await membershipOf(db, groupId, me, { allowLocked: true });
   if (!place) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if ("muted" in a) {
     await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: me }, { $set: { muted: a.muted } });

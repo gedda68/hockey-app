@@ -20,6 +20,7 @@ import { PATCH as setRole, DELETE as removeMember } from "@/app/api/member/chat/
 
 const req = (method: string, body?: unknown) => new NextRequest("http://localhost/x", { method, body: body ? JSON.stringify(body) : undefined, headers: { "content-type": "application/json" } });
 const person = (id: string, dob: string) => ({ memberId: id, personalInfo: { firstName: id, lastName: "Smith", dateOfBirth: dob } });
+const kid = { ...person("KID", "2016-01-01"), personalInfo: { ...person("KID", "2016-01-01").personalInfo, relatedMembers: [{ memberId: "MUM", relationshipType: "mother" }] } };
 const arr = (rows: unknown[]) => ({ toArray: async () => rows, limit: () => ({ toArray: async () => rows }) });
 
 beforeEach(() => {
@@ -27,31 +28,45 @@ beforeEach(() => {
   contacts.ids = new Set(["ADULT", "TEEN", "KID"]);
   for (const c of Object.values(cols)) Object.values(c).forEach((f) => f.mockReset());
   col("members").findOne.mockResolvedValue(person("ME", "1985-01-01"));
-  col("members").find.mockReturnValue(arr([person("ADULT", "1990-01-01"), person("TEEN", "2009-01-01"), person("KID", "2016-01-01")]));
+  col("members").find.mockReturnValue(arr([person("ADULT", "1990-01-01"), person("TEEN", "2009-01-01"), kid]));
 });
 
 describe("starting chats", () => {
   it("makes a group with me as administrator and invites only contacts aged 16+", async () => {
     const res = await createChat(req("POST", { kind: "group", name: "Social", memberIds: ["ADULT", "TEEN", "KID", "STRANGER"] }));
     const j = await res.json();
-    expect(j.invited).toBe(2);
+    expect(j.invited).toBe(4); // adult, teen, the child and the child's mother
     expect(col("chat_members").insertOne.mock.calls[0][0]).toMatchObject({ memberId: "ME", role: "moderator", status: "active" });
     const invited = col("chat_members").insertOne.mock.calls.slice(1).map((c) => c[0]);
-    expect(invited.map((d) => d.memberId).sort()).toEqual(["ADULT", "TEEN"]);
+    expect(invited.map((d) => d.memberId).sort()).toEqual(["ADULT", "KID", "MUM", "TEEN"]);
+    expect(invited.find((d) => d.memberId === "MUM")?.role).toBe("guardian");
     expect(invited.every((d) => d.status === "invited")).toBe(true);
+  });
+  it("skips a child with no parent or guardian on record", async () => {
+    col("members").find.mockReturnValue(arr([person("KID", "2016-01-01")]));
+    const j = await (await createChat(req("POST", { kind: "group", name: "Social", memberIds: ["KID"] }))).json();
+    expect(j.invited).toBe(0);
   });
   it("won't let someone under 16 start chats or groups", async () => {
     col("members").findOne.mockResolvedValue(person("ME", "2014-01-01"));
     expect((await createChat(req("POST", { kind: "group", name: "x", memberIds: [] }))).status).toBe(403);
     expect(col("chat_groups").insertOne).not.toHaveBeenCalled();
   });
-  it("opens a private chat only with a 16+ contact", async () => {
-    col("members").find.mockReturnValue(arr([person("KID", "2016-01-01")]));
-    expect((await createChat(req("POST", { kind: "direct", memberId: "KID" }))).status).toBe(403);
+  it("opens a private chat with a 16+ contact, who is invited", async () => {
     col("members").find.mockReturnValue(arr([person("TEEN", "2009-01-01")]));
+    col("members").findOne.mockResolvedValue(person("ME", "1985-01-01"));
     const j = await (await createChat(req("POST", { kind: "direct", memberId: "TEEN" }))).json();
     expect(j.groupId).toBe("dm:ME:TEEN");
-    expect(col("chat_members").updateOne).toHaveBeenCalledTimes(2);
+    expect(j.waitingForGuardian).toBe(false);
+  });
+  it("a private chat with a child under 16 invites their parent or guardian too, and refuses if none is on record", async () => {
+    col("members").find.mockReturnValue(arr([kid]));
+    const j = await (await createChat(req("POST", { kind: "direct", memberId: "KID" }))).json();
+    expect(j.waitingForGuardian).toBe(true);
+    const roles = col("chat_members").updateOne.mock.calls.map((c) => [c[0].memberId, c[1].$setOnInsert?.role]);
+    expect(roles).toContainEqual(["MUM", "guardian"]);
+    col("members").find.mockReturnValue(arr([person("KID", "2016-01-01")]));
+    expect((await createChat(req("POST", { kind: "direct", memberId: "KID" }))).status).toBe(403);
   });
 });
 
@@ -71,8 +86,9 @@ describe("administrators and members", () => {
     asRole("moderator", ["ME"]);
     col("chat_members").find.mockReturnValue(arr([]));
     col("chat_members").countDocuments.mockResolvedValue(3);
-    col("members").find.mockReturnValue(arr([person("ADULT", "1990-01-01"), person("KID", "2016-01-01")]));
-    const j = await (await addMembers(req("POST", { memberIds: ["ADULT", "KID"] }), gctx)).json();
+    col("members").find.mockReturnValue(arr([person("ADULT", "1990-01-01"), person("NOGUARDIAN", "2016-01-01")]));
+    contacts.ids = new Set(["ADULT", "NOGUARDIAN"]);
+    const j = await (await addMembers(req("POST", { memberIds: ["ADULT", "NOGUARDIAN"] }), gctx)).json();
     expect(j.invited).toBe(1);
     expect(col("chat_members").updateOne.mock.calls[0][1].$set).toMatchObject({ memberId: "ADULT", status: "invited" });
   });

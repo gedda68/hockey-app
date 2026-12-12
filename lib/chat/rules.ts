@@ -102,3 +102,10 @@ export const GroupPatchBody = z.union([
   z.object({ respond: z.enum(["accept", "decline"]) }).strict(),
   z.object({ name: z.string().trim().min(1).max(60) }).strict(),
 ]);
+
+/** Under-16s are only in a chat while one of their parents or guardians is in it too. Unknown age is not treated as under 16. */
+export const MIN_UNSUPERVISED_AGE = 16;
+export function needsGuardian(dateOfBirth: unknown, now?: Date): boolean {
+  const a = ageOf(dateOfBirth, now);
+  return a !== null && a < MIN_UNSUPERVISED_AGE;
+}
