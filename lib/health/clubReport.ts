@@ -2,6 +2,8 @@
 import type { Db } from "mongodb";
 import { memberBelongsToClubFilter } from "@/lib/rosters/memberClubQuery";
 import { assessClub, type ClubHealth } from "@/lib/health/clubHealth";
+import { guardianIdsFor } from "@/lib/access/guardians";
+import { needsGuardian } from "@/lib/chat/rules";
 import { assessCompliance } from "@/lib/health/compliance";
 
 export async function buildClubHealth(db: Db, clubId: string): Promise<ClubHealth> {
@@ -23,5 +25,11 @@ export async function buildClubHealth(db: Db, clubId: string): Promise<ClubHealt
   void coachIds;
   const extra = assessCompliance({ credentials, staff, members, consents, privacyRequests, incidents });
   const staffHoldings = holders.flatMap((h) => ((h.roleHoldings ?? []) as Record<string, unknown>[]).filter((x) => x.orgId === clubId));
-  return assessClub({ members, teams, openIncidents, staffHoldings, extra });
+  // Under-16s chat can't place anywhere: nobody on record it could invite with them.
+  const chatNoGuardian = new Set<string>();
+  for (const m of members) {
+    if (!needsGuardian(m.personalInfo?.dateOfBirth)) continue;
+    if (!(await guardianIdsFor(db, m)).length) chatNoGuardian.add(String(m.memberId));
+  }
+  return assessClub({ members, teams, openIncidents, staffHoldings, extra, chatNoGuardian });
 }

@@ -11,7 +11,7 @@ export type Severity = "high" | "medium" | "low";
 export type CheckId =
   | "missing-dob" | "missing-contact" | "missing-emergency" | "minor-no-guardian" | "blue-card"
   | "duplicates" | "expired-membership" | "empty-team" | "team-staff" | "open-incidents"
-  | "staff-child-safety" | "credential-expiry" | "credential-pending" | "child-consent" | "privacy-overdue" | "breach-open";
+  | "chat-no-guardian" | "staff-child-safety" | "credential-expiry" | "credential-pending" | "child-consent" | "privacy-overdue" | "breach-open";
 
 export interface Issue { check: CheckId; memberId?: string; teamId?: string; name: string; detail: string }
 export interface CheckResult { id: CheckId; title: string; severity: Severity; why: string; count: number; issues: Issue[] }
@@ -51,11 +51,11 @@ export function teamStaffing(team: Doc, holdings: Doc[], now: Date): { coach: bo
   return { coach, manager };
 }
 
-export function assessClub(input: { members: Doc[]; teams: Doc[]; openIncidents?: number; now?: Date; /** Coach/manager holdings at the club; leave out to skip the staffing check. */ staffHoldings?: Doc[]; /** Compliance checks from assessCompliance, shown alongside the data-quality ones. */ extra?: CheckResult[] }): ClubHealth {
+export function assessClub(input: { members: Doc[]; teams: Doc[]; openIncidents?: number; now?: Date; /** Coach/manager holdings at the club; leave out to skip the staffing check. */ staffHoldings?: Doc[]; /** Compliance checks from assessCompliance, shown alongside the data-quality ones. */ extra?: CheckResult[]; /** Under-16s with no parent or guardian that chat can invite with them (worked out by the loader). */ chatNoGuardian?: Set<string> }): ClubHealth {
   const now = input.now ?? new Date();
   const active = input.members.filter(isActive);
   const buckets: Record<string, Issue[]> = {
-    "missing-dob": [], "missing-contact": [], "missing-emergency": [], "minor-no-guardian": [], "blue-card": [],
+    "missing-dob": [], "missing-contact": [], "missing-emergency": [], "minor-no-guardian": [], "chat-no-guardian": [], "blue-card": [],
     duplicates: [], "expired-membership": [], "empty-team": [], "team-staff": [], "open-incidents": [],
   };
   const add = (check: CheckId, m: Doc, detail: string) => buckets[check].push({ check, memberId: String(m.memberId ?? ""), name: nameOf(m), detail });
@@ -68,6 +68,7 @@ export function assessClub(input: { members: Doc[]; teams: Doc[]; openIncidents?
     // Newer records keep a list; imports also write a single legacy `contact.emergencyContact`.
     const ec = [...(Array.isArray(m?.emergencyContacts) ? m.emergencyContacts : []), ...(m?.contact?.emergencyContact ? [m.contact.emergencyContact] : [])];
     if (!ec.some((c: Doc) => !blank(c?.name) && (!blank(c?.phone) || !blank(c?.mobile)))) add("missing-emergency", m, "No emergency contact with a phone number");
+    if (input.chatNoGuardian?.has(String(m.memberId))) add("chat-no-guardian", m, "Under 16 with no linked parent or guardian, so they can't be in any chat");
     if (minor && !hasGuardian(m)) add("minor-no-guardian", m, "Under 18 with no linked parent or guardian");
     if (requiresBlueCard(m, now)) {
       const s = blueCardStatus(m.blueCard, now);
@@ -102,6 +103,7 @@ export function assessClub(input: { members: Doc[]; teams: Doc[]; openIncidents?
 
   const defs: Omit<CheckResult, "count" | "issues">[] = [
     { id: "minor-no-guardian", title: "Juniors without a guardian", severity: "high", why: "A parent or guardian must be linked to approve roles and be reached in an emergency." },
+    { id: "chat-no-guardian", title: "Under-16s who can't use chat", severity: "medium", why: "Players under 16 can only be in a chat while a parent or guardian is in it too. Link a parent or guardian on their record (relationship parent/guardian, or the family's primary contact)." },
     { id: "blue-card", title: "Blue card problems", severity: "high", why: "People in non-player roles over 15 need a valid blue card." },
     { id: "missing-emergency", title: "No emergency contact", severity: "high", why: "Needed if someone is hurt at training or a match." },
     { id: "open-incidents", title: "Open incident reports", severity: "medium", why: "Reports should be reviewed and closed." },
