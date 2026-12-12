@@ -33,9 +33,11 @@ for (const size of SIZES) {
   }
 }
 
-for (const path of PAGES) {
-  test(`${path} fits a phone screen`, async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
+// 375 is a current phone; 320 is the smallest still in use (older iPhones, small Androids), the width WCAG reflow is judged at.
+const PHONES = [{ name: "phone", width: 375, height: 667 }, { name: "small phone", width: 320, height: 568 }];
+for (const phone of PHONES) for (const path of PAGES) {
+  test(`${path} fits a ${phone.name} screen`, async ({ page }) => {
+    await page.setViewportSize({ width: phone.width, height: phone.height });
     await open(page, path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "page scrolls sideways on a phone").toBeLessThanOrEqual(1);
