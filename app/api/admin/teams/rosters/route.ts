@@ -2,6 +2,7 @@
 // GET  — list rosters (filtered by season / clubId)
 // POST — create a new roster
 
+import { maskRosterStaff } from "@/lib/coaching/wwccNumber";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
@@ -107,6 +108,7 @@ export async function GET(request: NextRequest) {
       isSuperAdmin,
     };
 
+    for (const r of rosters) maskRosterStaff(r); // card numbers never leave the server in full
     return NextResponse.json({ rosters, userAccess });
   } catch (error: unknown) {
     console.error("Error fetching rosters:", error);

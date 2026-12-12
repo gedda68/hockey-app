@@ -1,5 +1,6 @@
 // PATCH/DELETE .../staff/[staffId] — Epic G validated PATCH fields.
 
+import { sealWwcc } from "@/lib/coaching/wwccNumber";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -83,8 +84,9 @@ async function PATCH_handler(
       assign("qualifications", body.qualifications);
     if (body.staffRoleCode !== undefined)
       assign("staffRoleCode", body.staffRoleCode);
-    if (body.wwccCardNumber !== undefined)
-      assign("wwccCardNumber", body.wwccCardNumber);
+    // An empty number means "leave it as it is": the screen never receives the stored number to send back.
+    if (typeof body.wwccCardNumber === "string" && body.wwccCardNumber.trim())
+      assign("wwccCardNumber", sealWwcc(body.wwccCardNumber));
     if (body.wwccExpiresAt !== undefined)
       assign("wwccExpiresAt", body.wwccExpiresAt);
     if (body.showEmailOnPublicSite !== undefined)
