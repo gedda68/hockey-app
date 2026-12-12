@@ -1,5 +1,6 @@
 // POST — privacy-safe site statistics: a page view, an outbound link click or a player profile view, counted per day
 // for the club or association whose site it is (worked out from the host). No visitor is identified.
+import { namablePlayerIds } from "@/lib/analytics/namedPlayers";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import clientPromise from "@/lib/mongodb";
@@ -29,11 +30,12 @@ export async function POST(request: NextRequest) {
     const { kind } = parsed.data;
     const ref = kind === "page" ? cleanPath(parsed.data.path) : kind === "link" ? cleanLink(parsed.data.url) : cleanMemberId(parsed.data.memberId);
     if (!ref) return NextResponse.json({ error: "Nothing to count" }, { status: 400 });
+    const db = (await clientPromise).db(dbName());
     const tenant = await resolvePublicTenantFromRequest(request);
     if (!tenant) return NextResponse.json({ ok: true, counted: false });
+    if (kind === "player" && !(await namablePlayerIds(db, [ref])).has(ref)) return NextResponse.json({ ok: true, counted: false }); // children, unknown ages and protected members are never recorded by name
     const day = utcDayString(), now = new Date().toISOString();
     const label = cleanLabel(parsed.data.label), division = cleanLabel(parsed.data.division);
-    const db = (await clientPromise).db(dbName());
     await db.collection(SITE_STATS_COLLECTION).updateOne(
       { scopeType: tenant.kind, scopeId: tenant.id, kind, ref, day },
       { $inc: { count: 1 }, $set: { updatedAt: now, ...(label ? { label } : {}), ...(division ? { division } : {}) }, $setOnInsert: { createdAt: now } },
