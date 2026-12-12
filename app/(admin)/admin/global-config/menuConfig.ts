@@ -16,7 +16,7 @@ export interface MenuItem {
   description?: string;
   badge?: string;
   /** A live count shown beside the label: "following" = unread live updates for things the member follows. */
-  liveBadge?: "following";
+  liveBadge?: "following" | "chat";
   color?: string;
   /**
    * Sidebar grouping key (top-level items only). Render order follows MENU_SECTION_ORDER
@@ -1030,6 +1030,15 @@ export const menuConfig: MenuItem[] = [
     color: "from-yellow-400 to-yellow-500",
     section: "personal",
     liveBadge: "following",
+  },
+  {
+    label: "Chat",
+    href: "/admin/chat",
+    icon: "💬",
+    description: "Team and club chats, with emoji, stickers and links",
+    color: "from-violet-400 to-violet-500",
+    section: "personal",
+    liveBadge: "chat",
   },
   {
     label: "Notifications",
