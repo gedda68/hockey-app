@@ -49,7 +49,7 @@ export function decryptChat(stored: string, groupId: string, messageId: string):
 }
 
 /** What goes inside the encrypted part of a message. Everything a reader would call "the message". */
-export type SealedMessage = { t: string; n: string; s?: string; l?: { u: string; h: string }[] };
+export type SealedMessage = { t: string; n: string; s?: string; i?: string; l?: { u: string; h: string }[] };
 export const sealMessage = (m: SealedMessage, groupId: string, messageId: string) => encryptChat(JSON.stringify(m), groupId, messageId);
 export function openMessage(stored: string, groupId: string, messageId: string): SealedMessage | null {
   try {
@@ -58,4 +58,27 @@ export function openMessage(stored: string, groupId: string, messageId: string):
   } catch {
     return null;
   }
+}
+
+// ── Pictures ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Same key scheme as messages: bytes = keyId(8 ascii) + iv(12) + tag(16) + ciphertext, bound to the group and picture id.
+
+export function encryptBytes(plain: Buffer, groupId: string, attachmentId: string): Buffer {
+  const [current] = ring();
+  if (!current) throw new Error("CHAT_ENCRYPTION_KEY is not set (use a random string of 32 or more characters)");
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", derive(current.secret, groupId), iv);
+  c.setAAD(Buffer.from(`${groupId}:${attachmentId}`));
+  const enc = Buffer.concat([c.update(plain), c.final()]);
+  return Buffer.concat([Buffer.from(current.id, "ascii"), iv, c.getAuthTag(), enc]);
+}
+
+export function decryptBytes(stored: Buffer, groupId: string, attachmentId: string): Buffer {
+  if (stored.length < 8 + 12 + 16) throw new Error("Stored picture is malformed");
+  const key = ring().find((k) => k.id === stored.subarray(0, 8).toString("ascii"));
+  if (!key) throw new Error("No key available for this picture");
+  const d = createDecipheriv("aes-256-gcm", derive(key.secret, groupId), stored.subarray(8, 20));
+  d.setAAD(Buffer.from(`${groupId}:${attachmentId}`));
+  d.setAuthTag(stored.subarray(20, 36));
+  return Buffer.concat([d.update(stored.subarray(36)), d.final()]);
 }

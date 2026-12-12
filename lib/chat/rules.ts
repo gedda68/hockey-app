@@ -32,12 +32,13 @@ export const MessageBody = z
   .object({
     text: z.string().max(MAX_MESSAGE_CHARS).optional(),
     stickerId: z.string().trim().max(40).optional(),
+    imageId: z.string().trim().max(80).optional(),
     replyTo: z.string().trim().max(80).optional(),
   })
   .strict()
   .superRefine((v, ctx) => {
     const text = (v.text ?? "").trim();
-    if (!text && !v.stickerId) ctx.addIssue({ code: "custom", message: "Write something or pick a sticker" });
+    if (!text && !v.stickerId && !v.imageId) ctx.addIssue({ code: "custom", message: "Write something, pick a sticker or add a picture" });
     if (v.stickerId && !stickerById(v.stickerId)) ctx.addIssue({ code: "custom", path: ["stickerId"], message: "Unknown sticker" });
   });
 
