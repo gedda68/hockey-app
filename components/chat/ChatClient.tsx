@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { EMOJI_SET, QUICK_REACTIONS, STICKERS, MAX_MESSAGE_CHARS } from "@/lib/chat/stickers";
 import { splitLinks } from "@/lib/chat/links";
 import type { ChatMessageView } from "@/lib/chat/server";
+import { MembersPanel, NewChatPanel } from "@/components/chat/ChatPanels";
 
 type GroupRow = { groupId: string; kind: string; name: string; role: string; muted: boolean; unread: number; canPost: boolean; last: { senderName: string; preview: string; createdAt: string } | null };
 type Thread = { group: { groupId: string; name: string; role: string; muted: boolean }; canPost: boolean; encrypted: boolean; messages: ChatMessageView[] };
@@ -29,6 +30,9 @@ function Text({ text }: { text: string }) {
 /** Team and club chats: a list of chats on the left (or its own screen on a phone) and the conversation on the right. */
 export default function ChatClient() {
   const [groups, setGroups] = useState<GroupRow[] | null>(null);
+  const [invites, setInvites] = useState<{ groupId: string; name: string }[]>([]);
+  const [canStartPrivate, setCanStartPrivate] = useState(false);
+  const [panel, setPanel] = useState<"new" | "members" | null>(null);
   const [encrypted, setEncrypted] = useState(true);
   const [open, setOpen] = useState<string | null>(null);
   const [thread, setThread] = useState<Thread | null>(null);
@@ -40,7 +44,7 @@ export default function ChatClient() {
   const bottom = useRef<HTMLDivElement>(null);
 
   const loadGroups = useCallback(() => {
-    api("/groups").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { setGroups(j.groups); setEncrypted(j.encrypted !== false); } }).catch(() => undefined);
+    api("/groups").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { setGroups(j.groups); setInvites(j.invites ?? []); setCanStartPrivate(Boolean(j.canStartPrivate)); setEncrypted(j.encrypted !== false); } }).catch(() => undefined);
   }, []);
   const loadThread = useCallback((id: string) => {
     api(`/groups/${encodeURIComponent(id)}/messages`).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setThread(j); }).catch(() => undefined);
@@ -56,7 +60,7 @@ export default function ChatClient() {
   const count = thread?.messages.length ?? 0;
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [count, open]);
 
-  const pick = (id: string) => { setOpen(id); setThread(null); setReply(null); setTray(null); setMenuFor(null); window.dispatchEvent(new Event("chat-read")); };
+  const pick = (id: string) => { setPanel(null); setOpen(id); setThread(null); setReply(null); setTray(null); setMenuFor(null); window.dispatchEvent(new Event("chat-read")); };
   const send = async (payload: { text?: string; stickerId?: string }) => {
     if (!open || busy) return;
     setBusy(true);
@@ -73,6 +77,11 @@ export default function ChatClient() {
     if (done) toast.success(done);
     setMenuFor(null); loadThread(open);
   };
+  const respond = async (groupId: string, answer: "accept" | "decline") => {
+    await api(`/groups/${encodeURIComponent(groupId)}`, { method: "PATCH", body: JSON.stringify({ respond: answer }) });
+    loadGroups(); window.dispatchEvent(new Event("chat-read"));
+    if (answer === "accept") pick(groupId);
+  };
   const mute = async () => {
     if (!open || !thread) return;
     await api(`/groups/${encodeURIComponent(open)}`, { method: "PATCH", body: JSON.stringify({ muted: !thread.group.muted }) });
@@ -80,7 +89,7 @@ export default function ChatClient() {
   };
 
   if (groups === null) return <p className="p-4 text-sm text-slate-600">Loading chats…</p>;
-  if (groups.length === 0) {
+  if (groups.length === 0 && invites.length === 0 && !canStartPrivate) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
         <p className="font-black text-slate-900">No chats yet</p>
@@ -93,12 +102,21 @@ export default function ChatClient() {
   return (
     <div className="grid min-h-[70vh] gap-3 md:grid-cols-[18rem_1fr]">
       <aside className={`${open ? "hidden md:block" : ""} rounded-2xl border border-slate-200 bg-white p-2`}>
-        <p className="px-2 pb-2 pt-1 text-xs font-black uppercase tracking-widest text-slate-500">Chats</p>
+        <div className="flex items-center px-2 pb-2 pt-1">
+          <p className="flex-1 text-xs font-black uppercase tracking-widest text-slate-500">Chats</p>
+          {canStartPrivate && <button type="button" onClick={() => { setPanel("new"); setOpen(null); }} className="rounded-lg bg-[var(--brand-ink,#06054e)] px-2.5 py-1 text-xs font-black text-white">+ New</button>}
+        </div>
+        {invites.map((i) => (
+          <div key={i.groupId} className="mb-1 rounded-xl border border-yellow-300 bg-yellow-50 p-2">
+            <p className="text-sm font-black text-slate-900">Invited to {i.name}</p>
+            <div className="mt-1 flex gap-2"><button type="button" onClick={() => respond(i.groupId, "accept")} className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-black text-white">Join</button><button type="button" onClick={() => respond(i.groupId, "decline")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">Decline</button></div>
+          </div>
+        ))}
         <ul className="space-y-1">
           {groups.map((g) => (
             <li key={g.groupId}>
               <button type="button" onClick={() => pick(g.groupId)} className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-slate-50 ${open === g.groupId ? "bg-slate-100" : ""}`}>
-                <span aria-hidden className="text-lg">{g.kind === "club" ? "🏢" : "🏑"}</span>
+                <span aria-hidden className="text-lg">{g.kind === "club" ? "🏢" : g.kind === "direct" ? "👤" : g.kind === "group" ? "👥" : "🏑"}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-black text-slate-900">{g.name}</span>
                   <span className="block truncate text-xs text-slate-500">{g.last ? `${g.last.senderName ? `${g.last.senderName}: ` : ""}${g.last.preview}` : "No messages yet"}</span>
@@ -110,8 +128,10 @@ export default function ChatClient() {
         </ul>
       </aside>
 
-      <section className={`${open ? "" : "hidden md:flex"} flex min-h-[70vh] flex-col rounded-2xl border border-slate-200 bg-white`}>
-        {!open || !thread ? (
+      <section className={`${open || panel ? "" : "hidden md:flex"} flex min-h-[70vh] flex-col rounded-2xl border border-slate-200 bg-white`}>
+        {panel === "new" ? (
+          <div className="p-3"><NewChatPanel onClose={() => setPanel(null)} onDone={(id) => { loadGroups(); pick(id); }} /></div>
+        ) : !open || !thread ? (
           <p className="m-auto p-6 text-sm text-slate-500">{open ? "Loading…" : "Pick a chat"}</p>
         ) : (
           <>
@@ -119,9 +139,11 @@ export default function ChatClient() {
               <button type="button" onClick={() => setOpen(null)} className="rounded-lg px-2 py-1 text-sm font-bold text-slate-600 md:hidden" aria-label="Back to chats">←</button>
               <h2 className="min-w-0 flex-1 truncate font-black text-slate-900">{thread.group.name}</h2>
               <span title="Messages are stored encrypted" className="text-xs font-bold text-emerald-700">🔒 Encrypted</span>
+              <button type="button" onClick={() => setPanel(panel === "members" ? null : "members")} className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold text-slate-700">People</button>
               <button type="button" onClick={mute} className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold text-slate-700">{thread.group.muted ? "Unmute" : "Mute"}</button>
             </header>
 
+            {panel === "members" && <div className="border-b border-slate-100 p-3"><MembersPanel groupId={open} name={thread.group.name} onClose={() => setPanel(null)} onLeft={() => { setPanel(null); setOpen(null); setThread(null); loadGroups(); }} /></div>}
             <ul className="flex-1 space-y-2 overflow-y-auto p-3" aria-live="polite">
               {thread.messages.length === 0 && <li className="p-6 text-center text-sm text-slate-500">No messages yet. Say g&apos;day.</li>}
               {thread.messages.map((m) => (

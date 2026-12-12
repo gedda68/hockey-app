@@ -83,7 +83,10 @@ export async function wantedGroups(db: Db, memberId: string): Promise<{ wanted: 
 export async function ensureMemberGroups(db: Db, memberId: string): Promise<{ wanted: Wanted[]; minor: boolean; first: unknown; last: unknown }> {
   const res = await wantedGroups(db, memberId);
   const now = new Date().toISOString();
+  // Someone an administrator took out of a team chat by hand stays out, even though the roster would add them.
+  const out = new Set((await db.collection(CHAT_MEMBERS).find({ memberId, status: "removed" }, { projection: { groupId: 1 } }).toArray()).map((m) => String(m.groupId)));
   for (const w of res.wanted) {
+    if (out.has(w.groupId)) continue;
     await db.collection(CHAT_GROUPS).updateOne(
       { groupId: w.groupId },
       { $setOnInsert: { groupId: w.groupId, kind: w.kind, createdAt: now }, $set: { name: w.name, clubId: w.clubId, season: w.season, hasStaff: w.hasStaff, auto: true } },
@@ -91,10 +94,12 @@ export async function ensureMemberGroups(db: Db, memberId: string): Promise<{ wa
     );
     await db.collection(CHAT_MEMBERS).updateOne(
       { groupId: w.groupId, memberId },
-      { $setOnInsert: { groupId: w.groupId, memberId, joinedAt: now, lastReadAt: now, muted: false }, $set: { role: w.role, auto: true } },
+      { $setOnInsert: { groupId: w.groupId, memberId, joinedAt: now, lastReadAt: now, muted: false, status: "active", role: w.role }, $set: { auto: true } },
       { upsert: true },
     );
+    // The roster decides coach/manager = administrator, unless an administrator set this person's role by hand.
+    await db.collection(CHAT_MEMBERS).updateOne({ groupId: w.groupId, memberId, manualRole: { $ne: true } }, { $set: { role: w.role } });
   }
-  await db.collection(CHAT_MEMBERS).deleteMany({ memberId, auto: true, groupId: { $nin: res.wanted.map((w) => w.groupId) } });
+  await db.collection(CHAT_MEMBERS).deleteMany({ memberId, auto: true, status: { $ne: "removed" }, groupId: { $nin: res.wanted.map((w) => w.groupId) } });
   return res;
 }

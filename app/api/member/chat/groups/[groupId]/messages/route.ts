@@ -31,7 +31,7 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
     await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: me }, { $set: { lastReadAt: new Date().toISOString() } });
     const profile = await db.collection("members").findOne({ memberId: me }, { projection: { personalInfo: 1 } });
     return NextResponse.json({
-      group: { groupId, name: String(place.group.name ?? ""), role: String(place.member.role ?? "member"), muted: Boolean(place.member.muted) },
+      group: { groupId, name: String(place.group.kind === "direct" ? place.member.dmName ?? "Private chat" : place.group.name ?? ""), role: String(place.member.role ?? "member"), muted: Boolean(place.member.muted) },
       canPost: canPost({ isMinor: isMinor(profile?.personalInfo?.dateOfBirth), groupHasStaff: Boolean(place.group.hasStaff) }) && chatKeyConfigured(),
       encrypted: chatKeyConfigured(),
       messages: rows.reverse().map((r) => viewMessage(r, groupId, me)),

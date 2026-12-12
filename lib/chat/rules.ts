@@ -65,3 +65,40 @@ export function toggleReaction(reactions: Record<string, string[]> | undefined, 
   next[emoji] = [...(next[emoji] ?? []), memberId];
   return next;
 }
+
+// ── Private chats, your own groups, administrators ─────────────────────────────────────────────────────────────────
+/** Private chats, your own groups and being added to a group by hand are for people this age and over. */
+export const MIN_CHAT_AGE = 16;
+export const MAX_GROUP_MEMBERS = 100;
+
+/** Whole years old, or null when the date of birth is missing or unreadable. */
+export function ageOf(dateOfBirth: unknown, now: Date = new Date()): number | null {
+  if (!dateOfBirth) return null;
+  const dob = new Date(String(dateOfBirth));
+  if (Number.isNaN(dob.getTime())) return null;
+  let age = now.getFullYear() - dob.getFullYear();
+  const m = now.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+  return age;
+}
+/** Unknown age does not qualify. */
+export const canUsePrivateChat = (dateOfBirth: unknown, now?: Date) => (ageOf(dateOfBirth, now) ?? -1) >= MIN_CHAT_AGE;
+
+export const directGroupId = (a: string, b: string) => `dm:${[a, b].sort().join(":")}`;
+
+/** A group always keeps at least one administrator: the last one can't step down, be demoted or be removed. */
+export function wouldLeaveNoAdmin(adminIds: string[], target: string): boolean {
+  return adminIds.includes(target) && adminIds.filter((id) => id !== target).length === 0;
+}
+
+export const CreateGroupBody = z.union([
+  z.object({ kind: z.literal("group"), name: z.string().trim().min(1).max(60), memberIds: z.array(z.string().max(60)).max(MAX_GROUP_MEMBERS).default([]) }).strict(),
+  z.object({ kind: z.literal("direct"), memberId: z.string().trim().min(1).max(60) }).strict(),
+]);
+export const AddMembersBody = z.object({ memberIds: z.array(z.string().max(60)).min(1).max(MAX_GROUP_MEMBERS) }).strict();
+export const MemberPatchBody = z.object({ role: z.enum(["moderator", "member"]) }).strict();
+export const GroupPatchBody = z.union([
+  z.object({ muted: z.boolean() }).strict(),
+  z.object({ respond: z.enum(["accept", "decline"]) }).strict(),
+  z.object({ name: z.string().trim().min(1).max(60) }).strict(),
+]);
