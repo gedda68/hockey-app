@@ -10,6 +10,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { getDatabase } from "@/lib/mongodb";
 import { CHAT_ATTACHMENTS, CHAT_MESSAGES, CHAT_REPORTS } from "@/lib/chat/groups";
+import { runAfter } from "@/lib/notifications/runAfter";
+import { notifyChatReport } from "@/lib/chat/notify";
 import { PatchBody, canModerate, isAllowedEmoji, toggleReaction } from "@/lib/chat/rules";
 import { chatMemberId, membershipOf, noAuth } from "@/lib/chat/server";
 
@@ -40,8 +42,10 @@ async function PATCH_handler(request: NextRequest, { params }: { params: Promise
       await db.collection(CHAT_ATTACHMENTS).deleteMany({ groupId, messageId });
       return NextResponse.json({ ok: true });
     }
-    await db.collection(CHAT_REPORTS).insertOne({ reportId: `rep-${randomUUID()}`, groupId, messageId, reportedBy: me, reason: a.reason ?? "", sealed: String(msg.sealed ?? ""), status: "open", createdAt: now });
+    const reportId = `rep-${randomUUID()}`;
+    await db.collection(CHAT_REPORTS).insertOne({ reportId, groupId, messageId, reportedBy: me, reason: a.reason ?? "", sealed: String(msg.sealed ?? ""), status: "open", createdAt: now });
     await col.updateOne({ groupId, messageId }, { $set: { reported: true } });
+    runAfter(() => notifyChatReport(db, { groupId, reportId }));
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("PATCH chat message:", e);
