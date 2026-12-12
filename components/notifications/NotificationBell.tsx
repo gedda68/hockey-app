@@ -93,6 +93,9 @@ export default function NotificationBell({ tone = "dark" }: { tone?: "dark" | "l
               ))
             )}
           </div>
+          <Link href="/competitions/following" onClick={() => setOpen(false)} className="block border-t border-slate-100 bg-white px-4 py-2.5 text-center text-xs font-black text-[var(--brand-ink,#06054e)] hover:bg-slate-50">
+            Following
+          </Link>
           <Link href="/admin/notifications" onClick={() => setOpen(false)} className="block bg-slate-50 px-4 py-2.5 text-center text-xs font-black text-[var(--brand-ink,#06054e)] hover:bg-slate-100">
             See all and settings
           </Link>

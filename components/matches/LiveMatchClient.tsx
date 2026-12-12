@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import FollowButton from "@/components/follow/FollowButton";
 import { describeLiveEvent, isGoalKind, livePollMs, mergeLiveEvents, type LiveFeed } from "@/lib/public/liveFeed";
 
 /** The public live view of a match: big score, game minute and a ticker of what just happened. */
@@ -76,6 +77,12 @@ export default function LiveMatchClient({
             {side(feed.away, colors.away, "")}
           </div>
           {feed.shootout ? <p className="mt-3 text-center text-sm font-black text-yellow-200">Shootout {feed.shootout.home}-{feed.shootout.away}</p> : null}
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <FollowButton kind="match" targetId={feed.fixtureId} label="This match" />
+          {feed.home.id ? <FollowButton kind="team" targetId={feed.home.id} label={feed.home.name} /> : null}
+          {feed.away.id ? <FollowButton kind="team" targetId={feed.away.id} label={feed.away.name} /> : null}
         </div>
 
         {offline ? <p className="mt-3 text-center text-xs font-bold text-amber-300">Connection lost. Trying again…</p> : null}

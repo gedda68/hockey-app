@@ -8,6 +8,7 @@ import { APP_URL } from "@/lib/email/client";
 import { isLiveNow } from "@/lib/public/liveClock";
 import { isProtected } from "@/lib/members/protection";
 import { memberPublicName } from "@/lib/data/matchPlayers";
+import { followKey, isUnder18, refsForFixture } from "@/lib/follows/follows";
 import { scoreFromEvents } from "@/lib/scoring/scorerRules";
 import { liveCandidate, storeLiveInApp } from "@/lib/notifications/liveInApp";
 import { sendFanFixturePushForFollowedTeams, type FanFixturePushPayload } from "@/lib/notifications/fanFixturePushNotify";
@@ -36,9 +37,18 @@ async function firstTime(db: Db, key: string): Promise<boolean> {
   return r.upsertedCount === 1;
 }
 
-async function teamNames(db: Db, ids: string[]): Promise<Record<string, string>> {
-  const rows = await db.collection("teams").find({ teamId: { $in: ids } }, { projection: { teamId: 1, name: 1 } }).toArray();
-  return Object.fromEntries(rows.map((t) => [String(t.teamId), String(t.name ?? "")]));
+async function teamInfo(db: Db, ids: string[]): Promise<{ names: Record<string, string>; clubs: Record<string, string> }> {
+  const rows = await db.collection("teams").find({ teamId: { $in: ids } }, { projection: { teamId: 1, name: 1, clubId: 1 } }).toArray();
+  return {
+    names: Object.fromEntries(rows.map((t) => [String(t.teamId), String(t.name ?? "")])),
+    clubs: Object.fromEntries(rows.filter((t) => t.clubId).map((t) => [String(t.teamId), String(t.clubId)])),
+  };
+}
+
+/** A person can be followed only when they are an adult who isn't protected: then a goal or assist by them reaches their followers. */
+async function followablePerson(db: Db, memberId: string): Promise<string | null> {
+  const m = (await db.collection("members").findOne({ memberId }, { projection: { personalInfo: 1, "privacy.protected": 1 } })) as Doc | null;
+  return m && !isProtected(m) && !isUnder18(m.personalInfo?.dateOfBirth) ? followKey("person", memberId) : null;
 }
 
 /** `eventId` for a goal that was just recorded, or `fullTime: true` when the match has just finished. */
@@ -49,7 +59,9 @@ export async function notifyLiveScore(db: Db, input: { fixtureId: string; eventI
   const awayId = String(fx.awayTeamId ?? "");
   const events = (Array.isArray(fx.matchEvents) ? fx.matchEvents : []) as Doc[];
   const score = scoreFromEvents(events as never, homeId, awayId);
-  const names = await teamNames(db, [homeId, awayId]);
+  const { names, clubs } = await teamInfo(db, [homeId, awayId]);
+  const sc = (await db.collection("season_competitions").findOne({ seasonCompetitionId: fx.seasonCompetitionId }, { projection: { owningAssociationId: 1 } })) as Doc | null;
+  const refs = refsForFixture({ fixtureId: input.fixtureId, homeTeamId: homeId, awayTeamId: awayId, homeClubId: clubs[homeId], awayClubId: clubs[awayId], seasonCompetitionId: fx.seasonCompetitionId ? String(fx.seasonCompetitionId) : null, owningAssociationId: sc?.owningAssociationId ? String(sc.owningAssociationId) : null, tournamentId: fx.tournamentId ? String(fx.tournamentId) : null });
   const home = names[homeId] || "Home";
   const away = names[awayId] || "Away";
   const url = `${APP_URL}/competitions/matches/${encodeURIComponent(input.fixtureId)}/live`;
@@ -75,13 +87,17 @@ export async function notifyLiveScore(db: Db, input: { fixtureId: string; eventI
     if (ev.memberId) {
       const m = (await db.collection("members").findOne({ memberId: String(ev.memberId) }, { projection: { personalInfo: 1, "privacy.protected": 1 } })) as Doc | null;
       scorer = m && !isProtected(m) ? memberPublicName(m, "") : "";
+      for (const id of [String(ev.memberId), ev.assistMemberId ? String(ev.assistMemberId) : ""]) {
+        const ref = id ? await followablePerson(db, id) : null;
+        if (ref) refs.push(ref);
+      }
     }
     payload = buildGoalPush({ home, away, homeScore: score.home, awayScore: score.away, scoringTeam: ev.teamId === homeId ? home : away, scorer, minute: typeof ev.minute === "number" ? ev.minute : null, url });
   }
 
   // The bell (in-app) first: it needs nothing configured. Then web push for those who asked for it.
   const nowMs = input.nowMs ?? Date.now();
-  const inApp = await storeLiveInApp(db, { homeTeamId: homeId, awayTeamId: awayId, candidate: liveCandidate({ key, title: payload.title, message: payload.body, link: `/competitions/matches/${encodeURIComponent(input.fixtureId)}/live`, nowMs }) }).catch(() => 0);
+  const inApp = await storeLiveInApp(db, { refs, what: input.fullTime ? "fulltime" : "goal", candidate: liveCandidate({ key, title: payload.title, message: payload.body, link: `/competitions/matches/${encodeURIComponent(input.fixtureId)}/live`, nowMs }) }).catch(() => 0);
   const r = await sendFanFixturePushForFollowedTeams(db, { homeTeamId: homeId, awayTeamId: awayId, payload, preference: "notifyLiveScoresPush" });
   return { sent: r.delivered, inApp };
 }

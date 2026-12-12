@@ -7,6 +7,7 @@ import type { PublicMatchCentre } from "@/lib/data/matches";
 import MatchCentreTabs from "@/components/matches/MatchCentreTabs";
 
 import Link from "next/link";
+import FollowButton from "@/components/follow/FollowButton";
 import BackLink from "@/components/ui/BackLink";
 function pollIntervalMs(status: string): number | null {
   if (status === "Final" || status === "Final (SO)") return null;
@@ -100,6 +101,13 @@ export default function PublicMatchCentreClient({
                 </span>
               ) : null}
             </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <FollowButton kind="match" targetId={match.matchId} label="This match" />
+            {match.homeTeamId ? <FollowButton kind="team" targetId={match.homeTeamId} label={match.homeTeam} /> : null}
+            {match.awayTeamId ? <FollowButton kind="team" targetId={match.awayTeamId} label={match.awayTeam} /> : null}
+            {match.seasonCompetitionId ? <FollowButton kind="competition" targetId={match.seasonCompetitionId} label="Competition" /> : null}
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-4 @xl:grid-cols-3 @xl:items-center">
