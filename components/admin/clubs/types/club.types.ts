@@ -71,7 +71,7 @@ export interface ClubFormData {
   committeePositions: string[];
 
   /** Public footer / portal partners (B5) — same shape as association `branding.partners` */
-  publicPartners: { name: string; url: string; logoUrl: string }[];
+  publicPartners: { name: string; url: string; logoUrl: string; category?: string }[];
 
   /**
    * Per-role registration fee schedule (P1).

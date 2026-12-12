@@ -23,6 +23,7 @@ export async function loadPartnersForPublicScope(
   db: Db,
   scopeType: "association" | "club",
   scopeId: string,
+  audience: "public" | "adult" = "public",
 ): Promise<PublicSitePartner[] | null> {
   const sid = scopeId.trim();
   if (!sid) return null;
@@ -35,7 +36,7 @@ export async function loadPartnersForPublicScope(
     if (!assoc) return null;
     const b = (assoc as { branding?: unknown }).branding;
     const br = b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
-    return normalizePublicPartners(br.partners ?? br.sponsors);
+    return normalizePublicPartners(br.partners ?? br.sponsors, audience);
   }
 
   const club = await db.collection("clubs").findOne(
@@ -48,7 +49,7 @@ export async function loadPartnersForPublicScope(
     cr.branding && typeof cr.branding === "object" && !Array.isArray(cr.branding)
       ? (cr.branding as Record<string, unknown>)
       : {};
-  return normalizePublicPartners(cr.publicPartners ?? clubBranding.partners);
+  return normalizePublicPartners(cr.publicPartners ?? clubBranding.partners, audience);
 }
 
 export const PARTNER_STRIP_CLICK_COLLECTION = "partner_strip_click_daily";

@@ -205,12 +205,13 @@ export default function ClubForm({
           (initialData as { publicPartners?: unknown }).publicPartners,
         )
           ? (
-              (initialData as { publicPartners: { name?: string; url?: string; logoUrl?: string }[] })
+              (initialData as { publicPartners: { name?: string; url?: string; logoUrl?: string; category?: string }[] })
                 .publicPartners || []
             ).map((p) => ({
               name: String(p.name ?? "").trim(),
               url: typeof p.url === "string" ? p.url.trim() : "",
               logoUrl: typeof p.logoUrl === "string" ? p.logoUrl.trim() : "",
+              ...(p.category ? { category: p.category } : {}),
             }))
           : [],
         active: initialData.active ?? true,
@@ -471,6 +472,7 @@ export default function ClubForm({
             name: p.name.trim(),
             ...(p.url.trim() ? { url: p.url.trim() } : {}),
             ...(p.logoUrl.trim() ? { logoUrl: p.logoUrl.trim() } : {}),
+            ...(p.category ? { category: p.category } : {}),
           })),
         branding: {
           ...(initialData &&

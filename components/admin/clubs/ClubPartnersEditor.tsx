@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Plus, Trash2, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 
-export type ClubPartnerRow = { name: string; url: string; logoUrl: string };
+export type ClubPartnerRow = { name: string; url: string; logoUrl: string; category?: string };
 
 type Props = {
   partners: ClubPartnerRow[];
@@ -124,6 +124,30 @@ export default function ClubPartnersEditor({
             </div>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+
+            <div className="sm:w-56">
+              <label className="mb-1 block text-[10px] font-black uppercase text-slate-400">
+                Age-restricted?
+              </label>
+              <select
+                value={row.category ?? ""}
+                onChange={(e) => {
+                  const rows = [...partners];
+                  rows[idx] = { ...rows[idx], category: e.target.value };
+                  onChangePartners(rows);
+                }}
+                className="w-full rounded-xl border-2 border-slate-200 px-3 py-2.5 text-sm font-bold focus:border-yellow-400 outline-none"
+              >
+                <option value="">No</option>
+                <option value="alcohol">Alcohol</option>
+                <option value="gambling">Gambling</option>
+                <option value="tobacco">Tobacco</option>
+                <option value="vaping">Vaping</option>
+              </select>
+              <p className="mt-1 text-[10px] font-semibold text-slate-400">
+                Never shown on public pages or to anyone under 18 or of unknown age.
+              </p>
+            </div>
             <div className="min-w-0 flex-1">
               <label className="mb-1 block text-[10px] font-black uppercase text-slate-400">
                 Logo image URL

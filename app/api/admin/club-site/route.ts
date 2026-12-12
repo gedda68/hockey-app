@@ -52,6 +52,7 @@ async function PUT_handler(request: NextRequest) {
       name: r.name.trim(),
       ...(r.url?.trim() && /^https?:\/\//i.test(r.url.trim()) ? { url: r.url.trim() } : {}),
       ...(r.logoUrl?.trim() && /^(\/|https:\/\/)/.test(r.logoUrl.trim()) ? { logoUrl: r.logoUrl.trim() } : {}),
+      ...(r.category ? { category: r.category } : {}),
     }));
   }
   await db.collection(ownerCollection).updateOne(ownerKey, { $set });

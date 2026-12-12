@@ -39,7 +39,7 @@ export default function SponsorBar() {
   // Count the sponsors only while the bar is open and they can actually be seen.
   useEffect(() => {
     if (collapsed) return;
-    for (const g of groups) recordPartnerImpressions(g.scopeType, g.scopeId, g.partners.map((_, i) => i), "portal");
+    for (const g of groups) recordPartnerImpressions(g.scopeType, g.scopeId, g.partners.map((p) => p.slot), "portal", true);
   }, [groups, collapsed]);
 
   const toggle = () => {
@@ -77,7 +77,8 @@ export default function SponsorBar() {
               <div key={`${g.scopeType}:${g.scopeId}`} className="flex shrink-0 items-center gap-4 border-r border-slate-200 pr-6 last:border-r-0">
                 <span className="max-w-[9rem] text-[10px] font-black uppercase leading-tight tracking-wide text-slate-600">{g.label}<br />partners</span>
                 <ul className="flex items-center gap-5">
-                  {g.partners.map((p, slot) => {
+                  {g.partners.map((p) => {
+                    const slot = p.slot;
                     const inner = p.logoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element -- remote partner logos
                       <img src={p.logoUrl} alt={p.name} title={p.name} className="max-h-9 w-auto max-w-[120px] object-contain" />
@@ -87,7 +88,7 @@ export default function SponsorBar() {
                     return (
                       <li key={`${p.name}-${slot}`} className="shrink-0">
                         {p.url ? (
-                          <a href={p.url} target="_blank" rel="noopener noreferrer" onPointerDown={() => recordPartnerStripClick(g.scopeType, g.scopeId, slot, "portal")} className="block opacity-90 transition hover:opacity-100">
+                          <a href={p.url} target="_blank" rel="noopener noreferrer" onPointerDown={() => recordPartnerStripClick(g.scopeType, g.scopeId, slot, "portal", true)} className="block opacity-90 transition hover:opacity-100">
                             {inner}
                           </a>
                         ) : inner}

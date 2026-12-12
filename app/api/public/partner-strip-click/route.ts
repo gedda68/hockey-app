@@ -17,6 +17,7 @@ const BodySchema = z.object({
   scopeId: z.string().min(1).max(200).trim(),
   slot: z.number().int().min(0).max(23),
   source: z.string().optional(),
+  member: z.boolean().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
     const client = await clientPromise;
     const db = client.db(dbName());
 
-    const partners = await loadPartnersForPublicScope(db, scopeType, scopeId);
+    const partners = await loadPartnersForPublicScope(db, scopeType, scopeId, parsed.data.member ? "adult" : "public");
     if (!partners?.length) {
       return NextResponse.json({ error: "Unknown scope or no partners" }, { status: 404 });
     }

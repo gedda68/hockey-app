@@ -45,7 +45,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
     const res = await fetch(`/api/admin/club-site?clubId=${encodeURIComponent(id)}&ownerType=${ownerType}`);
     if (!res.ok) { toast.error("You can’t manage this website."); return; }
     const d = (await res.json()) as Loaded;
-    setData(d); setConfig(d.config); setSponsors(d.sponsors.map((s) => ({ name: s.name, url: s.url ?? "", logoUrl: s.logoUrl ?? "" })));
+    setData(d); setConfig(d.config); setSponsors(d.sponsors.map((s) => ({ name: s.name, url: s.url ?? "", logoUrl: s.logoUrl ?? "", category: s.category ?? "" })));
   }, [id]);
   useEffect(() => { void load(); }, [load]);
 
