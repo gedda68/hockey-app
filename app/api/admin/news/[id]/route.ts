@@ -62,6 +62,7 @@ export async function PUT(
     const expiryDate = formData.get("expiryDate") as string;
     const author = formData.get("author") as string;
     const active = formData.get("active") === "true";
+    const flowDown = formData.get("flowDown") !== "false";
     const imageFile = formData.get("image") as File | null;
     const existingImage = formData.get("existingImage") as string | null;
     const videoUrl = (formData.get("videoUrl") as string | null) ?? "";
@@ -150,6 +151,7 @@ export async function PUT(
       expiryDate: new Date(expiryDate),
       author: author || null,
       active,
+      flowDown,
       updatedAt: new Date(),
     };
     if (attachmentsJson.trim()) {

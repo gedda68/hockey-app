@@ -29,6 +29,8 @@ export interface NewsItem {
   expiryDate: Date | string;
   author?: string;
   active: boolean;
+  /** Also shown on the sites of clubs and associations below (only matters when the association shares "marked" articles). Missing = yes. */
+  flowDown?: boolean;
   createdAt: Date | string;
   updatedAt: Date | string;
   /** Portal scope; missing treated as platform (apex-only) for public reads */
