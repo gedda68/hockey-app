@@ -144,7 +144,7 @@ export default function ChatClient() {
           {groups.map((g) => (
             <li key={g.groupId}>
               <button type="button" onClick={() => pick(g.groupId)} className={`flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-slate-50 ${open === g.groupId ? "bg-slate-100" : ""}`}>
-                <span aria-hidden className="text-lg">{g.kind === "club" ? "🏢" : g.kind === "direct" ? "👤" : g.kind === "group" ? "👥" : "🏑"}</span>
+                <span aria-hidden className="text-lg">{g.kind === "club" ? "🏢" : g.kind === "committee" ? "📋" : g.kind === "association" ? "🏛️" : g.kind === "direct" ? "👤" : g.kind === "group" ? "👥" : "🏑"}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-black text-slate-900">{g.name}</span>
                   <span className="block truncate text-xs text-slate-500">{g.locked ? "Waiting for a parent or guardian to join" : g.last ? `${g.last.senderName ? `${g.last.senderName}: ` : ""}${g.last.preview}` : "No messages yet"}</span>

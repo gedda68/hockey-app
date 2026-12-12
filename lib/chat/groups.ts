@@ -5,6 +5,7 @@
 import type { Db } from "mongodb";
 import { childrenOf, isMinor } from "@/lib/access/guardians";
 import type { ChatRole } from "@/lib/chat/rules";
+import { orgChatsFromHoldings, type OrgInfo } from "@/lib/chat/orgGroups";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -14,8 +15,8 @@ export const CHAT_MESSAGES = "chat_messages";
 export const CHAT_REPORTS = "chat_reports";
 export const CHAT_ATTACHMENTS = "chat_attachments";
 
-export type GroupKind = "team" | "club";
-export type Wanted = { groupId: string; kind: GroupKind; name: string; clubId: string; season: string; hasStaff: boolean; role: ChatRole };
+export type GroupKind = "team" | "club" | "committee" | "association";
+export type Wanted = { groupId: string; kind: GroupKind; name: string; clubId: string; associationId?: string; season: string; hasStaff: boolean; role: ChatRole };
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const idsOf = (p: Doc | undefined | null) => (p ? [p.id, p.playerId, p.memberId].filter(Boolean).map(String) : []);
@@ -55,7 +56,7 @@ async function rostersFor(db: Db, memberId: string): Promise<Doc[]> {
 }
 
 export async function wantedGroups(db: Db, memberId: string): Promise<{ wanted: Wanted[]; minor: boolean; first: unknown; last: unknown }> {
-  const me = (await db.collection("members").findOne({ memberId }, { projection: { personalInfo: 1 } })) as Doc | null;
+  const me = (await db.collection("members").findOne({ memberId }, { projection: { personalInfo: 1, roleHoldings: 1 } })) as Doc | null;
   const minor = isMinor(me?.personalInfo?.dateOfBirth);
   const kids = minor ? [] : await childrenOf(db, memberId);
   const own = await rostersFor(db, memberId);
@@ -77,6 +78,24 @@ export async function wantedGroups(db: Db, memberId: string): Promise<{ wanted: 
       if (w.clubId && !wanted.has(id)) wanted.set(id, { groupId: id, kind: "club", name: `${clubName(w.clubId) || "Club"} · Everyone`, clubId: w.clubId, season: w.season, hasStaff: true, role: "member" });
     }
   }
+  // Committee and association chats from the positions this person holds (adults only).
+  if (!minor && Array.isArray(me?.roleHoldings) && me.roleHoldings.length) {
+    const orgIds = [...new Set((me.roleHoldings as Doc[]).map((h) => String(h.orgId ?? "")).filter(Boolean))];
+    const [cl, as] = await Promise.all([
+      db.collection("clubs").find({ $or: [{ id: { $in: orgIds } }, { clubId: { $in: orgIds } }] }, { projection: { id: 1, clubId: 1, name: 1, parentAssociationId: 1 } }).toArray(),
+      db.collection("associations").find({ associationId: { $in: orgIds } }, { projection: { associationId: 1, name: 1 } }).toArray(),
+    ]);
+    const orgs = new Map<string, OrgInfo>();
+    for (const a of as) orgs.set(String(a.associationId), { orgType: "association", id: String(a.associationId), name: String(a.name ?? a.associationId), associationId: "" });
+    for (const c of cl) {
+      const id = String(c.id ?? c.clubId);
+      orgs.set(id, { orgType: "club", id, name: String(c.name ?? id), associationId: String(c.parentAssociationId ?? "") });
+    }
+    // An affiliated club's association is needed by name even if the person holds nothing there.
+    const missing = [...orgs.values()].map((o) => o.associationId).filter((id) => id && !orgs.has(id));
+    if (missing.length) for (const a of await db.collection("associations").find({ associationId: { $in: missing } }, { projection: { associationId: 1, name: 1 } }).toArray()) orgs.set(String(a.associationId), { orgType: "association", id: String(a.associationId), name: String(a.name ?? a.associationId), associationId: "" });
+    for (const w of orgChatsFromHoldings(me.roleHoldings as Doc[], orgs)) if (!wanted.has(w.groupId)) wanted.set(w.groupId, w);
+  }
   return { wanted: [...wanted.values()], minor, first: me?.personalInfo?.firstName, last: me?.personalInfo?.lastName };
 }
 
@@ -90,7 +109,7 @@ export async function ensureMemberGroups(db: Db, memberId: string): Promise<{ wa
     if (out.has(w.groupId)) continue;
     await db.collection(CHAT_GROUPS).updateOne(
       { groupId: w.groupId },
-      { $setOnInsert: { groupId: w.groupId, kind: w.kind, createdAt: now }, $set: { name: w.name, clubId: w.clubId, season: w.season, hasStaff: w.hasStaff, auto: true } },
+      { $setOnInsert: { groupId: w.groupId, kind: w.kind, createdAt: now }, $set: { name: w.name, clubId: w.clubId, associationId: w.associationId ?? "", season: w.season, hasStaff: w.hasStaff, auto: true } },
       { upsert: true },
     );
     await db.collection(CHAT_MEMBERS).updateOne(
@@ -98,6 +117,10 @@ export async function ensureMemberGroups(db: Db, memberId: string): Promise<{ wa
       { $setOnInsert: { groupId: w.groupId, memberId, joinedAt: now, lastReadAt: now, muted: false, status: "active", role: w.role }, $set: { auto: true } },
       { upsert: true },
     );
+    // A club-wide or association chat never goes without an administrator: if it has none, the first adult to open it becomes one.
+    if ((w.kind === "club" || w.kind === "association") && w.role !== "moderator" && !res.minor && !(await db.collection(CHAT_MEMBERS).findOne({ groupId: w.groupId, role: "moderator", status: { $nin: ["invited", "removed"] } }, { projection: { _id: 1 } }))) {
+      await db.collection(CHAT_MEMBERS).updateOne({ groupId: w.groupId, memberId }, { $set: { role: "moderator", manualRole: true } });
+    }
     // The roster decides coach/manager = administrator, unless an administrator set this person's role by hand.
     await db.collection(CHAT_MEMBERS).updateOne({ groupId: w.groupId, memberId, manualRole: { $ne: true } }, { $set: { role: w.role } });
   }

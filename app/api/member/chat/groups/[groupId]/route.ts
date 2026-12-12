@@ -33,7 +33,7 @@ async function PATCH_handler(request: NextRequest, { params }: { params: Promise
     await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: me }, { $set: { muted: a.muted } });
     return NextResponse.json({ ok: true });
   }
-  if (place.group.kind === "direct" || place.group.kind === "club") return NextResponse.json({ error: "This chat can't be renamed" }, { status: 400 });
+  if (!["group"].includes(String(place.group.kind))) return NextResponse.json({ error: "This chat can't be renamed" }, { status: 400 });
   if (!canModerate(place.member.role)) return NextResponse.json({ error: "Only an administrator can rename the chat" }, { status: 403 });
   await db.collection(CHAT_GROUPS).updateOne({ groupId }, { $set: { name: a.name } });
   return NextResponse.json({ ok: true });
