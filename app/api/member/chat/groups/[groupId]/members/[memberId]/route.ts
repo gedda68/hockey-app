@@ -44,7 +44,7 @@ async function DELETE_handler(_request: NextRequest, { params }: Ctx) {
   if (!me) return noAuth();
   const { groupId, memberId } = await params;
   const db = await getDatabase();
-  const place = await membershipOf(db, groupId, me);
+  const place = await membershipOf(db, groupId, me, { allowLocked: memberId === me });
   if (!place) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const self = memberId === me;
   if (!self && !canModerate(place.member.role)) return NextResponse.json({ error: "Only an administrator can remove people" }, { status: 403 });

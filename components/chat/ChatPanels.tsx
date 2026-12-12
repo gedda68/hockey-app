@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 const api = (path: string, init?: RequestInit) => fetch(`/api/member/chat${path}`, { credentials: "include", cache: "no-store", headers: { "Content-Type": "application/json" }, ...init });
-type Contact = { memberId: string; name: string };
+type Contact = { memberId: string; name: string; child?: boolean };
 type Person = { memberId: string; name: string; role: string; invited: boolean; mine: boolean };
 
 function useContacts() {
@@ -54,13 +54,13 @@ export function NewChatPanel({ onDone, onClose }: { onDone: (groupId: string) =>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people you share a chat with" aria-label="Search people" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm" />
       <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto">
         {list === null && <li className="p-2 text-sm text-slate-500">Loading…</li>}
-        {list?.length === 0 && <li className="p-2 text-sm text-slate-500">Nobody to show. You can message people aged 16 or over who are in a chat with you.</li>}
+        {list?.length === 0 && <li className="p-2 text-sm text-slate-500">Nobody to show. You can message people who are in a chat with you.</li>}
         {list?.map((c) => (
           <li key={c.memberId}>
             {mode === "direct" ? (
-              <button type="button" disabled={busy} onClick={() => go({ kind: "direct", memberId: c.memberId })} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-bold hover:bg-slate-50">{c.name}</button>
+              <button type="button" disabled={busy} onClick={() => go({ kind: "direct", memberId: c.memberId })} className="flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-bold hover:bg-slate-50">{c.name}{c.child && <span className="ml-2 text-xs font-normal text-slate-500">under 16: a parent or guardian is invited too</span>}</button>
             ) : (
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-bold hover:bg-slate-50"><input type="checkbox" checked={picked.includes(c.memberId)} onChange={() => toggle(c.memberId)} />{c.name}</label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-bold hover:bg-slate-50"><input type="checkbox" checked={picked.includes(c.memberId)} onChange={() => toggle(c.memberId)} />{c.name}{c.child && <span className="text-xs font-normal text-slate-500">under 16: a parent or guardian is invited too</span>}</label>
             )}
           </li>
         ))}
@@ -132,7 +132,7 @@ export function MembersPanel({ groupId, name, onClose, onLeft }: { groupId: stri
                   <li key={c.memberId}><button type="button" className="flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-left text-sm font-bold hover:bg-slate-50" onClick={async () => { if (await call(`${base}/members`, "POST", { memberIds: [c.memberId] }, `Invited ${c.name}`)) load(); }}>{c.name}<span className="text-xs text-slate-500">Invite</span></button></li>
                 ))}
               </ul>
-              <p className="mt-1 text-xs text-slate-500">People join when they accept. Only people 16 or over can be added by hand; younger players are in their team chat through the team roster.</p>
+              <p className="mt-1 text-xs text-slate-500">People join when they accept. Players under 16 are only in a chat while a parent or guardian is in it too, so a parent or guardian is invited with them.</p>
             </div>
           )}
         </div>

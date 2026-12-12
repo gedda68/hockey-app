@@ -142,3 +142,13 @@ describe("private chats and administrators", () => {
     expect(CreateGroupBody.safeParse({ kind: "direct", memberId: "M2" }).success).toBe(true);
   });
 });
+
+import { needsGuardian } from "@/lib/chat/rules";
+describe("under-16s need a parent or guardian in the chat", () => {
+  it("applies under 16 only, and not when age is unknown", () => {
+    const now = new Date("2026-12-12");
+    expect(needsGuardian("2012-01-01", now)).toBe(true);
+    expect(needsGuardian("2010-12-12", now)).toBe(false);
+    expect(needsGuardian(undefined, now)).toBe(false);
+  });
+});

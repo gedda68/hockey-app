@@ -7,8 +7,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { getDatabase } from "@/lib/mongodb";
 import { CHAT_MEMBERS } from "@/lib/chat/groups";
-import { contactIds, nameOf } from "@/lib/chat/contacts";
-import { AddMembersBody, MAX_GROUP_MEMBERS, canModerate, canUsePrivateChat } from "@/lib/chat/rules";
+import { contactIds, inviteesFor, nameOf } from "@/lib/chat/contacts";
+import { AddMembersBody, MAX_GROUP_MEMBERS, canModerate } from "@/lib/chat/rules";
 import { chatMemberId, membershipOf, noAuth } from "@/lib/chat/server";
 
 type Ctx = { params: Promise<{ groupId: string }> };
@@ -44,16 +44,14 @@ async function POST_handler(request: NextRequest, { params }: Ctx) {
 
   const known = await contactIds(db, me);
   const wanted = [...new Set(parsed.data.memberIds)].filter((id) => known.has(id));
-  const people = await db.collection("members").find({ memberId: { $in: wanted } }, { projection: { memberId: 1, personalInfo: 1 } }).toArray();
-  const eligible = people.filter((p) => canUsePrivateChat(p.personalInfo?.dateOfBirth)).map((p) => String(p.memberId));
-  const existing = await db.collection(CHAT_MEMBERS).find({ groupId, memberId: { $in: eligible }, status: { $ne: "removed" } }, { projection: { memberId: 1 } }).toArray();
-  const have = new Set(existing.map((e) => String(e.memberId)));
+  const here = await db.collection(CHAT_MEMBERS).find({ groupId, status: { $ne: "removed" } }, { projection: { memberId: 1 } }).toArray();
+  const { adds } = await inviteesFor(db, wanted, new Set(here.map((e) => String(e.memberId))));
   const room = MAX_GROUP_MEMBERS - (await db.collection(CHAT_MEMBERS).countDocuments({ groupId, status: { $ne: "removed" } }));
   const now = new Date().toISOString();
-  const toInvite = eligible.filter((id) => !have.has(id)).slice(0, Math.max(0, room));
-  for (const id of toInvite) {
-    await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: id }, { $set: { groupId, memberId: id, role: "member", status: "invited", invitedBy: me, joinedAt: now, lastReadAt: now, muted: false, auto: false } }, { upsert: true });
+  const toInvite = adds.slice(0, Math.max(0, room));
+  for (const { memberId: id, role } of toInvite) {
+    await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: id }, { $set: { groupId, memberId: id, role, status: "invited", invitedBy: me, joinedAt: now, lastReadAt: now, muted: false, auto: false } }, { upsert: true });
   }
-  return NextResponse.json({ ok: true, invited: toInvite.length, skipped: parsed.data.memberIds.length - toInvite.length });
+  return NextResponse.json({ ok: true, invited: toInvite.length, skipped: parsed.data.memberIds.length - toInvite.filter((a) => a.role === "member").length });
 }
 export const POST = auditedRoute(POST_handler);
