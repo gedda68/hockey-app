@@ -251,7 +251,9 @@ describe("POST /api/admin/members", () => {
     // email normalised to lowercase
     expect(json.member.contact.email).toBe("jane@example.com");
 
-    expect(mockInsertOne).toHaveBeenCalledOnce();
+    // the member itself, then one entry in the member's change history
+    expect(mockInsertOne).toHaveBeenCalledTimes(2);
+    expect(mockInsertOne.mock.calls[1][0]).toMatchObject({ action: "create", memberId: json.member.memberId });
   });
 
   it("M8 — displayName auto-generated from first + last when not supplied", async () => {
