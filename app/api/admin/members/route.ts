@@ -1,6 +1,7 @@
 // app/api/admin/members/route.ts
 // Members API - List and Create
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
@@ -400,6 +401,7 @@ async function POST_handler(request: NextRequest) {
 
     // Insert member
     await db.collection("members").insertOne(newMember);
+    await recordMemberChange(db, { memberId: newMember.memberId, clubId: String(newMember.clubId ?? ""), action: "create", actor: { userId: session?.userId, email: session?.email, name: session?.name } });
 
     logAdminTelemetry("admin.member.create", {
       traceId,

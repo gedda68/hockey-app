@@ -1,6 +1,7 @@
 // app/api/admin/members/[id]/route.ts
 // Members API - Get, Update, Delete individual member
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard, memberRecordGuard } from "@/lib/access/enforce";
@@ -271,6 +272,11 @@ async function PUT_handler(
     // Fetch updated member
     const updatedMember = await db.collection("members").findOne({ memberId });
 
+    await recordMemberChange(db, {
+      memberId, clubId: memberClubId(existing), action: "update", before: existing, after: updatedMember,
+      actor: { userId: session?.userId, email: session?.email, name: session?.name },
+    });
+
     logAdminTelemetry("admin.member.update", {
       traceId,
       memberId,
@@ -341,6 +347,12 @@ async function DELETE_handler(
         },
       },
     );
+
+    await recordMemberChange(db, {
+      memberId: id, clubId: memberClubId(member), action: "status_change",
+      before: { "membership.status": member.membership?.status }, after: { "membership.status": "Inactive" },
+      actor: { userId: session?.userId, email: session?.email, name: session?.name }, reason: "Deactivated",
+    });
 
     logAdminTelemetry("admin.member.deactivate", {
       traceId,
