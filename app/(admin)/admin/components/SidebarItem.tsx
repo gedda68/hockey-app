@@ -49,6 +49,7 @@ export default function SidebarItem({
             <span className={iconCls}>{item.icon}</span>
             <span className={`font-bold ${compact ? "text-[13px]" : "text-sm"}`}>{item.label}</span>
             {item.liveBadge === "following" ? <FollowingBadge /> : null}
+            {item.liveBadge === "chat" ? <FollowingBadge endpoint="/api/member/chat/count" label="unread messages" /> : null}
           </div>
         </Link>
       ) : (
