@@ -65,6 +65,7 @@
     "@types/sanitize-html": "^2.16.1",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.37.0",
+    "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -98,7 +99,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",
-    "axe-core": "4.10.3",
     "@playwright/test": "^1.59.1",
     "@tailwindcss/postcss": "^4.1.18",
     "@testing-library/jest-dom": "^6.9.1",
@@ -112,6 +112,7 @@
     "@types/react-dom": "^19.2.3",
     "@types/web-push": "^3.6.4",
     "@vitest/coverage-v8": "^4.1.2",
+    "axe-core": "4.10.3",
     "cheerio": "^1.2.0",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",

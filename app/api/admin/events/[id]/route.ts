@@ -14,7 +14,7 @@ import { eventSharingFields } from "@/lib/events/visibility";
 import { eventOwner } from "@/lib/access/orgScope";
 import { getFreshSession } from "@/lib/auth/sessionFreshness";
 import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
-import { writeFile, mkdir, unlink } from "fs/promises";
+import { contentTypeFor, deleteStored, isOurUpload, storeFile } from "@/lib/uploads/storage";
 import path from "path";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
@@ -123,11 +123,11 @@ export async function PUT(
     // Delete old files if replacing
     if (
       newFeaturedImage &&
-      existing.images?.featured?.startsWith("/uploads/")
+      isOurUpload(existing.images?.featured)
     ) {
       await deleteFile(existing.images.featured);
     }
-    if (newFlyer && existing.flyer?.startsWith("/uploads/")) {
+    if (newFlyer && isOurUpload(existing.flyer)) {
       await deleteFile(existing.flyer);
     }
 
@@ -242,15 +242,15 @@ export async function DELETE(
 
     if (hard) {
       // Hard delete - remove from database and delete files
-      if (event.images?.featured?.startsWith("/uploads/")) {
+      if (isOurUpload(event.images?.featured)) {
         await deleteFile(event.images.featured);
       }
-      if (event.flyer?.startsWith("/uploads/")) {
+      if (isOurUpload(event.flyer)) {
         await deleteFile(event.flyer);
       }
       if (event.documents) {
         for (const doc of event.documents) {
-          if (doc.url.startsWith("/uploads/")) {
+          if (isOurUpload(doc.url)) {
             await deleteFile(doc.url);
           }
         }
@@ -285,26 +285,14 @@ export async function DELETE(
 
 // Helpers
 async function uploadFile(file: File, subdir: string): Promise<string> {
-  const uploadsDir = path.join(process.cwd(), "public", "uploads", subdir);
-  await mkdir(uploadsDir, { recursive: true });
-
   const timestamp = Date.now();
   const extension = path.extname(file.name);
   const filename = `${timestamp}${extension}`;
-  const filepath = path.join(uploadsDir, filename);
-
   const bytes = await file.arrayBuffer();
-  await writeFile(filepath, Buffer.from(bytes));
-
-  return `/uploads/${subdir}/${filename}`;
+  return storeFile(`uploads/${subdir}/${filename}`, Buffer.from(bytes), contentTypeFor(file.type));
 }
 
 async function deleteFile(url: string): Promise<void> {
-  try {
-    const filepath = path.join(process.cwd(), "public", url);
-    await unlink(filepath);
-  } catch (err) {
-    // File already deleted or doesn't exist
-    console.log("File not found or already deleted:", url);
-  }
+  // Local file or Vercel Blob; already deleted is fine.
+  if (!(await deleteStored(url))) console.log("File not found or already deleted:", url);
 }

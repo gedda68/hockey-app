@@ -12,7 +12,7 @@ import {
   parseNewsScope,
   userCanMutateNewsItem,
 } from "@/lib/portal/newsScope";
-import { writeFile, mkdir, unlink } from "fs/promises";
+import { contentTypeFor, deleteStored, isUnder, storeFile } from "@/lib/uploads/storage";
 import path from "path";
 import type { NewsAttachment } from "@/types/news";
 import {
@@ -24,28 +24,19 @@ import { parseVideoEmbed } from "@/lib/website/videoEmbeds";
 import { buildNewsAttachmentsFromFormData } from "@/lib/news/buildNewsAttachmentsFromForm";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 
-function newsUploadDiskPath(publicPath: string): string {
-  const rel = String(publicPath ?? "").replace(/^\/+/, "");
-  return path.join(process.cwd(), "public", rel);
-}
-
 async function safeUnlinkPublicUpload(publicPath: string | null | undefined) {
   const p = publicPath ? String(publicPath).trim() : "";
-  if (!p.startsWith("/uploads/news/")) return;
-  try {
-    await unlink(newsUploadDiskPath(p));
-  } catch {
-    /* ignore */
-  }
+  if (!isUnder(p, "uploads/news")) return;
+  await deleteStored(p); // local file or Vercel Blob; already gone is fine
 }
 
 function collectNewsUploadPaths(doc: Record<string, unknown>): Set<string> {
   const out = new Set<string>();
   const img = (doc.imageUrl ?? doc.image) as unknown;
-  if (typeof img === "string" && img.startsWith("/uploads/news/")) out.add(img);
+  if (isUnder(img, "uploads/news")) out.add(img as string);
   const atts = normalizeAttachmentsFromDoc(doc);
   for (const a of atts) {
-    if (typeof a.url === "string" && a.url.startsWith("/uploads/news/")) out.add(a.url);
+    if (isUnder(a.url, "uploads/news")) out.add(a.url);
   }
   return out;
 }
@@ -102,26 +93,14 @@ export async function PUT(
 
     if (imageFile && imageFile.size > 0) {
       try {
-        const uploadsDir = path.join(
-          process.cwd(),
-          "public",
-          "uploads",
-          "news",
-        );
-        await mkdir(uploadsDir, { recursive: true });
-
         const timestamp = Date.now();
         const originalName = imageFile.name;
         const extension = path.extname(originalName);
         const filename = `news-${timestamp}${extension}`;
-        const filepath = path.join(uploadsDir, filename);
-
         const bytes = await imageFile.arrayBuffer();
         const buffer = Buffer.from(bytes);
 
-        await writeFile(filepath, buffer);
-
-        imageUrl = `/uploads/news/${filename}`;
+        imageUrl = await storeFile(`uploads/news/${filename}`, buffer, contentTypeFor(imageFile.type));
       } catch (error) {
         console.error("Error uploading image:", error);
         return NextResponse.json(

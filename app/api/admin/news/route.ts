@@ -13,7 +13,7 @@ import {
   adminNewsListFilter,
   resolveNewsScopeForCreate,
 } from "@/lib/portal/newsScope";
-import { writeFile, mkdir } from "fs/promises";
+import { contentTypeFor, storeFile } from "@/lib/uploads/storage";
 import path from "path";
 import type { NewsAttachment } from "@/types/news";
 import {
@@ -151,26 +151,14 @@ async function POST_handler(request: NextRequest) {
 
     if (imageFile && imageFile.size > 0) {
       try {
-        const uploadsDir = path.join(
-          process.cwd(),
-          "public",
-          "uploads",
-          "news",
-        );
-        await mkdir(uploadsDir, { recursive: true });
-
         const timestamp = Date.now();
         const originalName = imageFile.name;
         const extension = path.extname(originalName);
         const filename = `news-${timestamp}${extension}`;
-        const filepath = path.join(uploadsDir, filename);
-
         const bytes = await imageFile.arrayBuffer();
         const buffer = Buffer.from(bytes);
 
-        await writeFile(filepath, buffer);
-
-        imageUrl = `/uploads/news/${filename}`;
+        imageUrl = await storeFile(`uploads/news/${filename}`, buffer, contentTypeFor(imageFile.type));
       } catch (error) {
         console.error("Error uploading image:", error);
         return NextResponse.json(

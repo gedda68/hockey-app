@@ -22,7 +22,7 @@ import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
 import { sessionCoversOrgDb } from "@/lib/events/eventAccess";
 import { eventOwner } from "@/lib/access/orgScope";
 import { getFreshSession } from "@/lib/auth/sessionFreshness";
-import { writeFile, mkdir } from "fs/promises";
+import { contentTypeFor, storeFile } from "@/lib/uploads/storage";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
@@ -289,15 +289,11 @@ async function POST_handler(request: NextRequest) {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 async function uploadFile(file: File, subdir: string): Promise<string> {
-  const uploadsDir = path.join(process.cwd(), "public", "uploads", subdir);
-  await mkdir(uploadsDir, { recursive: true });
   const timestamp = Date.now();
   const extension = path.extname(file.name);
   const filename = `${timestamp}${extension}`;
-  const filepath = path.join(uploadsDir, filename);
   const bytes = await file.arrayBuffer();
-  await writeFile(filepath, Buffer.from(bytes));
-  return `/uploads/${subdir}/${filename}`;
+  return storeFile(`uploads/${subdir}/${filename}`, Buffer.from(bytes), contentTypeFor(file.type));
 }
 
 function generateSlug(name: string): string {
