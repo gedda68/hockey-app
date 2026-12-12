@@ -10,7 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { getDatabase } from "@/lib/mongodb";
 import { chatKeyConfigured, sealMessage } from "@/lib/chat/crypto";
-import { CHAT_MEMBERS, CHAT_MESSAGES } from "@/lib/chat/groups";
+import { CHAT_ATTACHMENTS, CHAT_MEMBERS, CHAT_MESSAGES } from "@/lib/chat/groups";
 import { MessageBody, RATE_PER_MINUTE, RETENTION_DAYS, canPost, senderLabel } from "@/lib/chat/rules";
 import { splitLinks } from "@/lib/chat/links";
 import { chatMemberId, membershipOf, noAuth, viewMessage } from "@/lib/chat/server";
@@ -62,16 +62,21 @@ async function POST_handler(request: NextRequest, { params }: Ctx) {
     if ((await db.collection(CHAT_MESSAGES).countDocuments({ groupId, senderId: me, createdAt: { $gt: since } }, { limit: RATE_PER_MINUTE + 1 })) >= RATE_PER_MINUTE) {
       return NextResponse.json({ error: "Slow down a little, then try again." }, { status: 429 });
     }
-    const { text = "", stickerId, replyTo } = parsed.data;
+    const { text = "", stickerId, imageId, replyTo } = parsed.data;
+    if (imageId) {
+      const pic = await db.collection(CHAT_ATTACHMENTS).findOne({ attachmentId: imageId, groupId, uploaderId: me, linked: { $ne: true } }, { projection: { attachmentId: 1 } });
+      if (!pic) return NextResponse.json({ error: "That picture isn't available. Add it again." }, { status: 400 });
+    }
     const messageId = `msg-${randomUUID()}`;
     const name = senderLabel(profile?.personalInfo?.firstName, profile?.personalInfo?.lastName, minor);
     const body = text.trim();
-    const sealed = sealMessage({ t: body, n: name, ...(stickerId ? { s: stickerId } : {}), ...(body ? { l: splitLinks(body).flatMap((p) => (p.type === "link" ? [{ u: p.url, h: p.host }] : [])) } : {}) }, groupId, messageId);
+    const sealed = sealMessage({ t: body, n: name, ...(stickerId ? { s: stickerId } : {}), ...(imageId ? { i: imageId } : {}), ...(body ? { l: splitLinks(body).flatMap((p) => (p.type === "link" ? [{ u: p.url, h: p.host }] : [])) } : {}) }, groupId, messageId);
     const now = new Date();
     await db.collection(CHAT_MESSAGES).insertOne({
       messageId, groupId, senderId: me, sealed, replyTo: replyTo || null, reactions: {},
       createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + RETENTION_DAYS * 86_400_000).toISOString(),
     });
+    if (imageId) await db.collection(CHAT_ATTACHMENTS).updateOne({ attachmentId: imageId, groupId }, { $set: { linked: true, messageId } });
     await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: me }, { $set: { lastReadAt: now.toISOString() } });
     return NextResponse.json({ ok: true, messageId });
   } catch (e) {

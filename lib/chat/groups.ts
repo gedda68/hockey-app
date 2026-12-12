@@ -12,6 +12,7 @@ export const CHAT_GROUPS = "chat_groups";
 export const CHAT_MEMBERS = "chat_members";
 export const CHAT_MESSAGES = "chat_messages";
 export const CHAT_REPORTS = "chat_reports";
+export const CHAT_ATTACHMENTS = "chat_attachments";
 
 export type GroupKind = "team" | "club";
 export type Wanted = { groupId: string; kind: GroupKind; name: string; clubId: string; season: string; hasStaff: boolean; role: ChatRole };

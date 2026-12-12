@@ -152,3 +152,28 @@ describe("under-16s need a parent or guardian in the chat", () => {
     expect(needsGuardian(undefined, now)).toBe(false);
   });
 });
+
+import { decryptBytes, encryptBytes } from "@/lib/chat/crypto";
+import { sniffImage } from "@/lib/chat/images";
+describe("chat pictures", () => {
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0]);
+  it("recognises pictures by their bytes, whatever they're called", () => {
+    expect(sniffImage(png)).toBe("image/png");
+    expect(sniffImage(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]))).toBe("image/jpeg");
+    expect(sniffImage(Buffer.from("GIF89a\0\0\0\0\0\0"))).toBe("image/gif");
+    expect(sniffImage(Buffer.from("RIFF\0\0\0\0WEBPVP8 "))).toBe("image/webp");
+    expect(sniffImage(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>1</script></svg>"))).toBeNull();
+    expect(sniffImage(Buffer.from("<html><body>hi</body></html>"))).toBeNull();
+    expect(sniffImage(Buffer.from("tiny"))).toBeNull();
+  });
+  it("encrypts picture bytes, bound to the group and picture, and detects tampering", () => {
+    process.env.CHAT_ENCRYPTION_KEY = "a-very-long-random-test-key-0123456789abcdef";
+    const enc = encryptBytes(Buffer.from(png), "g1", "att1");
+    expect(enc.includes(Buffer.from(png))).toBe(false);
+    expect(decryptBytes(enc, "g1", "att1").equals(Buffer.from(png))).toBe(true);
+    expect(() => decryptBytes(enc, "g2", "att1")).toThrow();
+    expect(() => decryptBytes(enc, "g1", "att2")).toThrow();
+    const bad = Buffer.from(enc); bad[bad.length - 1] ^= 1;
+    expect(() => decryptBytes(bad, "g1", "att1")).toThrow();
+  });
+});

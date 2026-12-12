@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { getDatabase } from "@/lib/mongodb";
-import { CHAT_MESSAGES, CHAT_REPORTS } from "@/lib/chat/groups";
+import { CHAT_ATTACHMENTS, CHAT_MESSAGES, CHAT_REPORTS } from "@/lib/chat/groups";
 import { PatchBody, canModerate, isAllowedEmoji, toggleReaction } from "@/lib/chat/rules";
 import { chatMemberId, membershipOf, noAuth } from "@/lib/chat/server";
 
@@ -37,6 +37,7 @@ async function PATCH_handler(request: NextRequest, { params }: { params: Promise
     if (a.action === "delete") {
       if (String(msg.senderId) !== me && !canModerate(place.member.role)) return NextResponse.json({ error: "Only the sender or a coach/manager can remove this." }, { status: 403 });
       await col.updateOne({ groupId, messageId }, { $set: { deletedAt: now, deletedBy: me, sealed: "", reactions: {} } });
+      await db.collection(CHAT_ATTACHMENTS).deleteMany({ groupId, messageId });
       return NextResponse.json({ ok: true });
     }
     await db.collection(CHAT_REPORTS).insertOne({ reportId: `rep-${randomUUID()}`, groupId, messageId, reportedBy: me, reason: a.reason ?? "", sealed: String(msg.sealed ?? ""), status: "open", createdAt: now });

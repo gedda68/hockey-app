@@ -42,7 +42,7 @@ export async function GET() {
       return {
         groupId, kind: String(g.kind), name, role: String(m.role ?? "member"), muted: Boolean(m.muted), unread,
         canPost: canPost({ isMinor: minor, groupHasStaff: Boolean(g.hasStaff) }), locked: false,
-        last: last ? { senderName: sealed?.n ?? "", preview: sealed?.s ? stickerById(sealed.s)?.glyph ?? "Sticker" : (sealed?.t ?? "").slice(0, 80), createdAt: String(last.createdAt) } : null,
+        last: last ? { senderName: sealed?.n ?? "", preview: sealed?.s ? stickerById(sealed.s)?.glyph ?? "Sticker" : sealed?.i && !sealed.t ? "📷 Picture" : (sealed?.t ?? "").slice(0, 80), createdAt: String(last.createdAt) } : null,
       };
     }));
     rows.sort((a, b) => (b.last?.createdAt ?? "").localeCompare(a.last?.createdAt ?? "") || a.name.localeCompare(b.name));

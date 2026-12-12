@@ -33,6 +33,8 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "member/chat/contacts": "signed-in member's own chats; membership and administrator rights checked in the handler",
   "member/chat/groups/[groupId]/members": "signed-in member's own chats; membership and administrator rights checked in the handler",
   "member/chat/groups/[groupId]/members/[memberId]": "signed-in member's own chats; membership and administrator rights checked in the handler",
+  "member/chat/groups/[groupId]/attachments": "signed-in member's own chat pictures; membership checked in the handler",
+  "member/chat/groups/[groupId]/attachments/[attachmentId]": "signed-in member's own chat pictures; membership checked in the handler",
   "public/live/[fixtureId]": "published live match feed (same data as the match page)",
   "public/leagues": "published leagues",
   "public/clubs": "public club directory",

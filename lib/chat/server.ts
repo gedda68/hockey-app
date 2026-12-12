@@ -51,6 +51,7 @@ export type ChatMessageView = {
   mine: boolean;
   text: string;
   sticker: { id: string; glyph: string; label: string } | null;
+  imageId: string | null;
   replyTo: string | null;
   reactions: { emoji: string; count: number; mine: boolean }[];
   createdAt: string;
@@ -68,6 +69,7 @@ export function viewMessage(row: Doc, groupId: string, me: string): ChatMessageV
     mine: String(row.senderId) === me,
     text: deleted ? "" : sealed?.t ?? "",
     sticker: sealed?.s ? stickerById(sealed.s) : null,
+    imageId: sealed?.i ?? null,
     replyTo: row.replyTo ? String(row.replyTo) : null,
     reactions,
     createdAt: String(row.createdAt),

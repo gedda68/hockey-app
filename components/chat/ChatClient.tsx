@@ -42,6 +42,7 @@ export default function ChatClient() {
   const [reply, setReply] = useState<ChatMessageView | null>(null);
   const [busy, setBusy] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const loadGroups = useCallback(() => {
     api("/groups").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) { setGroups(j.groups); setInvites(j.invites ?? []); setCanStartPrivate(Boolean(j.canStartPrivate)); setEncrypted(j.encrypted !== false); } }).catch(() => undefined);
@@ -69,6 +70,33 @@ export default function ChatClient() {
     if (!res || !res.ok) { const j = await res?.json().catch(() => ({})); toast.error(j?.error || "Couldn't send that. Try again."); return; }
     setText(""); setReply(null); setTray(null);
     loadThread(open); loadGroups();
+  };
+  /** Shrinks a photo to at most 1600px on its longest side and re-saves it as JPEG, which also drops its location and camera details. GIFs are sent as they are. */
+  const prepare = async (file: File): Promise<Blob> => {
+    if (file.type === "image/gif" && file.size <= 3 * 1024 * 1024) return file;
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("no image"))), "image/jpeg", 0.82));
+  };
+  const sendPicture = async (file: File) => {
+    if (!open || busy) return;
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", await prepare(file), "picture.jpg");
+      const up = await fetch(`/api/member/chat/groups/${encodeURIComponent(open)}/attachments`, { method: "POST", body: form, credentials: "include" });
+      const j = await up.json().catch(() => ({}));
+      if (!up.ok) { toast.error(j?.error || "Couldn't add that picture."); return; }
+      const res = await api(`/groups/${encodeURIComponent(open)}/messages`, { method: "POST", body: JSON.stringify({ imageId: j.attachmentId, ...(text.trim() ? { text } : {}), ...(reply ? { replyTo: reply.messageId } : {}) }) });
+      if (!res.ok) { const e = await res.json().catch(() => ({})); toast.error(e?.error || "Couldn't send that."); return; }
+      setText(""); setReply(null); setTray(null);
+      loadThread(open); loadGroups();
+    } catch {
+      toast.error("That file couldn't be read as a picture.");
+    } finally { setBusy(false); }
   };
   const act = async (m: ChatMessageView, body: Record<string, unknown>, done?: string) => {
     if (!open) return;
@@ -152,8 +180,14 @@ export default function ChatClient() {
                     {m.deleted ? <p className="text-sm">Message removed</p> : (
                       <>
                         {!m.mine && <p className="text-xs font-black opacity-70">{m.senderName}</p>}
-                        {m.replyTo && byId.get(m.replyTo) && <p className="mb-1 truncate rounded bg-black/10 px-2 py-0.5 text-xs opacity-80">↩ {byId.get(m.replyTo)!.sticker?.glyph ?? byId.get(m.replyTo)!.text}</p>}
-                        {m.sticker ? <p className="text-5xl leading-tight" role="img" aria-label={m.sticker.label}>{m.sticker.glyph}</p> : <p className="whitespace-pre-wrap break-words text-sm"><Text text={m.text} /></p>}
+                        {m.replyTo && byId.get(m.replyTo) && <p className="mb-1 truncate rounded bg-black/10 px-2 py-0.5 text-xs opacity-80">↩ {byId.get(m.replyTo)!.sticker?.glyph ?? (byId.get(m.replyTo)!.text || "📷 Picture")}</p>}
+                        {m.imageId && (
+                          <a href={`/api/member/chat/groups/${encodeURIComponent(open ?? "")}/attachments/${encodeURIComponent(m.imageId)}`} target="_blank" rel="noopener noreferrer" className="mb-1 block">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={`/api/member/chat/groups/${encodeURIComponent(open ?? "")}/attachments/${encodeURIComponent(m.imageId)}`} alt="Picture sent in chat" loading="lazy" className="max-h-72 max-w-full rounded-xl object-contain" />
+                          </a>
+                        )}
+                        {m.sticker ? <p className="text-5xl leading-tight" role="img" aria-label={m.sticker.label}>{m.sticker.glyph}</p> : m.text ? <p className="whitespace-pre-wrap break-words text-sm"><Text text={m.text} /></p> : null}
                         <div className="mt-1 flex flex-wrap items-center gap-1">
                           {m.reactions.map((r) => (
                             <button key={r.emoji} type="button" onClick={() => act(m, { action: "react", emoji: r.emoji })} className={`rounded-full border px-1.5 text-xs ${r.mine ? "border-yellow-400 bg-yellow-100 text-slate-900" : "border-black/10 bg-white/70 text-slate-800"}`}>{r.emoji} {r.count}</button>
@@ -184,6 +218,8 @@ export default function ChatClient() {
                 {tray === "sticker" && <div className="mb-2 grid max-h-40 grid-cols-4 gap-2 overflow-y-auto rounded-xl bg-slate-50 p-2 sm:grid-cols-6">{STICKERS.map((s) => <button key={s.id} type="button" onClick={() => send({ stickerId: s.id })} title={s.label} className="rounded-xl p-1 text-3xl hover:bg-slate-200">{s.glyph}</button>)}</div>}
                 <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) send({ text }); }} className="flex items-end gap-2">
                   <button type="button" onClick={() => setTray(tray === "emoji" ? null : "emoji")} aria-label="Emoji" className="min-h-11 rounded-xl px-2 text-xl hover:bg-slate-100">😀</button>
+                  <button type="button" onClick={() => fileInput.current?.click()} aria-label="Add a picture" disabled={busy} className="min-h-11 rounded-xl px-2 text-xl hover:bg-slate-100">📷</button>
+                  <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void sendPicture(f); }} />
                   <button type="button" onClick={() => setTray(tray === "sticker" ? null : "sticker")} aria-label="Stickers" className="min-h-11 rounded-xl px-2 text-xl hover:bg-slate-100">🏑</button>
                   <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, MAX_MESSAGE_CHARS))} rows={1} placeholder="Message" aria-label="Message"
                     onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (text.trim()) send({ text }); } }}
