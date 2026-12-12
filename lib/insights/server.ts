@@ -1,4 +1,5 @@
 // lib/insights/server.ts — who may see an organisation's reports, how each report is loaded, and the archive.
+import { namablePlayerIds } from "@/lib/analytics/namedPlayers";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
@@ -358,7 +359,10 @@ export async function loadSiteStats(db: Db, scope: Scope, p: ReportParams) {
     db.collection(SITE_STATS_COLLECTION).find(q).limit(100000).toArray(),
     db.collection(PARTNER_STRIP_CLICK_COLLECTION).find(q).limit(100000).toArray(),
   ]);
-  return siteStatsReport({ from: p.from, to: p.to, rows, sponsorRows, clubName: scope.type === "association" ? (id) => clubIds.get(id) ?? null : undefined });
+  // Players are named only when they are known adults and not protected; earlier counts for anyone else are dropped from the report.
+  const ok = await namablePlayerIds(db, rows.filter((r) => r.kind === "player").map((r) => String(r.ref)));
+  const named = rows.filter((r) => r.kind !== "player" || ok.has(String(r.ref)));
+  return siteStatsReport({ from: p.from, to: p.to, rows: named, sponsorRows, clubName: scope.type === "association" ? (id) => clubIds.get(id) ?? null : undefined });
 }
 
 export async function loadFairness(db: Db, scope: Scope, p: ReportParams) {
