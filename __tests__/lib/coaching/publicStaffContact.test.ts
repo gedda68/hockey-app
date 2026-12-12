@@ -70,3 +70,14 @@ describe("sanitizeLegacyRosterTeamsStaff", () => {
     ).toBe("e@e.com");
   });
 });
+
+describe("legacy rosters that keep staff as a list", () => {
+  it("never leave a card number or hidden contact details on a public page", () => {
+    const teams = [{ name: "U12", staff: [{ name: "Coach", wwccCardNumber: "WWC123", email: "c@x.com", phone: "0400", showEmailOnPublicSite: true }] }];
+    sanitizeLegacyRosterTeamsStaff(teams);
+    const p = (teams[0].staff as Record<string, unknown>[])[0];
+    expect(p.wwccCardNumber).toBeUndefined();
+    expect(p.email).toBe("c@x.com");
+    expect(p.phone).toBeUndefined();
+  });
+});
