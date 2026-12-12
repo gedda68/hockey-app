@@ -106,6 +106,7 @@ async function POST_handler(request: NextRequest) {
     const expiryDate = formData.get("expiryDate") as string;
     const author = formData.get("author") as string;
     const active = formData.get("active") === "true";
+    const flowDown = formData.get("flowDown") !== "false"; // ticked unless the form says otherwise
     const imageFile = formData.get("image") as File | null;
     const videoUrl = (formData.get("videoUrl") as string | null) ?? "";
     const scopeTypeField = formData.get("scopeType") as string | null;
@@ -202,6 +203,7 @@ async function POST_handler(request: NextRequest) {
       expiryDate: new Date(expiryDate),
       author: author || null,
       active,
+      flowDown,
       scopeType: scope.scopeType,
       scopeId: scope.scopeId,
       createdAt: new Date(),

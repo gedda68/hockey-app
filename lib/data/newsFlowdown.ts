@@ -15,6 +15,7 @@ import {
   publicNewsMongoFilterForAssociationHub,
   publicNewsMongoFilterForClubHub,
 } from "@/lib/portal/newsScope";
+import { loadFlowdownModes, narrowForFlowdown } from "@/lib/news/flowdownRules";
 import { queryActiveNews, type PublicNewsItem } from "@/lib/data/publicNews";
 
 export type PublicNewsFlowSection = {
@@ -129,8 +130,10 @@ export async function getPublicNewsFlowdownForAssociation(
     items: ownItems,
   });
 
+  const modes = await loadFlowdownModes(db, ancestorIds);
   for (const aid of ancestorIds) {
-    const f = publicNewsMongoFilterForAssociationHub(aid);
+    const f = narrowForFlowdown(publicNewsMongoFilterForAssociationHub(aid), modes.get(aid) ?? "all");
+    if (!f) continue; // that association keeps its news to itself
     const items = await queryActiveNews(db, f, limit);
     if (items.length === 0) continue;
     const title = labelMap.get(aid) ?? aid;
@@ -201,8 +204,10 @@ export async function getPublicNewsFlowdownForClub(
     items: ownItems,
   });
 
+  const modes = await loadFlowdownModes(db, chain);
   for (const aid of chain) {
-    const f = publicNewsMongoFilterForAssociationHub(aid);
+    const f = narrowForFlowdown(publicNewsMongoFilterForAssociationHub(aid), modes.get(aid) ?? "all");
+    if (!f) continue; // that association keeps its news to itself
     const items = await queryActiveNews(db, f, limit);
     if (items.length === 0) continue;
     const title = labelMap.get(aid) ?? aid;

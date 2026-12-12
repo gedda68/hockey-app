@@ -1,3 +1,4 @@
+import { loadFlowdownModes, narrowForFlowdown } from "@/lib/news/flowdownRules";
 import { dbName } from "@/lib/dbName";
 import type { Db, Filter } from "mongodb";
 import { ObjectId } from "mongodb";
@@ -122,9 +123,9 @@ export async function getPublicNewsItemById(
     // article must open there too, not only the site's own news.
     const parents = await parentAssociationIds(db, tenant);
     const own = publicNewsMongoFilter(tenant);
-    const scope: Filter<Record<string, unknown>> = parents.length
-      ? { $or: [own, ...parents.map((a) => publicNewsMongoFilterForAssociationHub(a))] }
-      : own;
+    const modes = await loadFlowdownModes(db, parents);
+    const flowing = parents.map((a) => narrowForFlowdown(publicNewsMongoFilterForAssociationHub(a), modes.get(a) ?? "all")).filter((f): f is Filter<Record<string, unknown>> => f !== null);
+    const scope: Filter<Record<string, unknown>> = flowing.length ? { $or: [own, ...flowing] } : own;
     const now = new Date();
 
     const idMatch: Filter<Record<string, unknown>>[] = [{ id }];

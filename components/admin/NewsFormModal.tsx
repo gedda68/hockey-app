@@ -104,6 +104,7 @@ export default function NewsFormModal({
     author: "",
     videoUrl: "",
     active: true,
+    flowDown: true,
   });
   const [superScopeType, setSuperScopeType] = useState<
     "platform" | "association" | "club"
@@ -163,6 +164,7 @@ export default function NewsFormModal({
         author: editingNews.author || "",
         videoUrl: editingNews.videoUrl || "",
         active: editingNews.active,
+        flowDown: editingNews.flowDown !== false,
       });
       setAttachmentRows(seedRowsFromNews(editingNews));
 
@@ -183,6 +185,7 @@ export default function NewsFormModal({
         author: "",
         videoUrl: "",
         active: true,
+        flowDown: true,
       });
       setAttachmentRows([]);
 
@@ -494,6 +497,7 @@ export default function NewsFormModal({
       const vu = syncVideoUrlField(attachmentRows, formData.videoUrl).trim();
       formDataToSend.append("videoUrl", vu);
       formDataToSend.append("active", String(formData.active));
+      formDataToSend.append("flowDown", String(formData.flowDown));
 
       if (!editingNews && editorContext?.role === "super-admin") {
         formDataToSend.append("scopeType", superScopeType);
@@ -985,6 +989,20 @@ export default function NewsFormModal({
                     />
                     <label htmlFor="active" className="text-sm font-bold text-slate-700">
                       Active (visible to users)
+                    </label>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <input
+                      id="flowDown"
+                      type="checkbox"
+                      checked={formData.flowDown}
+                      onChange={(e) => setFormData({ ...formData, flowDown: e.target.checked })}
+                      className="mt-0.5 w-5 h-5 text-yellow-400 rounded focus:ring-yellow-400"
+                    />
+                    <label htmlFor="flowDown" className="text-sm font-bold text-slate-700">
+                      Also show on the sites of clubs and associations below
+                      <span className="block text-xs font-semibold text-slate-500">Only applies if your association shares &quot;marked articles&quot; (set under News sharing). Club news stays on the club&apos;s own site.</span>
                     </label>
                   </div>
                 </div>
