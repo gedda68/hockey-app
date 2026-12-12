@@ -2,6 +2,7 @@
 // Complete API: Create member + List members (with unique ID check)
 // Both methods require authentication and club-level scope validation.
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
@@ -118,6 +119,7 @@ async function POST_handler(
 
     // Insert member
     const result = await db.collection("members").insertOne(memberData);
+    await recordMemberChange(db, { memberId: String(memberData.memberId), clubId: String(memberData.clubId), action: "create", reason: "Added by a club" });
 
 
     // Handle family relationships - add reverse relationships

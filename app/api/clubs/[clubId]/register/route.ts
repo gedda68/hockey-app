@@ -21,6 +21,7 @@
  * Returns 201 on success, 400/404/409/410/500 on failure.
  */
 
+import { recordMemberChange } from "@/lib/members/changeHistory";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
@@ -269,6 +270,7 @@ async function POST_handler(
       createdBy: "self-registration",
       updatedBy: null,
     });
+    await recordMemberChange(db, { memberId, clubId: canonicalClubId, action: "create", reason: "Registered through the club page" });
 
     // ── Resolve fee for the selected role ─────────────────────────────────────
     // Fees come from the fee schedule (club and every association above it) for what this member will do and their age.

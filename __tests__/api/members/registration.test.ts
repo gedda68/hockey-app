@@ -418,7 +418,7 @@ describe("POST /api/clubs/[clubId]/members", () => {
     expect(res.status).toBe(200);
     expect(json.memberId).toBe("CHC-0000001");
     expect(json.clubId).toBe("chc");
-    expect(mockInsertOne).toHaveBeenCalledOnce();
+    expect(mockInsertOne).toHaveBeenCalledTimes(2); // the member, then its change-history entry
   });
 
   it("C2 — club not found (slug not in DB) → 404", async () => {
