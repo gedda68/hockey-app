@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FollowingBadge from "@/components/follow/FollowingBadge";
 import SidebarSubItem from "./SidebarSubItem";
 import { hrefActive, itemActive } from "@/lib/admin/buildMenu";
 import type { MenuItem } from "../global-config/menuConfig";
@@ -47,6 +48,7 @@ export default function SidebarItem({
           <div className="flex items-center gap-3 flex-1">
             <span className={iconCls}>{item.icon}</span>
             <span className={`font-bold ${compact ? "text-[13px]" : "text-sm"}`}>{item.label}</span>
+            {item.liveBadge === "following" ? <FollowingBadge /> : null}
           </div>
         </Link>
       ) : (
