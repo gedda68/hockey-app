@@ -10,7 +10,7 @@
 export const LEVELS = ["global", "association", "club", "personal"] as const;
 export type Level = (typeof LEVELS)[number];
 
-export const CATEGORIES = ["matches", "nominations", "events", "membership", "approvals", "announcements", "surveys", "availability", "volunteering", "fees", "awards", "officiating"] as const;
+export const CATEGORIES = ["matches", "nominations", "events", "membership", "approvals", "announcements", "surveys", "availability", "volunteering", "fees", "awards", "officiating", "chat"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export const CHANNELS = ["inApp", "email", "sms", "social", "push"] as const;
@@ -38,6 +38,7 @@ export const CATEGORY_LABELS: Record<Category, { label: string; hint: string }> 
   volunteering: { label: "Volunteer shifts", hint: "Canteen, scoring and set-up shifts you're on" },
   fees: { label: "Fees & payments", hint: "Fees or payment plan instalments that are overdue" },
   awards: { label: "Awards & voting", hint: "Player-of-the-match votes, award nominations and winners" },
+  chat: { label: "Chat", hint: "New messages in your team, club and private chats, and reported messages you can review. The message itself is never in the alert." },
   officiating: { label: "Officiating duties", hint: "Matches you are allocated to umpire or officiate, and reminders before them" },
 };
 

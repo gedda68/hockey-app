@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 
 type Fn = ReturnType<typeof vi.fn>;
 const cols: Record<string, Record<string, Fn>> = {};
-const col = (n: string) => (cols[n] ??= { findOne: vi.fn(), find: vi.fn(), insertOne: vi.fn(), updateOne: vi.fn(), countDocuments: vi.fn(), deleteMany: vi.fn() });
+const col = (n: string) => (cols[n] ??= { findOne: vi.fn(), find: vi.fn(), insertOne: vi.fn(), updateOne: vi.fn(), countDocuments: vi.fn(), deleteMany: vi.fn(), updateMany: vi.fn() });
 let session: { memberId?: string } | null;
 vi.mock("@/lib/audit/auditedRoute", () => ({ auditedRoute: (h: unknown) => h }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));

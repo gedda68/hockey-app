@@ -14,6 +14,8 @@ import { CHAT_ATTACHMENTS, CHAT_MEMBERS, CHAT_MESSAGES } from "@/lib/chat/groups
 import { MessageBody, RATE_PER_MINUTE, RETENTION_DAYS, canPost, senderLabel } from "@/lib/chat/rules";
 import { splitLinks } from "@/lib/chat/links";
 import { chatMemberId, membershipOf, noAuth, viewMessage } from "@/lib/chat/server";
+import { runAfter } from "@/lib/notifications/runAfter";
+import { notifyChatMessage } from "@/lib/chat/notify";
 import { isMinor } from "@/lib/access/guardians";
 
 type Ctx = { params: Promise<{ groupId: string }> };
@@ -29,6 +31,7 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
     if (!place) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const rows = await db.collection(CHAT_MESSAGES).find({ groupId }).sort({ createdAt: -1 }).limit(LIMIT).toArray();
     await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: me }, { $set: { lastReadAt: new Date().toISOString() } });
+    await db.collection("member_notifications").updateMany({ memberId: me, refs: `chat:${groupId}`, readAt: null }, { $set: { readAt: new Date().toISOString() } });
     const profile = await db.collection("members").findOne({ memberId: me }, { projection: { personalInfo: 1 } });
     return NextResponse.json({
       group: { groupId, name: String(place.group.kind === "direct" ? place.member.dmName ?? "Private chat" : place.group.name ?? ""), role: String(place.member.role ?? "member"), muted: Boolean(place.member.muted) },
@@ -78,6 +81,7 @@ async function POST_handler(request: NextRequest, { params }: Ctx) {
     });
     if (imageId) await db.collection(CHAT_ATTACHMENTS).updateOne({ attachmentId: imageId, groupId }, { $set: { linked: true, messageId } });
     await db.collection(CHAT_MEMBERS).updateOne({ groupId, memberId: me }, { $set: { lastReadAt: now.toISOString() } });
+    runAfter(() => notifyChatMessage(db, { groupId, senderId: me }));
     return NextResponse.json({ ok: true, messageId });
   } catch (e) {
     console.error("POST chat message:", e);
