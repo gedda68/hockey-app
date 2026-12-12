@@ -1,3 +1,4 @@
+import FollowButton from "@/components/follow/FollowButton";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -49,6 +50,8 @@ export default async function LeagueHubPage({ params }: Props) {
           subtitle={assoc ? <Link href={associationPortalHomeUrl({ code: assoc.code })} className="underline decoration-white/40 underline-offset-4 hover:text-white">{assoc.name}</Link> : undefined}
           back={{ href: "/competitions/leagues", label: "All leagues" }}
         />
+
+        <div className="mt-4"><FollowButton kind="competition" targetId={seasonCompetitionId} label="This competition" /></div>
 
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div className="w-full sm:w-96">

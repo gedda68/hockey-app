@@ -1,3 +1,4 @@
+import FollowButton from "@/components/follow/FollowButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicPlayerProfile } from "@/lib/data/publicPlayer";
@@ -44,6 +45,7 @@ export default async function PublicPlayerPage({ params }: { params: Promise<{ m
             </div>
             <div className="min-w-0">
               <h1 className="text-3xl font-black md:text-4xl">{p.name}</h1>
+              <div className="mt-2"><FollowButton kind="person" targetId={decodeURIComponent(memberId)} label="player" /></div>
               <p className="mt-2 flex items-center gap-2 text-lg font-semibold text-white/90">
                 {p.club?.logo && (
                   // eslint-disable-next-line @next/next/no-img-element
