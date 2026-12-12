@@ -37,6 +37,8 @@ interface StaffMember {
   startDate?: string;
   endDate?: string;
   wwccCardNumber?: string | null;
+  wwccCardNumberSet?: boolean;
+  wwccCardNumberMasked?: string;
   wwccExpiresAt?: string | null;
   showEmailOnPublicSite?: boolean;
   showPhoneOnPublicSite?: boolean;
@@ -134,9 +136,7 @@ export default function AddStaffModal({
             : (q as Qualification),
         ),
       );
-      setWwccCardNumber(
-        editingStaff.wwccCardNumber != null ? String(editingStaff.wwccCardNumber) : "",
-      );
+      setWwccCardNumber(""); // the stored number is never sent to the browser; leave blank to keep it
       setWwccExpiresAt(
         editingStaff.wwccExpiresAt
           ? String(editingStaff.wwccExpiresAt).slice(0, 10)
@@ -540,7 +540,8 @@ export default function AddStaffModal({
                       value={wwccCardNumber}
                       onChange={(e) => setWwccCardNumber(e.target.value)}
                       className="w-full px-3 py-2 bg-white border-2 border-slate-200 rounded-lg font-mono text-sm"
-                      placeholder="Optional"
+                      placeholder={editingStaff?.wwccCardNumberSet ? `${editingStaff.wwccCardNumberMasked ?? "On file"} — leave blank to keep` : "Optional"}
+                      autoComplete="off"
                     />
                   </div>
                   <div>

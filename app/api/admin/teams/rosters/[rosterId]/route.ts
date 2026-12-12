@@ -1,6 +1,7 @@
 // app/api/admin/teams/rosters/[rosterId]/route.ts
 // Update roster WITH MOVE HISTORY - FIXED for Next.js 15
 
+import { keepWwccNumbers, maskRosterStaff } from "@/lib/coaching/wwccNumber";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { blockIfKeptApart } from "@/lib/protection/server";
@@ -162,6 +163,8 @@ async function PUT_handler(
       }
     }
 
+    keepWwccNumbers(oldRoster.teams, (body as { teams?: unknown }).teams);
+
     const updates: Record<string, unknown> = {
       ...body,
       lastUpdated: new Date().toISOString(),
@@ -195,6 +198,7 @@ async function PUT_handler(
       playerId:   historyEntry ? String(historyEntry.details?.playerId ?? historyEntry.details?.playerName ?? "") : null,
     });
 
+    maskRosterStaff(updates);
     return NextResponse.json({
       success: true,
       roster: updates,

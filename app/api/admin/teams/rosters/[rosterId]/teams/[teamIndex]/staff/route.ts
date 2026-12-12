@@ -1,5 +1,6 @@
 // POST .../staff — add staff (Epic G: validated body, WWCC + public-contact flags).
 
+import { sealWwcc } from "@/lib/coaching/wwccNumber";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -63,7 +64,7 @@ async function POST_handler(
       memberName: body.memberName,
       qualifications: body.qualifications ?? [],
       staffRoleCode: body.staffRoleCode,
-      wwccCardNumber: body.wwccCardNumber ?? undefined,
+      wwccCardNumber: sealWwcc(body.wwccCardNumber),
       wwccExpiresAt: body.wwccExpiresAt ?? undefined,
       showEmailOnPublicSite: body.showEmailOnPublicSite,
       showPhoneOnPublicSite: body.showPhoneOnPublicSite,
