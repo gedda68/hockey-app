@@ -21,7 +21,7 @@ function post(url: string, payload: string) {
  * Tells the club these sponsors were on screen. Once per browser tab and hour for each scope, so moving around the site
  * doesn't inflate the count. Nothing identifies the visitor.
  */
-export function recordPartnerImpressions(scopeType: "association" | "club", scopeId: string, slots: number[], source: TrackSource = "site") {
+export function recordPartnerImpressions(scopeType: "association" | "club", scopeId: string, slots: number[], source: TrackSource = "site", member = false) {
   const sid = scopeId.trim();
   if (!sid || !slots.length) return;
   try {
@@ -31,7 +31,7 @@ export function recordPartnerImpressions(scopeType: "association" | "club", scop
   } catch {
     /* storage unavailable: count it, once per mount */
   }
-  post("/api/public/partner-strip-impression", JSON.stringify({ scopeType, scopeId: sid, slots, source }));
+  post("/api/public/partner-strip-impression", JSON.stringify({ scopeType, scopeId: sid, slots, source, ...(member ? { member: true } : {}) }));
 }
 
 export function recordPartnerStripClick(
@@ -39,10 +39,11 @@ export function recordPartnerStripClick(
   scopeId: string,
   slot: number,
   source: TrackSource = "site",
+  member = false,
 ) {
   const sid = scopeId.trim();
   if (!sid) return;
-  const payload = JSON.stringify({ scopeType, scopeId: sid, slot, source });
+  const payload = JSON.stringify({ scopeType, scopeId: sid, slot, source, ...(member ? { member: true } : {}) });
   const url = "/api/public/partner-strip-click";
   try {
     if (typeof navigator !== "undefined" && navigator.sendBeacon) {

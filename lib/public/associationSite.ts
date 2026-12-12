@@ -2,6 +2,7 @@
 // Public data for an association's editable website: header picture, menu names, added pages and links, sponsors.
 // An association that has changed nothing gets `customized: false` and its hub looks exactly as before.
 
+import { isRestrictedCategory } from "@/lib/tenant/tenantPartners";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { loadCustomPageLinks } from "@/lib/public/clubSiteContent";
@@ -23,6 +24,7 @@ export async function loadAssociationSite(associationId: string): Promise<Associ
     const config = normalizeSiteConfig(doc.site, "association");
     const custom = await loadCustomPageLinks(associationId);
     const sponsors = (Array.isArray(doc.publicPartners) ? doc.publicPartners : [])
+      .filter((p: Record<string, unknown>) => !isRestrictedCategory(p.category)) // age-restricted sponsors are never on a public page
       .map((p: Record<string, unknown>) => ({ name: String(p.name ?? ""), url: p.url ? String(p.url) : undefined, logoUrl: p.logoUrl ? String(p.logoUrl) : undefined }))
       .filter((p: { name: string }) => p.name);
     const customized = Boolean(config.headerImageUrl) || Object.keys(config.menu).length > 0 || (config.links?.length ?? 0) > 0 || custom.length > 0 || sponsors.length > 0;

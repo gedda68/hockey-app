@@ -7,8 +7,8 @@ import { buildReport, previousRange, type DailyRow, type Report } from "@/lib/sp
 type Scope = "association" | "club";
 
 /** Adds one impression to each of the listed sponsors (by position in the scope's list) for today. Anything unknown is ignored. */
-export async function recordImpressions(db: Db, o: { scopeType: Scope; scopeId: string; slots: number[]; source: "site" | "portal"; now?: Date }): Promise<number> {
-  const partners = await loadPartnersForPublicScope(db, o.scopeType, o.scopeId);
+export async function recordImpressions(db: Db, o: { scopeType: Scope; scopeId: string; slots: number[]; source: "site" | "portal"; member?: boolean; now?: Date }): Promise<number> {
+  const partners = await loadPartnersForPublicScope(db, o.scopeType, o.scopeId, o.member ? "adult" : "public");
   if (!partners?.length) return 0;
   const day = utcDayString(o.now ?? new Date()), at = (o.now ?? new Date()).toISOString();
   let n = 0;
@@ -33,6 +33,6 @@ async function rowsFor(db: Db, scopeType: Scope, scopeIds: string[], from: strin
 export async function sponsorReport(db: Db, scopeType: Scope, scopeIds: string[], range: { from: string; to: string }): Promise<Report> {
   const prev = previousRange(range.from, range.to);
   const ids = [...new Set(scopeIds.map((x) => String(x ?? "").trim()).filter(Boolean))];
-  const [rows, prevRows, partners] = await Promise.all([rowsFor(db, scopeType, ids, range.from, range.to), rowsFor(db, scopeType, ids, prev.from, prev.to), loadPartnersForPublicScope(db, scopeType, ids[0] ?? "")]);
+  const [rows, prevRows, partners] = await Promise.all([rowsFor(db, scopeType, ids, range.from, range.to), rowsFor(db, scopeType, ids, prev.from, prev.to), loadPartnersForPublicScope(db, scopeType, ids[0] ?? "", "adult")]);
   return buildReport(rows, prevRows, range, (partners ?? []).map((p) => ({ partnerRef: partnerRefFromRow(p.name, p.url), label: p.name })));
 }

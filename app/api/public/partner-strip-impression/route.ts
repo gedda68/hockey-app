@@ -12,6 +12,8 @@ const BodySchema = z.object({
   scopeId: z.string().min(1).max(200).trim(),
   slots: z.array(z.number().int().min(0).max(23)).min(1).max(24),
   source: z.string().optional(),
+  /** From the signed-in sponsor bar, whose slots count positions in the full list (age-restricted sponsors included). */
+  member: z.boolean().optional(),
 });
 
 export async function POST(request: NextRequest) {
