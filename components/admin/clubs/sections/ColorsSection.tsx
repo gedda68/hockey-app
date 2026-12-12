@@ -1,6 +1,7 @@
 // sections/ColorsSection.tsx
 // Club colors + optional admin / public header banner images
 
+import ThemePreview from "@/components/admin/ThemePreview";
 import { Image as ImageIcon } from "lucide-react";
 import type {
   BaseSectionProps,
@@ -52,6 +53,7 @@ export default function ColorsSection({
     </div>
   );
 
+  const theme = formData as unknown as Record<string, string | undefined>;
   return (
     <div className="space-y-8">
       <p className="text-sm font-bold text-slate-500">
@@ -62,6 +64,8 @@ export default function ColorsSection({
       <ColorPicker label="Primary Color" colorKey="primaryColor" />
       <ColorPicker label="Secondary Color" colorKey="secondaryColor" />
       <ColorPicker label="Accent Color" colorKey="accentColor" />
+
+      <ThemePreview colours={{ primaryColor: theme.primaryColor, secondaryColor: theme.secondaryColor, accentColor: theme.accentColor }} name={theme.name ?? ""} />
 
       <div className="rounded-2xl border-2 border-slate-200 bg-slate-50/80 p-6 space-y-4">
         <div>

@@ -1,5 +1,6 @@
 "use client";
 
+import ThemePreview from "@/components/admin/ThemePreview";
 import { useState, useEffect, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -1473,6 +1474,8 @@ export default function AssociationForm({
           </div>
         </div>
       ))}
+
+      <ThemePreview colours={{ primaryColor: formData.primaryColor, secondaryColor: formData.secondaryColor, accentColor: formData.accentColor }} name={formData.name} />
 
       <div>
         <p className="text-xs font-black uppercase text-slate-400 mb-3">
