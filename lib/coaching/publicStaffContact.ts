@@ -111,7 +111,12 @@ export function sanitizeLegacyRosterTeamsStaff(teams: unknown): void {
   for (const t of teams) {
     if (!t || typeof t !== "object") continue;
     const staff = (t as Record<string, unknown>).staff;
-    if (!staff || typeof staff !== "object" || Array.isArray(staff)) continue;
+    if (!staff || typeof staff !== "object") continue;
+    if (Array.isArray(staff)) {
+      // Older rosters keep staff as a list; the card number must not reach a public page from those either.
+      staff.forEach((p, i) => { if (p && typeof p === "object" && !Array.isArray(p)) staff[i] = sanitizeLegacyStaffPerson(p as Record<string, unknown>); });
+      continue;
+    }
     for (const key of Object.keys(staff)) {
       const p = (staff as Record<string, unknown>)[key];
       if (p && typeof p === "object" && !Array.isArray(p)) {

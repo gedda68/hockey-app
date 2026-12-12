@@ -55,6 +55,8 @@ export function associationHubGroups(id: string): HubGroup[] {
         { label: "Announcements", desc: "Messages to members, with the same sharing choices", href: "/admin/announcements" },
         { label: "Communications", desc: "Email, SMS and the communication hub", href: a("/communications") },
         { label: "Website", desc: "Header picture, menu names, your own pages and sponsors", href: a("/website") },
+        { label: "News sharing", desc: "Choose whether your news also shows on the sites below you", href: a("/news-flowdown") },
+        { label: "Advertising rules", desc: "Keep kinds of sponsor off every sponsor bar at and below you", href: a("/ad-rules") },
       ],
     },
     {
