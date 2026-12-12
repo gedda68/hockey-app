@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { FOLLOWS_CHANGED } from "@/components/follow/FollowingBadge";
 import { FOLLOW_KINDS, KIND_LABELS, type FollowKind, type FollowRow } from "@/lib/follows/follows";
 
 type Item = FollowRow & { href: string | null; badge: number };
@@ -36,6 +37,7 @@ export default function FollowingClient() {
   const seen = async (f?: Item) => {
     await send("PATCH", "/api/member/follows", f ? { action: "seen", kind: f.kind, targetId: f.targetId } : { action: "seen" });
     load();
+    window.dispatchEvent(new Event(FOLLOWS_CHANGED));
   };
 
   if (items === null) return <p className="text-sm text-white/70">Loading…</p>;

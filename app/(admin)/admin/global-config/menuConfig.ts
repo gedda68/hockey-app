@@ -15,6 +15,8 @@ export interface MenuItem {
   icon: string;
   description?: string;
   badge?: string;
+  /** A live count shown beside the label: "following" = unread live updates for things the member follows. */
+  liveBadge?: "following";
   color?: string;
   /**
    * Sidebar grouping key (top-level items only). Render order follows MENU_SECTION_ORDER
@@ -1019,6 +1021,15 @@ export const menuConfig: MenuItem[] = [
     description: "Apply for extra roles (coach, umpire, official…)",
     color: "from-amber-400 to-amber-500",
     section: "participation",
+  },
+  {
+    label: "Following",
+    href: "/admin/following",
+    icon: "⭐",
+    description: "Live goals and results for the teams, matches, competitions and players you follow",
+    color: "from-yellow-400 to-yellow-500",
+    section: "personal",
+    liveBadge: "following",
   },
   {
     label: "Notifications",
