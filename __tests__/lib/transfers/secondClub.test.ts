@@ -3,19 +3,31 @@ import type { Db } from "mongodb";
 
 vi.mock("@/lib/exemptions/notify", () => ({ notifyMember: async () => undefined }));
 import { applyAction, message, type Actor, type Transfer } from "@/lib/transfers/rules";
-import { completeSecondClubOnPayment, divisionConflict, memberCanPlayForClubFilter, seasonYearNow } from "@/lib/transfers/secondClub";
+import { completeSecondClubOnPayment, divisionOffered, divisionsOf, memberCanPlayForClubFilter, seasonYearNow } from "@/lib/transfers/secondClub";
 
 const base = (o: Partial<Transfer> = {}): Transfer => ({ transferId: "t1", kind: "second_club", ageCategory: "senior", memberId: "M1", fromClubId: "c1", fromClubName: "Home", toClubId: "c2", toClubName: "Away", requiresClearance: false, status: "requested", requestedBy: "u", steps: [], createdAt: "", updatedAt: "", ...o });
 const actor = (o: Partial<Actor> = {}): Actor => ({ userId: "u2", isRequester: false, isDestination: false, isSource: false, isAssociation: false, isSubject: false, ...o });
 const NOW = new Date("2027-03-01T00:00:00Z");
 
 describe("playing for a second club", () => {
-  it("is refused when the player already has a team in that age category at their own club", () => {
-    const teams = [{ teamId: "t-j", name: "Under 14", ageCategory: "junior", roster: [{ memberId: "M1", status: "active" }] }, { teamId: "t-m", name: "Masters 1", ageCategory: "masters", roster: [{ memberId: "M2" }] }];
-    expect(divisionConflict(teams, "M1", "junior")).toEqual({ teamId: "t-j", name: "Under 14" });
-    expect(divisionConflict(teams, "M1", "senior")).toBeNull(); // a different category is fine: seniors for one club, masters for another
-    expect(divisionConflict(teams, "M1", "masters")).toBeNull();
-    expect(divisionConflict([{ ...teams[0], roster: [{ memberId: "M1", status: "inactive" }] }], "M1", "junior")).toBeNull();
+  it("is allowed only when the player's own club does not offer that division or grade", () => {
+    const teams = [
+      { teamId: "t-u14", name: "Under 14 Boys", ageCategory: "junior", division: { name: "Under 14" }, grade: "A", status: "active" },
+      { teamId: "t-d1", name: "Division 1", ageCategory: "senior", division: { name: "Division 1" }, status: "active" },
+      { teamId: "t-old", name: "Under 16", ageCategory: "junior", division: { name: "Under 16" }, status: "archived" },
+    ];
+    expect(divisionOffered(teams, { ageCategory: "junior", division: "under 14" })).toEqual({ teamId: "t-u14", name: "Under 14 Boys" });
+    expect(divisionOffered(teams, { ageCategory: "junior", division: "Under 14", grade: "A" })).not.toBeNull();
+    expect(divisionOffered(teams, { ageCategory: "junior", division: "Under 14", grade: "B" })).toBeNull(); // they offer A grade, not B
+    expect(divisionOffered(teams, { ageCategory: "junior", division: "Under 16" })).toBeNull(); // archived team: not offered
+    expect(divisionOffered(teams, { ageCategory: "junior", division: "Under 12" })).toBeNull();
+    expect(divisionOffered(teams, { ageCategory: "masters", division: "Division 1" })).toBeNull(); // seniors for one club, masters for another
+    expect(divisionOffered(teams, { ageCategory: "senior", division: "Division 1" })).not.toBeNull();
+  });
+
+  it("lists the divisions a club offers, without inactive teams or duplicates", () => {
+    const teams = [{ ageCategory: "junior", division: { name: "Under 14" }, grade: "A", status: "active" }, { ageCategory: "junior", division: { name: "Under 14" }, grade: "A", status: "active" }, { ageCategory: "senior", name: "Division 2", status: "inactive" }];
+    expect(divisionsOf(teams)).toEqual([{ ageCategory: "junior", division: "Under 14", grade: "A" }]);
   });
 
   it("goes accept, then release, then permission with no fee: granted straight away and no move", () => {

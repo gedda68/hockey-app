@@ -1,5 +1,5 @@
 // lib/transfers/secondClub.ts — playing for a second club in one age category (junior, senior or masters) for a season.
-// Rule: only if the player has no team in that category at their own club. The releasing club may charge a release fee,
+// Rule: only if the player's own club does not offer that division (or grade). The releasing club may charge a release fee,
 // which the player pays before the permission starts. The permission lasts for the season it was granted in.
 import type { Db } from "mongodb";
 import { randomUUID } from "crypto";
@@ -8,14 +8,34 @@ import { message, type Transfer } from "@/lib/transfers/rules";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-/** The team the player is already on at their own club in this age category, if any. Pure. */
-export function divisionConflict(teams: Doc[], memberId: string, ageCategory: string): { teamId: string; name: string } | null {
+const norm = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * The team at the player's own club that already covers this division (and grade, when one is asked for), if any. A player
+ * may play for another club in a division only when their own club does not offer it. Inactive and archived teams don't count. Pure.
+ */
+export function divisionOffered(teams: Doc[], want: { ageCategory: string; division: string; grade?: string }): { teamId: string; name: string } | null {
   for (const t of teams) {
-    if (String(t.ageCategory ?? "").toLowerCase() !== ageCategory) continue;
-    const on = ((t.roster ?? []) as Doc[]).some((r) => r?.memberId === memberId && (!r.status || r.status === "active"));
-    if (on) return { teamId: String(t.teamId), name: String(t.name ?? t.teamName ?? t.teamId) };
+    if (t.status && !["active", "Active"].includes(String(t.status))) continue;
+    if (norm(t.ageCategory) !== norm(want.ageCategory)) continue;
+    if (norm(t.division?.name ?? t.division ?? t.name) !== norm(want.division)) continue;
+    if (want.grade && t.grade && norm(t.grade) !== norm(want.grade)) continue;
+    return { teamId: String(t.teamId), name: String(t.name ?? t.teamName ?? t.teamId) };
   }
   return null;
+}
+
+/** The divisions (and grades) a club's active teams play in, for choosing which one the player will play. */
+export function divisionsOf(teams: Doc[]): { ageCategory: string; division: string; grade: string }[] {
+  const seen = new Map<string, { ageCategory: string; division: string; grade: string }>();
+  for (const t of teams) {
+    if (t.status && !["active", "Active"].includes(String(t.status))) continue;
+    const division = String(t.division?.name ?? t.name ?? "").trim();
+    if (!division || !t.ageCategory) continue;
+    const row = { ageCategory: String(t.ageCategory).toLowerCase(), division, grade: String(t.grade ?? "").trim() };
+    seen.set(`${row.ageCategory}|${norm(division)}|${norm(row.grade)}`, row);
+  }
+  return [...seen.values()].sort((a, b) => a.ageCategory.localeCompare(b.ageCategory) || a.division.localeCompare(b.division));
 }
 
 export const seasonYearNow = (now = new Date()): string => String(now.getFullYear());
@@ -24,7 +44,7 @@ export const seasonYearNow = (now = new Date()): string => String(now.getFullYea
 export async function grantSecondClub(db: Db, t: Transfer, now = new Date()): Promise<void> {
   await db.collection("members").updateOne(
     { memberId: t.memberId, "secondaryClubs.transferId": { $ne: t.transferId } },
-    { $push: { secondaryClubs: { clubId: t.toClubId, clubName: t.toClubName ?? "", ageCategory: t.ageCategory ?? "", seasonYear: t.seasonYear ?? seasonYearNow(now), transferId: t.transferId, grantedAt: now.toISOString() } }, $set: { updatedAt: now.toISOString() } } as never,
+    { $push: { secondaryClubs: { clubId: t.toClubId, clubName: t.toClubName ?? "", ageCategory: t.ageCategory ?? "", division: t.division ?? "", grade: t.grade ?? "", seasonYear: t.seasonYear ?? seasonYearNow(now), transferId: t.transferId, grantedAt: now.toISOString() } }, $set: { updatedAt: now.toISOString() } } as never,
   );
 }
 

@@ -21,6 +21,13 @@ export default function TransfersPage() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [f, setF] = useState<Record<string, string>>({});
+  const [divisions, setDivisions] = useState<{ ageCategory: string; division: string; grade: string }[]>([]);
+  useEffect(() => {
+    if (f.kind !== "second_club" || !f.toClubId) return;
+    let live = true;
+    fetch(`/api/admin/transfers?view=divisions&clubId=${encodeURIComponent(f.toClubId)}`).then((r) => r.json()).then((d) => { if (live) setDivisions(d.divisions ?? []); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [f.kind, f.toClubId]);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/transfers");
@@ -57,8 +64,11 @@ export default function TransfersPage() {
             <option value="second_club">Also play for another club this season (one age category)</option>
           </select>
           {f.kind === "second_club" && <>
-            <select className={input} aria-label="Age category" value={f.ageCategory ?? ""} onChange={(e) => setF({ ...f, ageCategory: e.target.value })}><option value="">Age category…</option><option value="junior">Junior</option><option value="senior">Senior</option><option value="masters">Masters</option></select>
-            <p className="text-xs font-semibold text-slate-600">Allowed only if the player has no team in that age category at their own club. Their own club releases them and may charge a release fee, which the player pays before they can play.</p>
+            <select className={input} aria-label="Division and grade at the other club" value={f.divKey ?? ""} onChange={(e) => { const d = divisions[Number(e.target.value)]; setF({ ...f, divKey: e.target.value, ageCategory: d?.ageCategory ?? "", division: d?.division ?? "", grade: d?.grade ?? "" }); }}>
+              <option value="">{f.toClubId ? "Division the player will play…" : "Choose the other club first"}</option>
+              {divisions.map((d, i) => <option key={i} value={i}>{d.division}{d.grade ? ` (${d.grade})` : ""} · {d.ageCategory}</option>)}
+            </select>
+            <p className="text-xs font-semibold text-slate-600">Allowed only if the player&apos;s own club does not offer that division or grade. Their own club releases them and may charge a release fee, which the player pays before they can play.</p>
           </>}
           <input className={input} aria-label="Player's member ID (leave blank for yourself)" placeholder="Player's member ID (leave blank for yourself)" value={f.memberId ?? ""} onChange={(e) => setF({ ...f, memberId: e.target.value })} />
           <select className={input} aria-label="New club" value={f.toClubId ?? ""} onChange={(e) => setF({ ...f, toClubId: e.target.value })}>
@@ -67,13 +77,13 @@ export default function TransfersPage() {
           </select>
           <input className={input} aria-label="Reason" placeholder="Reason (optional)" value={f.reason ?? ""} onChange={(e) => setF({ ...f, reason: e.target.value })} />
           {f.kind === "second_club" && <input className={input} aria-label="Association exception reason" placeholder="Association only: reason to allow it when the player already has a team in that category (30+ characters)" value={f.overrideReason ?? ""} onChange={(e) => setF({ ...f, overrideReason: e.target.value })} />}
-          <button className={btn} onClick={() => send("/api/admin/transfers", "POST", { memberId: f.memberId || undefined, toClubId: f.toClubId, reason: f.reason, ...(f.kind === "second_club" ? { kind: "second_club", ageCategory: f.ageCategory, overrideReason: f.overrideReason } : {}) }, f.kind === "second_club" ? "Request made." : "Transfer requested.")}>{f.kind === "second_club" ? "Ask to play for this club" : "Request transfer"}</button>
+          <button className={btn} onClick={() => send("/api/admin/transfers", "POST", { memberId: f.memberId || undefined, toClubId: f.toClubId, reason: f.reason, ...(f.kind === "second_club" ? { kind: "second_club", ageCategory: f.ageCategory, division: f.division, grade: f.grade, overrideReason: f.overrideReason } : {}) }, f.kind === "second_club" ? "Request made." : "Transfer requested.")}>{f.kind === "second_club" ? "Ask to play for this club" : "Request transfer"}</button>
         </section>
 
         {rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No transfers to show.</p>}
         {rows.map((t) => (
           <div key={t.transferId} className="rounded-2xl bg-white p-4 shadow">
-            <p className="font-black text-slate-900">{t.memberName} <span className="font-semibold text-slate-500">{t.fromClubName} → {t.toClubName}</span>{t.kind === "second_club" && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-black uppercase text-indigo-700">Also plays {t.ageCategory}</span>}</p>
+            <p className="font-black text-slate-900">{t.memberName} <span className="font-semibold text-slate-500">{t.fromClubName} → {t.toClubName}</span>{t.kind === "second_club" && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-black uppercase text-indigo-700">Also plays {t.division ?? t.ageCategory}{t.grade ? ` (${t.grade})` : ""}</span>}</p>
             <p className="text-xs font-bold uppercase text-slate-500">{LABEL[t.status]}{t.requiresClearance ? " · association clearance required" : ""}</p>
             {t.kind === "second_club" && !!t.releaseFeeCents && <p className="mt-1 text-xs font-bold text-slate-700">Release fee: ${(t.releaseFeeCents / 100).toFixed(2)}{t.status === "awaiting_payment" ? ". The player pays it in My fees, then can play for both clubs." : ""}</p>}
             {!!t.owingCents && <p className="mt-1 text-xs font-bold text-red-700">Fees owing: ${(t.owingCents / 100).toFixed(2)}. They must be paid or waived before this transfer can be approved.</p>}
