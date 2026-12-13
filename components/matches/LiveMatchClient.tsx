@@ -69,6 +69,8 @@ export default function LiveMatchClient({
             )}
           </div>
 
+          {feed.disputed && <p role="status" className="mt-3 rounded-xl bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-200">This result is under review.</p>}
+
           <div className="mt-6 flex items-center gap-3">
             {side(feed.home, colors.home, "")}
             <p aria-label="Score" className="shrink-0 text-6xl font-black italic tabular-nums sm:text-7xl">

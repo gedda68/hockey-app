@@ -33,6 +33,8 @@ export type LiveFeed = {
   home: { id: string; name: string; icon: string | null; score: number | null };
   away: { id: string; name: string; icon: string | null; score: number | null };
   shootout: { home: number; away: number } | null;
+  /** The result is being reviewed after a dispute. */
+  disputed?: boolean;
   /** Newest last. Only the most recent ones (or those after `since`). */
   events: LiveFeedEvent[];
   /** Total events so far: a cheap "has anything changed" number. */
@@ -103,6 +105,7 @@ export function buildLiveFeed(centre: PublicMatchCentre, opts: { since?: string 
       typeof m.homeShootOutScore === "number" && typeof m.awayShootOutScore === "number"
         ? { home: m.homeShootOutScore, away: m.awayShootOutScore }
         : null,
+    ...(m.disputed ? { disputed: true } : {}),
     events,
     eventCount: all.length,
     lastEventId: all.length ? all[all.length - 1].eventId : null,

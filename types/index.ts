@@ -79,6 +79,8 @@ export interface Match {
   awayTeamIcon?: string;
   homeScore?: number | null;
   awayScore?: number | null;
+  /** A club has disputed this result and the officials have not decided yet. */
+  disputed?: boolean;
   homeShootOutScore?: number | null;
   awayShootOutScore?: number | null;
   dateTime: string; // ISO string
