@@ -3,6 +3,9 @@ import type { Db } from "mongodb";
 import { randomUUID } from "crypto";
 import { INVOICES_COL } from "@/lib/finance/fines";
 import { notifyClub } from "@/lib/finance/clubNotices";
+import { notifyAssociation, type Notice } from "@/lib/finance/fines";
+import { playerCounts } from "@/lib/finance/playerAffiliation";
+import { clubRefsUnder, descendantAssociationIds } from "@/lib/surveys/audience";
 import { ageDateFor, ageGroupOf, amountDueCents, baseFeeCents, cleanFees, dueDateFor, emptyCounts, reminderStage, type AffiliationFees, type GroupCounts } from "@/lib/finance/affiliation";
 import { memberStatusString } from "@/lib/members/statusValue";
 
@@ -58,6 +61,48 @@ export async function generateAffiliationInvoices(db: Db, o: { associationId: st
   return { ok: true, created, skipped };
 }
 
+/** Tell whoever was billed: the club's finance people, or the association's. */
+async function notifyBilled(db: Db, inv: Doc, n: Notice): Promise<void> {
+  if (inv.billedAssociationId) await notifyAssociation(db, String(inv.billedAssociationId), n);
+  else await notifyClub(db, String(inv.billedClubId), n);
+}
+
+/**
+ * One invoice per association directly below this one, for the year (those that already have one are skipped).
+ * Counted per registered player, once each, across every club under that association; volunteers, club-only members and
+ * other roles are not counted. Same fees, due date (30 June) and late charge as for clubs.
+ */
+export async function generateAssociationAffiliationInvoices(db: Db, o: { associationId: string; year: number; by: string; now?: Date }): Promise<GenerateResult> {
+  const now = o.now ?? new Date();
+  const { enabled, fees } = await loadFees(db, o.associationId);
+  if (!enabled || !fees) return { ok: false, status: 409, error: "Turn on affiliation fees and set the three fees first" };
+  const dueDate = dueDateFor(o.year);
+  const all = (await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1, name: 1, status: 1 } }).toArray()) as Doc[];
+  const children = all.filter((a) => String(a.parentAssociationId ?? "") === o.associationId && a.status !== "inactive");
+  const created: { clubId: string; clubName: string; baseCents: number }[] = [], skipped: string[] = [];
+  for (const child of children) {
+    const childId = String(child.associationId ?? ""); if (!childId) continue;
+    if (await db.collection(INVOICES_COL).findOne({ kind: "affiliation", issuerAssociationId: o.associationId, billedAssociationId: childId, year: o.year })) { skipped.push(childId); continue; }
+    const refs = await clubRefsUnder(db, descendantAssociationIds(all as never, childId));
+    const regs = refs.length ? ((await db.collection("registrations").find({ clubId: { $in: refs }, seasonYear: { $in: [o.year, String(o.year)] }, status: { $in: ["active", "financial", "Active", "Financial"] } }, { projection: { memberId: 1, roleIds: 1, roleId: 1, status: 1 } }).limit(100000).toArray()) as Doc[]) : [];
+    const ids = [...new Set(regs.map((r) => String(r.memberId ?? "")).filter(Boolean))];
+    const people = ids.length ? ((await db.collection("members").find({ memberId: { $in: ids } }, { projection: { memberId: 1, personalInfo: 1 } }).toArray()) as Doc[]) : [];
+    const counts = playerCounts(regs, new Map(people.map((m) => [String(m.memberId), (m.personalInfo as Doc | undefined)?.dateOfBirth])), ageDateFor(o.year));
+    const baseCents = baseFeeCents(counts, fees);
+    const invoiceId = `inv-${randomUUID()}`;
+    const issuedAt = now.toISOString();
+    const name = String(child.name ?? childId);
+    const description = `${o.year} affiliation (registered players): ${counts.junior} junior, ${counts.senior} senior, ${counts.masters} masters`;
+    await db.collection(INVOICES_COL).insertOne({ invoiceId, kind: "affiliation", issuerAssociationId: o.associationId, billedAssociationId: childId, year: o.year, dueDate, counts, fees, baseCents, amountCents: baseCents, description, status: "issued", issuedAt, issuedBy: o.by, remindersSent: 0 });
+    const entry = (scopeId: string, direction: "income" | "expense", categoryId: string, payee: string, text: string) => ({ entryId: `fin-${randomUUID()}`, scopeType: "association", scopeId, direction, date: dueDate, grossCents: baseCents, gst: "FRE", categoryId, description: text.slice(0, 300), payee, reference: invoiceId, status: "pending", createdAt: issuedAt, createdBy: o.by });
+    await db.collection(ENTRIES).insertOne(entry(o.associationId, "income", "inc-affiliation", name, `Affiliation invoiced to ${name}: ${description}`));
+    await db.collection(ENTRIES).insertOne(entry(childId, "expense", "exp-affiliation", o.associationId, `Affiliation from ${o.associationId}: ${description}`));
+    await notifyAssociation(db, childId, { kind: "affiliation", title: `${o.year} affiliation fee: ${money(baseCents)} due ${dueDate}`, message: `${description}. Pay by ${dueDate}. After that 5% is added, and 10% if it is more than 7 days late.`, link: "/admin/finance-summary", refId: `${invoiceId}-issued`, now: o.now });
+    created.push({ clubId: childId, clubName: name, baseCents });
+  }
+  return { ok: true, created, skipped };
+}
+
 export type SettleResult = { ok: true; amountCents: number; surchargePct: number } | { ok: false; status: number; error: string };
 
 /** Mark an affiliation invoice paid (with any late surcharge for the paid date) or waived (with a reason). */
@@ -74,7 +119,7 @@ export async function settleAffiliation(db: Db, o: { invoiceId: string; issuerAs
   const claimed = await db.collection(INVOICES_COL).updateOne({ invoiceId: o.invoiceId, status: "issued" }, { $set: o.action === "paid" ? { status: "paid", paidAt: now.toISOString(), paidDate, paidBy: o.by, amountCents, surchargePct: pct, ...(note ? { note } : {}) } : { status: "waived", waivedAt: now.toISOString(), waivedBy: o.by, note } });
   if (!claimed.matchedCount) return { ok: false, status: 409, error: "This invoice has already been settled." };
   await db.collection(ENTRIES).updateMany({ reference: o.invoiceId, status: { $in: ["pending", "active"] } }, { $set: o.action === "paid" ? { status: "active", date: paidDate, grossCents: amountCents } : { status: "voided", voidedAt: now.toISOString(), voidedBy: o.by } });
-  await notifyClub(db, String(inv.billedClubId), o.action === "paid"
+  await notifyBilled(db, inv, o.action === "paid"
     ? { kind: "affiliation", title: `Affiliation fee of ${money(amountCents)} marked paid`, message: String(inv.description ?? ""), link: "/admin/finance-summary", refId: `${o.invoiceId}-paid`, now }
     : { kind: "affiliation", title: `Affiliation fee waived`, message: `${String(inv.description ?? "")}: ${note}`, link: "/admin/finance-summary", refId: `${o.invoiceId}-waived`, now });
   return { ok: true, amountCents, surchargePct: pct };
@@ -97,7 +142,7 @@ export async function sendAffiliationReminders(db: Db, now = new Date(), dryRun 
     const late = pct > 0;
     const title = n === 1 ? `Affiliation fee due in 30 days: ${money(amountCents)}` : n === 2 ? `Affiliation fee due in 7 days: ${money(amountCents)}` : `Affiliation fee overdue: ${money(amountCents)} now owing`;
     const message = `${String(inv.description ?? "Affiliation fee")}. Due ${String(inv.dueDate)}.${late ? ` A ${pct}% late charge has been added.` : " After the due date 5% is added, and 10% if it is more than 7 days late."}`;
-    await notifyClub(db, String(inv.billedClubId), { kind: "affiliation", title, message, link: "/admin/finance-summary", refId: `${inv.invoiceId}-reminder-${n}`, now });
+    await notifyBilled(db, inv, { kind: "affiliation", title, message, link: "/admin/finance-summary", refId: `${inv.invoiceId}-reminder-${n}`, now });
     sent++;
   }
   return { scanned: open.length, sent, ids };
