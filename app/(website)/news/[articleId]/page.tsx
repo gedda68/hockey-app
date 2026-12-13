@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import ShareButton from "@/components/shared/ShareButton";
 import { notFound } from "next/navigation";
 import PublicNewsAttachmentsWrapper from "@/components/news/PublicNewsAttachmentsWrapper";
 import { getPublicNewsItemById } from "@/lib/data/publicNews";
@@ -103,6 +104,7 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
           />
 
           <div className="space-y-6 p-5 sm:p-8">
+            <ShareButton tone="solid" title={item.title} text={item.title} />
             {hero && (
               <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
                 <Image
