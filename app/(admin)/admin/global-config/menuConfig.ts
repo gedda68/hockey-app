@@ -261,6 +261,15 @@ export const menuConfig: MenuItem[] = [
     ],
   },
   {
+    label: "Squads",
+    href: "/admin/squads",
+    icon: "🎯",
+    description: "Name a squad of any size, narrow it through trials to the tournament squad, or pick your teams from a training squad each week",
+    color: "from-indigo-500 to-blue-600",
+    section: "competition",
+    allowedRoles: ["super-admin", "association-admin", "assoc-selector", "assoc-committee", "club-admin", "club-committee", "coach", "manager", "team-selector"],
+  },
+  {
     label: "Match rosters",
     href: "/admin/clubs",
     icon: "📝",
