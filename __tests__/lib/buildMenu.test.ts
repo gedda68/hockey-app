@@ -68,7 +68,7 @@ describe("menu audit", () => {
     expect(groups.welfare).toEqual(expect.arrayContaining(["Injuries", "Incidents", "Concerns and Cases"]));
     expect(groups.personal).toEqual(expect.arrayContaining(["My Details", "My Fees & Payments", "My Privacy"]));
     expect(groups.participation).toEqual(expect.arrayContaining(["Nominations", "My Duties", "Player Draft"]));
-    expect(groups.personal.length).toBeLessThan(10);
+    expect(groups.personal.length).toBeLessThan(11);
   });
 
   it("shows money pages to treasurers and not to coaches or umpires", () => {

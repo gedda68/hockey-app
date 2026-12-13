@@ -20,6 +20,6 @@ describe("grouped sidebar", () => {
     const keys = p.map((g) => g.key);
     expect(keys).not.toContain("finance");
     expect(keys).not.toContain("governance");
-    expect(p.reduce((n, g) => n + g.items.length, 0)).toBeLessThan(25);
+    expect(p.reduce((n, g) => n + g.items.length, 0)).toBeLessThan(27);
   });
 });

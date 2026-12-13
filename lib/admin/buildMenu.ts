@@ -273,7 +273,7 @@ export function buildMenuForUser(user: User | null): MenuItem[] {
   let items = filterMenu(menuConfig, userRoles, matrixAreas);
   // The family pages are for recorded parents/guardians only (unknown = leave them visible).
   if (user.family && !user.family.hasChildren) {
-    items = items.filter((i) => i.href !== "/admin/my-children" && i.href !== "/admin/guardian-approvals");
+    items = items.filter((i) => i.href !== "/admin/my-children" && i.href !== "/admin/family-account" && i.href !== "/admin/guardian-approvals");
   }
 
   // Officials' pages are for people on an official register (or paid for a service); unknown = leave them visible.
