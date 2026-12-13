@@ -28,7 +28,7 @@ export interface Transfer {
   associationId?: string; /** The old club's association, when different. */ fromAssociationId?: string;
   requiresClearance: boolean; /** Associations that must each clear it (those with the setting on), and those that have. */ clearanceAssociations?: string[]; clearedBy?: string[];
   removedFromTeams?: string[]; seasonYear?: string; reason?: string; status: Status;
-  /** Absent means a move. */ kind?: Kind; ageCategory?: AgeCategory; /** Set by the releasing club when it releases a second-club request. */ releaseFeeCents?: number; feePaymentId?: string;
+  /** Absent means a move. */ kind?: Kind; ageCategory?: AgeCategory; /** The division and grade the player will play in at the other club. */ division?: string; grade?: string; /** Set by the releasing club when it releases a second-club request. */ releaseFeeCents?: number; feePaymentId?: string;
   requestedBy: string; requestedByName?: string; releaseWaitingSince?: string; refusal?: { ground: RefusalGround; detail: string };
   steps: Step[]; createdAt: string; updatedAt: string; completedAt?: string;
 }
@@ -149,10 +149,10 @@ export function applyAction(t: Transfer, action: Action, a: Actor, input: Input 
   return bad("Unknown action");
 }
 
-export function message(kind: string, t: Pick<Transfer, "fromClubName" | "toClubName"> & Partial<Pick<Transfer, "kind" | "releaseFeeCents" | "ageCategory">>, note?: string): { title: string; message: string } {
+export function message(kind: string, t: Pick<Transfer, "fromClubName" | "toClubName"> & Partial<Pick<Transfer, "kind" | "releaseFeeCents" | "ageCategory" | "division">>, note?: string): { title: string; message: string } {
   const to = t.toClubName ?? "the new club", from = t.fromClubName ?? "your current club";
   if (t.kind === "second_club") {
-    const cat = t.ageCategory ?? "";
+    const cat = t.division ?? t.ageCategory ?? "";
     const fee = `$${((t.releaseFeeCents ?? 0) / 100).toFixed(2)}`;
     switch (kind) {
       case "requested": return { title: "Request to play for another club", message: `A request for you to also play ${cat} for ${to} has been made. ${to} answers first, then ${from} releases you.` };
