@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageGroupOf, amountDueCents, baseFeeCents, dueDateFor, latePct, reminderStage } from "@/lib/finance/affiliation";
+import { ageDateFor, ageGroupOf, amountDueCents, baseFeeCents, dueDateFor, latePct, reminderStage } from "@/lib/finance/affiliation";
 
 describe("affiliation fee rules", () => {
   it("works the example out: 100 juniors at $10, 100 seniors at $20, 100 masters at $15 is $4,500", () => {
@@ -7,17 +7,19 @@ describe("affiliation fee rules", () => {
   });
   it("is due on 30 June of the year", () => expect(dueDateFor(2027)).toBe("2027-06-30"));
 
-  it("groups by age on the due date: under 18 junior, over 60 masters, else senior", () => {
-    const g = (dob: string) => ageGroupOf(dob, "2027-06-30").group;
-    expect(g("2009-07-01")).toBe("junior"); // turns 18 the day after
-    expect(g("2009-06-30")).toBe("senior"); // turns 18 on the day
-    expect(g("1966-06-30")).toBe("masters"); // 61 on the day
+  it("groups by age on 31 December of the year: under 18 junior, over 60 masters, else senior", () => {
+    expect(ageDateFor(2027)).toBe("2027-12-31");
+    const g = (dob: string) => ageGroupOf(dob, "2027-12-31").group;
+    expect(g("2010-01-01")).toBe("junior"); // 17 on 31 Dec
+    expect(g("2009-12-31")).toBe("senior"); // turns 18 on 31 Dec
+    expect(g("2009-07-01")).toBe("senior"); // 18 by 31 Dec even though 17 on 30 June
+    expect(g("1966-12-31")).toBe("masters"); // 61 on 31 Dec
     expect(g("1967-01-01")).toBe("senior"); // 60
-    expect(g("1966-06-29")).toBe("masters"); // 61
+    expect(g("1966-07-01")).toBe("masters"); // 61 by 31 Dec even though 60 on 30 June
   });
   it("counts an unknown date of birth as a senior and says so", () => {
-    expect(ageGroupOf(undefined, "2027-06-30")).toEqual({ group: "senior", unknown: true });
-    expect(ageGroupOf("nonsense", "2027-06-30")).toEqual({ group: "senior", unknown: true });
+    expect(ageGroupOf(undefined, "2027-12-31")).toEqual({ group: "senior", unknown: true });
+    expect(ageGroupOf("nonsense", "2027-12-31")).toEqual({ group: "senior", unknown: true });
   });
 
   it("adds nothing on the day, 5% for up to 7 days late, 10% after that (not both)", () => {

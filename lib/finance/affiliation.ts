@@ -1,7 +1,7 @@
 // lib/finance/affiliation.ts — the yearly affiliation fee a club pays its association, worked out per member.
 // Pure rules, no database: fee by age group, the 30 June due date, the late surcharge and the reminder dates.
 //
-//   junior  = under 18 on 30 June        senior = 18 to 60        masters = over 60
+//   junior  = under 18 on 31 December of the year    senior = 18 to 60    masters = over 60 (age as at 31 December)
 //   fee     = juniors x junior fee + seniors x senior fee + masters x masters fee   (e.g. 100 x $10 + 100 x $20 + 100 x $15 = $4,500)
 //   late    = 5% on top from the day after the due date, 10% on top once it is more than 7 days late (not 5% plus 10%)
 //   reminders go out 30 days and 7 days before the due date, and 7 days after it.
@@ -19,9 +19,11 @@ export const REMINDER_OFFSETS = [-30, -7, 7] as const;
 const DAY = 86_400_000;
 
 export const dueDateFor = (year: number): string => `${year}-${DUE_MONTH_DAY}`;
+/** The day ages are worked out on: the last day of the calendar year the fee is for. */
+export const ageDateFor = (year: number): string => `${year}-12-31`;
 export const daysBetween = (fromDay: string, toDay: string): number => Math.round((Date.parse(`${toDay}T00:00:00Z`) - Date.parse(`${fromDay}T00:00:00Z`)) / DAY);
 
-/** Age group on the due date. No usable date of birth counts as senior (and is reported as unknown). */
+/** Age group on the given day (the end of the fee year). No usable date of birth counts as senior (and is reported as unknown). */
 export function ageGroupOf(dateOfBirth: unknown, asAtDay: string): { group: AgeGroup; unknown: boolean } {
   const t = typeof dateOfBirth === "string" || dateOfBirth instanceof Date ? new Date(dateOfBirth as string) : null;
   if (!t || Number.isNaN(t.getTime())) return { group: "senior", unknown: true };

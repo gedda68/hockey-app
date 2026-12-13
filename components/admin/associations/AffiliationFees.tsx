@@ -49,7 +49,7 @@ export default function AffiliationFees({ associationId }: { associationId: stri
       <section className="rounded-2xl border-2 border-slate-200 p-5">
         <label className="flex items-center gap-3 font-black text-[var(--brand-ink,#06054e)]"><input type="checkbox" className="h-5 w-5" checked={form.enabled} onChange={(e) => setForm({ ...form, enabled: e.target.checked })} />Charge clubs a yearly affiliation fee per member</label>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          {field("junior", "Junior (under 18)", "per member, age on 30 June")}
+          {field("junior", "Junior (under 18)", "per member, age on 31 December")}
           {field("senior", "Senior (18 to 60)", "per member")}
           {field("masters", "Masters (over 60)", "per member")}
         </div>
