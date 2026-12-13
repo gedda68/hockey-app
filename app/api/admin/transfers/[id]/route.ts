@@ -10,6 +10,7 @@ import { getSession } from "@/lib/auth/session";
 import { actorFor } from "@/lib/transfers/access";
 import { APPROVALS, applyAction, message, type Action, type Transfer } from "@/lib/transfers/rules";
 import { playerOwing } from "@/lib/transfers/fees";
+import { createReleaseFeePayment, grantSecondClub } from "@/lib/transfers/secondClub";
 import { notifyMember } from "@/lib/exemptions/notify";
 import { TRANSFERS } from "../route";
 
@@ -31,7 +32,7 @@ async function PATCH_handler(request: NextRequest, { params }: { params: Promise
   const actor = await actorFor(db, session, t);
   const owing = APPROVALS.includes(b.action) ? await playerOwing(db, t.memberId, [t.fromClubId, t.fromAssociationId ?? "", t.associationId ?? ""]) : { cents: 0, to: [] };
   const owedNames = owing.to.length ? [...(t.fromClubId && owing.to.includes(t.fromClubId) ? [t.fromClubName ?? "the old club"] : []), ...(owing.to.some((x) => x !== t.fromClubId) ? ["an association"] : [])].join(" and ") : undefined;
-  const applied = applyAction(t, b.action, actor, { note: b.note, ground: b.ground, owingCents: owing.cents, owingTo: owedNames });
+  const applied = applyAction(t, b.action, actor, { note: b.note, ground: b.ground, feeCents: Number.isFinite(Number(b.feeCents)) ? Math.round(Number(b.feeCents)) : 0, owingCents: owing.cents, owingTo: owedNames });
   if (!applied.ok) return NextResponse.json({ error: applied.error }, { status: applied.status });
 
   const now = new Date().toISOString();
@@ -56,7 +57,14 @@ async function PATCH_handler(request: NextRequest, { params }: { params: Promise
       } as never);
     }
   }
-  const msg = message(applied.notify, t, applied.step.note);
+  const after = { ...t, ...applied.patch } as Transfer;
+  if (applied.effect === "grant") await grantSecondClub(db, after);
+  if (applied.effect === "fee") {
+    const paymentId = await createReleaseFeePayment(db, after, Number(applied.patch.releaseFeeCents ?? 0));
+    await db.collection(TRANSFERS).updateOne({ transferId: id }, { $set: { feePaymentId: paymentId } });
+  }
+  if (t.kind === "second_club" && applied.patch.status === "withdrawn" && t.feePaymentId) await db.collection("payments").updateOne({ paymentId: t.feePaymentId, status: "pending" }, { $set: { status: "cancelled", updatedAt: new Date() } });
+  const msg = message(applied.notify, after, applied.step.note);
   await notifyMember(db, t.memberId, { key: `${id}:${applied.notify}`, type: "transfer", link: "/admin/transfers", clubId: t.fromClubId, ...msg });
   return NextResponse.json({ ok: true, status: applied.patch.status ?? t.status });
 }

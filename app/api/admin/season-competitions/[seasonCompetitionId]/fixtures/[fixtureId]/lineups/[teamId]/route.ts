@@ -8,6 +8,7 @@
 //  - Association admins may correct a roster later, but must give a reason; the
 //    change is audited.
 
+import { memberCanPlayForClubFilter } from "@/lib/transfers/secondClub";
 import { areaGuard } from "@/lib/access/enforce";
 import { suspensionsInForce } from "@/lib/suspensions/store";
 import { dbName } from "@/lib/dbName";
@@ -28,7 +29,6 @@ import {
   FixtureLineupStaffSchema,
 } from "@/lib/db/schemas/fixtureLineup.schema";
 import { lineupEditWindow, type LineupActor } from "@/lib/lineups/lineupLock";
-import { memberBelongsToClubFilter } from "@/lib/rosters/memberClubQuery";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { dayInZone } from "@/lib/member/availability";
 import { unavailableForClubOnDay } from "@/lib/member/availabilityLookup";
@@ -210,7 +210,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
           .collection("members")
           .find({
             memberId: { $in: uniqueIds },
-            ...memberBelongsToClubFilter(team.clubId as string),
+            ...memberCanPlayForClubFilter(team.clubId as string),
           })
           .project({ memberId: 1 })
           .toArray()

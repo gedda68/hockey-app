@@ -4,13 +4,13 @@
 // player (active player-members of the team's club, plus anyone already named
 // in one of its match-day lineups here).
 
+import { memberCanPlayForClubFilter } from "@/lib/transfers/secondClub";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
-import { memberBelongsToClubFilter } from "@/lib/rosters/memberClubQuery";
 
 type Params = { params: Promise<{ seasonCompetitionId: string }> };
 
@@ -96,7 +96,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       .collection("members")
       .find({
         $or: [
-          ...(clubId ? [memberBelongsToClubFilter(clubId)] : []),
+          ...(clubId ? [memberCanPlayForClubFilter(clubId)] : []),
           ...(namedIds.size ? [{ memberId: { $in: [...namedIds] } }] : []),
         ],
       })

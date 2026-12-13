@@ -1,6 +1,7 @@
 // app/api/admin/teams/players/eligible/route.ts
 // Fetch eligible players for a club from the members collection.
 
+import { memberCanPlayForClubFilter } from "@/lib/transfers/secondClub";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -11,7 +12,6 @@ import {
 } from "@/lib/auth/middleware";
 import {
   ACTIVE_MEMBERSHIP_STATUSES,
-  memberBelongsToClubFilter,
 } from "@/lib/rosters/memberClubQuery";
 
 interface SelectionRecord {
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     const members = await db
       .collection("members")
       .find({
-        ...memberBelongsToClubFilter(clubId),
+        ...memberCanPlayForClubFilter(clubId),
         "membership.status": { $in: ACTIVE_MEMBERSHIP_STATUSES },
       })
       .project({
