@@ -1,0 +1,152 @@
+// app/(admin)/admin/player-pool/page.tsx
+// The association player pool. Players who are not in their association's representative team are offered by age group;
+// an association at the same level asks for one for a tournament; the player's association releases (and may set a fee),
+// the asking association accepts, and the player (or a parent) agrees. Each person only sees the buttons for their own step.
+
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import PageHeader from "@/components/admin/PageHeader";
+import { MIN_NOTICE_DAYS, TIERS, TIER_LABEL, type PoolOffer } from "@/lib/pool/rules";
+
+type Row = PoolOffer & { nameHidden?: boolean; you?: { owner: boolean; requester: boolean; player: boolean; offerer: boolean } };
+interface Assoc { id: string; name: string; level: number }
+interface Tournament { tournamentId: string; title: string; startDate: string }
+
+const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
+const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-40";
+const alt = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-slate-100 text-slate-700";
+const LABEL: Record<string, string> = { pending_approval: "Waiting for the player's association to approve", in_pool: "In the pool", requested: "Asked for. Waiting for the player's association", awaiting_acceptance: "Released. Waiting for the asking association to accept", awaiting_consent: "Waiting for the player (or parent) to agree", awaiting_payment: "Waiting for the release fee to be paid", loaned: "Agreed. Can play", declined: "Declined", withdrawn: "Withdrawn" };
+const ACTIVE = ["pending_approval", "in_pool", "requested", "awaiting_acceptance", "awaiting_consent", "awaiting_payment"];
+
+export default function PlayerPoolPage() {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [assocs, setAssocs] = useState<Assoc[]>([]);
+  const [acting, setActing] = useState("");
+  const [ageGroups, setAgeGroups] = useState<string[]>([]);
+  const [available, setAvailable] = useState<Row[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
+  const [f, setF] = useState<Record<string, string>>({ tier: "city" });
+
+  const load = useCallback(async () => {
+    const d = await fetch("/api/admin/player-pool").then((r) => r.json()).catch(() => ({}));
+    setRows(d.offers ?? []);
+  }, []);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/admin/player-pool").then((r) => r.json()).then((d) => { if (live) setRows(d.offers ?? []); }).catch(() => undefined);
+    fetch("/api/admin/player-pool?view=associations").then((r) => r.json()).then((d) => { if (!live) return; setAssocs(d.associations ?? []); if (d.associations?.[0]) setActing(d.associations[0].id); }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
+  useEffect(() => {
+    if (!acting) return;
+    let live = true;
+    fetch(`/api/admin/player-pool?view=ageGroups&associationId=${encodeURIComponent(acting)}`).then((r) => r.json()).then((d) => { if (live) setAgeGroups(d.ageGroups ?? []); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [acting]);
+  const loadAvailable = useCallback(async () => {
+    if (!acting) return;
+    const q = new URLSearchParams({ view: "available", associationId: acting, ...(f.fTier ? { tier: f.fTier } : {}), ...(f.fAge ? { ageGroup: f.fAge } : {}) });
+    const d = await fetch(`/api/admin/player-pool?${q}`).then((r) => r.json()).catch(() => ({}));
+    setAvailable(d.offers ?? []);
+  }, [acting, f.fTier, f.fAge]);
+  useEffect(() => {
+    if (!acting) return;
+    let live = true;
+    const q = new URLSearchParams({ view: "available", associationId: acting, ...(f.fTier ? { tier: f.fTier } : {}), ...(f.fAge ? { ageGroup: f.fAge } : {}) });
+    fetch(`/api/admin/player-pool?${q}`).then((r) => r.json()).then((d) => { if (live) setAvailable(d.offers ?? []); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [acting, f.fTier, f.fAge]);
+
+  async function send(url: string, method: string, body: unknown, done: string) {
+    setError(""); setInfo("");
+    const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) { setError(d.error ?? "Could not save"); return; }
+    setInfo(done); load(); loadAvailable();
+  }
+  const act = (o: Row, action: string, extra: Record<string, unknown> = {}, done = "Saved.") => send(`/api/admin/player-pool/${o.poolId}`, "PATCH", { action, note: f[o.poolId], ...extra }, done);
+  async function pickTournaments(o: Row) {
+    setF((p) => ({ ...p, [`open${o.poolId}`]: "1" }));
+    const d = await fetch(`/api/admin/player-pool?view=tournaments&ageGroup=${encodeURIComponent(o.ageGroup)}&season=${o.seasonYear}`).then((r) => r.json()).catch(() => ({}));
+    setTournaments(d.tournaments ?? []);
+  }
+
+  const mine = rows.filter((o) => ACTIVE.includes(o.status));
+  const past = rows.filter((o) => !ACTIVE.includes(o.status));
+  return (
+    <div className="min-h-screen bg-slate-50 pb-16">
+      <PageHeader title="Player pool" subtitle="Players not in their association's rep team, offered by age group to associations at the same level" />
+      <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
+        {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
+        {info && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{info}</p>}
+
+        <section className="space-y-2 rounded-2xl bg-white p-4 shadow">
+          <h2 className="font-black text-slate-800">Offer a player to the pool</h2>
+          <p className="text-xs font-semibold text-slate-600">Their own association approves it first. City and state pools are for players not in the full squad. The national pool is only for players picked as a reserve or shadow player for their state.</p>
+          <input className={input} aria-label="Player's member ID (leave blank for yourself)" placeholder="Player's member ID (leave blank for yourself)" value={f.memberId ?? ""} onChange={(e) => setF({ ...f, memberId: e.target.value })} />
+          <div className="grid gap-2 sm:grid-cols-3">
+            <select className={input} aria-label="Pool" value={f.tier} onChange={(e) => setF({ ...f, tier: e.target.value })}>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABEL[t]} pool</option>)}</select>
+            <select className={input} aria-label="Age group" value={f.ageGroup ?? ""} onChange={(e) => setF({ ...f, ageGroup: e.target.value })}><option value="">Age group…</option>{(ageGroups.length ? ageGroups : ["Under 14", "Under 16", "Under 18", "Under 21", "Opens", "Masters 35", "Masters 40", "Masters 45", "Masters 50", "Masters 54"]).map((g) => <option key={g} value={g}>{g}</option>)}</select>
+            <input className={input} aria-label="Season" inputMode="numeric" placeholder={`Season (${new Date().getFullYear()})`} value={f.seasonYear ?? ""} onChange={(e) => setF({ ...f, seasonYear: e.target.value })} />
+          </div>
+          <button className={btn} onClick={() => send("/api/admin/player-pool", "POST", { memberId: f.memberId || undefined, tier: f.tier, ageGroup: f.ageGroup, seasonYear: f.seasonYear || undefined }, "Offered. Their association will approve it.")}>Offer to the pool</button>
+        </section>
+
+        {assocs.length > 0 && (
+          <section className="space-y-2 rounded-2xl bg-white p-4 shadow">
+            <h2 className="font-black text-slate-800">Players available to your association</h2>
+            <p className="text-xs font-semibold text-slate-600">Only associations at the same level as the player&apos;s see them, and only first name and last initial until the player has been accepted. Everything must be agreed at least {MIN_NOTICE_DAYS} days before the tournament.</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <select className={input} aria-label="Asking for" value={acting} onChange={(e) => setActing(e.target.value)}>{assocs.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+              <select className={input} aria-label="Pool" value={f.fTier ?? ""} onChange={(e) => setF({ ...f, fTier: e.target.value })}><option value="">All pools</option>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABEL[t]}</option>)}</select>
+              <select className={input} aria-label="Age group filter" value={f.fAge ?? ""} onChange={(e) => setF({ ...f, fAge: e.target.value })}><option value="">All age groups</option>{ageGroups.map((g) => <option key={g} value={g}>{g}</option>)}</select>
+            </div>
+            {available.length === 0 && <p className="text-sm font-semibold text-slate-500">Nobody is in the pool at your level right now.</p>}
+            {available.map((o) => (
+              <div key={o.poolId} className="rounded-xl border-2 border-slate-100 p-3">
+                <p className="font-black text-slate-900">{o.memberName} <span className="font-semibold text-slate-500">{o.clubName} · {o.associationName}</span></p>
+                <p className="text-xs font-bold uppercase text-slate-500">{o.ageGroup} · {TIER_LABEL[o.tier]} pool · {o.seasonYear}</p>
+                {f[`open${o.poolId}`] ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <select className={alt} aria-label="Tournament" value={f[`t${o.poolId}`] ?? ""} onChange={(e) => setF({ ...f, [`t${o.poolId}`]: e.target.value })}><option value="">Tournament…</option>{tournaments.map((t) => <option key={t.tournamentId} value={t.tournamentId}>{t.title} ({t.startDate})</option>)}</select>
+                    <button className={btn} onClick={() => act(o, "request", { associationId: acting, tournamentId: f[`t${o.poolId}`] }, "Asked for. Their association will answer.")}>Ask for this player</button>
+                  </div>
+                ) : <button className={`${btn} mt-2`} onClick={() => pickTournaments(o)}>Ask for…</button>}
+              </div>
+            ))}
+          </section>
+        )}
+
+        <h2 className="font-black text-slate-800">Offers and requests</h2>
+        {mine.length === 0 && <p className="text-sm font-semibold text-slate-500">Nothing in progress.</p>}
+        {mine.map((o) => (
+          <div key={o.poolId} className="rounded-2xl bg-white p-4 shadow">
+            <p className="font-black text-slate-900">{o.memberName} <span className="font-semibold text-slate-500">{o.clubName} · {o.associationName}</span><span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-black uppercase text-indigo-700">{o.ageGroup} · {TIER_LABEL[o.tier]}</span></p>
+            <p className="text-xs font-bold uppercase text-slate-500">{LABEL[o.status]}</p>
+            {o.request && <p className="mt-1 text-xs font-bold text-slate-700">Asked for by {o.request.associationName} for {o.request.tournamentName} ({o.request.tournamentStart}). Must be agreed {MIN_NOTICE_DAYS}+ days before.</p>}
+            {!!o.releaseFeeCents && <p className="mt-1 text-xs font-bold text-slate-700">Release fee: ${(o.releaseFeeCents / 100).toFixed(2)}, paid by the player to {o.associationName}.</p>}
+            <div className="mt-2 space-y-2">
+              <input className={input} aria-label="Note" placeholder="Note or reason (needed to decline or refuse)" value={f[o.poolId] ?? ""} onChange={(e) => setF({ ...f, [o.poolId]: e.target.value })} />
+              <div className="flex flex-wrap gap-2">
+                {o.status === "pending_approval" && o.you?.owner && <><button className={btn} onClick={() => act(o, "approve", {}, "Approved. They are in the pool.")}>Approve</button><button className={alt} onClick={() => act(o, "decline_offer")}>Decline</button></>}
+                {o.status === "requested" && o.you?.owner && <>
+                  <input type="number" min="0" step="0.01" className={alt} aria-label="Release fee in dollars (0 for none)" placeholder="Release fee $ (0 for none)" value={f[`fee${o.poolId}`] ?? ""} onChange={(e) => setF({ ...f, [`fee${o.poolId}`]: e.target.value })} />
+                  <button className={btn} onClick={() => act(o, "release", { feeCents: Math.round(Number(f[`fee${o.poolId}`] || 0) * 100) }, "Released.")}>Release player</button>
+                  <button className={alt} onClick={() => act(o, "refuse_release")}>Refuse</button></>}
+                {o.status === "awaiting_acceptance" && o.you?.requester && <><button className={btn} onClick={() => act(o, "accept", {}, "Accepted. The player is asked to agree.")}>Accept player</button><button className={alt} onClick={() => act(o, "decline")}>Decline</button></>}
+                {o.status === "awaiting_consent" && o.you?.player && <><button className={btn} onClick={() => act(o, "consent", {}, "Thank you.")}>I agree to play</button><button className={alt} onClick={() => act(o, "decline_consent")}>No thanks</button></>}
+                {["requested", "awaiting_acceptance", "awaiting_consent"].includes(o.status) && o.you?.requester && <button className="text-xs font-black uppercase text-red-700" onClick={() => act(o, "withdraw_request", {}, "Request withdrawn.")}>Withdraw request</button>}
+                {["pending_approval", "in_pool", "requested", "awaiting_acceptance", "awaiting_consent"].includes(o.status) && (o.you?.offerer || o.you?.player || o.you?.owner) && <button className="text-xs font-black uppercase text-red-700" onClick={() => act(o, "withdraw_offer", {}, "Out of the pool.")}>Take out of the pool</button>}
+              </div>
+            </div>
+          </div>
+        ))}
+        {past.length > 0 && <details className="rounded-2xl bg-white p-4 shadow"><summary className="cursor-pointer text-sm font-black text-slate-700">Finished ({past.length})</summary>
+          {past.map((o) => <p key={o.poolId} className="mt-2 text-sm font-semibold text-slate-600">{o.memberName} · {o.ageGroup} · {LABEL[o.status]}{o.request ? ` · ${o.request.associationName}, ${o.request.tournamentName}` : ""}</p>)}</details>}
+      </div>
+    </div>
+  );
+}

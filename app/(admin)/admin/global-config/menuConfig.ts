@@ -999,6 +999,14 @@ export const menuConfig: MenuItem[] = [
     section: "participation",
   },
   {
+    label: "Player pool",
+    href: "/admin/player-pool",
+    icon: "🏑",
+    description: "Offer a player to other associations by age group, or ask for a player for a tournament",
+    color: "from-sky-400 to-sky-500",
+    section: "participation",
+  },
+  {
     label: "Selection Appeals",
     href: "/admin/selection-appeals",
     icon: "⚖️",
