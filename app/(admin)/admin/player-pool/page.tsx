@@ -16,8 +16,8 @@ interface Tournament { tournamentId: string; title: string; startDate: string }
 const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-40";
 const alt = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-slate-100 text-slate-700";
-const LABEL: Record<string, string> = { pending_approval: "Waiting for the player's association to approve", in_pool: "In the pool", requested: "Asked for. Waiting for the player's association", awaiting_acceptance: "Released. Waiting for the asking association to accept", awaiting_consent: "Waiting for the player (or parent) to agree", awaiting_payment: "Waiting for the release fee to be paid", loaned: "Agreed. Can play", declined: "Declined", withdrawn: "Withdrawn" };
-const ACTIVE = ["pending_approval", "in_pool", "requested", "awaiting_acceptance", "awaiting_consent", "awaiting_payment"];
+const LABEL: Record<string, string> = { pending_approval: "Waiting for the player's association to approve", in_pool: "In the pool", requested: "Asked for. Waiting for the player's association", awaiting_acceptance: "Released. Waiting for the asking association to accept", awaiting_consent: "Waiting for the player (or parent) to agree", awaiting_payment: "Waiting for the release fee to be paid", loaned: "Agreed. Can play", declined: "Declined", withdrawn: "Withdrawn", recalled: "Recalled by the player's association", cancelled: "Cancelled (injury, illness or exceptional circumstances)" };
+const ACTIVE = ["pending_approval", "in_pool", "requested", "awaiting_acceptance", "awaiting_consent", "awaiting_payment", "loaned"];
 
 export default function PlayerPoolPage() {
   const [rows, setRows] = useState<Row[]>([]);
@@ -139,6 +139,8 @@ export default function PlayerPoolPage() {
                 {o.status === "awaiting_acceptance" && o.you?.requester && <><button className={btn} onClick={() => act(o, "accept", {}, "Accepted. The player is asked to agree.")}>Accept player</button><button className={alt} onClick={() => act(o, "decline")}>Decline</button></>}
                 {o.status === "awaiting_consent" && o.you?.player && <><button className={btn} onClick={() => act(o, "consent", {}, "Thank you.")}>I agree to play</button><button className={alt} onClick={() => act(o, "decline_consent")}>No thanks</button></>}
                 {["requested", "awaiting_acceptance", "awaiting_consent"].includes(o.status) && o.you?.requester && <button className="text-xs font-black uppercase text-red-700" onClick={() => act(o, "withdraw_request", {}, "Request withdrawn.")}>Withdraw request</button>}
+                {["awaiting_payment", "loaned"].includes(o.status) && o.you?.owner && <button className={alt} onClick={() => act(o, "recall", {}, "Recalled. The release fee goes back to the player.")}>Recall player ({MIN_NOTICE_DAYS}+ days before)</button>}
+                {["awaiting_payment", "loaned"].includes(o.status) && (o.you?.owner || o.you?.player || o.you?.requester) && <button className="text-xs font-black uppercase text-red-700" onClick={() => act(o, "cancel_exceptional", {}, "Cancelled. Any release fee is refunded.")}>Cancel: injury, illness or exceptional circumstances</button>}
                 {["pending_approval", "in_pool", "requested", "awaiting_acceptance", "awaiting_consent"].includes(o.status) && (o.you?.offerer || o.you?.player || o.you?.owner) && <button className="text-xs font-black uppercase text-red-700" onClick={() => act(o, "withdraw_offer", {}, "Out of the pool.")}>Take out of the pool</button>}
               </div>
             </div>

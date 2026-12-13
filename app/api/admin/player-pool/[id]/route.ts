@@ -1,5 +1,6 @@
 // PATCH /api/admin/player-pool/[id]  { action, note?, feeCents?, associationId?, tournamentId? }
 //   approve | decline_offer (player's association) · withdraw_offer · request | withdraw_request (association at the same level)
+//   recall (player's association, 7+ days before the tournament) | cancel_exceptional (injury, illness; fee refunded)
 //   release | refuse_release (player's association) · accept | decline (asking association) · consent | decline_consent (player or parent)
 import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
@@ -9,13 +10,13 @@ import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { userCanAccessAssociationResource } from "@/lib/auth/resourceAccessDb";
 import { ACTIONS, applyAction, message, sameLevel, type Action, type PoolOffer } from "@/lib/pool/rules";
-import { actorFor, createPoolFeePayment, grantLoan, POOL } from "@/lib/pool/service";
+import { actorFor, createPoolFeePayment, endLoan, grantLoan, POOL } from "@/lib/pool/service";
 import { notifyMember } from "@/lib/exemptions/notify";
 import { notifyAssociation } from "@/lib/finance/fines";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 // Who else hears about each step, besides the player.
-const TELL_OWNER = ["requested", "accepted", "declined", "request_withdrawn", "consent_declined"], TELL_REQUESTER = ["released", "release_refused", "completed", "offer_withdrawn", "consent_declined"];
+const TELL_OWNER = ["requested", "accepted", "declined", "request_withdrawn", "consent_declined", "cancelled"], TELL_REQUESTER = ["released", "release_refused", "completed", "offer_withdrawn", "consent_declined", "recalled", "cancelled"];
 
 async function PATCH_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const areaDenied = await areaGuard("members", "PATCH");
@@ -48,6 +49,11 @@ async function PATCH_handler(request: NextRequest, { params }: { params: Promise
   if (!applied.ok) return NextResponse.json({ error: applied.error }, { status: applied.status });
 
   const now = new Date();
+  // Taking a player back or cancelling gives the fee back first; if that fails nothing else changes.
+  if (applied.effect === "revoke") {
+    const ended = await endLoan(db, o, session.userId, String(b.note ?? "").slice(0, 150));
+    if (!ended.ok) return NextResponse.json({ error: ended.error }, { status: ended.status });
+  }
   const res = await db.collection(POOL).updateOne({ poolId: id, status: o.status }, { $set: { ...applied.patch, updatedAt: now.toISOString() }, ...(applied.unsetRequest ? { $unset: { request: "" } } : {}), $push: { steps: applied.step } } as never);
   if (!res.modifiedCount) return NextResponse.json({ error: "This changed while you were working. Reload and try again." }, { status: 409 });
 

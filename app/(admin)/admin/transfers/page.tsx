@@ -13,7 +13,7 @@ type Row = Transfer & { owingCents?: number; you: { requester: boolean; source: 
 const input = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-40";
 const alt = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-slate-100 text-slate-700";
-const LABEL: Record<string, string> = { requested: "Waiting for the new club", awaiting_release: "Waiting for the old club to release", awaiting_clearance: "Waiting for the association to clear", awaiting_payment: "Waiting for the release fee to be paid", completed: "Complete", refused: "Refused", withdrawn: "Withdrawn" };
+const LABEL: Record<string, string> = { requested: "Waiting for the new club", awaiting_release: "Waiting for the old club to release", awaiting_clearance: "Waiting for the association to clear", awaiting_payment: "Waiting for the release fee to be paid", completed: "Complete", recalled: "Recalled by the player's own club", cancelled: "Cancelled (injury, illness or exceptional circumstances)", refused: "Refused", withdrawn: "Withdrawn" };
 
 export default function TransfersPage() {
   const [rows, setRows] = useState<Row[]>([]);
@@ -89,6 +89,15 @@ export default function TransfersPage() {
             {!!t.owingCents && <p className="mt-1 text-xs font-bold text-red-700">Fees owing: ${(t.owingCents / 100).toFixed(2)}. They must be paid or waived before this transfer can be approved.</p>}
             {t.removedFromTeams?.length ? <p className="mt-1 text-xs font-bold text-slate-600">Removed from {t.removedFromTeams.length} team(s) at the old club. The new club&apos;s registrar places them in a team.</p> : null}
             {t.refusal && <p className="mt-1 text-xs font-bold text-amber-700">Release refused: {GROUND_LABEL[t.refusal.ground]}. {t.refusal.detail}</p>}
+            {t.kind === "second_club" && ["completed", "awaiting_payment"].includes(t.status) && (t.you.source || t.you.destination || t.you.association || t.you.requester) && (
+              <div className="mt-2 space-y-2">
+                <input className={input} aria-label="Reason" placeholder="Reason (needed to cancel for injury, illness or exceptional circumstances)" value={f[t.transferId] ?? ""} onChange={(e) => setF({ ...f, [t.transferId]: e.target.value })} />
+                <div className="flex flex-wrap gap-2">
+                  {t.you.source && <button className={alt} onClick={() => act(t, "recall", {}, "Recalled. The release fee goes back to the player.")}>Recall player (7+ days before their next match)</button>}
+                  <button className="text-xs font-black uppercase text-red-700" onClick={() => act(t, "cancel_exceptional", {}, "Cancelled. Any release fee is refunded.")}>Cancel: injury, illness or exceptional circumstances</button>
+                </div>
+              </div>
+            )}
             {["requested", "awaiting_release", "awaiting_clearance", "awaiting_payment"].includes(t.status) && (
               <div className="mt-2 space-y-2">
                 <input className={input} aria-label="Note" placeholder="Note or reason (needed to decline, refuse or overrule)" value={f[t.transferId] ?? ""} onChange={(e) => setF({ ...f, [t.transferId]: e.target.value })} />

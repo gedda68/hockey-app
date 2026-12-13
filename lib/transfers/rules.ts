@@ -3,7 +3,7 @@
 // which the association can overrule), and where the association requires it the association clears the
 // transfer. A release nobody answers within RELEASE_DAYS is deemed given. Pure: no database.
 
-export type Status = "requested" | "awaiting_release" | "awaiting_clearance" | "awaiting_payment" | "completed" | "refused" | "withdrawn";
+export type Status = "requested" | "awaiting_release" | "awaiting_clearance" | "awaiting_payment" | "completed" | "refused" | "withdrawn" | "recalled" | "cancelled";
 export const isOpen = (s: Status) => s === "requested" || s === "awaiting_release" || s === "awaiting_clearance" || s === "awaiting_payment";
 
 /** "move" changes the player's club. "second_club" lets them also play for another club in one age category for the season. */
@@ -19,7 +19,7 @@ export const REFUSAL_GROUNDS = ["unpaid_fees", "equipment", "disciplinary", "oth
 export type RefusalGround = (typeof REFUSAL_GROUNDS)[number];
 export const GROUND_LABEL: Record<RefusalGround, string> = { unpaid_fees: "Fees are still owing", equipment: "Club equipment hasn't been returned", disciplinary: "A disciplinary matter is open", other: "Another reason" };
 
-export type Action = "accept" | "decline" | "release" | "refuse_release" | "override_release" | "deem_release" | "clear" | "refuse_clearance" | "withdraw";
+export type Action = "accept" | "decline" | "release" | "refuse_release" | "override_release" | "deem_release" | "clear" | "refuse_clearance" | "withdraw" | "recall" | "cancel_exceptional";
 
 export interface Step { action: string; by: string; byName?: string; at: string; note?: string }
 export interface Transfer {
@@ -59,7 +59,8 @@ export function validateNew(i: NewInput, fromClubId: string | undefined): string
 export const releaseDue = (t: Pick<Transfer, "status" | "releaseWaitingSince">, now = new Date()) =>
   t.status === "awaiting_release" && !!t.releaseWaitingSince && now.getTime() - Date.parse(t.releaseWaitingSince) >= RELEASE_DAYS * 86_400_000;
 
-export interface Input { note?: string; ground?: string; /** The fee the releasing club sets when it releases a second-club request. */ feeCents?: number; /** Unpaid fees the player owes (cents) and to whom; any amount blocks approval. */ owingCents?: number; owingTo?: string }
+export const RECALL_DAYS = 7;
+export interface Input { /** Start of the player's next match for the second club, if any (ISO). A recall needs RECALL_DAYS notice before it. */ nextMatchStart?: string; note?: string; ground?: string; /** The fee the releasing club sets when it releases a second-club request. */ feeCents?: number; /** Unpaid fees the player owes (cents) and to whom; any amount blocks approval. */ owingCents?: number; owingTo?: string }
 
 /** Money owed must be settled before the old club releases, the association overrules or clears, or the move is made. */
 export const APPROVALS: Action[] = ["release", "override_release", "deem_release", "clear"];
@@ -68,7 +69,7 @@ const dollars = (c: number) => `$${(c / 100).toFixed(2)}`;
 /** Associations that still have to clear this transfer. */
 export const pendingClearances = (t: Pick<Transfer, "clearanceAssociations" | "clearedBy">) => (t.clearanceAssociations ?? []).filter((a) => !(t.clearedBy ?? []).includes(a));
 export type Applied =
-  | { ok: true; patch: Partial<Transfer>; step: Step; notify: string; effect?: "move" | "grant" | "fee" }
+  | { ok: true; patch: Partial<Transfer>; step: Step; notify: string; effect?: "move" | "grant" | "fee" | "revoke" }
   | { ok: false; status: number; error: string };
 const bad = (error: string, status = 400): Applied => ({ ok: false, status, error });
 
@@ -76,6 +77,22 @@ export function applyAction(t: Transfer, action: Action, a: Actor, input: Input 
   const at = now.toISOString();
   const note = (input.note ?? "").trim();
   const step = (n?: string): Step => ({ action, by: a.userId, ...(a.name ? { byName: a.name } : {}), at, ...(n ? { note: n.slice(0, 500) } : {}) });
+  if (action === "recall" || action === "cancel_exceptional") {
+    // A second-club permission can be ended by the player's own club (a week before their next match, fee refunded) or, for injury,
+    // illness or exceptional circumstances, by the player or either club or the association at any time (fee refunded).
+    if (t.kind !== "second_club" || !["completed", "awaiting_payment"].includes(t.status)) return bad("There is no second-club permission to end", 409);
+    if (action === "recall") {
+      if (!a.isSource) return bad("Only the player's own club can recall them", 403);
+      if (input.nextMatchStart) {
+        const days = Math.floor((Date.parse(input.nextMatchStart) - now.getTime()) / 86_400_000);
+        if (days < RECALL_DAYS) return bad(`A player must be recalled at least ${RECALL_DAYS} days before their next match (${new Date(input.nextMatchStart).toLocaleDateString("en-AU", { timeZone: "Australia/Brisbane" })}). That is too late now.`, 409);
+      }
+      return { ok: true, patch: { status: "recalled", completedAt: at }, step: step(note), notify: "recalled", effect: "revoke" };
+    }
+    if (!(a.isRequester || a.isSource || a.isDestination || a.isAssociation)) return bad("You are not part of this permission", 403);
+    if (note.length < MIN_DETAIL) return bad(`Give a reason (at least ${MIN_DETAIL} characters)`);
+    return { ok: true, patch: { status: "cancelled", completedAt: at }, step: step(note), notify: "cancelled", effect: "revoke" };
+  }
   if (!isOpen(t.status)) return bad("This transfer is already finished", 409);
   if (a.isSubject && !a.isRequester) return bad("You can't act on your own transfer", 403);
   if (APPROVALS.includes(action) && (input.owingCents ?? 0) > 0) return bad(`${dollars(input.owingCents!)} in fees${input.owingTo ? ` owing to ${input.owingTo}` : " is owing"} must be paid or waived before this transfer can be approved`, 409);
@@ -158,6 +175,8 @@ export function message(kind: string, t: Pick<Transfer, "fromClubName" | "toClub
       case "requested": return { title: "Request to play for another club", message: `A request for you to also play ${cat} for ${to} has been made. ${to} answers first, then ${from} releases you.` };
       case "accepted": return { title: "Other club accepted", message: `${to} accepted. ${from} now has ${RELEASE_DAYS} days to release you.` };
       case "declined": return { title: "Request declined", message: `${to} declined. ${note ?? ""}`.trim() };
+      case "recalled": return { title: "Recalled by your club", message: `${from} has recalled you from ${to}. ${(t.releaseFeeCents ?? 0) > 0 ? `Your ${fee} release fee is refunded. ` : ""}${note ?? ""}`.trim() };
+      case "cancelled": return { title: "Permission cancelled", message: `Your permission to play ${cat} for ${to} has been cancelled. ${(t.releaseFeeCents ?? 0) > 0 ? `Your ${fee} release fee is refunded. ` : ""}${note ?? ""}`.trim() };
       case "release_refused": return { title: "Release refused", message: `${from} hasn't released you to play ${cat} for ${to}. ${note ?? ""} The association can review this.`.trim() };
       case "fee_due": return { title: `Release fee of ${fee} to pay`, message: `${from} has released you to play ${cat} for ${to}. Pay the ${fee} release fee in My fees and you can play.` };
       case "completed": return { title: "You can play for both clubs", message: `You can now play ${cat} for ${to} this season as well as for ${from}.` };

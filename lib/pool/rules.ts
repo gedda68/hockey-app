@@ -15,8 +15,8 @@ export const MIN_NOTICE_DAYS = 7;
 export const MIN_DETAIL = 20;
 export const MAX_RELEASE_FEE_CENTS = 1_000_000;
 
-export type Status = "pending_approval" | "in_pool" | "requested" | "awaiting_acceptance" | "awaiting_consent" | "awaiting_payment" | "loaned" | "declined" | "withdrawn";
-export const isActive = (s: Status) => s !== "declined" && s !== "withdrawn";
+export type Status = "pending_approval" | "in_pool" | "requested" | "awaiting_acceptance" | "awaiting_consent" | "awaiting_payment" | "loaned" | "declined" | "withdrawn" | "recalled" | "cancelled";
+export const isActive = (s: Status) => !["declined", "withdrawn", "recalled", "cancelled"].includes(s);
 
 export interface PoolRequest { associationId: string; associationName?: string; tournamentId?: string; tournamentName: string; tournamentStart: string; requestedBy: string; requestedAt: string; note?: string }
 export interface Step { action: string; by: string; byName?: string; at: string; note?: string }
@@ -38,12 +38,12 @@ export interface Actor {
   /** Who made the offer, so they can withdraw it. */ isOfferer: boolean;
 }
 
-export type Action = "approve" | "decline_offer" | "withdraw_offer" | "request" | "withdraw_request" | "release" | "refuse_release" | "accept" | "decline" | "consent" | "decline_consent";
-export const ACTIONS: Action[] = ["approve", "decline_offer", "withdraw_offer", "request", "withdraw_request", "release", "refuse_release", "accept", "decline", "consent", "decline_consent"];
+export type Action = "approve" | "decline_offer" | "withdraw_offer" | "request" | "withdraw_request" | "release" | "refuse_release" | "accept" | "decline" | "consent" | "decline_consent" | "recall" | "cancel_exceptional";
+export const ACTIONS: Action[] = ["approve", "decline_offer", "withdraw_offer", "request", "withdraw_request", "release", "refuse_release", "accept", "decline", "consent", "decline_consent", "recall", "cancel_exceptional"];
 
 export interface Input { note?: string; feeCents?: number; tournament?: { tournamentId?: string; title: string; startDate: string }; requesterAssociationId?: string; requesterName?: string; requesterLevel?: number }
 export type Applied =
-  | { ok: true; patch: Partial<PoolOffer>; unsetRequest?: boolean; step: Step; notify: string; effect?: "fee" | "grant" }
+  | { ok: true; patch: Partial<PoolOffer>; unsetRequest?: boolean; step: Step; notify: string; effect?: "fee" | "grant" | "revoke" }
   | { ok: false; status: number; error: string };
 const bad = (error: string, status = 400): Applied => ({ ok: false, status, error });
 
@@ -103,7 +103,8 @@ export function applyAction(o: PoolOffer, action: Action, a: Actor, input: Input
   const note = (input.note ?? "").trim();
   const step = (n?: string): Step => ({ action, by: a.userId, ...(a.name ? { byName: a.name } : {}), at, ...(n ? { note: n.slice(0, 500) } : {}) });
   const back = (n: string, notify: string): Applied => ({ ok: true, patch: { status: "in_pool", releaseFeeCents: 0 }, unsetRequest: true, step: step(n), notify });
-  if (!isActive(o.status) || o.status === "loaned") return bad("This offer is already finished", 409);
+  const endable = action === "recall" || action === "cancel_exceptional";
+  if (!isActive(o.status) || (o.status === "loaned" && !endable)) return bad("This offer is already finished", 409);
   const needReason = (m = MIN_DETAIL) => (note.length < m ? `Give a reason (at least ${m} characters)` : null);
   const late = () => (o.request ? noticeProblem(o.request.tournamentStart, now) : null);
 
@@ -170,6 +171,20 @@ export function applyAction(o: PoolOffer, action: Action, a: Actor, input: Input
         ? { ok: true, patch: { status: "awaiting_payment", consentBy: a.userId }, step: step(note), notify: "fee_due", effect: "fee" }
         : { ok: true, patch: { status: "loaned", consentBy: a.userId, completedAt: at }, step: step(note), notify: "completed", effect: "grant" };
     }
+    case "recall": {
+      // The player's own association may take the player back, but only a week or more before the tournament. The fee goes back to the player.
+      if (!["loaned", "awaiting_payment"].includes(o.status) || !o.request) return bad("There is no agreed loan to recall", 409);
+      if (!a.isOwner) return bad("Only the player's own association can recall them", 403);
+      const l = noticeProblem(o.request.tournamentStart, now); if (l) return bad(l.replace("A player must be approved", "A player must be recalled"), 409);
+      return { ok: true, patch: { status: "recalled", completedAt: at }, step: step(note), notify: "recalled", effect: "revoke" };
+    }
+    case "cancel_exceptional": {
+      // Injury, illness or other exceptional circumstances: any time, fee refunded. The asking association may then ask for someone else (only if a week or more remains).
+      if (!["loaned", "awaiting_payment"].includes(o.status) || !o.request) return bad("There is no agreed loan to cancel", 409);
+      if (!(a.isPlayerSide || a.isOwner || a.isRequester)) return bad("Only the player (or a parent), their association or the asking association can cancel", 403);
+      const p = needReason(); if (p) return bad(p);
+      return { ok: true, patch: { status: "cancelled", completedAt: at }, step: step(note), notify: "cancelled", effect: "revoke" };
+    }
     case "decline_consent":
       if (o.status !== "awaiting_consent") return bad("This isn't waiting for the player's consent", 409);
       if (!a.isPlayerSide) return bad("Only the player, or a parent or guardian if they are under 18, can decline", 403);
@@ -192,6 +207,8 @@ export function message(kind: string, o: Pick<PoolOffer, "ageGroup" | "associati
     case "accepted": return { title: "Your agreement is needed", message: `${to} has accepted you for ${t}${(o.releaseFeeCents ?? 0) > 0 ? ` and there is a ${fee} release fee` : ""}. Agree or decline in Player pool. A parent or guardian answers if you are under 18.` };
     case "declined": return { title: "Not taken up", message: `${to} decided not to take you for ${t}. ${note ?? ""} You are back in the pool.`.trim() };
     case "consent_declined": return { title: "You said no", message: `You declined to play ${o.ageGroup} for ${to}. You are back in the pool.` };
+    case "recalled": return { title: "Recalled by your association", message: `${own} has recalled you from ${to} for ${t}. ${(o.releaseFeeCents ?? 0) > 0 ? `Your ${fee} release fee is refunded. ` : ""}${note ?? ""}`.trim() };
+    case "cancelled": return { title: "Permission cancelled", message: `Your permission to play ${o.ageGroup} for ${to} at ${t} has been cancelled. ${(o.releaseFeeCents ?? 0) > 0 ? `Your ${fee} release fee is refunded. ` : ""}${note ?? ""}`.trim() };
     case "fee_due": return { title: `Release fee of ${fee} to pay`, message: `Pay the ${fee} release fee in My fees and you can play ${o.ageGroup} for ${to} at ${t}.` };
     case "completed": return { title: "You can play for them", message: `You can play ${o.ageGroup} for ${to} at ${t}.` };
     default: return { title: "Player pool update", message: "Your player pool offer changed." };

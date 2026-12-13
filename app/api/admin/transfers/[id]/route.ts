@@ -10,12 +10,12 @@ import { getSession } from "@/lib/auth/session";
 import { actorFor } from "@/lib/transfers/access";
 import { APPROVALS, applyAction, message, type Action, type Transfer } from "@/lib/transfers/rules";
 import { playerOwing } from "@/lib/transfers/fees";
-import { createReleaseFeePayment, grantSecondClub } from "@/lib/transfers/secondClub";
+import { createReleaseFeePayment, endSecondClub, grantSecondClub, nextSecondClubMatch } from "@/lib/transfers/secondClub";
 import { notifyMember } from "@/lib/exemptions/notify";
 import { TRANSFERS } from "../route";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const ACTIONS: Action[] = ["accept", "decline", "release", "refuse_release", "override_release", "deem_release", "clear", "refuse_clearance", "withdraw"];
+const ACTIONS: Action[] = ["accept", "decline", "release", "refuse_release", "override_release", "deem_release", "clear", "refuse_clearance", "withdraw", "recall", "cancel_exceptional"];
 
 async function PATCH_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const areaDenied = await areaGuard("members", "PATCH");
@@ -32,9 +32,13 @@ async function PATCH_handler(request: NextRequest, { params }: { params: Promise
   const actor = await actorFor(db, session, t);
   const owing = APPROVALS.includes(b.action) ? await playerOwing(db, t.memberId, [t.fromClubId, t.fromAssociationId ?? "", t.associationId ?? ""]) : { cents: 0, to: [] };
   const owedNames = owing.to.length ? [...(t.fromClubId && owing.to.includes(t.fromClubId) ? [t.fromClubName ?? "the old club"] : []), ...(owing.to.some((x) => x !== t.fromClubId) ? ["an association"] : [])].join(" and ") : undefined;
-  const applied = applyAction(t, b.action, actor, { note: b.note, ground: b.ground, feeCents: Number.isFinite(Number(b.feeCents)) ? Math.round(Number(b.feeCents)) : 0, owingCents: owing.cents, owingTo: owedNames });
+  const applied = applyAction(t, b.action, actor, { note: b.note, ground: b.ground, feeCents: Number.isFinite(Number(b.feeCents)) ? Math.round(Number(b.feeCents)) : 0, owingCents: owing.cents, owingTo: owedNames, ...(b.action === "recall" ? { nextMatchStart: await nextSecondClubMatch(db, t) } : {}) });
   if (!applied.ok) return NextResponse.json({ error: applied.error }, { status: applied.status });
 
+  if (applied.effect === "revoke") {
+    const ended = await endSecondClub(db, t, session.userId, String(b.note ?? "").slice(0, 150));
+    if (!ended.ok) return NextResponse.json({ error: ended.error }, { status: ended.status });
+  }
   const now = new Date().toISOString();
   const set: Doc = { ...applied.patch, updatedAt: now };
   // A refusal is overruled by clearing it; a fresh release waits from now.
