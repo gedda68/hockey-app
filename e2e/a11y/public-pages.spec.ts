@@ -7,7 +7,9 @@ import AxeBuilder from "@axe-core/playwright";
  * on sideways scrolling at phone width, and on a missing viewport tag.
  * Add a page by adding its path to PAGES.
  */
-const PAGES = ["/login", "/login/forgot-password", "/privacy"];
+// Club and association pages need the seeded test database (CI sets A11Y_SEEDED=1 after running e2e/a11y/seed.mjs).
+const SEEDED = process.env.A11Y_SEEDED === "1" ? ["/clubs/ci-club", "/clubs/ci-club/teams", "/associations/ci-assoc"] : [];
+const PAGES = ["/login", "/login/forgot-password", "/privacy", ...SEEDED];
 const SIZES = [
   { name: "phone", width: 375, height: 667 },
   { name: "desktop", width: 1280, height: 800 },
