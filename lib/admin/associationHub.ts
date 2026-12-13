@@ -15,6 +15,7 @@ export function associationHubGroups(id: string): HubGroup[] {
         { label: "Competitions & league setup", desc: "Standard competitions, divisions and how they are formed", href: a("/competitions") },
         { label: "Competition panel", desc: "Run a season: teams, ladder, officials, publishing", href: a("/competition-panel") },
         { label: "Draw generator", desc: "Build the fixtures for a competition", href: a("/draw-generator") },
+        { label: "Weather and ground closures", desc: "Postpone or cancel a day's matches at a ground and tell everyone at once", href: a("/weather") },
         { label: "Fixtures console", desc: "Reschedule and manage the fixtures day to day", href: a("/fixtures-console") },
         { label: "Finals", desc: "Finals series and grand finals", href: a("/finals") },
         { label: "Season roll-over", desc: "Start next season from this one", href: a("/season-rollover") },

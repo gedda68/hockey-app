@@ -267,6 +267,9 @@ export const PatchLeagueFixtureBodySchema = z
      * Fan emails/push: merged server-side from followed teams (B3).
      */
     notifyScheduleChange: z.boolean().optional(),
+    /** Why the match was postponed, cancelled or moved. Shown in the notice to players, officials and followers. */
+    disruptionReason: z.enum(["weather", "lightning", "heat", "ground_unfit", "other"]).optional(),
+    disruptionNote: z.string().max(300).optional(),
     scheduleChangeNotifyEmails: z.array(z.string().email()).max(10).optional(),
   })
   .strict()
