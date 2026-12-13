@@ -30,7 +30,7 @@ function fakeDb(data: Record<string, Doc[]>) {
 const base = (): Record<string, Doc[]> => ({
   associations: [{ associationId: "qld", name: "Queensland", level: 1, hierarchy: ["aus"] }, { associationId: "bris", name: "Brisbane", level: 2, hierarchy: ["aus", "qld"], parentAssociationId: "qld" }],
   clubs: [{ id: "c1", name: "Alpha HC", parentAssociationId: "bris" }],
-  members: [{ memberId: "m1", clubId: "c1", personalInfo: { firstName: "Sam", lastName: "Jones", dateOfBirth: "2011-04-01" } }],
+  members: [{ memberId: "m1", clubId: "c1", personalInfo: { firstName: "Sam", lastName: "Jones", dateOfBirth: "2011-04-01", gender: "gender-female" } }],
   nominations: [], nomination_windows: [], association_player_pool: [], payments: [],
 });
 const by = { userId: "u1", via: "player" as const, autoApprove: false };
@@ -70,6 +70,17 @@ describe("offering a player", () => {
     data.nomination_windows.push({ windowId: "w2", category: "rep-team", seasonYear: "2026", associationLevel: "city", ageGroup: "Under 16" });
     data.association_player_pool.length = 0;
     expect(await createOffer(db, { memberId: "m1", ageGroup: "Under 16", tier: "city", seasonYear: "2026", by })).toMatchObject({ ok: false, status: 409 });
+  });
+});
+
+describe("pools by gender", () => {
+  it("records the player's gender, and refuses a record without male or female", async () => {
+    const data = base();
+    const r = await createOffer(fakeDb(data), { memberId: "m1", ageGroup: "Under 16", tier: "city", seasonYear: "2026", by });
+    expect(r.ok && r.offer.gender).toBe("female");
+    data.members[0].personalInfo.gender = "Prefer not to say";
+    data.association_player_pool.length = 0;
+    expect(await createOffer(fakeDb(data), { memberId: "m1", ageGroup: "Under 16", tier: "city", seasonYear: "2026", by })).toMatchObject({ ok: false, status: 400 });
   });
 });
 

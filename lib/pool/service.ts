@@ -8,7 +8,7 @@ import { guardianIdsFor, isMinor } from "@/lib/access/guardians";
 import { notifyMember } from "@/lib/exemptions/notify";
 import { notifyAssociation } from "@/lib/finance/fines";
 import { ASSOC_STAFF } from "@/lib/transfers/access";
-import { ageEligible, DEFAULT_AGE_GROUPS, message, newPoolId, offerProblem, squadStanding, type Actor, type PoolOffer, type Tier } from "@/lib/pool/rules";
+import { ageEligible, DEFAULT_AGE_GROUPS, message, newPoolId, offerProblem, poolGender, squadStanding, type Actor, type PoolOffer, type Tier } from "@/lib/pool/rules";
 import { getEligibilityRange } from "@/types/nominations";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -50,6 +50,8 @@ export async function createOffer(db: Db, i: { memberId: string; ageGroup: strin
   const clubId = String(member.membership?.clubId ?? member.clubId ?? "");
   if (!clubId) return { ok: false, status: 400, error: "This player isn't registered with a club" };
   if (!ageEligible(member.personalInfo?.dateOfBirth, i.ageGroup, Number(i.seasonYear))) return { ok: false, status: 400, error: `${fullName(member) || "This player"} isn't the right age for ${i.ageGroup} in ${i.seasonYear}, or has no birth date on record` };
+  const gender = poolGender(member.personalInfo?.gender);
+  if (!gender) return { ok: false, status: 400, error: "Pools are for men and boys or women and girls. This player's record doesn't show one of those, so ask the club registrar to check it" };
   const assoc = await associationFor(db, clubId, i.tier);
   if (!assoc) return { ok: false, status: 400, error: "Their club isn't under an association that can run a pool" };
   const [noms, wins] = await Promise.all([
@@ -64,7 +66,7 @@ export async function createOffer(db: Db, i: { memberId: string; ageGroup: strin
   const at = now.toISOString();
   const offer: PoolOffer = {
     poolId: newPoolId(), memberId: i.memberId, memberName: fullName(member), firstName: String(member.personalInfo?.firstName ?? ""), lastInitial: String(member.personalInfo?.lastName ?? "").slice(0, 1).toUpperCase(),
-    clubId, clubName: String(club?.name ?? ""), ...(member.personalInfo?.gender ? { gender: String(member.personalInfo.gender) } : {}),
+    clubId, clubName: String(club?.name ?? ""), gender,
     ageGroup: i.ageGroup, tier: i.tier, seasonYear: i.seasonYear, associationId: assoc.associationId, associationName: assoc.name, associationLevel: assoc.level,
     offeredBy: i.by.userId, ...(i.by.name ? { offeredByName: i.by.name } : {}), offeredVia: i.by.via, status: i.by.autoApprove ? "in_pool" : "pending_approval",
     steps: [{ action: i.by.autoApprove ? "offered_and_approved" : "offered", by: i.by.userId, ...(i.by.name ? { byName: i.by.name } : {}), at }], createdAt: at, updatedAt: at,

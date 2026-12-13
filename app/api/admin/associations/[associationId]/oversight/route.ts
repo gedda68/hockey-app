@@ -42,10 +42,12 @@ async function clubFacts(db: Db, c: Doc): Promise<{ facts: OrgFacts; counts: Rec
     db.collection("integrity_cases").countDocuments({ clubId, status: { $ne: "closed" } }),
     signedIn(db, "clubId", clubId, "club-admin"),
   ]);
+  // Players registered elsewhere who may also play here this season: shown apart, never added to the member counts.
+  const alsoPlayHere = await db.collection("members").countDocuments({ $nor: [memberBelongsToClubFilter(clubId)], secondaryClubs: { $elemMatch: { clubId, seasonYear: { $gte: String(new Date().getFullYear()) } } } });
   const filled = (await db.collection("members").countDocuments({ roleHoldings: { $elemMatch: { orgId: clubId } } })) ;
   return {
     facts: { hasLogo: Boolean(c.logo || c.logoUrl), adminSignedIn: admin, positionsFilled: filled, hasFees: Array.isArray(c.feeSchedule) && c.feeSchedule.length > 0, teams, competitions: 0, members, clubs: 0 },
-    counts: { members, activeMembers: active, teams, openIncidents: incidents, openBreaches: breaches, openCases: cases },
+    counts: { members, activeMembers: active, alsoPlayHere, teams, openIncidents: incidents, openBreaches: breaches, openCases: cases },
   };
 }
 
@@ -85,7 +87,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   return NextResponse.json({
     associationId, name: nameOf.get(associationId) ?? associationId, truncated: clubs.length >= MAX_CLUBS,
     associations: assocs.map((a) => ({ associationId: a.associationId, name: a.name, level: a.level, clubs: rows.filter((r) => r.associationId === String(a.associationId)).length, newlyOnboarded: Boolean(a.onboarding) })),
-    totals: { clubs: rows.length, members: total("members"), activeMembers: total("activeMembers"), teams: total("teams"), openIncidents: total("openIncidents"), openBreaches: total("openBreaches"), openCases: total("openCases") },
+    totals: { clubs: rows.length, members: total("members"), activeMembers: total("activeMembers"), alsoPlayHere: total("alsoPlayHere"), teams: total("teams"), openIncidents: total("openIncidents"), openBreaches: total("openBreaches"), openCases: total("openCases") },
     clubs: rows.sort((a, b) => a.name.localeCompare(b.name)),
   });
 }

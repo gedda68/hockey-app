@@ -2,7 +2,7 @@
 //   GET  (no view)            offers I am part of: my own and my children's, my club's, or those of associations I look after
 //   GET  ?view=associations   associations I can act for
 //   GET  ?view=ageGroups&associationId=
-//   GET  ?view=available&associationId=&tier=&ageGroup=   players in the pool at my level, for me to ask for
+//   GET  ?view=available&associationId=&tier=&ageGroup=&gender=   players in the pool at my level, for me to ask for
 //   GET  ?view=tournaments&ageGroup=&season=
 //   POST { memberId, ageGroup, tier, seasonYear? }         offer a player to the pool
 import { areaGuard } from "@/lib/access/enforce";
@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
     const q: Doc = { status: "in_pool", associationId: { $ne: id }, associationLevel: Number(me?.level ?? 0) };
     if (TIERS.includes(sp.get("tier") as Tier)) q.tier = sp.get("tier");
     if (sp.get("ageGroup")) q.ageGroup = sp.get("ageGroup");
+    if (sp.get("gender") === "male" || sp.get("gender") === "female") q.gender = sp.get("gender");
     const rows = (await db.collection(POOL).find(q).sort({ createdAt: -1 }).limit(300).toArray()).map(strip) as unknown as PoolOffer[];
     return NextResponse.json({ offers: rows.map((o) => shownTo(o, false)) });
   }

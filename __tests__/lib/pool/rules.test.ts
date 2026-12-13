@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageEligible, applyAction, noticeProblem, offerProblem, sameLevel, squadStanding, type Actor, type Applied, type PoolOffer } from "@/lib/pool/rules";
+import { ageEligible, applyAction, genderProblem, poolGender, noticeProblem, offerProblem, sameLevel, squadStanding, type Actor, type Applied, type PoolOffer } from "@/lib/pool/rules";
 
 const NOW = new Date("2026-06-01T00:00:00+10:00");
 const none: Actor = { userId: "u", isOwner: false, isRequester: false, isPlayerSide: false, isOfferer: false };
@@ -160,5 +160,30 @@ describe("recall and cancellation", () => {
   it("nothing to recall before the loan is agreed, or once it has ended", () => {
     expect(applyAction(offer({ status: "requested", request: req }), "recall", { ...none, isOwner: true }, {}, NOW)).toMatchObject({ ok: false, status: 409 });
     expect(applyAction(loaned({ status: "recalled" }), "cancel_exceptional", { ...none, isOwner: true }, { note: "Broken wrist, out for the season" }, NOW)).toMatchObject({ ok: false, status: 409 });
+  });
+});
+
+describe("gender pools", () => {
+  it("reads gender from the forms records hold it in", () => {
+    expect(poolGender("Male")).toBe("male");
+    expect(poolGender("gender-female")).toBe("female");
+    expect(poolGender("F")).toBe("female");
+    expect(poolGender("Female")).toBe("female");
+    expect(poolGender("Other")).toBeNull();
+    expect(poolGender(undefined)).toBeNull();
+  });
+  it("a men's or women's tournament takes only that pool; a mixed one takes either", () => {
+    expect(genderProblem("female", "female")).toBeNull();
+    expect(genderProblem("female", "male")).toMatch(/men and boys/);
+    expect(genderProblem("male", "female")).toMatch(/women and girls/);
+    expect(genderProblem("male", "mixed")).toBeNull();
+    expect(genderProblem(undefined, "male")).not.toBeNull();
+  });
+  it("asking for a player is refused when the tournament is for the other gender", () => {
+    const o = offer({ gender: "female" });
+    const a = { ...none, isRequester: true };
+    expect(applyAction(o, "request", a, { tournament: { ...tournament, gender: "male" } }, NOW)).toMatchObject({ ok: false, status: 409 });
+    expect(applyAction(o, "request", a, { tournament: { ...tournament, gender: "female" } }, NOW).ok).toBe(true);
+    expect(applyAction(o, "request", a, { tournament: { ...tournament, gender: "mixed" } }, NOW).ok).toBe(true);
   });
 });

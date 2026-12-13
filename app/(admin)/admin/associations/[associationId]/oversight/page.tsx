@@ -48,7 +48,7 @@ export default function OversightPage({ params }: { params: Promise<{ associatio
         </div>
         {d.truncated && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-800">Showing the first 300 clubs.</p>}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7" aria-label="Totals">
-          {tile("Clubs", t.clubs)}{tile("Members", t.members)}{tile("Active members", t.activeMembers)}{tile("Teams", t.teams)}{tile("Open incidents", t.openIncidents)}{tile("Open breaches", t.openBreaches)}{tile("Open cases", t.openCases)}
+          {tile("Clubs", t.clubs)}{tile("Members", t.members)}{tile("Active members", t.activeMembers)}{tile("Also play here (not counted above)", t.alsoPlayHere ?? 0)}{tile("Teams", t.teams)}{tile("Open incidents", t.openIncidents)}{tile("Open breaches", t.openBreaches)}{tile("Open cases", t.openCases)}
         </div>
 
         <section className="rounded-2xl border-2 border-slate-200 bg-white p-4" aria-labelledby="clubs">
@@ -65,7 +65,7 @@ export default function OversightPage({ params }: { params: Promise<{ associatio
                     <Fragment key={c.clubId}>
                       <tr className="border-t border-slate-100 align-top">
                         <td className="py-1.5 font-bold">{c.name}<div className="text-[11px] font-semibold text-slate-500">{c.associationName}</div></td>
-                        <td>{c.members} <span className="text-xs text-slate-500">({c.activeMembers} active)</span></td><td>{c.teams}</td><td>{c.openIncidents}</td><td>{c.openBreaches}</td><td>{c.openCases}</td>
+                        <td>{c.members} <span className="text-xs text-slate-500">({c.activeMembers} active{c.alsoPlayHere ? `, plus ${c.alsoPlayHere} from other clubs` : ""})</span></td><td>{c.teams}</td><td>{c.openIncidents}</td><td>{c.openBreaches}</td><td>{c.openCases}</td>
                         <td><span title={left.map((s: Doc) => s.label).join(", ")} className="font-bold">{c.setup.done}/{c.setup.total}</span>{c.newlyOnboarded && left.length > 0 && <div className="text-[11px] font-semibold text-slate-500">Next: {left[0].label}</div>}</td>
                         <td>
                           {h === "loading" ? <span className="text-xs font-semibold text-slate-500">Checking…</span>
