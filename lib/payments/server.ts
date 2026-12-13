@@ -6,6 +6,7 @@ import { availableMethods, manualInstructions, paymentReference, refundAmount, t
 import { captureOrder, createOrder, isPayPalConfigured, refundCapture } from "@/lib/payments/paypal";
 import { getStripe, isStripeConfigured } from "@/lib/stripe/server";
 import { refundShopOrders, settleShopOrders } from "@/lib/shop/server";
+import { applyCredits } from "@/lib/finance/creditNotes";
 
 export const ATTEMPTS = "payment_attempts", SETTINGS = "payment_settings";
 type Doc = Record<string, unknown>;
@@ -39,8 +40,15 @@ export type Started = { kind: "redirect"; url: string } | { kind: "paid" } | { k
 
 /** Begins paying for these pending payments with the chosen method. Callers have already checked the payer may pay them. */
 export async function startCheckout(db: Db, o: { payments: Doc[]; method: Method; origin: string; returnPath: string; payerEmail?: string }): Promise<Started | { error: string; status: number }> {
-  const pending = o.payments.filter((p) => p.status === "pending");
+  let pending = o.payments.filter((p) => p.status === "pending");
   if (!pending.length) return { error: "Nothing to pay.", status: 409 };
+  // Credit notes come off first. Anything they cover completely is paid by the credit.
+  if (await applyCredits(db, pending) > 0) {
+    const covered = pending.filter((p) => cents(p) <= 0);
+    if (covered.length) await settlePayments(db, covered.map((p) => String(p.paymentId)), { method: "credit", transactionId: `CREDIT-${Date.now().toString(36).toUpperCase()}` });
+    pending = pending.filter((p) => cents(p) > 0);
+    if (!pending.length) return { kind: "paid" };
+  }
   const settings = await settingsFor(db, pending);
   if (!methodsFor(settings).includes(o.method)) return { error: "That way of paying isn't available here.", status: 400 };
   const ids = pending.map((p) => String(p.paymentId));
