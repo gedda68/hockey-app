@@ -2,6 +2,7 @@
 // A copy of a person's information for an access request that was logged on their behalf. Only after identity is
 // confirmed, and every download is written to the request's history and the change log.
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -13,7 +14,7 @@ import { buildExport } from "@/lib/privacy/service";
 import { REQUESTS } from "@/lib/privacy/store";
 import { isOpen } from "@/lib/privacy/rules";
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function GET_handler(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   const { id } = await params;
   const db = (await clientPromise).db(dbName());
@@ -35,3 +36,5 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="information-${String(r.subjectMemberId).replace(/[^\w-]/g, "")}-${at.slice(0, 10)}.json"`, "Cache-Control": "no-store" },
   });
 }
+
+export const GET = auditedExport(GET_handler, { report: "privacy-request-export", label: "Privacy access request export", level: "sensitive" });

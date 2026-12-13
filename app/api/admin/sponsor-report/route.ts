@@ -3,6 +3,7 @@
  * How often each sponsor's logo was shown and clicked, against the period before, for the club (or association) the
  * signed-in person runs. `format=html&partner=` is a page for one sponsor to send or print; `format=csv` opens in a spreadsheet.
  */
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { NextRequest, NextResponse } from "next/server";
 import type { Permission } from "@/lib/types/roles";
 import { getDatabase } from "@/lib/mongodb";
@@ -17,7 +18,7 @@ import { sponsorReport } from "@/lib/sponsors/service";
 const CLUB_PERMS: Permission[] = ["club.edit", "club.members"];
 const ASSOC_PERMS: Permission[] = ["association.settings", "association.edit"];
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GET_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
@@ -62,3 +63,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed to load" }, { status: 500 });
   }
 }
+
+export const GET = auditedExport(GET_handler, { report: "sponsor-report", label: "Sponsor report", level: "counts" });

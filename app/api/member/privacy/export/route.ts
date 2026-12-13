@@ -1,6 +1,7 @@
 // GET /api/member/privacy/export — a copy of everything we hold about you, as a JSON file. Done on the spot,
 // and logged as a completed access request so there is a record of what was provided and when.
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { dbName } from "@/lib/dbName";
 import { NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
@@ -12,7 +13,7 @@ import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 
 const MAX_PER_DAY = 5;
 
-export async function GET() {
+async function GET_handler() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   const db = (await clientPromise).db(dbName());
@@ -40,3 +41,5 @@ export async function GET() {
     headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="my-information-${now.slice(0, 10)}.json"`, "Cache-Control": "no-store" },
   });
 }
+
+export const GET = auditedExport(GET_handler, { report: "my-information", label: "My information (own copy)", level: "sensitive" });

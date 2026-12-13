@@ -4,13 +4,14 @@
  * An anonymous survey shows nothing but the response count until enough people have answered.
  */
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { NextRequest, NextResponse } from "next/server";
 import { INVITES, RESPONSES } from "@/lib/surveys/access";
 import { loadManaged } from "@/lib/surveys/manage";
 import { aggregate, toCsv, type ResponseLike } from "@/lib/surveys/aggregate";
 import { MIN_ANONYMOUS_RESPONSES } from "@/lib/surveys/types";
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+async function GET_handler(request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
   try {
     const r = await loadManaged((await params).id);
     if (!r.ok) return r.res;
@@ -33,3 +34,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Failed to load results" }, { status: 500 });
   }
 }
+
+export const GET = auditedExport(GET_handler, { report: "survey-results", label: "Survey results", level: "personal" });

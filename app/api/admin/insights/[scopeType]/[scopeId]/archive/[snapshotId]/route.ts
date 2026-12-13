@@ -1,10 +1,11 @@
 // GET /api/admin/insights/{club|association}/{id}/archive/{snapshotId}[?format=csv|xlsx&sheet=0] — a saved report, exactly as it was.
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { NextRequest, NextResponse } from "next/server";
 import { areaGuard } from "@/lib/access/enforce";
 import { insightAccess, kindAllowed, parseKind, SNAPSHOTS, xlsxHeaders } from "@/lib/insights/server";
 import { toCsv, toWorkbook, type Sheet } from "@/lib/insights/files";
 
-export async function GET(request: NextRequest, ctx: { params: Promise<{ scopeType: string; scopeId: string; snapshotId: string }> }) {
+async function GET_handler(request: NextRequest, ctx: { params: Promise<{ scopeType: string; scopeId: string; snapshotId: string }> }) {
   const acc = await insightAccess(request, ctx.params);
   if (!acc.ok) return acc.res;
   const { snapshotId } = await ctx.params;
@@ -23,3 +24,5 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ scopeTy
   const { sheets: _s, ...rest } = doc; void _s;
   return NextResponse.json({ snapshot: rest });
 }
+
+export const GET = auditedExport(GET_handler, { report: "insight-archive", label: "Saved insight report", level: "personal" });

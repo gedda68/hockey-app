@@ -1,6 +1,7 @@
 // GET /api/admin/accounts/events — the sign-in and account activity log, for reporting. Administrators see
 // events about people in their own organisation and below; a super admin sees everything.
 // Filters: type, q (name/username), from, to (ISO dates), limit (max 1000). ?format=csv downloads a CSV.
+import { auditedExport } from "@/lib/audit/auditedExport";
 import type { Document } from "mongodb";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 const csvCell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   const db = await getDatabase();
   const ctx = await requireAccountAdmin(db);
   if (ctx instanceof NextResponse) return ctx;
@@ -57,3 +58,5 @@ export async function GET(request: NextRequest) {
   }
   return NextResponse.json({ events: events.map((e) => ({ ...e, _id: undefined })) });
 }
+
+export const GET = auditedExport(GET_handler, { report: "sign-in-activity", label: "Sign-in and account activity", level: "personal" });

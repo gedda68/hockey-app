@@ -4,13 +4,14 @@
  * payment plans, discounts, and who owes most. ?format=csv downloads the debtors list.
  */
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { NextRequest, NextResponse } from "next/server";
 import { treasurerContext } from "@/lib/fees/treasurer";
 import { DEFAULT_DUE_DAYS, dayOf } from "@/lib/fees/overdue";
 import { debtorsCsv, treasurerSummary } from "@/lib/fees/summary";
 import { PLANS, loadSettings, nameOf, toSumPayment } from "@/lib/fees/service";
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GET_handler(request: NextRequest): Promise<NextResponse> {
   try {
     const t = await treasurerContext(request, "GET");
     if (!t.ok) return t.res;
@@ -43,3 +44,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Failed to load" }, { status: 500 });
   }
 }
+
+export const GET = auditedExport(GET_handler, { report: "fees-owing", label: "Fees owing (debtors list)", level: "personal" });

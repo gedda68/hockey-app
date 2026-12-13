@@ -2,6 +2,7 @@
 // POST /api/admin/umpire-payments/central/batches  { associationIds?: string[] }
 //   Gathers every approved, priced, not-yet-batched central line into one payout batch (one payment per person).
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import clientPromise from "@/lib/mongodb";
@@ -15,7 +16,7 @@ import { toCsvRow } from "@/lib/utils/csvEscape";
 const LINES = "umpire_match_payment_lines";
 const BATCHES = "umpire_payout_batches";
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   const areaDenied = await areaGuard("fees", "GET");
   if (areaDenied) return areaDenied;
   const gate = await requireCentralPayer(request);
@@ -68,3 +69,5 @@ async function POST_handler(request: NextRequest) {
   return NextResponse.json({ batch }, { status: 201 });
 }
 export const POST = auditedRoute(POST_handler);
+
+export const GET = auditedExport(GET_handler, { report: "umpire-payout-batch", label: "Central umpire payout batch", level: "personal" });

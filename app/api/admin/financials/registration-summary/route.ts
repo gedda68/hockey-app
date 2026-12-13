@@ -5,6 +5,7 @@
  * Query: seasonYear?, status?, clubId?, format=json|csv
  */
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
@@ -52,7 +53,7 @@ function assertClubAccess(
   return null;
 }
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   const { user, response } = await requireAnyPermission(request, [
     "reports.financial",
     "registration.payments",
@@ -200,3 +201,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = auditedExport(GET_handler, { report: "registration-summary", label: "Registration payments summary", level: "organisation" });

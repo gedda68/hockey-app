@@ -1,6 +1,7 @@
 // GET /api/admin/members/[id]/data-export
 // J4 — Subject-access style JSON bundle (no passwords / secrets).
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { dbName } from "@/lib/dbName";
 import { areaGuard, memberRecordGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -28,7 +29,7 @@ function stripSecrets(doc: Record<string, unknown> | null): unknown {
   return out;
 }
 
-export async function GET(
+async function GET_handler(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
@@ -110,3 +111,5 @@ export async function GET(
     );
   }
 }
+
+export const GET = auditedExport(GET_handler, { report: "member-data-export", label: "Member data export", level: "sensitive" });

@@ -1,6 +1,7 @@
 // /api/admin/shop/{club|association}/{id}/orders
 //   GET [?format=csv|totals]   orders (newest first); csv is the pick list, totals is what to order from the supplier
 //   PATCH { orderId, action: "paid"|"fulfilled"|"cancelled"|"refunded", method? }   refunded gives the money back (through the provider for card and PayPal)
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { NextRequest, NextResponse } from "next/server";
 import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
@@ -12,7 +13,7 @@ import { clean, ORDERS, paymentDoc, releaseStock, stockNeeds, voidTickets, type 
 type Ctx = { params: Promise<{ scopeType: string; scopeId: string }> };
 const dollars = (c: number) => (c / 100).toFixed(2);
 
-export async function GET(request: NextRequest, ctx: Ctx) {
+async function GET_handler(request: NextRequest, ctx: Ctx) {
   const denied = await areaGuard("fees", "GET");
   if (denied) return denied;
   const f = await financeScope(request, ctx.params);
@@ -71,3 +72,5 @@ async function PATCH_handler(request: NextRequest, ctx: Ctx) {
   return NextResponse.json({ ok: true });
 }
 export const PATCH = auditedRoute(PATCH_handler);
+
+export const GET = auditedExport(GET_handler, { report: "shop-orders", label: "Shop orders", level: "personal" });
