@@ -1269,6 +1269,15 @@ export const menuConfig: MenuItem[] = [
     section: "governance",
     allowedRoles: ["super-admin", "association-admin", "club-admin"],
   },
+  {
+    label: "Administrator handover",
+    href: "/admin/admin-handover",
+    icon: "🤝",
+    description: "Hand an organisation's administrator login to someone else, with a checklist to hand back keys, bank access and records",
+    color: "from-pink-500 to-pink-600",
+    section: "governance",
+    allowedRoles: ["super-admin", "association-admin", "club-admin"],
+  },
 
   // ── Central umpire payments (super-admin only) ───────────────────────────────────────────────
   {

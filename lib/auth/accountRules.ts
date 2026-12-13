@@ -95,7 +95,7 @@ export function canManageAccount(
   tree: OrgTree,
   actor: Person,
   target: Person,
-  opts: { lastSuperAdmin?: boolean; action?: AccountAction } = {},
+  opts: { lastSuperAdmin?: boolean; lastOrgAdmin?: boolean; action?: AccountAction } = {},
 ): ManageDecision {
   const action = opts.action;
   if (!isAccountAdmin(actor.role)) return { ok: false, reason: "Only administrators can manage logins." };
@@ -109,6 +109,9 @@ export function canManageAccount(
       return { ok: false, reason: "This is the last active super admin." };
     }
     return { ok: true };
+  }
+  if (opts.lastOrgAdmin && ["disable", "delete", "restrict"].includes(String(action))) {
+    return { ok: false, reason: "This is the only administrator for their organisation. Hand over to someone else first." };
   }
   if (actor.role === "super-admin") return { ok: true };
 
