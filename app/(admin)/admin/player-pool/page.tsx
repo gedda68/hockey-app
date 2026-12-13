@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
-import { MIN_NOTICE_DAYS, TIERS, TIER_LABEL, type PoolOffer } from "@/lib/pool/rules";
+import { GENDER_LABEL, MIN_NOTICE_DAYS, TIERS, TIER_LABEL, type PoolOffer } from "@/lib/pool/rules";
 
 type Row = PoolOffer & { nameHidden?: boolean; you?: { owner: boolean; requester: boolean; player: boolean; offerer: boolean } };
 interface Assoc { id: string; name: string; level: number }
@@ -48,17 +48,17 @@ export default function PlayerPoolPage() {
   }, [acting]);
   const loadAvailable = useCallback(async () => {
     if (!acting) return;
-    const q = new URLSearchParams({ view: "available", associationId: acting, ...(f.fTier ? { tier: f.fTier } : {}), ...(f.fAge ? { ageGroup: f.fAge } : {}) });
+    const q = new URLSearchParams({ view: "available", associationId: acting, ...(f.fTier ? { tier: f.fTier } : {}), ...(f.fAge ? { ageGroup: f.fAge } : {}), ...(f.fGender ? { gender: f.fGender } : {}) });
     const d = await fetch(`/api/admin/player-pool?${q}`).then((r) => r.json()).catch(() => ({}));
     setAvailable(d.offers ?? []);
-  }, [acting, f.fTier, f.fAge]);
+  }, [acting, f.fTier, f.fAge, f.fGender]);
   useEffect(() => {
     if (!acting) return;
     let live = true;
-    const q = new URLSearchParams({ view: "available", associationId: acting, ...(f.fTier ? { tier: f.fTier } : {}), ...(f.fAge ? { ageGroup: f.fAge } : {}) });
+    const q = new URLSearchParams({ view: "available", associationId: acting, ...(f.fTier ? { tier: f.fTier } : {}), ...(f.fAge ? { ageGroup: f.fAge } : {}), ...(f.fGender ? { gender: f.fGender } : {}) });
     fetch(`/api/admin/player-pool?${q}`).then((r) => r.json()).then((d) => { if (live) setAvailable(d.offers ?? []); }).catch(() => undefined);
     return () => { live = false; };
-  }, [acting, f.fTier, f.fAge]);
+  }, [acting, f.fTier, f.fAge, f.fGender]);
 
   async function send(url: string, method: string, body: unknown, done: string) {
     setError(""); setInfo("");
@@ -99,16 +99,17 @@ export default function PlayerPoolPage() {
           <section className="space-y-2 rounded-2xl bg-white p-4 shadow">
             <h2 className="font-black text-slate-800">Players available to your association</h2>
             <p className="text-xs font-semibold text-slate-600">Only associations at the same level as the player&apos;s see them, and only first name and last initial until the player has been accepted. Everything must be agreed at least {MIN_NOTICE_DAYS} days before the tournament.</p>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-4">
               <select className={input} aria-label="Asking for" value={acting} onChange={(e) => setActing(e.target.value)}>{assocs.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
               <select className={input} aria-label="Pool" value={f.fTier ?? ""} onChange={(e) => setF({ ...f, fTier: e.target.value })}><option value="">All pools</option>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABEL[t]}</option>)}</select>
               <select className={input} aria-label="Age group filter" value={f.fAge ?? ""} onChange={(e) => setF({ ...f, fAge: e.target.value })}><option value="">All age groups</option>{ageGroups.map((g) => <option key={g} value={g}>{g}</option>)}</select>
+              <select className={input} aria-label="Gender" value={f.fGender ?? ""} onChange={(e) => setF({ ...f, fGender: e.target.value })}><option value="">Men and women</option><option value="male">{GENDER_LABEL.male}</option><option value="female">{GENDER_LABEL.female}</option></select>
             </div>
             {available.length === 0 && <p className="text-sm font-semibold text-slate-500">Nobody is in the pool at your level right now.</p>}
             {available.map((o) => (
               <div key={o.poolId} className="rounded-xl border-2 border-slate-100 p-3">
                 <p className="font-black text-slate-900">{o.memberName} <span className="font-semibold text-slate-500">{o.clubName} · {o.associationName}</span></p>
-                <p className="text-xs font-bold uppercase text-slate-500">{o.ageGroup} · {TIER_LABEL[o.tier]} pool · {o.seasonYear}</p>
+                <p className="text-xs font-bold uppercase text-slate-500">{o.gender ? `${GENDER_LABEL[o.gender]} · ` : ""}{o.ageGroup} · {TIER_LABEL[o.tier]} pool · {o.seasonYear}</p>
                 {f[`open${o.poolId}`] ? (
                   <div className="mt-2 flex flex-wrap gap-2">
                     <select className={alt} aria-label="Tournament" value={f[`t${o.poolId}`] ?? ""} onChange={(e) => setF({ ...f, [`t${o.poolId}`]: e.target.value })}><option value="">Tournament…</option>{tournaments.map((t) => <option key={t.tournamentId} value={t.tournamentId}>{t.title} ({t.startDate})</option>)}</select>
@@ -124,7 +125,7 @@ export default function PlayerPoolPage() {
         {mine.length === 0 && <p className="text-sm font-semibold text-slate-500">Nothing in progress.</p>}
         {mine.map((o) => (
           <div key={o.poolId} className="rounded-2xl bg-white p-4 shadow">
-            <p className="font-black text-slate-900">{o.memberName} <span className="font-semibold text-slate-500">{o.clubName} · {o.associationName}</span><span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-black uppercase text-indigo-700">{o.ageGroup} · {TIER_LABEL[o.tier]}</span></p>
+            <p className="font-black text-slate-900">{o.memberName} <span className="font-semibold text-slate-500">{o.clubName} · {o.associationName}</span><span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-black uppercase text-indigo-700">{o.gender ? `${GENDER_LABEL[o.gender]} · ` : ""}{o.ageGroup} · {TIER_LABEL[o.tier]}</span></p>
             <p className="text-xs font-bold uppercase text-slate-500">{LABEL[o.status]}</p>
             {o.request && <p className="mt-1 text-xs font-bold text-slate-700">Asked for by {o.request.associationName} for {o.request.tournamentName} ({o.request.tournamentStart}). Must be agreed {MIN_NOTICE_DAYS}+ days before.</p>}
             {!!o.releaseFeeCents && <p className="mt-1 text-xs font-bold text-slate-700">Release fee: ${(o.releaseFeeCents / 100).toFixed(2)}, paid by the player to {o.associationName}.</p>}

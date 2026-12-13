@@ -42,7 +42,7 @@ async function PATCH_handler(request: NextRequest, { params }: { params: Promise
     const t = (await db.collection("rep_tournaments").findOne({ tournamentId: String(b.tournamentId ?? "") })) as Doc | null;
     if (!t) return NextResponse.json({ error: "Choose the tournament the player is needed for" }, { status: 400 });
     if (String(t.ageGroup) !== o.ageGroup) return NextResponse.json({ error: `That tournament is for ${t.ageGroup}, not ${o.ageGroup}` }, { status: 409 });
-    input = { ...input, requesterAssociationId: requesterId, requesterName: String(ra.name ?? requesterId), tournament: { tournamentId: String(t.tournamentId), title: String(t.title), startDate: String(t.startDate) } };
+    input = { ...input, requesterAssociationId: requesterId, requesterName: String(ra.name ?? requesterId), tournament: { tournamentId: String(t.tournamentId), title: String(t.title), startDate: String(t.startDate), gender: String(t.gender ?? "") } };
   }
   const actor = await actorFor(db, session, o, requesterId);
   const applied = applyAction(o, action, actor, input);

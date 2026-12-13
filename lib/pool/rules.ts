@@ -11,6 +11,23 @@ export const TIER_LABEL: Record<Tier, string> = { city: "City / regional", state
 /** Ages the pool offers by default; an association also gets the age groups its own tournaments and nomination windows use. */
 export const DEFAULT_AGE_GROUPS = ["Under 14", "Under 16", "Under 18", "Under 21", "Opens", "Masters 35", "Masters 40", "Masters 45", "Masters 50", "Masters 54"];
 
+/** Pools are for men/boys or women/girls only. Records hold gender in several forms ("Male", "gender-female", "F"). */
+export type Gender = "male" | "female";
+export function poolGender(raw: unknown): Gender | null {
+  const v = String(raw ?? "").trim().toLowerCase().replace(/^gender[-_ ]/, "");
+  if (["female", "f", "woman", "women", "girl", "girls"].includes(v)) return "female";
+  if (["male", "m", "man", "men", "boy", "boys"].includes(v)) return "male";
+  return null;
+}
+export const GENDER_LABEL: Record<Gender, string> = { male: "Men / boys", female: "Women / girls" };
+/** A tournament for one gender takes only that pool; a mixed one takes either. Null when fine. */
+export function genderProblem(player: Gender | undefined, tournamentGender: string | undefined): string | null {
+  const t = String(tournamentGender ?? "").toLowerCase();
+  if (t !== "male" && t !== "female") return null;
+  if (player === t) return null;
+  return `That tournament is for ${t === "male" ? "men and boys" : "women and girls"}, and this player is in the ${player ? GENDER_LABEL[player].toLowerCase() : "other"} pool`;
+}
+
 export const MIN_NOTICE_DAYS = 7;
 export const MIN_DETAIL = 20;
 export const MAX_RELEASE_FEE_CENTS = 1_000_000;
@@ -21,7 +38,7 @@ export const isActive = (s: Status) => !["declined", "withdrawn", "recalled", "c
 export interface PoolRequest { associationId: string; associationName?: string; tournamentId?: string; tournamentName: string; tournamentStart: string; requestedBy: string; requestedAt: string; note?: string }
 export interface Step { action: string; by: string; byName?: string; at: string; note?: string }
 export interface PoolOffer {
-  poolId: string; memberId: string; memberName: string; firstName?: string; lastInitial?: string; clubId?: string; clubName?: string; gender?: string;
+  poolId: string; memberId: string; memberName: string; firstName?: string; lastInitial?: string; clubId?: string; clubName?: string; gender?: Gender;
   ageGroup: string; tier: Tier; seasonYear: string;
   /** The association the player belongs to at this tier; it approves the offer and releases the player. */
   associationId: string; associationName?: string; associationLevel: number;
@@ -41,7 +58,7 @@ export interface Actor {
 export type Action = "approve" | "decline_offer" | "withdraw_offer" | "request" | "withdraw_request" | "release" | "refuse_release" | "accept" | "decline" | "consent" | "decline_consent" | "recall" | "cancel_exceptional";
 export const ACTIONS: Action[] = ["approve", "decline_offer", "withdraw_offer", "request", "withdraw_request", "release", "refuse_release", "accept", "decline", "consent", "decline_consent", "recall", "cancel_exceptional"];
 
-export interface Input { note?: string; feeCents?: number; tournament?: { tournamentId?: string; title: string; startDate: string }; requesterAssociationId?: string; requesterName?: string; requesterLevel?: number }
+export interface Input { note?: string; feeCents?: number; tournament?: { tournamentId?: string; title: string; startDate: string; gender?: string }; requesterAssociationId?: string; requesterName?: string; requesterLevel?: number }
 export type Applied =
   | { ok: true; patch: Partial<PoolOffer>; unsetRequest?: boolean; step: Step; notify: string; effect?: "fee" | "grant" | "revoke" }
   | { ok: false; status: number; error: string };
@@ -130,6 +147,7 @@ export function applyAction(o: PoolOffer, action: Action, a: Actor, input: Input
       const t = input.tournament;
       if (!t?.title || !t.startDate) return bad("Choose the tournament the player is needed for");
       const p = noticeProblem(t.startDate, now); if (p) return bad(p, 409);
+      const gp = genderProblem(o.gender, t.gender); if (gp) return bad(gp, 409);
       return { ok: true, patch: { status: "requested", request: { associationId: String(input.requesterAssociationId), associationName: input.requesterName, ...(t.tournamentId ? { tournamentId: t.tournamentId } : {}), tournamentName: t.title, tournamentStart: t.startDate.slice(0, 10), requestedBy: a.userId, requestedAt: at, ...(note ? { note: note.slice(0, 500) } : {}) } }, step: step(note), notify: "requested" };
     }
     case "withdraw_request":
