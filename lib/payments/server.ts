@@ -7,6 +7,7 @@ import { captureOrder, createOrder, isPayPalConfigured, refundCapture } from "@/
 import { getStripe, isStripeConfigured } from "@/lib/stripe/server";
 import { refundShopOrders, settleShopOrders } from "@/lib/shop/server";
 import { applyCredits } from "@/lib/finance/creditNotes";
+import { completePoolOnPayment } from "@/lib/pool/service";
 import { completeSecondClubOnPayment } from "@/lib/transfers/secondClub";
 
 export const ATTEMPTS = "payment_attempts", SETTINGS = "payment_settings";
@@ -35,6 +36,7 @@ export async function settlePayments(db: Db, paymentIds: string[], d: { method: 
   await db.collection("payments").updateMany({ paymentId: { $in: pending.map((p) => String(p.paymentId)) }, status: "pending" }, { $set: { status: "paid", paidDate: now, paymentMethod: d.method, ...(d.transactionId ? { transactionId: d.transactionId } : {}), ...(d.stripePaymentIntentId ? { stripePaymentIntentId: d.stripePaymentIntentId } : {}), ...(d.paypalCaptureId ? { paypalCaptureId: d.paypalCaptureId } : {}), ...(d.paypalOrderId ? { paypalOrderId: d.paypalOrderId } : {}), updatedAt: now } });
   await settleShopOrders(db, pending.map((p) => String(p.paymentId)), d.method);
   await completeSecondClubOnPayment(db, pending.filter((p) => p.kind === "release-fee").map((p) => String(p.paymentId))).catch((e) => console.error("second club activation failed:", e));
+  await completePoolOnPayment(db, pending.filter((p) => p.kind === "pool-release-fee").map((p) => String(p.paymentId))).catch((e) => console.error("player pool activation failed:", e));
   return { ok: true, settled: pending.length };
 }
 
