@@ -29,10 +29,11 @@ export async function GET(request: NextRequest, { params }: Params) {
   const today = new Date().toISOString().slice(0, 10);
   const rows = (await db.collection(INVOICES_COL).find({ kind: "affiliation", issuerAssociationId: associationId }, { projection: { _id: 0 } }).sort({ issuedAt: -1 }).limit(500).toArray()) as Record<string, unknown>[];
   const clubs = (await db.collection("clubs").find({ id: { $in: [...new Set(rows.map((r) => String(r.billedClubId)))] } }, { projection: { id: 1, name: 1 } }).toArray()) as unknown as { id: string; name?: string }[];
-  const nameOf = new Map(clubs.map((c) => [c.id, c.name ?? c.id]));
+  const assocs = (await db.collection("associations").find({ associationId: { $in: [...new Set(rows.map((r) => String(r.billedAssociationId ?? "")).filter(Boolean))] } }, { projection: { associationId: 1, name: 1 } }).toArray()) as unknown as { associationId: string; name?: string }[];
+  const nameOf = new Map<string, string>([...clubs.map((c) => [c.id, c.name ?? c.id] as [string, string]), ...assocs.map((a) => [a.associationId, a.name ?? a.associationId] as [string, string])]);
   const invoices = rows.map((r) => {
     const owing = r.status === "issued" ? amountDueCents(Number(r.baseCents ?? 0), String(r.dueDate), today) : null;
-    return { invoiceId: r.invoiceId, clubId: r.billedClubId, clubName: nameOf.get(String(r.billedClubId)) ?? r.billedClubId, year: r.year, dueDate: r.dueDate, description: r.description, counts: r.counts, baseCents: r.baseCents, status: r.status, amountCents: r.status === "paid" ? r.amountCents : owing?.amountCents ?? r.baseCents, surchargePct: r.status === "paid" ? r.surchargePct ?? 0 : owing?.pct ?? 0, paidDate: r.paidDate ?? null };
+    return { invoiceId: r.invoiceId, clubId: r.billedClubId ?? r.billedAssociationId, billedType: r.billedAssociationId ? "association" : "club", clubName: nameOf.get(String(r.billedAssociationId ?? r.billedClubId)) ?? (r.billedAssociationId ?? r.billedClubId), year: r.year, dueDate: r.dueDate, description: r.description, counts: r.counts, baseCents: r.baseCents, status: r.status, amountCents: r.status === "paid" ? r.amountCents : owing?.amountCents ?? r.baseCents, surchargePct: r.status === "paid" ? r.surchargePct ?? 0 : owing?.pct ?? 0, paidDate: r.paidDate ?? null };
   });
   return NextResponse.json({ enabled, fees: fees ?? { juniorCents: 0, seniorCents: 0, mastersCents: 0 }, dueMonthDay: DUE_MONTH_DAY, invoices });
 }

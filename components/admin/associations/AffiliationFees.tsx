@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-interface Invoice { invoiceId: string; clubName: string; year: number; dueDate: string; description: string; baseCents: number; amountCents: number; surchargePct: number; status: string; paidDate: string | null }
+interface Invoice { invoiceId: string; clubName: string; billedType?: "club" | "association"; year: number; dueDate: string; description: string; baseCents: number; amountCents: number; surchargePct: number; status: string; paidDate: string | null }
 interface Data { enabled: boolean; fees: { juniorCents: number; seniorCents: number; mastersCents: number }; invoices: Invoice[] }
 const money = (c: number) => `$${(c / 100).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const toCents = (v: string) => Math.round(Number(v || 0) * 100);
@@ -32,6 +32,7 @@ export default function AffiliationFees({ associationId }: { associationId: stri
   }
   const save = async () => { setBusy("save"); await post("", { enabled: form.enabled, juniorCents: toCents(form.junior), seniorCents: toCents(form.senior), mastersCents: toCents(form.masters) }, "Fees saved"); setBusy(""); };
   const generate = async () => { if (!window.confirm(`Raise the ${year} affiliation invoice for every club under you that doesn’t have one? Each club is told by email and in the app.`)) return; setBusy("gen"); await post("/generate", { year }, "Invoices raised"); setBusy(""); };
+  const generateAssoc = async () => { if (!window.confirm(`Raise the ${year} affiliation invoice for every association directly below you that doesn’t have one? It is worked out on registered players only, and each association is told by email and in the app.`)) return; setBusy("genA"); await post("/generate", { year, target: "associations" }, "Invoices raised"); setBusy(""); };
   const settle = async (i: Invoice, action: "paid" | "waived") => {
     const note = action === "waived" ? window.prompt("Reason for waiving this fee") ?? "" : "";
     if (action === "waived" && !note.trim()) return;
@@ -53,7 +54,7 @@ export default function AffiliationFees({ associationId }: { associationId: stri
           {field("senior", "Senior (18 to 60)", "per member")}
           {field("masters", "Masters (over 60)", "per member")}
         </div>
-        <p className="mt-3 text-sm font-semibold text-slate-600">Due 30 June each year. Reminders go to the club 30 and 7 days before and 7 days after. Paid after the due date adds 5%, or 10% once it is more than 7 days late. Only active members are counted; anyone with no date of birth counts as a senior.</p>
+        <p className="mt-3 text-sm font-semibold text-slate-600">Due 30 June each year. Reminders go to the club 30 and 7 days before and 7 days after. Paid after the due date adds 5%, or 10% once it is more than 7 days late. Clubs are charged for their active members. Associations below you are charged for registered players only (volunteers, club-only members and other roles are not counted). Anyone with no date of birth counts as a senior.</p>
         <button disabled={busy === "save"} onClick={save} className="mt-4 rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-3 text-sm font-black uppercase text-white disabled:opacity-40">Save fees</button>
       </section>
       <section className="rounded-2xl border-2 border-slate-200 p-5">
@@ -61,6 +62,7 @@ export default function AffiliationFees({ associationId }: { associationId: stri
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} className="w-28 rounded-xl border-2 border-slate-200 px-3 py-2 font-bold" aria-label="Year" />
           <button disabled={!data.enabled || busy === "gen"} onClick={generate} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-3 text-sm font-black uppercase text-white disabled:opacity-40">Raise for every club</button>
+          <button disabled={!data.enabled || busy === "genA"} onClick={generateAssoc} className="rounded-xl border-2 border-[var(--brand-ink,#06054e)] px-5 py-3 text-sm font-black uppercase text-[var(--brand-ink,#06054e)] disabled:opacity-40">Raise for associations below</button>
         </div>
         {!data.enabled && <p className="mt-2 text-sm font-semibold text-slate-500">Turn the fee on and save it first.</p>}
       </section>

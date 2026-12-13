@@ -1,5 +1,5 @@
 // POST /api/admin/associations/[associationId]/affiliation/generate  { year }
-// Raises the year's affiliation invoice for every club under this association that does not have one yet.
+// Raises the year's affiliation invoice for every club (or, with target "associations", every association directly below) that does not have one yet.
 
 import { dbName } from "@/lib/dbName";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
@@ -9,10 +9,10 @@ import { z } from "zod";
 import clientPromise from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
-import { generateAffiliationInvoices } from "@/lib/finance/affiliationService";
+import { generateAffiliationInvoices, generateAssociationAffiliationInvoices } from "@/lib/finance/affiliationService";
 
 type Params = { params: Promise<{ associationId: string }> };
-const Body = z.object({ year: z.number().int().min(2020).max(2100) });
+const Body = z.object({ year: z.number().int().min(2020).max(2100), target: z.enum(["clubs", "associations"]).optional() });
 
 async function POST_handler(request: NextRequest, { params }: Params) {
   const areaDenied = await areaGuard("fees", "POST");
@@ -26,7 +26,8 @@ async function POST_handler(request: NextRequest, { params }: Params) {
   if (!parsed.success) return NextResponse.json({ error: "Choose a year" }, { status: 400 });
   const session = await getSession();
   const db = (await clientPromise).db(dbName());
-  const r = await generateAffiliationInvoices(db, { associationId, year: parsed.data.year, by: session?.userId || session?.email || "unknown" });
+  const run = parsed.data.target === "associations" ? generateAssociationAffiliationInvoices : generateAffiliationInvoices;
+  const r = await run(db, { associationId, year: parsed.data.year, by: session?.userId || session?.email || "unknown" });
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
   return NextResponse.json(r);
 }
