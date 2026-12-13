@@ -300,7 +300,8 @@ export interface AgeCategoryValidation extends ValidationResult {
 
 export const TEAM_LIMITS = {
   MAX_PLAYERS: 18, // Maximum registered players (including goalkeepers)
-  MIN_PLAYERS: 9, // Minimum registered players
+  MIN_PLAYERS: 11, // To be entered in a competition or tournament (including a goalkeeper)
+  MIN_TO_PLAY: 7, // To take the field in any match (including a goalkeeper)
   MAX_GOALKEEPERS: 2, // Maximum goalkeepers
   MAX_VICE_CAPTAINS: 2, // Maximum vice captains
   MAX_DIVISION_GAP: 2, // Maximum divisions player can play up (with conditions)

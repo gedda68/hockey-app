@@ -55,10 +55,29 @@ export function lineupNote(o: Outlook, daysAway: number): string | null {
   return null;
 }
 
-/** Problems with a match-day squad as named: too many players, too many goalkeepers. Null when fine. */
-export function squadProblem(players: { isGoalkeeper?: boolean }[]): string | null {
-  if (players.length > MAX_SQUAD) return `A match squad can have at most ${MAX_SQUAD} players (you've named ${players.length}).`;
-  const k = players.filter((p) => p.isGoalkeeper).length;
-  if (k > MAX_KEEPERS) return `A match squad can have at most ${MAX_KEEPERS} goalkeepers (you've named ${k}).`;
+/** Format overrides a competition may set (juniors playing a smaller game): players in a side, and the fewest able to take the field. */
+export interface SquadRules { side: number; minToPlay: number }
+export function squadRulesOf(sc: { squadRules?: { side?: unknown; minToPlay?: unknown } | null } | null | undefined): SquadRules {
+  const side = Number(sc?.squadRules?.side), play = Number(sc?.squadRules?.minToPlay);
+  const s = Number.isInteger(side) && side >= 5 && side <= SIDE ? side : SIDE;
+  const m = Number.isInteger(play) && play >= 3 && play <= s ? play : Math.min(MIN_TO_TAKE_FIELD, s);
+  return { side: s, minToPlay: m };
+}
+
+/**
+ * Problems with a match-day squad as named, or null. Before kick-off a side needs a full complement with a goalkeeper;
+ * from kick-off the fewest that can take the field is enough (so late drop-outs can still be recorded).
+ * A squad already saved over the maximum can be saved again as long as it doesn't grow.
+ */
+export function squadProblem(players: { isGoalkeeper?: boolean }[], o: { started?: boolean; previousCount?: number; rules?: SquadRules } = {}): string | null {
+  const rules = o.rules ?? { side: SIDE, minToPlay: MIN_TO_TAKE_FIELD };
+  const n = players.length, keepers = players.filter((p) => p.isGoalkeeper).length;
+  if (n > MAX_SQUAD && !(typeof o.previousCount === "number" && o.previousCount > MAX_SQUAD && n <= o.previousCount)) return `A match squad can have at most ${MAX_SQUAD} players (you've named ${n}).`;
+  if (keepers > MAX_KEEPERS) return `A match squad can have at most ${MAX_KEEPERS} goalkeepers (you've named ${keepers}).`;
+  const need = o.started ? rules.minToPlay : rules.side;
+  if (n < need) return o.started
+    ? `At least ${need} players are needed to take the field. Fewer than that is a forfeit.`
+    : `Name at least ${need} players, including a goalkeeper, before the match starts (you've named ${n}).`;
+  if (keepers < 1) return "Name a goalkeeper. Every squad needs at least one.";
   return null;
 }

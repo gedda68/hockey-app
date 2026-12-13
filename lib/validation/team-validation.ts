@@ -18,7 +18,8 @@ import type {
 
 export const TEAM_LIMITS = {
   MAX_PLAYERS: 18, // Maximum registered players (including goalkeepers)
-  MIN_PLAYERS: 9, // Minimum registered players
+  MIN_PLAYERS: 11, // To be entered in a competition or tournament: 11 registered players including a goalkeeper
+  MIN_TO_PLAY: 7, // To take the field in any match: 7 registered players including a goalkeeper (fewer is a forfeit)
   MAX_GOALKEEPERS: 2, // Maximum goalkeepers
   MAX_VICE_CAPTAINS: 2, // Maximum vice captains
   MAX_DIVISION_GAP: 2, // Maximum divisions a player can play up
@@ -39,7 +40,8 @@ const ALLOWED_TEAM_CATEGORIES = [
  * Validate team roster size limits
  * - Max 18 registered players (including goalkeepers)
  * - Max 2 goalkeepers
- * - Min 9 registered players
+ * - To enter a competition or tournament: 11 registered players including a goalkeeper (warning)
+ * - To take the field: 7 registered players including a goalkeeper (warning)
  */
 export function validateTeamSize(
   roster: TeamRosterMember[]
@@ -69,12 +71,15 @@ export function validateTeamSize(
     );
   }
 
-  // Check minimum players (warning, not error)
+  // Minimums are warnings, not errors, so a team can be built up from nothing
   if (currentPlayers < TEAM_LIMITS.MIN_PLAYERS) {
     warnings.push(
-      `Minimum ${TEAM_LIMITS.MIN_PLAYERS} registered players required (current: ${currentPlayers})`
+      currentPlayers < TEAM_LIMITS.MIN_TO_PLAY
+        ? `Only ${currentPlayers} registered players. At least ${TEAM_LIMITS.MIN_TO_PLAY} (with a goalkeeper) are needed to take the field, and ${TEAM_LIMITS.MIN_PLAYERS} to be entered in a competition`
+        : `${currentPlayers} registered players. ${TEAM_LIMITS.MIN_PLAYERS}, including a goalkeeper, are needed to be entered in a competition`
     );
   }
+  if (currentGoalkeepers < 1) warnings.push("A team needs at least one registered goalkeeper");
 
   return {
     valid: errors.length === 0,

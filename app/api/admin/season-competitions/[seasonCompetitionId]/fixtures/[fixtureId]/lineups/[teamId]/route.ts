@@ -10,7 +10,8 @@
 
 import { memberCanPlayForClubFilter } from "@/lib/transfers/secondClub";
 import { areaGuard } from "@/lib/access/enforce";
-import { squadProblem } from "@/lib/teams/squadStatus";
+import { squadProblem, squadRulesOf } from "@/lib/teams/squadStatus";
+import { notFinancial } from "@/lib/teams/financialCheck";
 import { suspensionsInForce } from "@/lib/suspensions/store";
 import { dbName } from "@/lib/dbName";
 import { blockIfKeptApart } from "@/lib/protection/server";
@@ -194,8 +195,10 @@ export async function PUT(request: NextRequest, { params }: Params) {
       .collection(FIXTURE_LINEUPS_COLLECTION)
       .findOne({ fixtureId: p.fixtureId, teamId: p.teamId }, { projection: { _id: 0 } });
 
-    const tooMany = squadProblem(body.players);
-    if (tooMany) return NextResponse.json({ error: tooMany }, { status: 400 });
+    const scDoc = await db.collection("season_competitions").findOne({ seasonCompetitionId: p.seasonCompetitionId }, { projection: { squadRules: 1 } });
+    const startMs = fixture.scheduledStart ? new Date(String(fixture.scheduledStart)).getTime() : NaN;
+    const badSquad = squadProblem(body.players, { started: (Number.isFinite(startMs) && Date.now() >= startMs) || ["live", "in_progress", "completed", "final"].includes(String(fixture.status ?? "")), previousCount: Array.isArray(before?.players) ? before.players.length : undefined, rules: squadRulesOf(scDoc as never) });
+    if (badSquad) return NextResponse.json({ error: badSquad }, { status: 400 });
     if (new Set(body.players.map((x) => x.memberId)).size !== body.players.length) {
       return NextResponse.json({ error: "A player is listed twice" }, { status: 400 });
     }
@@ -226,6 +229,10 @@ export async function PUT(request: NextRequest, { params }: Params) {
         { status: 400 },
       );
     }
+
+    // Everyone newly named must be a financial, registered member (people already named are left as they are).
+    const unfinancial = await notFinancial(db, body.players.map((x) => x.memberId).filter((id) => !alreadyNamed.has(id)));
+    if (unfinancial.length) return NextResponse.json({ error: "Some players aren't financial, registered members this season and can't be named", memberIds: unfinancial }, { status: 400 });
 
     // Nobody suspended on match day can be named: players from playing, staff from coaching.
     const matchDay = fixture.scheduledStart ? new Date(String(fixture.scheduledStart)) : new Date();
