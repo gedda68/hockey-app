@@ -39,7 +39,10 @@ export default function ClubAttention({ clubId }: { clubId: string }) {
 
   return (
     <section aria-label="Needs attention" className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-      <h2 className="mb-3 text-lg font-black text-[var(--brand-ink,#06054e)]">Needs your attention</h2>
+      <div className="mb-3 flex items-baseline justify-between gap-2">
+        <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">Needs your attention</h2>
+        {data.facts.health && <Link href="/admin/club-health" className={`rounded-full px-3 py-1 text-xs font-black ${data.facts.health.score >= 85 ? "bg-emerald-100 text-emerald-800" : data.facts.health.score >= 65 ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-800"}`}>Club health {data.facts.health.score}/100</Link>}
+      </div>
       {items.length === 0 ? <p className="text-sm font-semibold text-emerald-700">{data.allClear}</p> : (
         <ul className="space-y-2">
           {items.map((a) => (

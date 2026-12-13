@@ -78,6 +78,12 @@ export default function AssociationAttention({ associationId }: { associationId:
             <Row label="Matches played" now={s.matchesPlayedNow} all={s.matchesPlayedAllTime} />
           </tbody>
         </table>
+        {s.registrationsNow !== undefined && s.registrationsLastSeason !== undefined && (
+          <p className="mt-2 text-sm font-bold text-slate-700">
+            Registrations: {n(s.registrationsNow)} so far this season, {n(s.registrationsLastSeason)} last season in full
+            {s.registrationsLastSeason > 0 ? <span className="text-slate-500"> ({Math.round((s.registrationsNow / s.registrationsLastSeason) * 100)}% of last season)</span> : null}.
+          </p>
+        )}
         <p className="mt-2 text-xs font-semibold text-slate-500">{n(s.clubs)} clubs · {n(s.teams)} teams · {n(s.seasonsRun)} seasons run. Members this season are those currently financial; all time is everyone ever on the books.</p>
       </div>
     </section>

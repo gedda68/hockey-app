@@ -46,3 +46,19 @@ describe("club dashboard: affiliation owing", () => {
     expect(buildAttention({ ...base, owesAssociation: { totalCents: 0, overdueCents: 0, count: 0, names: [] } })).toEqual([]);
   });
 });
+
+describe("club dashboard: unanswered and health", () => {
+  it("counts players who haven't answered for matches within 3 days", () => {
+    const l = buildAttention({ ...base, matches: [m({ waiting: 4, daysAway: 2, when: "In 2 days" }), m({ teamName: "Div 2", waiting: 9, daysAway: 6 })] });
+    expect(l[0]).toMatchObject({ key: "unanswered", title: "4 players haven't said if they can play" });
+  });
+  it("lists the top health issues, skipping low severity and empty checks", () => {
+    const l = buildAttention({ ...base, health: { score: 70, issues: [
+      { id: "blue-card", title: "Blue cards", severity: "high", count: 3 },
+      { id: "missing-contact", title: "No contact details", severity: "medium", count: 5 },
+      { id: "duplicates", title: "Possible duplicates", severity: "low", count: 2 },
+      { id: "empty-team", title: "Empty teams", severity: "high", count: 0 },
+    ] } });
+    expect(l.map((x) => [x.key, x.level])).toEqual([["health:blue-card", "soon"], ["health:missing-contact", "info"]]);
+  });
+});
