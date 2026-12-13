@@ -7,6 +7,8 @@ export interface ClubFacts {
   planRequests: number;
   activeSquads: number;
   teams: number;
+  /** Affiliation fees the club owes its association (open invoices). */
+  owesAssociation?: { totalCents: number; overdueCents: number; count: number; names: string[] } | null;
   owingCents?: number | null;
   overdueCents?: number | null;
 }
@@ -25,6 +27,8 @@ export function buildAttention(f: ClubFacts): Attention[] {
   const unnamed = f.matches.filter((m) => m.named === 0 && m.daysAway <= 3 && m.level !== "forfeit");
   if (unnamed.length) out.push({ key: "unnamed", level: "soon", title: `${plural(unnamed.length, "squad")} not named yet`, detail: unnamed.slice(0, 3).map((m) => `${m.teamName} v ${m.opponent} (${m.when.toLowerCase()})`).join(", "), href: `/admin/clubs/${f.clubSlug}/match-rosters` });
   if (f.rosteredNotFinancial > 0) out.push({ key: "notFinancial", level: "soon", title: `${plural(f.rosteredNotFinancial, "rostered player")} not financial`, detail: "They can't be named for a match until their registration is paid.", href: "/admin/members" });
+  const oa = f.owesAssociation;
+  if (oa && oa.totalCents > 0) out.push({ key: "affiliation", level: oa.overdueCents > 0 ? "urgent" : "soon", title: `${money(oa.totalCents)} owing to ${oa.names.length === 1 ? oa.names[0] : "your association"}${oa.overdueCents > 0 ? ` (${money(oa.overdueCents)} overdue)` : ""}`, detail: oa.overdueCents > 0 ? "Late charges of 5% (then 10%) are added to affiliation fees." : `${plural(oa.count, "invoice")} open.`, href: "/admin/finance-summary" });
   if ((f.overdueCents ?? 0) > 0) out.push({ key: "overdue", level: "soon", title: `${money(f.overdueCents as number)} overdue`, detail: f.owingCents ? `${money(f.owingCents)} owing in total.` : "Fees past their due date.", href: "/admin/finance-summary" });
   if (f.planRequests > 0) out.push({ key: "plans", level: "soon", title: `${plural(f.planRequests, "payment plan request")}`, detail: "Waiting for the treasurer to approve or decline.", href: "/admin/finance-summary" });
   const order = { urgent: 0, soon: 1, info: 2 } as const;

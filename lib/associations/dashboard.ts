@@ -1,4 +1,6 @@
 // lib/associations/dashboard.ts — what an association needs to look at, and its numbers this season and over all time. Pure.
+import type { OrgMoneyView } from "@/lib/finance/orgMoneyServer";
+
 export interface AssocFacts {
   associationId: string;
   /** Nomination windows closing in the next 14 days, soonest first. */
@@ -11,6 +13,8 @@ export interface AssocFacts {
   events: { id: string; name: string; at: string; daysAway: number }[];
   /** Tournament fees still outstanding from clubs' teams and members, by club. */
   owedByClubs: { clubId: string; clubName: string; cents: number }[];
+  /** Open affiliation fees and fines between this association, those below it and those above it. */
+  invoices?: OrgMoneyView;
   stats: {
     season: string;
     clubs: number; teams: number;
@@ -33,6 +37,9 @@ export function buildAssocAttention(f: AssocFacts): AssocAttention[] {
   const later = f.closingWindows.filter((w) => w.daysLeft > 3);
   if (later.length) out.push({ key: "closing", level: "soon", title: `${plural(later.length, "nomination window")} closing in the next 2 weeks`, detail: later.slice(0, 3).map((w) => `${w.title} (${daysText(w.daysLeft)})`).join(", "), href: "/admin/nominations" });
   if (f.waitingNominations > 0) out.push({ key: "waiting", level: "soon", title: `${plural(f.waitingNominations, "nomination")} waiting for a decision`, detail: "From windows that have closed.", href: "/admin/nominations" });
+  const inv = f.invoices;
+  if (inv && inv.youOwe.totalCents > 0) out.push({ key: "you-owe", level: inv.youOwe.overdueCents > 0 ? "urgent" : "soon", title: `You owe ${money(inv.youOwe.totalCents)}${inv.youOwe.overdueCents > 0 ? ` (${money(inv.youOwe.overdueCents)} overdue)` : ""}`, detail: inv.youOwe.byOrg.slice(0, 3).map((o) => `${o.name} ${money(o.cents)}`).join(", "), href: "/admin/finance-summary" });
+  if (inv && inv.owedToYou.totalCents > 0) out.push({ key: "owed-to-you", level: inv.owedToYou.overdueCents > 0 ? "soon" : "info", title: `${money(inv.owedToYou.totalCents)} owed to you by ${plural(inv.owedToYou.byOrg.length, "organisation")}${inv.owedToYou.overdueCents > 0 ? ` (${money(inv.owedToYou.overdueCents)} overdue)` : ""}`, detail: inv.owedToYou.byOrg.slice(0, 3).map((o) => `${o.name} ${money(o.cents)}`).join(", "), href: "/admin/finance-summary" });
   const owed = f.owedByClubs.reduce((s, c) => s + c.cents, 0);
   if (owed > 0) out.push({ key: "owed", level: "soon", title: `${money(owed)} tournament fees owed by ${plural(f.owedByClubs.length, "club")}`, detail: f.owedByClubs.slice(0, 3).map((c) => `${c.clubName} ${money(c.cents)}`).join(", "), href: "/admin/finance-summary" });
   const meeting = f.meetings.find((m) => m.daysAway <= 14);

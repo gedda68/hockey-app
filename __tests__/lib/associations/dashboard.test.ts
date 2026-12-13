@@ -27,3 +27,18 @@ describe("association attention list", () => {
     expect(buildAssocAttention({ ...base, meetings: [{ meetingId: "m", title: "AGM", at: "x", daysAway: 40, kind: "agm", status: "noticed" }], tournaments: [{ tournamentId: "t", title: "T", startDate: "x", daysAway: 60, location: "" }] })).toEqual([]);
   });
 });
+
+describe("association attention list: money between organisations", () => {
+  const side = (total: number, overdue: number, names: string[]) => ({ totalCents: total, overdueCents: overdue, count: names.length, byOrg: names.map((n) => ({ id: n, name: n, cents: total / names.length, overdueCents: 0, count: 1 })) });
+  const none = side(0, 0, []);
+  it("puts overdue money you owe first, as urgent", () => {
+    const l = buildAssocAttention({ ...base, waitingNominations: 1, invoices: { owedToYou: side(100000, 0, ["Eagles"]), youOwe: side(20000, 20000, ["State"]) } });
+    expect(l[0]).toMatchObject({ key: "you-owe", level: "urgent" });
+    expect(l[0].title).toBe("You owe $200 ($200 overdue)");
+    expect(l.map((x) => x.key)).toEqual(["you-owe", "waiting", "owed-to-you"]);
+  });
+  it("shows money owed to you as info until it is overdue", () => {
+    expect(buildAssocAttention({ ...base, invoices: { owedToYou: side(100000, 0, ["Eagles"]), youOwe: none } })[0]).toMatchObject({ key: "owed-to-you", level: "info" });
+    expect(buildAssocAttention({ ...base, invoices: { owedToYou: side(100000, 50000, ["Eagles", "Hawks"]), youOwe: none } })[0]).toMatchObject({ key: "owed-to-you", level: "soon" });
+  });
+});
