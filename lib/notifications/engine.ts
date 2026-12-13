@@ -289,6 +289,12 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
     const notices = (await db.collection("association_notices").find({ associationId: { $in: financeScope.associationIds }, createdAt: { $gte: new Date(now.getTime() - 30 * DAY).toISOString() } }, { projection: { _id: 0 } }).limit(50).toArray()) as unknown as { noticeId: string; title: string; message: string; link: string; createdAt: string }[];
     out.push(...associationNoticeCandidates(notices, now));
   }
+  // Notices for a club's finance people (affiliation invoices and reminders).
+  const clubFinance = await clubScope(db, memberId, "club.fees").catch(() => [] as string[]);
+  if (clubFinance.length) {
+    const notices = (await db.collection("club_notices").find({ clubId: { $in: clubFinance }, createdAt: { $gte: new Date(now.getTime() - 30 * DAY).toISOString() } }, { projection: { _id: 0 } }).limit(50).toArray()) as unknown as { noticeId: string; title: string; message: string; link: string; createdAt: string }[];
+    out.push(...associationNoticeCandidates(notices, now).map((c) => ({ ...c, level: "club" as const, dedupeKey: c.dedupeKey.replace("assoc-notice", "club-notice") })));
+  }
   out.push(...allocatorAlertCandidates(await allocatorAlertRows(db, memberId, now).catch(() => []), now));
 
   const contact = (member.contact ?? {}) as Record<string, unknown>;
