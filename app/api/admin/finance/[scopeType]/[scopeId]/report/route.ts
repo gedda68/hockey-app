@@ -1,11 +1,12 @@
 // GET /api/admin/finance/{club|association}/{id}/report?year=2026[&format=xero|transactions]
 // Profit and loss against budget, GST and BAS figures for a financial year; or the Xero statement / full transactions CSV.
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { NextRequest, NextResponse } from "next/server";
 import { areaGuard } from "@/lib/access/enforce";
 import { basSummary, profitAndLoss, transactionsCsv, xeroStatementCsv, yearLabel } from "@/lib/finance/books";
 import { financeScope, loadBudget, loadRows, yearParam } from "@/lib/finance/server";
 
-export async function GET(request: NextRequest, ctx: { params: Promise<{ scopeType: string; scopeId: string }> }) {
+async function GET_handler(request: NextRequest, ctx: { params: Promise<{ scopeType: string; scopeId: string }> }) {
   const denied = await areaGuard("fees", "GET");
   if (denied) return denied;
   const f = await financeScope(request, ctx.params);
@@ -19,3 +20,5 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ scopeTy
   }
   return NextResponse.json({ year, label: yearLabel(year), report: profitAndLoss(rows, budget), bas: basSummary(rows), count: rows.length });
 }
+
+export const GET = auditedExport(GET_handler, { report: "finance-report", label: "Finance report", level: "organisation" });

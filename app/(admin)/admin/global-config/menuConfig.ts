@@ -741,6 +741,16 @@ export const menuConfig: MenuItem[] = [
     areas: ["usersRoles"],
   },
   {
+    label: "Export Log",
+    href: "/admin/export-log",
+    icon: "📤",
+    description: "Who downloaded which report or data file, and when, for your organisation",
+    color: "from-slate-600 to-slate-700",
+    section: "governance",
+    allowedRoles: ["super-admin", "association-admin", "club-admin"],
+    areas: ["usersRoles"],
+  },
+  {
     label: "Role Approvals",
     href: "/admin/role-requests",
     areas: ["usersRoles"],

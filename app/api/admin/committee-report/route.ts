@@ -1,6 +1,7 @@
 // GET /api/admin/committee-report?scope=club|association|global&scopeId=&season=2026[&format=csv]
 // Registration trends, retention, participation by age and gender, officials and schools.
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { dbName } from "@/lib/dbName";
 import { NextRequest, NextResponse } from "next/server";
 import { areaGuard } from "@/lib/access/enforce";
@@ -9,7 +10,7 @@ import { requireAnalyticsAccess } from "@/lib/auth/analyticsScope";
 import { loadCommitteeReport } from "@/lib/reports/service";
 import { committeeCsv } from "@/lib/reports/committee";
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   const denied = await areaGuard("reports", "GET");
   if (denied) return denied;
   const auth = await requireAnalyticsAccess(request);
@@ -31,3 +32,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Could not build the report" }, { status: 500 });
   }
 }
+
+export const GET = auditedExport(GET_handler, { report: "committee-report", label: "Committee report", level: "counts" });

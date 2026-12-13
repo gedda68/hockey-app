@@ -1,5 +1,6 @@
 // GET/PATCH/DELETE /api/admin/associations/[associationId]/umpire-payment-lines
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,7 +22,7 @@ type Params = { params: Promise<{ associationId: string }> };
 
 const LINES_COL = "umpire_match_payment_lines";
 
-export async function GET(request: NextRequest, { params }: Params) {
+async function GET_handler(request: NextRequest, { params }: Params) {
   const areaDenied = await areaGuard("fees", "GET");
   if (areaDenied) return areaDenied;
 
@@ -360,3 +361,5 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
+
+export const GET = auditedExport(GET_handler, { report: "umpire-honoraria", label: "Umpire honoraria", level: "personal" });

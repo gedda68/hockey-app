@@ -1,5 +1,6 @@
 // GET /api/admin/associations/[associationId]/officiating-report (F5 + follow-up).
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -15,7 +16,7 @@ function csvEscape(value: string): string {
   return value;
 }
 
-export async function GET(request: NextRequest, { params }: Params) {
+async function GET_handler(request: NextRequest, { params }: Params) {
   const areaDenied = await areaGuard("reports", "GET");
   if (areaDenied) return areaDenied;
 
@@ -338,3 +339,5 @@ export async function GET(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
+
+export const GET = auditedExport(GET_handler, { report: "officiating-report", label: "Officiating report", level: "personal" });

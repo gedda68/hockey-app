@@ -24,6 +24,7 @@
  *            scopeName, seasonYear, expiresAt, daysUntilExpiry
  */
 
+import { auditedExport } from "@/lib/audit/auditedExport";
 import { dbName } from "@/lib/dbName";
 import { areaGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -55,7 +56,7 @@ export interface RoleExpirySummary {
   active: boolean;
 }
 
-export async function GET(req: NextRequest) {
+async function GET_handler(req: NextRequest) {
   const areaDenied = await areaGuard("roles", "GET");
   if (areaDenied) return areaDenied;
 
@@ -228,3 +229,5 @@ export async function GET(req: NextRequest) {
     warnDays: days,
   });
 }
+
+export const GET = auditedExport(GET_handler, { report: "role-expiry", label: "Expiring roles", level: "personal" });

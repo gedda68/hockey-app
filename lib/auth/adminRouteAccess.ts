@@ -326,7 +326,7 @@ const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/integrity-cases(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/credentials(\/|$)/, allowedRoles: SELF_SERVICE },
   { pattern: /^\/admin\/exemptions(\/|$)/, allowedRoles: SELF_SERVICE },
-  { pattern: /^\/admin\/audit(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin"] },
+  { pattern: /^\/admin\/(audit|export-log)(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin"] },
   {
     pattern: /^\/admin\/role-requests(\/|$)/,
     allowedRoles: [
