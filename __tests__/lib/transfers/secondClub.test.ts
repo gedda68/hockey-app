@@ -82,3 +82,25 @@ describe("playing for a second club", () => {
     expect(await completeSecondClubOnPayment(db, ["PAY1"], NOW)).toBe(0);
   });
 });
+
+describe("recalling or cancelling a second-club permission", async () => {
+  const { applyAction } = await import("@/lib/transfers/rules");
+  const now = new Date("2026-06-01T00:00:00Z");
+  const t: Record<string, unknown> = { transferId: "t1", kind: "second_club", status: "completed", memberId: "m", fromClubId: "a", toClubId: "b", requiresClearance: false, steps: [], requestedBy: "u", createdAt: "", updatedAt: "", releaseFeeCents: 1000 };
+  const who = (o: object) => ({ userId: "x", isRequester: false, isDestination: false, isSource: false, isAssociation: false, isSubject: false, ...o });
+  it("the player's own club can recall a week or more before the next match, not inside it", () => {
+    expect(applyAction(t as never, "recall", who({ isSource: true }), { nextMatchStart: "2026-06-10T00:00:00Z" }, now)).toMatchObject({ ok: true, effect: "revoke", patch: { status: "recalled" } });
+    expect(applyAction(t as never, "recall", who({ isSource: true }), { nextMatchStart: "2026-06-05T00:00:00Z" }, now)).toMatchObject({ ok: false, status: 409 });
+    expect(applyAction(t as never, "recall", who({ isSource: true }), {}, now)).toMatchObject({ ok: true });
+    expect(applyAction(t as never, "recall", who({ isDestination: true }), {}, now)).toMatchObject({ ok: false, status: 403 });
+  });
+  it("injury, illness or exceptional circumstances cancels at any time with a reason", () => {
+    expect(applyAction(t as never, "cancel_exceptional", who({ isRequester: true }), { note: "Torn knee ligament, out all season" }, now)).toMatchObject({ ok: true, effect: "revoke", patch: { status: "cancelled" } });
+    expect(applyAction(t as never, "cancel_exceptional", who({ isRequester: true }), { note: "hurt" }, now)).toMatchObject({ ok: false });
+    expect(applyAction(t as never, "cancel_exceptional", who({}), { note: "Torn knee ligament, out all season" }, now)).toMatchObject({ ok: false, status: 403 });
+  });
+  it("only applies to an agreed second-club permission", () => {
+    expect(applyAction({ ...t, kind: undefined } as never, "recall", who({ isSource: true }), {}, now)).toMatchObject({ ok: false, status: 409 });
+    expect(applyAction({ ...t, status: "requested" } as never, "recall", who({ isSource: true }), {}, now)).toMatchObject({ ok: false, status: 409 });
+  });
+});

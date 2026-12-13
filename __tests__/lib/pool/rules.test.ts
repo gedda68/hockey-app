@@ -127,3 +127,38 @@ describe("the approval flow", () => {
     expect(ok(applyAction(offer({ status: "requested", request: req }), "release", { ...none, isOwner: true }, { feeCents: -5 }, NOW)).patch.releaseFeeCents).toBe(0);
   });
 });
+
+describe("recall and cancellation", () => {
+  const ok2 = (r: Applied) => { if (!r.ok) throw new Error(r.error); return r; };
+  const loaned = (extra: Partial<PoolOffer> = {}) => offer({ status: "loaned", request: req, releaseFeeCents: 2500, feePaymentId: "PAY-1", ...extra });
+  it("the player's own association can recall a week or more before the tournament, and the fee is refunded", () => {
+    const r = ok2(applyAction(loaned(), "recall", { ...none, isOwner: true }, { note: "Needed for our own team" }, NOW));
+    expect(r.patch.status).toBe("recalled");
+    expect(r.effect).toBe("revoke");
+  });
+  it("refuses a recall inside the last week, or by anyone else", () => {
+    const late = new Date("2026-06-15T00:00:00+10:00");
+    expect(applyAction(loaned(), "recall", { ...none, isOwner: true }, {}, late)).toMatchObject({ ok: false, status: 409 });
+    expect(applyAction(loaned(), "recall", { ...none, isRequester: true }, {}, NOW)).toMatchObject({ ok: false, status: 403 });
+    expect(applyAction(loaned(), "recall", { ...none, isPlayerSide: true }, {}, NOW)).toMatchObject({ ok: false, status: 403 });
+  });
+  it("injury, illness or exceptional circumstances can cancel at any time, with a reason", () => {
+    const late = new Date("2026-06-19T00:00:00+10:00");
+    for (const who of ["isPlayerSide", "isOwner", "isRequester"] as const) {
+      const r = ok2(applyAction(loaned(), "cancel_exceptional", { ...none, [who]: true }, { note: "Broken wrist, out for the season" }, late));
+      expect(r.patch.status).toBe("cancelled");
+      expect(r.effect).toBe("revoke");
+    }
+    expect(applyAction(loaned(), "cancel_exceptional", { ...none, isPlayerSide: true }, { note: "hurt" }, NOW)).toMatchObject({ ok: false });
+    expect(applyAction(loaned(), "cancel_exceptional", none, { note: "Broken wrist, out for the season" }, NOW)).toMatchObject({ ok: false, status: 403 });
+  });
+  it("after a cancellation the asking association can ask for someone else only if a week remains", () => {
+    const other = offer({ poolId: "p2", memberId: "m2" });
+    expect(applyAction(other, "request", { ...none, isRequester: true }, { tournament }, NOW).ok).toBe(true);
+    expect(applyAction(other, "request", { ...none, isRequester: true }, { tournament }, new Date("2026-06-15T00:00:00+10:00"))).toMatchObject({ ok: false, status: 409 });
+  });
+  it("nothing to recall before the loan is agreed, or once it has ended", () => {
+    expect(applyAction(offer({ status: "requested", request: req }), "recall", { ...none, isOwner: true }, {}, NOW)).toMatchObject({ ok: false, status: 409 });
+    expect(applyAction(loaned({ status: "recalled" }), "cancel_exceptional", { ...none, isOwner: true }, { note: "Broken wrist, out for the season" }, NOW)).toMatchObject({ ok: false, status: 409 });
+  });
+});

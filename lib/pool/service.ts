@@ -58,7 +58,7 @@ export async function createOffer(db: Db, i: { memberId: string; ageGroup: strin
   ]);
   const problem = offerProblem(i.tier, squadStanding(i.tier, noms as never, wins as never, i.ageGroup, i.seasonYear), i.ageGroup);
   if (problem) return { ok: false, status: 409, error: problem };
-  const dupe = await db.collection(POOL).findOne({ memberId: i.memberId, ageGroup: i.ageGroup, tier: i.tier, seasonYear: i.seasonYear, status: { $nin: ["declined", "withdrawn"] } });
+  const dupe = await db.collection(POOL).findOne({ memberId: i.memberId, ageGroup: i.ageGroup, tier: i.tier, seasonYear: i.seasonYear, status: { $nin: ["declined", "withdrawn", "recalled", "cancelled"] } });
   if (dupe) return { ok: false, status: 409, error: "They are already in this pool for the season" };
   const club = (await db.collection("clubs").findOne({ $or: [{ id: clubId }, { clubId }] }, { projection: { name: 1 } })) as Doc | null;
   const at = now.toISOString();
@@ -123,4 +123,25 @@ export async function completePoolOnPayment(db: Db, paymentIds: string[], now = 
     n++;
   }
   return n;
+}
+
+/**
+ * Ends a loan: takes the permission off the player and gives the release fee back to them. A fee not yet paid is cancelled.
+ * Returns an error (and changes nothing) if the provider refuses the refund.
+ */
+export async function endLoan(db: Db, o: PoolOffer, by: string, reason: string): Promise<{ ok: true; refundedCents: number } | { ok: false; status: number; error: string }> {
+  let refundedCents = 0;
+  const { refundPayment } = await import("@/lib/payments/server"); // loaded here: payments/server also imports this file
+  if (o.feePaymentId) {
+    const p = (await db.collection("payments").findOne({ paymentId: o.feePaymentId })) as Doc | null;
+    if (p?.status === "paid" || p?.status === "partially_refunded") {
+      const r = await refundPayment(db, o.feePaymentId, { reason: `Player pool: ${reason}`.slice(0, 200), by });
+      if (!r.ok) return { ok: false, status: r.status, error: `The release fee could not be refunded: ${r.error}` };
+      refundedCents = r.refundedCents;
+    } else if (p?.status === "pending") {
+      await db.collection("payments").updateOne({ paymentId: o.feePaymentId, status: "pending" }, { $set: { status: "cancelled", updatedAt: new Date() } });
+    }
+  }
+  await db.collection("members").updateOne({ memberId: o.memberId }, { $pull: { repLoans: { poolId: o.poolId } }, $set: { updatedAt: new Date().toISOString() } } as never);
+  return { ok: true, refundedCents };
 }
