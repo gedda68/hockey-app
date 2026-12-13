@@ -9,6 +9,7 @@ import RoleInvitations from "@/components/roles/RoleInvitations";
 import PageHeader from "@/components/admin/PageHeader";
 import MyPlayingStats from "@/components/member/MyPlayingStats";
 import PersonalHome from "@/components/member/PersonalHome";
+import MyWeek from "@/components/member/MyWeek";
 import ClubAttention from "@/components/club/ClubAttention";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
@@ -403,6 +404,8 @@ export default function DashboardPage() {
             </>)}
 
             <PersonalHome />
+
+            <MyWeek />
 
             <RoleInvitations />
 
