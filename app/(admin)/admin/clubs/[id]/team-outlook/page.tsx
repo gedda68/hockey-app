@@ -29,9 +29,10 @@ export default function TeamOutlookPage() {
     const key = `${m.fixtureId}|${m.teamId}`;
     setBusy(key); setMsg("");
     try {
-      const r = await fetch(`/api/admin/clubs/${encodeURIComponent(id)}/team-outlook`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fixtureId: m.fixtureId, teamId: m.teamId, label: `${m.teamName} v ${m.opponent}, ${when(m.start)}` }) });
+      const r = await fetch(`/api/admin/clubs/${encodeURIComponent(id)}/team-outlook`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fixtureId: m.fixtureId, teamId: m.teamId }) });
       const d = await r.json().catch(() => ({}));
-      setMsg(r.ok ? `Reminder sent to ${d.told} ${d.told === 1 ? "person" : "people"} (players and a child's guardians).` : d.error || "That didn't work.");
+      setMsg(r.ok ? (d.reminded ? `Reminder sent to ${d.told} ${d.told === 1 ? "person" : "people"} who haven't answered.` : `Asked the squad: ${d.told} ${d.told === 1 ? "email" : "emails"} sent. Players (and a child's guardians) answer I'm in, Maybe or Can't make it.`) : d.error || "That didn't work.");
+      if (r.ok) await load();
     } finally { setBusy(""); }
   }
 
@@ -53,9 +54,9 @@ export default function TeamOutlookPage() {
             <span className={`rounded-full px-3 py-1 text-xs font-black ${TONE[m.outlook.level]}`}>{m.outlook.text}</span>
           </div>
           {m.note && <p className="text-sm font-bold text-amber-700">{m.note}</p>}
-          {m.away.length > 0 && <p className="text-sm font-semibold text-slate-600">Away: {m.away.map((a) => a.name + (a.note ? ` (${a.note})` : "")).join(", ")}</p>}
+          {m.away.length > 0 && <p className="text-sm font-semibold text-slate-600">Can&apos;t play: {m.away.map((a) => a.name + (a.note ? ` (${a.note})` : "")).join(", ")}</p>}
           <div className="flex flex-wrap gap-2 pt-1">
-            <button type="button" disabled={busy === `${m.fixtureId}|${m.teamId}`} onClick={() => remind(m)} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-white disabled:opacity-50">Ask squad to confirm</button>
+            <button type="button" disabled={busy === `${m.fixtureId}|${m.teamId}`} onClick={() => remind(m)} className="rounded-xl bg-[var(--brand-ink,#06054e)] px-4 py-2 text-sm font-black text-white disabled:opacity-50">{m.asked ? "Remind those who haven't answered" : "Ask squad: can you play?"}</button>
           </div>
         </article>
       ))}

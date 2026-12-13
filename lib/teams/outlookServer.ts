@@ -1,17 +1,18 @@
 // lib/teams/outlookServer.ts — a club's upcoming matches with, for each, who is away and whether the squad is named; and a reminder to the squad.
 import type { Db } from "mongodb";
-import { guardianIdsFor, isMinor } from "@/lib/access/guardians";
 import { dayInZone } from "@/lib/member/availability";
 import { unavailableOnDay } from "@/lib/member/availabilityLookup";
-import { notifyMember } from "@/lib/exemptions/notify";
+import { rsvpForFixture } from "@/lib/rsvp/lineup";
+import { createRequest, remindNow, sendFirstAsk } from "@/lib/rsvp/process";
+import { todayInZone } from "@/lib/member/availability";
 import { activeRosterMemberIds } from "@/lib/officiating/umpireCoiAndAvailability";
-import { assess, daysUntil, lineupNote, whenText, type Outlook } from "@/lib/teams/squadStatus";
+import { assess, daysUntil, lineupNote, playerStatus, whenText, type Outlook } from "@/lib/teams/squadStatus";
 import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 export interface MatchOutlook {
   fixtureId: string; teamId: string; teamName: string; opponent: string; home: boolean; start: string; venue: string | null;
-  when: string; outlook: Outlook; note: string | null; away: { memberId: string; name: string; note?: string }[];
+  when: string; outlook: Outlook; note: string | null; away: { memberId: string; name: string; note?: string }[]; asked: boolean;
 }
 
 const nameOf = (m: Doc) => `${m.personalInfo?.firstName ?? ""} ${m.personalInfo?.lastName ?? ""}`.trim() || String(m.name ?? m.memberId);
@@ -44,34 +45,35 @@ export async function loadOutlook(db: Db, clubId: string, opts: { days?: number;
       const team = byId.get(tid)!;
       const squad = [...activeRosterMemberIds(team)];
       const gone = await unavailableOnDay(db, squad, day);
-      const away = squad.filter((id) => gone.has(id)).map((id) => ({ memberId: id, name: personName.get(id) ?? id, ...(gone.get(id)?.note ? { note: gone.get(id)!.note } : {}) }));
-      const o = assess({ squad: squad.length, away: away.length, named: named.get(`${f.fixtureId}|${tid}`) ?? 0 });
+      const rsvp = await rsvpForFixture(db, { fixtureId: String(f.fixtureId), teamId: tid, matchDay: day });
+      const awayIds = new Set(squad.filter((id) => gone.has(id)));
+      const st = squad.map((id) => playerStatus(awayIds, rsvp?.answers[id]?.answer, id));
+      const cant = st.filter((x) => x === "away" || x === "out").length;
+      const away = squad.filter((id, i) => st[i] === "away" || st[i] === "out").map((id) => ({ memberId: id, name: personName.get(id) ?? id, ...(gone.get(id)?.note ? { note: gone.get(id)!.note } : rsvp?.answers[id]?.note ? { note: rsvp.answers[id].note } : {}) }));
+      const answers = rsvp ? { confirmed: st.filter((x) => x === "in").length, maybe: st.filter((x) => x === "maybe").length, waiting: st.filter((x) => x === "waiting").length } : null;
+      const o = assess({ squad: squad.length, away: cant, named: named.get(`${f.fixtureId}|${tid}`) ?? 0, answers });
       const n = daysUntil(day, today);
       const home = String(f.homeTeamId) === tid;
-      out.push({ fixtureId: String(f.fixtureId), teamId: tid, teamName: String(team.name ?? tid), opponent: oppName.get(String(home ? f.awayTeamId : f.homeTeamId)) ?? "Opponent", home, start: String(f.scheduledStart), venue: f.venueName ?? null, when: whenText(n), outlook: o, note: lineupNote(o, n), away });
+      out.push({ fixtureId: String(f.fixtureId), teamId: tid, teamName: String(team.name ?? tid), opponent: oppName.get(String(home ? f.awayTeamId : f.homeTeamId)) ?? "Opponent", home, start: String(f.scheduledStart), venue: f.venueName ?? null, when: whenText(n), outlook: o, note: lineupNote(o, n), away, asked: !!rsvp });
     }
   }
   return out;
 }
 
-/** Asks each player (and a child's guardians) to say if they can't play. Returns how many people were told. */
-export async function remindSquad(db: Db, clubId: string, fixtureId: string, teamId: string, label: string): Promise<{ ok: true; told: number } | { ok: false; status: number; error: string }> {
+/** Asks the squad "can you play?" through the usual request (email and in-app, players and a child's guardians). If one was already sent for this match, nudges those who haven't answered. */
+export async function askSquad(db: Db, clubId: string, fixtureId: string, teamId: string, by: { id: string; name: string }, now: Date = new Date()): Promise<{ ok: true; told: number; reminded: boolean } | { ok: false; status: number; error: string }> {
   const team = (await db.collection("teams").findOne({ teamId, clubId })) as Doc | null;
   if (!team) return { ok: false, status: 404, error: "Team not found in this club." };
   const f = (await db.collection("league_fixtures").findOne({ fixtureId, $or: [{ homeTeamId: teamId }, { awayTeamId: teamId }] })) as Doc | null;
-  if (!f) return { ok: false, status: 404, error: "Match not found for this team." };
-  const ids = [...activeRosterMemberIds(team)];
-  const members = ids.length ? ((await db.collection("members").find({ memberId: { $in: ids } }, { projection: { memberId: 1, personalInfo: 1, family: 1, relationships: 1 } }).toArray()) as Doc[]) : [];
-  const who = new Set<string>();
-  for (const m of members) {
-    who.add(String(m.memberId));
-    if (isMinor(m.personalInfo?.dateOfBirth)) for (const g of await guardianIdsFor(db, m)) who.add(g);
-  }
-  const day = dayInZone(String(f.scheduledStart)) ?? "";
-  let told = 0;
-  for (const id of who) {
-    await notifyMember(db, id, { key: `${fixtureId}:${teamId}:${day}`, type: "availability-reminder", title: "Can you play this week?", message: `${label}. If you can't make it, please mark yourself away so the manager can plan.`, link: "/admin/my-availability" });
-    told++;
-  }
-  return { ok: true, told };
+  if (!f || !f.scheduledStart) return { ok: false, status: 404, error: "Match not found for this team." };
+  const day = dayInZone(String(f.scheduledStart));
+  if (!day || day < todayInZone(now)) return { ok: false, status: 400, error: "That match has already been played." };
+  const existing = await rsvpForFixture(db, { fixtureId, teamId, matchDay: day });
+  if (existing) return { ok: true, told: await remindNow(db, existing.requestId, now), reminded: true };
+  const opp = String((String(f.homeTeamId) === teamId ? f.awayTeamId : f.homeTeamId) ?? "");
+  const oppDoc = opp ? ((await db.collection("teams").findOne({ teamId: opp }, { projection: { name: 1 } })) as Doc | null) : null;
+  const title = `${f.round ? `Round ${f.round} ` : ""}v ${oppDoc?.name ?? "opponent"}`.trim();
+  const { requestId, invited } = await createRequest(db, { title, matchDate: day, startsAt: new Date(String(f.scheduledStart)).toISOString(), ...(f.venueName ? { venue: String(f.venueName) } : {}), fixtureId, squadSize: null }, { teamId, clubId, name: String(team.name ?? teamId) }, by, now);
+  if (invited === 0) return { ok: false, status: 400, error: "This team has no players on its roster yet." };
+  return { ok: true, told: await sendFirstAsk(db, requestId), reminded: false };
 }
