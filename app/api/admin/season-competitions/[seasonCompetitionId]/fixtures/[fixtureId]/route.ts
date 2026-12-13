@@ -41,6 +41,7 @@ type Params = {
 };
 
 import { teamLabel } from "@/lib/draw/finalsFill";
+import { notifyAfterPatch } from "@/lib/fixtures/disruptionNotify";
 export async function PATCH(request: NextRequest, { params }: Params) {
   // A scorer / umpire appointed to specific matches may only change those matches.
   const { fixtureId: scopedFixtureId } = await params;
@@ -250,6 +251,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     for (const k of keys) {
       if (body[k] !== undefined) $set[k] = body[k];
     }
+    if (body.disruptionReason !== undefined) $set.disruptionReason = body.disruptionReason;
+    if (body.disruptionNote !== undefined) $set.disruptionNote = body.disruptionNote;
     if (patchSetsPitchId && resolvedForPitch) {
       $set.pitchId = patchSetsPitchId;
       $set.venueId = resolvedForPitch.venueId;
@@ -319,6 +322,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         ...(coiOverrides.length ? { coiOverrides } : {}),
       },
     });
+
+    // Postponed, cancelled, back on, moved or changed ground: players, guardians, appointed officials and followers are told automatically.
+    if (updated) {
+      await notifyAfterPatch(db, existing as Record<string, unknown>, updated as Record<string, unknown>, {
+        reason: body.disruptionReason, note: body.disruptionNote, skipFollowers: body.notifyScheduleChange === true && !!updated.published,
+        competition: String((sc as { displayName?: string }).displayName ?? (sc as { competitionName?: string }).competitionName ?? seasonCompetitionId),
+      }).catch((e) => console.error("fixture notice failed:", e));
+    }
 
     if (body.notifyScheduleChange && updated?.published) {
       const commsHub = await getCommunicationHubSettingsForAssociation(db, associationId);
