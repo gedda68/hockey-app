@@ -9,6 +9,8 @@ import {
 } from "../../../../lib/data/liveStandings";
 
 import PageBanner from "@/components/clubs/PageBanner";
+import ShareButton from "@/components/shared/ShareButton";
+import Link from "next/link";
 export const dynamic = "force-dynamic";
 
 export default async function StandingsPage({
@@ -37,6 +39,13 @@ export default async function StandingsPage({
   return (
     <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 md:px-8 lg:px-12 w-full ">
       <PageBanner className="mb-8" title="League Standings" back={{ href: "/competitions", label: "Back to Competitions" }} />
+
+      {selectedId && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          <ShareButton title={`${selectedMeta?.competitionName ?? "League"} ${currentYear} ladder`} text={`${selectedMeta?.competitionName ?? "League"} ${currentYear} ladder`} />
+          <Link href={`/competitions/print/${encodeURIComponent(selectedId)}?view=ladder`} className="inline-flex items-center rounded-full bg-white/20 px-5 py-2.5 text-sm font-black text-white backdrop-blur-sm transition-colors hover:bg-white/30">Print ladder</Link>
+        </div>
+      )}
 
       <div className="flex flex-col mb-10 border-b-4 border-[var(--brand-ink,#06054e)] pb-6">
 
