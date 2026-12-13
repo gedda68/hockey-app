@@ -1,12 +1,14 @@
 // /api/admin/clubs/[id]/team-outlook
 //   GET   the club's matches in the next 14 days: who is away, can each team field a side, is the squad named
-//   POST  { fixtureId, teamId }  ask the squad (and a child's guardians) to say if they can't play
+//   POST  { fixtureId, teamId }  ask the squad "can you play?" (or nudge those who haven't answered); players and a child's guardians
 import { NextRequest, NextResponse } from "next/server";
 import { areaGuard } from "@/lib/access/enforce";
 import { getDatabase } from "@/lib/mongodb";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
-import { loadOutlook, remindSquad } from "@/lib/teams/outlookServer";
+import { getSession } from "@/lib/auth/session";
+import { canManageTeam } from "@/lib/rsvp/access";
+import { askSquad, loadOutlook } from "@/lib/teams/outlookServer";
 import { normalizeClubId } from "@/lib/rosters/associationRosterDivisions";
 
 type Params = { params: Promise<{ id: string }> };
@@ -43,7 +45,11 @@ async function POST_handler(request: NextRequest, { params }: Params) {
   const b = await request.json().catch(() => ({}));
   const fixtureId = String(b.fixtureId ?? ""), teamId = String(b.teamId ?? "");
   if (!fixtureId || !teamId) return NextResponse.json({ error: "Choose a match." }, { status: 400 });
-  const r = await remindSquad(await getDatabase(), club.clubId, fixtureId, teamId, typeof b.label === "string" ? b.label.slice(0, 120) : "Your next match");
-  return r.ok ? NextResponse.json({ ok: true, told: r.told }) : NextResponse.json({ error: r.error }, { status: r.status });
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  const db = await getDatabase();
+  if (!(await canManageTeam(session, teamId, db))) return NextResponse.json({ error: "You can't ask that team" }, { status: 403 });
+  const r = await askSquad(db, club.clubId, fixtureId, teamId, { id: String(session.memberId ?? session.userId ?? ""), name: String(session.name ?? session.email ?? "") });
+  return r.ok ? NextResponse.json({ ok: true, told: r.told, reminded: r.reminded }) : NextResponse.json({ error: r.error }, { status: r.status });
 }
 export const POST = auditedRoute(POST_handler);

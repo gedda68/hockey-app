@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { assess, daysUntil, lineupNote, whenText } from "@/lib/teams/squadStatus";
+import { assess, daysUntil, lineupNote, playerStatus, whenText } from "@/lib/teams/squadStatus";
 
 describe("squad status", () => {
   it("is ok, tight or short against a squad of 12", () => {
@@ -7,8 +7,19 @@ describe("squad status", () => {
     expect(assess({ squad: 14, away: 2, named: 0 }).level).toBe("tight");
     const s = assess({ squad: 14, away: 5, named: 0 });
     expect(s.level).toBe("short");
-    expect(s.text).toMatch(/Only 9 available.*need 12.*5 marked away/);
+    expect(s.text).toMatch(/Only 9 available.*need 12.*5 can.t play/);
     expect(assess({ squad: 0, away: 0, named: 0 }).text).toMatch(/No players/);
+  });
+  it("adds who has answered when the squad was asked", () => {
+    const o = assess({ squad: 15, away: 1, named: 0, answers: { confirmed: 8, maybe: 2, waiting: 4 } });
+    expect(o.text).toBe("14 of 15 available. 8 confirmed, 2 maybe, 4 yet to answer.");
+  });
+  it("gives each player one status", () => {
+    const away = new Set(["a"]);
+    expect(playerStatus(away, "in", "a")).toBe("away");
+    expect(playerStatus(away, "out", "b")).toBe("out");
+    expect(playerStatus(away, null, "c")).toBe("waiting");
+    expect(playerStatus(away, "maybe", "d")).toBe("maybe");
   });
   it("never goes negative", () => expect(assess({ squad: 3, away: 9, named: 0 }).available).toBe(0));
   it("counts days and words them", () => {
