@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   const db = await getDatabase();
   const club = await db.collection("clubs").findOne({ $or: [{ slug: id }, { id }, { clubId: id }] });
   if (!club) return NextResponse.json({ error: "Club not found" }, { status: 404 });
-  const facts = await loadClubFacts(db, { clubId: normalizeClubId(club), slug: String(club.slug ?? id) });
+  const facts = await loadClubFacts(db, { clubId: normalizeClubId(club), slug: String(club.slug ?? id), refs: [club.slug, club.id, club.clubId].filter(Boolean).map(String) });
   return NextResponse.json({
     facts,
     attention: buildAttention(facts),

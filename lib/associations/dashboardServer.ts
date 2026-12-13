@@ -2,6 +2,7 @@
 import type { Db } from "mongodb";
 import { clubRefsUnder, descendantAssociationIds } from "@/lib/surveys/audience";
 import { MEETINGS } from "@/lib/meetings/server";
+import { loadOrgMoney } from "@/lib/finance/orgMoneyServer";
 import type { AssocFacts } from "@/lib/associations/dashboard";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -48,8 +49,10 @@ export async function loadAssocFacts(db: Db, associationId: string, now: Date = 
   ]);
   const seasons = new Set(comps.map((c) => String(c.season ?? "")).filter(Boolean));
 
+  const invoices = await loadOrgMoney(db, { type: "association", id: associationId }, now);
   return {
     associationId,
+    invoices,
     closingWindows: windows.map((w) => ({ windowId: String(w.windowId), title: String(w.title), closeDate: String(w.closeDate), daysLeft: between(today, String(w.closeDate).slice(0, 10)), pending: pend.get(String(w.windowId)) ?? 0 })),
     waitingNominations: waiting,
     tournaments: tournaments.map((t) => ({ tournamentId: String(t.tournamentId), title: String(t.title), startDate: String(t.startDate), daysAway: between(today, String(t.startDate).slice(0, 10)), location: String(t.location ?? "") })),

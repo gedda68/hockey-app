@@ -36,3 +36,13 @@ describe("club dashboard attention list", () => {
     expect(l[0].detail).toContain("$2,500");
   });
 });
+
+describe("club dashboard: affiliation owing", () => {
+  it("is urgent when overdue and names the association", () => {
+    const l = buildAttention({ ...base, owesAssociation: { totalCents: 495000, overdueCents: 495000, count: 1, names: ["Queensland Hockey"] } });
+    expect(l[0]).toMatchObject({ key: "affiliation", level: "urgent", title: "$4,950 owing to Queensland Hockey ($4,950 overdue)" });
+  });
+  it("is quiet when nothing is owing", () => {
+    expect(buildAttention({ ...base, owesAssociation: { totalCents: 0, overdueCents: 0, count: 0, names: [] } })).toEqual([]);
+  });
+});
