@@ -1,13 +1,14 @@
 // app/(website)/competitions/events/[slug]/page.tsx
 "use client";
 
+import ShareButton from "@/components/shared/ShareButton";
 import { useState, useEffect } from "react";
 import EventMap, { hasMappablePlace } from "@/components/events/EventMap";
 import ClubRichText from "@/components/clubs/ClubRichText";
 import { descriptionToHtml } from "@/lib/utils/richText";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Calendar, Clock, MapPin, Building2, DollarSign, Globe, Users, Lock, FileText, FileSpreadsheet, File, Image as ImageIcon, Download, Share2, ExternalLink, CheckCircle, AlertCircle } from "lucide-react";
+import { Calendar, Clock, MapPin, Building2, DollarSign, Globe, Users, Lock, FileText, FileSpreadsheet, File, Image as ImageIcon, Download, ExternalLink, CheckCircle, AlertCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import type { Event } from "@/types/event";
 
@@ -285,7 +286,6 @@ export default function EventDetailPage() {
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -306,22 +306,6 @@ export default function EventDetailPage() {
         setLoading(false);
       });
   }, [slug]);
-
-  const handleShare = () => {
-    const pageUrl =
-      typeof window !== "undefined" ? window.location.href : `https://example.com/competitions/events/${slug}`;
-    if (navigator.share) {
-      navigator.share({
-        title: event?.name ?? "Event",
-        text: event?.shortDescription ?? "",
-        url: pageUrl,
-      });
-    } else {
-      navigator.clipboard.writeText(pageUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
 
   // ------ States -----------------------------------------------------------
 
@@ -557,22 +541,7 @@ export default function EventDetailPage() {
                 <RegistrationCTA event={event} />
 
                 {/* Share */}
-                <button
-                  onClick={handleShare}
-                  className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors text-sm"
-                >
-                  {copied ? (
-                    <>
-                      <CheckCircle size={18} className="text-green-600" />
-                      <span className="text-green-700">Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Share2 size={18} />
-                      Share Event
-                    </>
-                  )}
-                </button>
+                <ShareButton tone="solid" label="Share event" title={event?.name ?? "Event"} text={event?.shortDescription ?? ""} className="w-full justify-center !rounded-xl" />
 
                 {/* View full page link (for modal contexts) */}
                 <Link

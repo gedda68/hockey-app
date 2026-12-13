@@ -1,4 +1,5 @@
 import FollowButton from "@/components/follow/FollowButton";
+import ShareButton from "@/components/shared/ShareButton";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -51,7 +52,7 @@ export default async function LeagueHubPage({ params }: Props) {
           back={{ href: "/competitions/leagues", label: "All leagues" }}
         />
 
-        <div className="mt-4"><FollowButton kind="competition" targetId={seasonCompetitionId} label="This competition" /></div>
+        <div className="mt-4 flex flex-wrap gap-2"><ShareButton title={`${league.competitionName ?? league.competitionId} ${league.season}`} text="Draw, ladder and results" /><FollowButton kind="competition" targetId={seasonCompetitionId} label="This competition" /></div>
 
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div className="w-full sm:w-96">

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import FollowButton from "@/components/follow/FollowButton";
+import ShareButton from "@/components/shared/ShareButton";
+import { scoreText } from "@/lib/share";
 import { describeLiveEvent, isGoalKind, livePollMs, mergeLiveEvents, type LiveFeed } from "@/lib/public/liveFeed";
 
 /** The public live view of a match: big score, game minute and a ticker of what just happened. */
@@ -82,6 +84,7 @@ export default function LiveMatchClient({
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
+          <ShareButton title={`${feed.home.name} v ${feed.away.name}`} text={scoreText({ home: feed.home.name, away: feed.away.name, homeScore: feed.home.score, awayScore: feed.away.score, status: feed.status === "final" ? "Full time" : feed.status === "live" ? "Live" : "", disputed: feed.disputed })} />
           <FollowButton kind="match" targetId={feed.fixtureId} label="This match" />
           {feed.home.id ? <FollowButton kind="team" targetId={feed.home.id} label={feed.home.name} /> : null}
           {feed.away.id ? <FollowButton kind="team" targetId={feed.away.id} label={feed.away.name} /> : null}

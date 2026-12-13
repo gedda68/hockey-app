@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import ShareButton from "@/components/shared/ShareButton";
 import { motion, AnimatePresence } from "motion/react";
 import { sanitizeHtml } from "@/lib/utils/sanitize";
 import EventMap from "@/components/events/EventMap";
@@ -13,7 +13,6 @@ import {
   Clock,
   Edit,
   Trash2,
-  Share2,
   CheckCircle,
   Users,
   ExternalLink,
@@ -37,7 +36,6 @@ export default function EventModal({
   onEdit,
   onDelete,
 }: EventModalProps) {
-  const [copied, setCopied] = useState(false);
 
   if (!event) return null;
 
@@ -51,16 +49,6 @@ export default function EventModal({
   };
 
   const eventUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/competitions/events/${(event as unknown as { slug?: string }).slug || event.id}`;
-
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({ title: event.name, text: event.shortDescription, url: eventUrl });
-    } else {
-      navigator.clipboard.writeText(eventUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
 
   const isRegistrationOpen = () => {
     if (!event.requiresRegistration || !event.registrationConfig) return false;
@@ -155,17 +143,7 @@ export default function EventModal({
                     )}
 
                     {/* SHARE BUTTON */}
-                    <button
-                      onClick={handleShare}
-                      className="p-3 bg-white/20 hover:bg-white/30 text-white rounded-xl transition-all"
-                      title="Share"
-                    >
-                      {copied ? (
-                        <span className="text-xs font-bold px-1">Copied!</span>
-                      ) : (
-                        <Share2 size={20} />
-                      )}
-                    </button>
+                    <ShareButton title={event.name} text={event.shortDescription} url={eventUrl} className="!rounded-xl !px-4 !py-3" />
 
                     {/* VIEW FULL PAGE BUTTON */}
                     <Link
