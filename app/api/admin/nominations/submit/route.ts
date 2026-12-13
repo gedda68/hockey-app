@@ -26,6 +26,7 @@ import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware"
 import type { NominationWindow, EligibilitySnapshot } from "@/types/nominations";
 import { isWindowOpen } from "@/types/nominations";
 import { evaluateEligibility } from "@/lib/nominations/evaluateEligibility";
+import { loanForWindow } from "@/lib/pool/loans";
 import { loadEligibilityFacts } from "@/lib/nominations/eligibilityFacts";
 
 async function POST_handler(request: NextRequest) {
@@ -141,6 +142,9 @@ async function POST_handler(request: NextRequest) {
 
     const initialStatus = isSelfNomination ? "pending" : "pending-acceptance";
 
+    // A player on loan from another association's pool is marked, so selectors can see where they come from.
+    const loan = nomineeType === "member" ? loanForWindow(nominee, win) : null;
+
     const now = new Date().toISOString();
     const nomination = {
       nominationId: `nom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -177,6 +181,8 @@ async function POST_handler(request: NextRequest) {
       // Eligibility audit
       eligibilityChecks: eligibility,
       ...(result.warnings.length ? { eligibilityWarnings: result.warnings } : {}),
+
+      ...(loan ? { loan: { poolId: loan.poolId, fromAssociationId: loan.fromAssociationId ?? "", fromAssociationName: loan.fromAssociationName ?? "" } } : {}),
 
       status: initialStatus,
       nominatedAt: now,

@@ -2,6 +2,7 @@
 //   GET  (no view)            offers I am part of: my own and my children's, my club's, or those of associations I look after
 //   GET  ?view=associations   associations I can act for
 //   GET  ?view=ageGroups&associationId=
+//   GET  ?view=loaned&associationId=   players on loan to my association and their nomination state
 //   GET  ?view=pools&associationId=&tier=&ageGroup=&gender=   each pool as its own list
 //   GET  ?view=available&associationId=&tier=&ageGroup=&gender=   players in the pool at my level, for me to ask for
 //   GET  ?view=tournaments&ageGroup=&season=
@@ -68,6 +69,20 @@ export async function GET(request: NextRequest) {
     const byMember = new Map<string, { teamName: string; position: string }>();
     for (const t of teams) for (const r of (t.roster ?? []) as Doc[]) if (r?.memberId && !byMember.has(String(r.memberId))) byMember.set(String(r.memberId), { teamName: String(t.name ?? ""), position: String(r.position ?? r.positionName ?? "") });
     return NextResponse.json({ pools: buildPools(offers, byMember, id) });
+  }
+  if (view === "loaned") {
+    // Players on loan to my association, and whether each has been nominated yet and where they can be.
+    const id = String(sp.get("associationId") ?? "");
+    if (!staff || !id || !(await userCanAccessAssociationResource(session, id))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const rows = (await db.collection(POOL).find({ "request.associationId": id, status: "loaned" }).sort({ updatedAt: -1 }).limit(300).toArray()).map(strip) as unknown as PoolOffer[];
+    const out = [];
+    for (const o of rows) {
+      const windows = (await db.collection("nomination_windows").find({ scopeType: "association", scopeId: id, category: "rep-team", ageGroup: o.ageGroup, seasonYear: o.seasonYear, status: { $in: ["open", "closed", "finalised", "ratified", "published"] } }, { projection: { windowId: 1, title: 1, status: 1, linkedTournamentId: 1 } }).limit(20).toArray()) as Doc[];
+      const matching = windows.filter((w) => !w.linkedTournamentId || !o.request?.tournamentId || w.linkedTournamentId === o.request.tournamentId);
+      const noms = (await db.collection("rep_nominations").find({ windowId: { $in: matching.map((w) => w.windowId) }, $or: [{ memberId: o.memberId }, { nomineeId: o.memberId }], status: { $nin: ["withdrawn"] } }, { projection: { windowId: 1, status: 1, isShadow: 1, isReserve: 1 } }).toArray()) as Doc[];
+      out.push({ ...o, windows: matching.map((w) => ({ windowId: w.windowId, title: w.title, status: w.status, open: w.status === "open", nomination: noms.find((n) => n.windowId === w.windowId) ? { status: noms.find((n) => n.windowId === w.windowId)!.status, shadow: !!(noms.find((n) => n.windowId === w.windowId)!.isShadow || noms.find((n) => n.windowId === w.windowId)!.isReserve) } : null })) });
+    }
+    return NextResponse.json({ loaned: out });
   }
   if (view === "available") {
     const id = String(sp.get("associationId") ?? "");

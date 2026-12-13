@@ -55,7 +55,7 @@ export async function createOffer(db: Db, i: { memberId: string; ageGroup: strin
   const assoc = await associationFor(db, clubId, i.tier);
   if (!assoc) return { ok: false, status: 400, error: "Their club isn't under an association that can run a pool" };
   const [noms, wins] = await Promise.all([
-    db.collection("nominations").find({ $or: [{ memberId: i.memberId }, { nomineeId: i.memberId }] }, { projection: { windowId: 1, status: 1, isShadow: 1, ageGroup: 1, season: 1 } }).limit(200).toArray() as Promise<Doc[]>,
+    db.collection("rep_nominations").find({ $or: [{ memberId: i.memberId }, { nomineeId: i.memberId }] }, { projection: { windowId: 1, status: 1, isShadow: 1, isReserve: 1, ageGroup: 1, season: 1 } }).limit(200).toArray() as Promise<Doc[]>,
     db.collection("nomination_windows").find({ category: "rep-team", seasonYear: i.seasonYear }, { projection: { windowId: 1, associationLevel: 1, ageGroup: 1, seasonYear: 1 } }).limit(500).toArray() as Promise<Doc[]>,
   ]);
   const problem = offerProblem(i.tier, squadStanding(i.tier, noms as never, wins as never, i.ageGroup, i.seasonYear), i.ageGroup);
@@ -96,7 +96,7 @@ export async function grantLoan(db: Db, o: PoolOffer, now = new Date()): Promise
   if (!o.request) return;
   await db.collection("members").updateOne(
     { memberId: o.memberId, "repLoans.poolId": { $ne: o.poolId } },
-    { $push: { repLoans: { poolId: o.poolId, associationId: o.request.associationId, associationName: o.request.associationName ?? "", ageGroup: o.ageGroup, tier: o.tier, tournamentId: o.request.tournamentId ?? "", tournamentName: o.request.tournamentName, seasonYear: o.seasonYear, fromAssociationId: o.associationId, grantedAt: now.toISOString() } }, $set: { updatedAt: now.toISOString() } } as never,
+    { $push: { repLoans: { poolId: o.poolId, associationId: o.request.associationId, associationName: o.request.associationName ?? "", fromAssociationName: o.associationName ?? "", ageGroup: o.ageGroup, tier: o.tier, tournamentId: o.request.tournamentId ?? "", tournamentName: o.request.tournamentName, seasonYear: o.seasonYear, fromAssociationId: o.associationId, grantedAt: now.toISOString() } }, $set: { updatedAt: now.toISOString() } } as never,
   );
 }
 

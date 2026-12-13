@@ -27,6 +27,6 @@ describe("nomination period ownership", () => {
     expect(f.$or.some((c) => c["sharing.clubs"] === true && (c.ownerId as { $in: string[] }).$in.join() === "brisbane,qld")).toBe(true);
   });
   it("reads a member's own club and association", () => {
-    expect(memberViewer({ role: "member" } as never, { membership: { clubId: "chc", associationId: "bhl" } })).toEqual({ superAdmin: false, clubKeys: ["chc"], associationId: "bhl" });
+    expect(memberViewer({ role: "member" } as never, { membership: { clubId: "chc", associationId: "bhl" } })).toEqual({ superAdmin: false, clubKeys: ["chc"], associationId: "bhl", loanFilters: [] });
   });
 });

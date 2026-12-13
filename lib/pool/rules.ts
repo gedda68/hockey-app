@@ -82,7 +82,7 @@ export function ageEligible(dateOfBirth: string | undefined, ageGroup: string, s
   return ageInRange(seasonYear - new Date(dateOfBirth).getFullYear(), range);
 }
 
-export interface Nom { windowId: string; status: string; isShadow?: boolean; ageGroup?: string; season?: string }
+export interface Nom { windowId: string; status: string; isShadow?: boolean; isReserve?: boolean; ageGroup?: string; season?: string }
 export interface Win { windowId: string; associationLevel?: string; ageGroup?: string; seasonYear?: string }
 /**
  * Where the player stands in the representative squads this season, for this age group: "selected" (in a full squad at that tier),
@@ -99,7 +99,7 @@ export function squadStanding(tier: Tier, noms: Nom[], wins: Win[], ageGroup: st
     // The national tier draws on state squads; the others draw on their own tier.
     const want = tier === "national" ? "state" : tier;
     if (level !== want) continue;
-    if (n.isShadow) shadow = true; else selected = true;
+    if (n.isShadow || n.isReserve) shadow = true; else selected = true;
   }
   return selected ? "selected" : shadow ? "shadow" : "none";
 }

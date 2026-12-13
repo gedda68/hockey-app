@@ -112,7 +112,7 @@ async function GET_handler(request: NextRequest, { params }: Params) {
       exemptions: exemptions.filter((e) => e.memberId === (n.memberId ?? n.nomineeId)).map((e) => ({ reasonLabel: e.reasonLabel, from: e.from, to: e.to })),
       scores: scores.filter((s) => s.nominationId === n.nominationId && sees(s)).map((s) => ({ panelMemberId: s.panelMemberId, score: s.score, comment: s.comment, conflicted: conflicts.has(`${s.panelMemberId}:${n.nominationId}`) })),
       ...(seat?.role === "chair" || admin || ["finalised", "ratified", "published"].includes(win.status) ? { average: sum?.average, scorers: sum?.scorers, quorumMet: sum?.quorumMet } : { scorers: sum?.scorers }),
-      squadOrder: n.squadOrder, isShadow: !!n.isShadow, isReserve: !!n.isReserve,
+      squadOrder: n.squadOrder, isShadow: !!n.isShadow, isReserve: !!n.isReserve, loanedFrom: n.loan?.fromAssociationName || (n.loan ? "another association" : null),
     });
   }
   return NextResponse.json({ window: { windowId, title: win.title, status: win.status, finalisedBy: win.finalisedBy, ratifiedBy: win.ratifiedBy }, panel, settings: settingsOf(panel), seat: seat ?? null, nominees });
