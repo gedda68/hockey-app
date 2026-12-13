@@ -26,6 +26,7 @@ export default function PlayerPoolPage() {
   const [acting, setActing] = useState("");
   const [ageGroups, setAgeGroups] = useState<string[]>([]);
   const [pools, setPools] = useState<PoolList[]>([]);
+  const [loaned, setLoaned] = useState<(Row & { windows: { windowId: string; title: string; status: string; open: boolean; nomination: { status: string; shadow: boolean } | null }[] })[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -61,12 +62,24 @@ export default function PlayerPoolPage() {
     return () => { live = false; };
   }, [acting, f.fTier, f.fAge, f.fGender]);
 
+  const loadLoaned = useCallback(async () => {
+    if (!acting) return;
+    const d = await fetch(`/api/admin/player-pool?view=loaned&associationId=${encodeURIComponent(acting)}`).then((r) => r.json()).catch(() => ({}));
+    setLoaned(d.loaned ?? []);
+  }, [acting]);
+  useEffect(() => {
+    if (!acting) return;
+    let live = true;
+    fetch(`/api/admin/player-pool?view=loaned&associationId=${encodeURIComponent(acting)}`).then((r) => r.json()).then((d) => { if (live) setLoaned(d.loaned ?? []); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [acting]);
+
   async function send(url: string, method: string, body: unknown, done: string) {
     setError(""); setInfo("");
     const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) { setError(d.error ?? "Could not save"); return; }
-    setInfo(done); load(); loadAvailable();
+    setInfo(done); load(); loadAvailable(); loadLoaned();
   }
   const act = (o: Row, action: string, extra: Record<string, unknown> = {}, done = "Saved.") => send(`/api/admin/player-pool/${o.poolId}`, "PATCH", { action, note: f[o.poolId], ...extra }, done);
   async function pickTournaments(o: { poolId: string; ageGroup: string; seasonYear: string; gender: string }) {
@@ -143,6 +156,28 @@ export default function PlayerPoolPage() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {loaned.length > 0 && (
+          <section className="space-y-2 rounded-2xl bg-white p-4 shadow">
+            <h2 className="font-black text-slate-800">Players on loan to your association</h2>
+            <p className="text-xs font-semibold text-slate-600">These players have agreed to play for you. Nominate them in your rep-team window so selectors can consider them with your own players. They show as on loan, with where they come from, in the selection panel.</p>
+            {loaned.map((o) => (
+              <div key={o.poolId} className="rounded-xl border-2 border-slate-100 p-3">
+                <p className="font-black text-slate-900">{o.memberName} <span className="font-semibold text-slate-500">{o.clubName} · on loan from {o.associationName}</span></p>
+                <p className="text-xs font-bold uppercase text-slate-500">{o.gender ? `${GENDER_LABEL[o.gender]} · ` : ""}{o.ageGroup} · {o.request?.tournamentName}</p>
+                {o.windows.length === 0 && <p className="mt-1 text-xs font-semibold text-slate-600">No {o.ageGroup} rep-team nomination window yet for this season. Open one in Nomination windows.</p>}
+                {o.windows.map((w) => (
+                  <div key={w.windowId} className="mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-700">
+                    <span>{w.title}:</span>
+                    {w.nomination ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-black uppercase text-emerald-800">Nominated ({w.nomination.status}{w.nomination.shadow ? ", reserve/shadow" : ""})</span>
+                      : w.open ? <button className={btn} onClick={() => send("/api/admin/nominations/submit", "POST", { windowId: w.windowId, nomineeId: o.memberId, nomineeType: "member" }, "Nominated. They are asked to accept.")}>Nominate</button>
+                      : <span className="text-xs text-slate-500">Window is {w.status}</span>}
+                  </div>
+                ))}
               </div>
             ))}
           </section>
