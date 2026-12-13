@@ -10,7 +10,9 @@ import PageHeader from "@/components/admin/PageHeader";
 import { CATEGORIES, type BasQuarter, type Direction, type GstCode, type PlLine, type Report } from "@/lib/finance/books";
 
 import PaidServicesPanel from "@/components/admin/finance/PaidServicesPanel";
-type Tab = "report" | "entries" | "budget" | "payments" | "methods" | "services";
+import ReconcilePanel from "@/components/admin/finance/ReconcilePanel";
+import CreditNotesPanel from "@/components/admin/finance/CreditNotesPanel";
+type Tab = "report" | "entries" | "budget" | "payments" | "reconcile" | "credits" | "methods" | "services";
 interface Pay { paymentId: string; description: string; amountCents: number; status: string; method?: string; reference?: string; refundedCents: number }
 interface Settings { stripe?: { accountId?: string; disabled?: boolean }; paypal?: { email?: string; disabled?: boolean }; other?: { label: string; instructions: string }; payid?: { id: string; name: string }; transfer?: { accountName: string; bsb: string; accountNumber: string }; cash?: { note: string } }
 interface TxRow { id: string; date: string; direction: Direction; categoryId: string; description: string; payee?: string; grossCents: number; gstCents: number; source: string }
@@ -133,7 +135,7 @@ function Books() {
         <div><label className={labelCls} htmlFor="bk-year">Financial year</label><select id="bk-year" className={inputCls} value={year} onChange={(e) => setYear(Number(e.target.value))}>{years.map((y) => <option key={y} value={y}>{y - 1}/{String(y).slice(2)}</option>)}</select></div>
         <p className="pb-2 text-xs font-bold text-slate-500">{label}. Amounts exclude GST. Counted on the day paid.</p>
       </div>
-      <div role="tablist" className="flex gap-2">{(["report", "entries", "budget", "payments", "methods", "services"] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-sm font-black ${tab === t ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white text-slate-700 border-2 border-slate-200"}`}>{t === "report" ? "Profit and loss" : t === "entries" ? "Transactions" : t === "budget" ? "Budget" : t === "payments" ? `Payments${waiting.length ? ` (${waiting.length} to confirm)` : ""}` : t === "methods" ? "Ways to pay" : "Paid people"}</button>)}</div>
+      <div role="tablist" className="flex gap-2">{(["report", "entries", "budget", "payments", "reconcile", "credits", "methods", "services"] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-xl px-4 py-2 text-sm font-black ${tab === t ? "bg-[var(--brand-frame,#06054e)] text-white" : "bg-white text-slate-700 border-2 border-slate-200"}`}>{t === "report" ? "Profit and loss" : t === "entries" ? "Transactions" : t === "budget" ? "Budget" : t === "payments" ? `Payments${waiting.length ? ` (${waiting.length} to confirm)` : ""}` : t === "reconcile" ? "Check bank" : t === "credits" ? "Credit notes" : t === "methods" ? "Ways to pay" : "Paid people"}</button>)}</div>
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-800">{error}</p>}
       {!report && !error && <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-label="Loading" />}
 
@@ -186,6 +188,8 @@ function Books() {
               {recent.length === 0 && <tr><td colSpan={5} className="py-3 text-center font-semibold text-slate-500">No payments yet.</td></tr>}</tbody></table></div>
       </>}
 
+      {tab === "reconcile" && <ReconcilePanel base={base} />}
+      {tab === "credits" && <CreditNotesPanel base={base} />}
       {tab === "services" && <PaidServicesPanel base={base} />}
 
       {tab === "methods" && (
