@@ -74,6 +74,9 @@ export default function CredentialsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
       <PageHeader eyebrow="Selection" title="Credentials" subtitle="Coach accreditation, umpire level and safety requirements. Proof is private to the verifying office." />
+      {["super-admin", "association-admin", "assoc-coach", "assoc-competition"].includes(user?.role ?? "") && (
+        <p className="text-sm font-semibold text-slate-600">Have a HockeyEd report? <a href="/admin/credentials/import" className="font-black underline">Import accreditations from HockeyEd</a> to add levels and renewal dates for many people at once.</p>
+      )}
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p>}
 
       <form onSubmit={submit} className="space-y-3 rounded-2xl border-2 border-slate-200 bg-white p-5">
