@@ -9,6 +9,7 @@ import RoleInvitations from "@/components/roles/RoleInvitations";
 import PageHeader from "@/components/admin/PageHeader";
 import MyPlayingStats from "@/components/member/MyPlayingStats";
 import PersonalHome from "@/components/member/PersonalHome";
+import ClubAttention from "@/components/club/ClubAttention";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -189,6 +190,10 @@ export default function DashboardPage() {
       </div>
 
       <div className={`max-w-7xl mx-auto px-6 ${isMember ? "py-5 space-y-5" : "py-8 space-y-8"}`}>
+
+        {isClub && ["club-admin","club-committee","coach","manager"].includes(user?.role ?? "") && (user?.clubSlug || user?.clubId) && (
+          <ClubAttention clubId={(user?.clubSlug || user?.clubId) as string} />
+        )}
 
         {error && (
           <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-5 flex items-center gap-3">

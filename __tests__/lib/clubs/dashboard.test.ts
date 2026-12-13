@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { allClear, buildAttention, type ClubFacts } from "@/lib/clubs/dashboard";
+
+const base: ClubFacts = { clubSlug: "chc", matches: [], rosteredNotFinancial: 0, planRequests: 0, activeSquads: 0, teams: 3 };
+const m = (o: Partial<ClubFacts["matches"][number]>) => ({ teamName: "Div 1", opponent: "Rivals", when: "Tomorrow", daysAway: 1, level: "ok" as const, named: 11, ...o });
+
+describe("club dashboard attention list", () => {
+  it("is empty when everything is fine", () => {
+    expect(buildAttention({ ...base, matches: [m({})] })).toEqual([]);
+    expect(allClear({ ...base, matches: [m({})] })).toMatch(/ready/i);
+  });
+  it("says so when there is nothing on or no teams", () => {
+    expect(allClear(base)).toMatch(/nothing on/i);
+    expect(allClear({ ...base, teams: 0 })).toMatch(/no teams/i);
+  });
+  it("puts teams that can't field a side first", () => {
+    const list = buildAttention({ ...base, rosteredNotFinancial: 2, planRequests: 1, matches: [m({ level: "forfeit", teamName: "Div 2" }), m({ level: "short" })] });
+    expect(list[0].key).toBe("forfeit");
+    expect(list[0].level).toBe("urgent");
+    expect(list[0].detail).toContain("Div 2");
+    expect(list.map((x) => x.key)).toEqual(["forfeit", "short", "notFinancial", "plans"]);
+  });
+  it("flags squads not named only when the match is within 3 days", () => {
+    expect(buildAttention({ ...base, matches: [m({ named: 0, daysAway: 5 })] })).toEqual([]);
+    const l = buildAttention({ ...base, matches: [m({ named: 0, daysAway: 2 })] });
+    expect(l[0].key).toBe("unnamed");
+    expect(l[0].href).toBe("/admin/clubs/chc/match-rosters");
+  });
+  it("pluralises correctly", () => {
+    expect(buildAttention({ ...base, rosteredNotFinancial: 1 })[0].title).toBe("1 rostered player not financial");
+    expect(buildAttention({ ...base, rosteredNotFinancial: 3 })[0].title).toBe("3 rostered players not financial");
+  });
+  it("shows overdue money when supplied", () => {
+    const l = buildAttention({ ...base, overdueCents: 123400, owingCents: 250000 });
+    expect(l[0].title).toBe("$1,234 overdue");
+    expect(l[0].detail).toContain("$2,500");
+  });
+});
