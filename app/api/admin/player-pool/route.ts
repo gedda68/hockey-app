@@ -2,6 +2,7 @@
 //   GET  (no view)            offers I am part of: my own and my children's, my club's, or those of associations I look after
 //   GET  ?view=associations   associations I can act for
 //   GET  ?view=ageGroups&associationId=
+//   GET  ?view=pools&associationId=&tier=&ageGroup=&gender=   each pool as its own list
 //   GET  ?view=available&associationId=&tier=&ageGroup=&gender=   players in the pool at my level, for me to ask for
 //   GET  ?view=tournaments&ageGroup=&season=
 //   POST { memberId, ageGroup, tier, seasonYear? }         offer a player to the pool
@@ -16,6 +17,7 @@ import { userCanAccessAssociationResource, userCanAccessClubResource } from "@/l
 import { guardianIdsFor, isMinor } from "@/lib/access/guardians";
 import { ASSOC_STAFF, CLUB_STAFF } from "@/lib/transfers/access";
 import { TIERS, type PoolOffer, type Tier } from "@/lib/pool/rules";
+import { buildPools, LISTED } from "@/lib/pool/overview";
 import { actorFor, ageGroupsFor, associationFor, createOffer, POOL, strip } from "@/lib/pool/service";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -48,8 +50,24 @@ export async function GET(request: NextRequest) {
   }
   if (view === "tournaments") {
     const today = new Date().toISOString().slice(0, 10);
-    const rows = (await db.collection("rep_tournaments").find({ ageGroup: String(sp.get("ageGroup") ?? ""), ...(sp.get("season") ? { season: String(sp.get("season")) } : {}), startDate: { $gte: today } }, { projection: { tournamentId: 1, title: 1, startDate: 1, location: 1 } }).sort({ startDate: 1 }).limit(50).toArray()) as Doc[];
+    const g = sp.get("gender");
+    const rows = (await db.collection("rep_tournaments").find({ ageGroup: String(sp.get("ageGroup") ?? ""), ...(g === "male" || g === "female" ? { gender: { $in: [g, "mixed"] } } : {}), ...(sp.get("season") ? { season: String(sp.get("season")) } : {}), startDate: { $gte: today } }, { projection: { tournamentId: 1, title: 1, startDate: 1, location: 1 } }).sort({ startDate: 1 }).limit(50).toArray()) as Doc[];
     return NextResponse.json({ tournaments: rows.map((t) => ({ tournamentId: t.tournamentId, title: t.title, startDate: t.startDate, location: t.location })) });
+  }
+  if (view === "pools") {
+    // Every pool at my level as its own list: gender, age group and level kept apart, each player marked available or loaned.
+    const id = String(sp.get("associationId") ?? "");
+    if (!staff || !id || !(await userCanAccessAssociationResource(session, id))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const me = (await db.collection("associations").findOne({ associationId: id }, { projection: { level: 1 } })) as Doc | null;
+    const q: Doc = { status: { $in: LISTED }, associationLevel: Number(me?.level ?? 0) };
+    if (TIERS.includes(sp.get("tier") as Tier)) q.tier = sp.get("tier");
+    if (sp.get("ageGroup")) q.ageGroup = sp.get("ageGroup");
+    if (sp.get("gender") === "male" || sp.get("gender") === "female") q.gender = sp.get("gender");
+    const offers = (await db.collection(POOL).find(q).sort({ createdAt: -1 }).limit(1000).toArray()).map(strip) as unknown as PoolOffer[];
+    const teams = (await db.collection("teams").find({ "roster.memberId": { $in: offers.map((o) => o.memberId) }, status: { $ne: "archived" } }, { projection: { name: 1, roster: 1 } }).limit(2000).toArray()) as Doc[];
+    const byMember = new Map<string, { teamName: string; position: string }>();
+    for (const t of teams) for (const r of (t.roster ?? []) as Doc[]) if (r?.memberId && !byMember.has(String(r.memberId))) byMember.set(String(r.memberId), { teamName: String(t.name ?? ""), position: String(r.position ?? r.positionName ?? "") });
+    return NextResponse.json({ pools: buildPools(offers, byMember, id) });
   }
   if (view === "available") {
     const id = String(sp.get("associationId") ?? "");

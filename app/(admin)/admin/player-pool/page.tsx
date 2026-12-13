@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
+import type { PoolList, PoolRow } from "@/lib/pool/overview";
 import { GENDER_LABEL, MIN_NOTICE_DAYS, TIERS, TIER_LABEL, type PoolOffer } from "@/lib/pool/rules";
 
 type Row = PoolOffer & { nameHidden?: boolean; you?: { owner: boolean; requester: boolean; player: boolean; offerer: boolean } };
@@ -24,7 +25,7 @@ export default function PlayerPoolPage() {
   const [assocs, setAssocs] = useState<Assoc[]>([]);
   const [acting, setActing] = useState("");
   const [ageGroups, setAgeGroups] = useState<string[]>([]);
-  const [available, setAvailable] = useState<Row[]>([]);
+  const [pools, setPools] = useState<PoolList[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -48,15 +49,15 @@ export default function PlayerPoolPage() {
   }, [acting]);
   const loadAvailable = useCallback(async () => {
     if (!acting) return;
-    const q = new URLSearchParams({ view: "available", associationId: acting, ...(f.fTier ? { tier: f.fTier } : {}), ...(f.fAge ? { ageGroup: f.fAge } : {}), ...(f.fGender ? { gender: f.fGender } : {}) });
+    const q = new URLSearchParams({ view: "pools", associationId: acting, ...(f.fTier ? { tier: f.fTier } : {}), ...(f.fAge ? { ageGroup: f.fAge } : {}), ...(f.fGender ? { gender: f.fGender } : {}) });
     const d = await fetch(`/api/admin/player-pool?${q}`).then((r) => r.json()).catch(() => ({}));
-    setAvailable(d.offers ?? []);
+    setPools(d.pools ?? []);
   }, [acting, f.fTier, f.fAge, f.fGender]);
   useEffect(() => {
     if (!acting) return;
     let live = true;
-    const q = new URLSearchParams({ view: "available", associationId: acting, ...(f.fTier ? { tier: f.fTier } : {}), ...(f.fAge ? { ageGroup: f.fAge } : {}), ...(f.fGender ? { gender: f.fGender } : {}) });
-    fetch(`/api/admin/player-pool?${q}`).then((r) => r.json()).then((d) => { if (live) setAvailable(d.offers ?? []); }).catch(() => undefined);
+    const q = new URLSearchParams({ view: "pools", associationId: acting, ...(f.fTier ? { tier: f.fTier } : {}), ...(f.fAge ? { ageGroup: f.fAge } : {}), ...(f.fGender ? { gender: f.fGender } : {}) });
+    fetch(`/api/admin/player-pool?${q}`).then((r) => r.json()).then((d) => { if (live) setPools(d.pools ?? []); }).catch(() => undefined);
     return () => { live = false; };
   }, [acting, f.fTier, f.fAge, f.fGender]);
 
@@ -68,9 +69,9 @@ export default function PlayerPoolPage() {
     setInfo(done); load(); loadAvailable();
   }
   const act = (o: Row, action: string, extra: Record<string, unknown> = {}, done = "Saved.") => send(`/api/admin/player-pool/${o.poolId}`, "PATCH", { action, note: f[o.poolId], ...extra }, done);
-  async function pickTournaments(o: Row) {
+  async function pickTournaments(o: { poolId: string; ageGroup: string; seasonYear: string; gender: string }) {
     setF((p) => ({ ...p, [`open${o.poolId}`]: "1" }));
-    const d = await fetch(`/api/admin/player-pool?view=tournaments&ageGroup=${encodeURIComponent(o.ageGroup)}&season=${o.seasonYear}`).then((r) => r.json()).catch(() => ({}));
+    const d = await fetch(`/api/admin/player-pool?view=tournaments&ageGroup=${encodeURIComponent(o.ageGroup)}&season=${o.seasonYear}&gender=${o.gender}`).then((r) => r.json()).catch(() => ({}));
     setTournaments(d.tournaments ?? []);
   }
 
@@ -97,25 +98,51 @@ export default function PlayerPoolPage() {
 
         {assocs.length > 0 && (
           <section className="space-y-2 rounded-2xl bg-white p-4 shadow">
-            <h2 className="font-black text-slate-800">Players available to your association</h2>
-            <p className="text-xs font-semibold text-slate-600">Only associations at the same level as the player&apos;s see them, and only first name and last initial until the player has been accepted. Everything must be agreed at least {MIN_NOTICE_DAYS} days before the tournament.</p>
+            <h2 className="font-black text-slate-800">The pools at your level</h2>
+            <p className="text-xs font-semibold text-slate-600">Men and women, and each age group and level, are separate pools. A player marked Available can be picked up by any association at the same level; Loaned or Asked for shows who has them. Only associations at the same level as the player&apos;s see the pool, and only first name and last initial until the player has been accepted. Everything must be agreed at least {MIN_NOTICE_DAYS} days before the tournament.</p>
             <div className="grid gap-2 sm:grid-cols-4">
               <select className={input} aria-label="Asking for" value={acting} onChange={(e) => setActing(e.target.value)}>{assocs.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
               <select className={input} aria-label="Pool" value={f.fTier ?? ""} onChange={(e) => setF({ ...f, fTier: e.target.value })}><option value="">All pools</option>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABEL[t]}</option>)}</select>
               <select className={input} aria-label="Age group filter" value={f.fAge ?? ""} onChange={(e) => setF({ ...f, fAge: e.target.value })}><option value="">All age groups</option>{ageGroups.map((g) => <option key={g} value={g}>{g}</option>)}</select>
               <select className={input} aria-label="Gender" value={f.fGender ?? ""} onChange={(e) => setF({ ...f, fGender: e.target.value })}><option value="">Men and women</option><option value="male">{GENDER_LABEL.male}</option><option value="female">{GENDER_LABEL.female}</option></select>
             </div>
-            {available.length === 0 && <p className="text-sm font-semibold text-slate-500">Nobody is in the pool at your level right now.</p>}
-            {available.map((o) => (
-              <div key={o.poolId} className="rounded-xl border-2 border-slate-100 p-3">
-                <p className="font-black text-slate-900">{o.memberName} <span className="font-semibold text-slate-500">{o.clubName} · {o.associationName}</span></p>
-                <p className="text-xs font-bold uppercase text-slate-500">{o.gender ? `${GENDER_LABEL[o.gender]} · ` : ""}{o.ageGroup} · {TIER_LABEL[o.tier]} pool · {o.seasonYear}</p>
-                {f[`open${o.poolId}`] ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <select className={alt} aria-label="Tournament" value={f[`t${o.poolId}`] ?? ""} onChange={(e) => setF({ ...f, [`t${o.poolId}`]: e.target.value })}><option value="">Tournament…</option>{tournaments.map((t) => <option key={t.tournamentId} value={t.tournamentId}>{t.title} ({t.startDate})</option>)}</select>
-                    <button className={btn} onClick={() => act(o, "request", { associationId: acting, tournamentId: f[`t${o.poolId}`] }, "Asked for. Their association will answer.")}>Ask for this player</button>
-                  </div>
-                ) : <button className={`${btn} mt-2`} onClick={() => pickTournaments(o)}>Ask for…</button>}
+            {pools.length === 0 && <p className="text-sm font-semibold text-slate-500">Nobody is in a pool at your level right now.</p>}
+            {pools.map((l) => (
+              <div key={l.key} className="rounded-xl border-2 border-slate-100">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 bg-slate-50 px-3 py-2">
+                  <h3 className="font-black text-[var(--brand-ink,#06054e)]">{l.title} <span className="text-xs font-bold uppercase text-slate-500">{l.seasonYear}</span></h3>
+                  <p className="text-xs font-bold uppercase text-slate-600">{l.availableCount} available of {l.rows.length}</p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[40rem] text-left text-sm">
+                    <caption className="sr-only">{l.title} player pool</caption>
+                    <thead><tr className="text-xs font-black uppercase text-slate-500"><th scope="col" className="px-3 py-2">Name</th><th scope="col" className="px-3 py-2">Club / association</th><th scope="col" className="px-3 py-2">Team</th><th scope="col" className="px-3 py-2">Position</th><th scope="col" className="px-3 py-2">Availability</th></tr></thead>
+                    <tbody>
+                      {l.rows.map((r: PoolRow) => (
+                        <tr key={r.poolId} className="border-t border-slate-100 align-top">
+                          <td className="px-3 py-2 font-black text-slate-900">{r.name}</td>
+                          <td className="px-3 py-2 font-semibold text-slate-700">{r.clubName}<br /><span className="text-xs text-slate-500">{r.associationName}</span></td>
+                          <td className="px-3 py-2 font-semibold text-slate-700">{r.teamName || "—"}</td>
+                          <td className="px-3 py-2 font-semibold text-slate-700">{r.position || "—"}</td>
+                          <td className="px-3 py-2">
+                            {r.available ? (
+                              <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-black uppercase text-emerald-800">Available</span>
+                            ) : (
+                              <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-black uppercase ${r.loanedTo?.confirmed ? "bg-indigo-100 text-indigo-800" : "bg-amber-100 text-amber-800"}`}>{r.loanedTo?.confirmed ? "Loaned" : "Asked for"}</span>
+                            )}
+                            {r.loanedTo && <p className="mt-1 text-xs font-semibold text-slate-600">{r.loanedTo.associationName}: {r.loanedTo.tournamentName}</p>}
+                            {r.available && !r.own && (f[`open${r.poolId}`] ? (
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                <select className={alt} aria-label="Tournament" value={f[`t${r.poolId}`] ?? ""} onChange={(e) => setF({ ...f, [`t${r.poolId}`]: e.target.value })}><option value="">Tournament…</option>{tournaments.map((t) => <option key={t.tournamentId} value={t.tournamentId}>{t.title} ({t.startDate})</option>)}</select>
+                                <button className={btn} onClick={() => send(`/api/admin/player-pool/${r.poolId}`, "PATCH", { action: "request", associationId: acting, tournamentId: f[`t${r.poolId}`] }, "Asked for. Their association will answer.")}>Ask for this player</button>
+                              </div>
+                            ) : <button className={`${btn} mt-2`} onClick={() => pickTournaments({ poolId: r.poolId, ageGroup: l.ageGroup, seasonYear: l.seasonYear, gender: l.gender })}>Ask for…</button>)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             ))}
           </section>
