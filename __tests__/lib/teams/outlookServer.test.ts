@@ -27,7 +27,7 @@ function fake(seed: Record<string, Doc[]>) {
   return { collection: col } as unknown as Db;
 }
 const NOW = new Date("2026-12-14T00:00:00Z");
-const roster = (n: number) => Array.from({ length: n }, (_, i) => ({ memberId: `p${i}`, status: "active" }));
+const roster = (n: number) => Array.from({ length: n }, (_, i) => ({ memberId: `p${i}`, status: "active", ...(i === 12 ? { roleId: "role-goalkeeper" } : {}) }));
 const db = () => fake({
   teams: [{ teamId: "t1", clubId: "c1", name: "Div 1", roster: roster(13) }, { teamId: "t9", clubId: "c9", name: "Rivals", roster: [] }],
   league_fixtures: [{ fixtureId: "f1", homeTeamId: "t1", awayTeamId: "t9", scheduledStart: "2026-12-19T06:00:00Z", status: "scheduled", venueName: "Pitch 1" }],
@@ -42,7 +42,7 @@ describe("team outlook", () => {
     const [m] = await loadOutlook(db(), "c1", { now: NOW });
     expect(m).toMatchObject({ teamName: "Div 1", opponent: "Rivals", home: true, when: "In 5 days" });
     expect(m.away).toEqual([{ memberId: "p1", name: "Bob B", note: "Holiday" }]);
-    expect(m.outlook).toMatchObject({ squad: 13, away: 1, available: 12, level: "tight" });
+    expect(m.outlook).toMatchObject({ squad: 13, away: 1, available: 12, keepers: 1, level: "ok" });
   });
   it("shows nothing for another club or for matches outside the window", async () => {
     expect(await loadOutlook(db(), "c2", { now: NOW })).toEqual([]);

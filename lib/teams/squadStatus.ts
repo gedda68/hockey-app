@@ -1,26 +1,38 @@
-// lib/teams/squadStatus.ts — can this team field a side? From the squad, who has marked themselves away, and who is named.
-// Pure (no database).
+// lib/teams/squadStatus.ts — can this team field a side? From the squad, who can't play, who is named, and the goalkeepers.
+// Pure (no database). Rules: 11 players make a side and one of them must be a goalkeeper; fewer than 7 able to take the
+// field is a forfeit (FIH); a match-day squad is at most 18 with at most 2 goalkeepers.
 
-/** A hockey side is 11 on the pitch plus at least one substitute. */
-export const MIN_SQUAD = 12;
+export const SIDE = 11;
+export const MIN_TO_TAKE_FIELD = 7;
+export const MAX_SQUAD = 18;
+export const MAX_KEEPERS = 2;
 
-export type Level = "ok" | "tight" | "short";
-/** `away` is everyone who can't play (marked away, or answered "can't make it"). The answers come from the "can you play?" request, when one was sent. */
+export type Level = "ok" | "tight" | "short" | "forfeit";
 export interface Answers { confirmed: number; maybe: number; waiting: number }
-export interface Outlook { squad: number; away: number; available: number; named: number; level: Level; text: string; answers: Answers | null }
+export interface Outlook {
+  squad: number; away: number; available: number; keepers: number; named: number; level: Level; text: string; answers: Answers | null;
+}
 
-export function assess(i: { squad: number; away: number; named: number; minSquad?: number; answers?: Answers | null }): Outlook {
-  const min = i.minSquad ?? MIN_SQUAD;
+/** A goalkeeper on a team roster row. */
+export const isKeeperRow = (r: { roleId?: unknown; position?: unknown }): boolean =>
+  r?.roleId === "role-goalkeeper" || (typeof r?.position === "string" && /goal\s*keep|goalie|\bGK\b/i.test(r.position));
+
+export function assess(i: { squad: number; away: number; named: number; keepersAvailable?: number | null; answers?: Answers | null }): Outlook {
   const available = Math.max(0, i.squad - i.away);
-  const level: Level = available < min ? "short" : available === min ? "tight" : "ok";
+  const keepers = i.keepersAvailable ?? -1; // -1: not known
+  const noKeeper = keepers === 0 && available > 0;
+  let level: Level = available < MIN_TO_TAKE_FIELD ? "forfeit" : available < SIDE ? "short" : available === SIDE ? "tight" : "ok";
+  if (noKeeper && (level === "ok" || level === "tight")) level = "short";
+  const parts: string[] = [];
+  if (i.squad === 0) parts.push("No players in this squad yet.");
+  else if (level === "forfeit") parts.push(`Only ${available} available. Fewer than ${MIN_TO_TAKE_FIELD} able to take the field is a forfeit.`);
+  else if (available < SIDE) parts.push(`Only ${available} available. A full side is ${SIDE}, including a goalkeeper.`);
+  else if (available === SIDE) parts.push(`Exactly ${SIDE} available, with no substitutes.`);
+  else parts.push(`${available} of ${i.squad} available.`);
+  if (i.squad > 0 && noKeeper) parts.push("No goalkeeper available.");
   const a = i.answers ?? null;
-  const base =
-    i.squad === 0 ? "No players in this squad yet."
-    : level === "short" ? `Only ${available} available. You need ${min}.${i.away ? ` ${i.away} can't play.` : ""}`
-    : level === "tight" ? `Exactly ${available} available. One more away and you're short.`
-    : `${available} of ${i.squad} available.`;
-  const text = a && i.squad > 0 ? `${base} ${a.confirmed} confirmed${a.maybe ? `, ${a.maybe} maybe` : ""}${a.waiting ? `, ${a.waiting} yet to answer` : ""}.` : base;
-  return { squad: i.squad, away: i.away, available, named: i.named, level, text, answers: a };
+  if (a && i.squad > 0) parts.push(`${a.confirmed} confirmed${a.maybe ? `, ${a.maybe} maybe` : ""}${a.waiting ? `, ${a.waiting} yet to answer` : ""}.`);
+  return { squad: i.squad, away: i.away, available, keepers: Math.max(0, keepers), named: i.named, level, text: parts.join(" "), answers: a };
 }
 
 export type Status = "away" | "out" | "in" | "maybe" | "waiting";
@@ -39,6 +51,14 @@ export function whenText(n: number): string { return n <= 0 ? "Today" : n === 1 
 /** Squad named but not enough to field a side, or nobody named close to the game. */
 export function lineupNote(o: Outlook, daysAway: number): string | null {
   if (o.named === 0) return daysAway <= 2 ? "Squad not named yet" : null;
-  if (o.named < MIN_SQUAD) return `Only ${o.named} named`;
+  if (o.named < SIDE) return `Only ${o.named} named. A side is ${SIDE}.`;
+  return null;
+}
+
+/** Problems with a match-day squad as named: too many players, too many goalkeepers. Null when fine. */
+export function squadProblem(players: { isGoalkeeper?: boolean }[]): string | null {
+  if (players.length > MAX_SQUAD) return `A match squad can have at most ${MAX_SQUAD} players (you've named ${players.length}).`;
+  const k = players.filter((p) => p.isGoalkeeper).length;
+  if (k > MAX_KEEPERS) return `A match squad can have at most ${MAX_KEEPERS} goalkeepers (you've named ${k}).`;
   return null;
 }

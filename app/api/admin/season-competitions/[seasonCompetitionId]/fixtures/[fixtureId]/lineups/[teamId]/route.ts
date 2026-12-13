@@ -10,6 +10,7 @@
 
 import { memberCanPlayForClubFilter } from "@/lib/transfers/secondClub";
 import { areaGuard } from "@/lib/access/enforce";
+import { squadProblem } from "@/lib/teams/squadStatus";
 import { suspensionsInForce } from "@/lib/suspensions/store";
 import { dbName } from "@/lib/dbName";
 import { blockIfKeptApart } from "@/lib/protection/server";
@@ -193,6 +194,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
       .collection(FIXTURE_LINEUPS_COLLECTION)
       .findOne({ fixtureId: p.fixtureId, teamId: p.teamId }, { projection: { _id: 0 } });
 
+    const tooMany = squadProblem(body.players);
+    if (tooMany) return NextResponse.json({ error: tooMany }, { status: 400 });
     if (new Set(body.players.map((x) => x.memberId)).size !== body.players.length) {
       return NextResponse.json({ error: "A player is listed twice" }, { status: 400 });
     }
