@@ -66,6 +66,7 @@ export function associationHubGroups(id: string): HubGroup[] {
         { label: "Clubs", desc: "Clubs in this association", href: "/admin/clubs" },
         { label: "Associations", desc: "Associations that report to this one", href: "/admin/associations" },
         { label: "Registrations", desc: "Association registrations", href: "/admin/association-registrations" },
+        { label: "Players in two teams", desc: "Players down for two teams on matches that clash", href: a("/player-clashes") },
         { label: "Duplicate members", desc: "Find people with two records and merge them (undo for 30 days)", href: a("/duplicates") },
         { label: "Positions & committee", desc: "Committee roles and who holds them", href: a("/edit") },
       ],
