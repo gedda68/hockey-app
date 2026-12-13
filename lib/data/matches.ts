@@ -66,6 +66,7 @@ interface Match {
     away: number;
   };
   status: string;
+  disputed?: boolean;
   isFeatureGame?: boolean;
   matchEvents?: FixtureMatchEventPublic[];
   /** How a final was settled: extra-time periods, shootout, declared draw. */
@@ -82,6 +83,7 @@ function mapStoredMatchToPublic(m: Match): PublicMatch {
     division: m.division,
     round: m.round,
     status: m.status,
+    ...(m.disputed ? { disputed: true } : {}),
     homeTeam: m.homeTeam.name,
     homeTeamId: m.homeTeam.id,
     homeTeamIcon: m.homeTeam.icon,
@@ -512,6 +514,7 @@ export async function getPublicMatchById(
     shootoutScore: hasShootout ? { home: sh!, away: sa! } : undefined,
     finalDecision: showScores ? ((fx as { finalDecision?: FinalDecision }).finalDecision ?? undefined) : undefined,
     status: normalizeMatchStatus(fx.status, hasShootout),
+    disputed: showScores && (fx as { disputeOpen?: boolean }).disputeOpen === true,
     matchEvents,
   };
 

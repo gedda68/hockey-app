@@ -25,6 +25,7 @@ export const EXEMPT: Record<string, string> = {
   "admin/relationship-types": "platform lists: system.settings (super administrator only)",
   "admin/deleted-records": "restoring deleted records: system.manage (super administrator only)",
   "admin/users": "user accounts: system.users (super administrator only)",
+  "admin/result-disputes": "club officials raise and association competition officials decide: lib/disputes/rules.ts checks role, club and association on every call",
   "admin/upload": "file upload: each target is permission-checked inside the handler",
   "clubs/[clubId]/register": "public registration: the invite token is the authority",
   "clubs/[clubId]/registration-fees": "public fee quote for an open registration",

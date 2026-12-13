@@ -297,6 +297,16 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-competition", "umpire", "technical-official", "volunteer"],
   },
 
+  {
+    label: "Result disputes",
+    href: "/admin/result-disputes",
+    icon: "⚖️",
+    description: "Dispute a result within 7 days, or review and decide the disputes raised against your competitions",
+    color: "from-amber-500 to-orange-600",
+    section: "competition",
+    allowedRoles: ["super-admin", "association-admin", "assoc-competition", "club-admin", "club-committee", "coach", "team-manager"],
+  },
+
   // ── Representative (association-level only) ──────────────────────────────────
   {
     label: "Representative",
