@@ -1,6 +1,7 @@
 // app/api/admin/teams/rosters/[rosterId]/teams/[teamIndex]/players/route.ts
 // Add player to a team roster + record selection history on the member.
 
+import { memberCanPlayForClubFilter } from "@/lib/transfers/secondClub";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { dbName } from "@/lib/dbName";
 import { areaGuard, rosterScopeGuard } from "@/lib/access/enforce";
@@ -20,7 +21,6 @@ import {
 } from "@/lib/observability/adminTelemetry";
 import {
   ACTIVE_MEMBERSHIP_STATUSES,
-  memberBelongsToClubFilter,
 } from "@/lib/rosters/memberClubQuery";
 import { checkTeamEligibility } from "@/lib/rosters/teamEligibility";
 import { sendTeamSelectionEmail } from "@/lib/notifications/teamSelectionNotify";
@@ -85,7 +85,7 @@ async function POST_handler(
     }
 
     const memberFilter = {
-      ...memberBelongsToClubFilter(rosterClubId),
+      ...memberCanPlayForClubFilter(rosterClubId),
       "membership.status": { $in: ACTIVE_MEMBERSHIP_STATUSES },
     };
     const pid = String(playerId).trim();

@@ -3,8 +3,14 @@
 // which the association can overrule), and where the association requires it the association clears the
 // transfer. A release nobody answers within RELEASE_DAYS is deemed given. Pure: no database.
 
-export type Status = "requested" | "awaiting_release" | "awaiting_clearance" | "completed" | "refused" | "withdrawn";
-export const isOpen = (s: Status) => s === "requested" || s === "awaiting_release" || s === "awaiting_clearance";
+export type Status = "requested" | "awaiting_release" | "awaiting_clearance" | "awaiting_payment" | "completed" | "refused" | "withdrawn";
+export const isOpen = (s: Status) => s === "requested" || s === "awaiting_release" || s === "awaiting_clearance" || s === "awaiting_payment";
+
+/** "move" changes the player's club. "second_club" lets them also play for another club in one age category for the season. */
+export type Kind = "move" | "second_club";
+export const AGE_CATEGORIES = ["junior", "senior", "masters"] as const;
+export type AgeCategory = (typeof AGE_CATEGORIES)[number];
+export const MAX_RELEASE_FEE_CENTS = 1_000_000;
 
 export const RELEASE_DAYS = 14;
 export const MIN_DETAIL = 20;
@@ -22,6 +28,7 @@ export interface Transfer {
   associationId?: string; /** The old club's association, when different. */ fromAssociationId?: string;
   requiresClearance: boolean; /** Associations that must each clear it (those with the setting on), and those that have. */ clearanceAssociations?: string[]; clearedBy?: string[];
   removedFromTeams?: string[]; seasonYear?: string; reason?: string; status: Status;
+  /** Absent means a move. */ kind?: Kind; ageCategory?: AgeCategory; /** Set by the releasing club when it releases a second-club request. */ releaseFeeCents?: number; feePaymentId?: string;
   requestedBy: string; requestedByName?: string; releaseWaitingSince?: string; refusal?: { ground: RefusalGround; detail: string };
   steps: Step[]; createdAt: string; updatedAt: string; completedAt?: string;
 }
@@ -52,7 +59,7 @@ export function validateNew(i: NewInput, fromClubId: string | undefined): string
 export const releaseDue = (t: Pick<Transfer, "status" | "releaseWaitingSince">, now = new Date()) =>
   t.status === "awaiting_release" && !!t.releaseWaitingSince && now.getTime() - Date.parse(t.releaseWaitingSince) >= RELEASE_DAYS * 86_400_000;
 
-export interface Input { note?: string; ground?: string; /** Unpaid fees the player owes (cents) and to whom; any amount blocks approval. */ owingCents?: number; owingTo?: string }
+export interface Input { note?: string; ground?: string; /** The fee the releasing club sets when it releases a second-club request. */ feeCents?: number; /** Unpaid fees the player owes (cents) and to whom; any amount blocks approval. */ owingCents?: number; owingTo?: string }
 
 /** Money owed must be settled before the old club releases, the association overrules or clears, or the move is made. */
 export const APPROVALS: Action[] = ["release", "override_release", "deem_release", "clear"];
@@ -61,7 +68,7 @@ const dollars = (c: number) => `$${(c / 100).toFixed(2)}`;
 /** Associations that still have to clear this transfer. */
 export const pendingClearances = (t: Pick<Transfer, "clearanceAssociations" | "clearedBy">) => (t.clearanceAssociations ?? []).filter((a) => !(t.clearedBy ?? []).includes(a));
 export type Applied =
-  | { ok: true; patch: Partial<Transfer>; step: Step; notify: string; effect?: "move" }
+  | { ok: true; patch: Partial<Transfer>; step: Step; notify: string; effect?: "move" | "grant" | "fee" }
   | { ok: false; status: number; error: string };
 const bad = (error: string, status = 400): Applied => ({ ok: false, status, error });
 
@@ -73,10 +80,19 @@ export function applyAction(t: Transfer, action: Action, a: Actor, input: Input 
   if (a.isSubject && !a.isRequester) return bad("You can't act on your own transfer", 403);
   if (APPROVALS.includes(action) && (input.owingCents ?? 0) > 0) return bad(`${dollars(input.owingCents!)} in fees${input.owingTo ? ` owing to ${input.owingTo}` : " is owing"} must be paid or waived before this transfer can be approved`, 409);
 
-  // After the last approval the move is made straight away.
-  const done = (patch: Partial<Transfer>, notify: string, n?: string): Applied => ({ ok: true, patch: { ...patch, status: "completed", completedAt: at }, step: step(n), notify, effect: "move" });
-  const afterRelease = (patch: Partial<Transfer>, n?: string): Applied =>
-    t.requiresClearance && pendingClearances(t).length ? { ok: true, patch: { ...patch, status: "awaiting_clearance" }, step: step(n), notify: "released" } : done(patch, "completed", n);
+  // After the last approval the move is made straight away. A second-club permission is granted instead, once any release fee is paid.
+  const second = t.kind === "second_club";
+  const fee = (patch: Partial<Transfer>) => Math.max(0, Math.min(MAX_RELEASE_FEE_CENTS, Math.round(Number(patch.releaseFeeCents ?? t.releaseFeeCents ?? 0))));
+  const done = (patch: Partial<Transfer>, notify: string, n?: string): Applied => {
+    if (!second) return { ok: true, patch: { ...patch, status: "completed", completedAt: at }, step: step(n), notify, effect: "move" };
+    return fee(patch) > 0
+      ? { ok: true, patch: { ...patch, status: "awaiting_payment" }, step: step(n), notify: "fee_due", effect: "fee" }
+      : { ok: true, patch: { ...patch, status: "completed", completedAt: at }, step: step(n), notify, effect: "grant" };
+  };
+  const afterRelease = (patch: Partial<Transfer>, n?: string): Applied => {
+    const p = second ? { ...patch, releaseFeeCents: Math.max(0, Math.min(MAX_RELEASE_FEE_CENTS, Math.round(Number(input.feeCents ?? 0)))) } : patch;
+    return t.requiresClearance && pendingClearances(t).length ? { ok: true, patch: { ...p, status: "awaiting_clearance" }, step: step(n), notify: "released" } : done(p, "completed", n);
+  };
 
   switch (action) {
     case "withdraw":
@@ -133,8 +149,21 @@ export function applyAction(t: Transfer, action: Action, a: Actor, input: Input 
   return bad("Unknown action");
 }
 
-export function message(kind: string, t: Pick<Transfer, "fromClubName" | "toClubName">, note?: string): { title: string; message: string } {
+export function message(kind: string, t: Pick<Transfer, "fromClubName" | "toClubName"> & Partial<Pick<Transfer, "kind" | "releaseFeeCents" | "ageCategory">>, note?: string): { title: string; message: string } {
   const to = t.toClubName ?? "the new club", from = t.fromClubName ?? "your current club";
+  if (t.kind === "second_club") {
+    const cat = t.ageCategory ?? "";
+    const fee = `$${((t.releaseFeeCents ?? 0) / 100).toFixed(2)}`;
+    switch (kind) {
+      case "requested": return { title: "Request to play for another club", message: `A request for you to also play ${cat} for ${to} has been made. ${to} answers first, then ${from} releases you.` };
+      case "accepted": return { title: "Other club accepted", message: `${to} accepted. ${from} now has ${RELEASE_DAYS} days to release you.` };
+      case "declined": return { title: "Request declined", message: `${to} declined. ${note ?? ""}`.trim() };
+      case "release_refused": return { title: "Release refused", message: `${from} hasn't released you to play ${cat} for ${to}. ${note ?? ""} The association can review this.`.trim() };
+      case "fee_due": return { title: `Release fee of ${fee} to pay`, message: `${from} has released you to play ${cat} for ${to}. Pay the ${fee} release fee in My fees and you can play.` };
+      case "completed": return { title: "You can play for both clubs", message: `You can now play ${cat} for ${to} this season as well as for ${from}.` };
+      default: return { title: "Request withdrawn", message: "The request to play for another club was withdrawn." };
+    }
+  }
   switch (kind) {
     case "requested": return { title: "Transfer requested", message: `Your transfer to ${to} has been requested. ${to} answers first, then ${from} releases you.` };
     case "accepted": return { title: "New club accepted", message: `${to} accepted. ${from} now has ${RELEASE_DAYS} days to release you.` };
