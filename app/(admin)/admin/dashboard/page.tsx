@@ -8,6 +8,7 @@
 import RoleInvitations from "@/components/roles/RoleInvitations";
 import PageHeader from "@/components/admin/PageHeader";
 import MyPlayingStats from "@/components/member/MyPlayingStats";
+import PersonalHome from "@/components/member/PersonalHome";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -395,6 +396,8 @@ export default function DashboardPage() {
             )}
 
             </>)}
+
+            <PersonalHome />
 
             <RoleInvitations />
 
