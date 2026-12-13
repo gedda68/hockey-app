@@ -8,6 +8,8 @@ import MatchCentreTabs from "@/components/matches/MatchCentreTabs";
 
 import Link from "next/link";
 import FollowButton from "@/components/follow/FollowButton";
+import ShareButton from "@/components/shared/ShareButton";
+import { scoreText } from "@/lib/share";
 import BackLink from "@/components/ui/BackLink";
 function pollIntervalMs(status: string): number | null {
   if (status === "Final" || status === "Final (SO)") return null;
@@ -104,6 +106,7 @@ export default function PublicMatchCentreClient({
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
+            <ShareButton title={`${match.homeTeam} v ${match.awayTeam}`} text={scoreText({ home: match.homeTeam, away: match.awayTeam, homeScore: match.homeScore, awayScore: match.awayScore, status: match.status, disputed: match.disputed })} />
             <FollowButton kind="match" targetId={match.matchId} label="This match" />
             {match.homeTeamId ? <FollowButton kind="team" targetId={match.homeTeamId} label={match.homeTeam} /> : null}
             {match.awayTeamId ? <FollowButton kind="team" targetId={match.awayTeamId} label={match.awayTeam} /> : null}
