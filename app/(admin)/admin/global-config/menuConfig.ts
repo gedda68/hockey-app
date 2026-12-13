@@ -1225,6 +1225,14 @@ export const menuConfig: MenuItem[] = [
     section: "personal",
   },
   {
+    label: "Family Account",
+    href: "/admin/family-account",
+    icon: "🏠",
+    description: "You and your children in one place: clubs, teams, fees, next match and what needs your answer",
+    color: "from-pink-400 to-pink-500",
+    section: "personal",
+  },
+  {
     label: "Guardian Approvals",
     href: "/admin/guardian-approvals",
     icon: "✅",
