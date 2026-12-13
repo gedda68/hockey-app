@@ -8,7 +8,7 @@ import { Loader2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import type { MatchOutlook } from "@/lib/teams/outlookServer";
 
-const TONE = { ok: "bg-emerald-100 text-emerald-800", tight: "bg-amber-100 text-amber-800", short: "bg-red-100 text-red-700" } as const;
+const TONE = { ok: "bg-emerald-100 text-emerald-800", tight: "bg-amber-100 text-amber-800", short: "bg-red-100 text-red-700", forfeit: "bg-red-600 text-white" } as const;
 const when = (iso: string) => new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
 
 export default function TeamOutlookPage() {

@@ -6,7 +6,7 @@ import { rsvpForFixture } from "@/lib/rsvp/lineup";
 import { createRequest, remindNow, sendFirstAsk } from "@/lib/rsvp/process";
 import { todayInZone } from "@/lib/member/availability";
 import { activeRosterMemberIds } from "@/lib/officiating/umpireCoiAndAvailability";
-import { assess, daysUntil, lineupNote, playerStatus, whenText, type Outlook } from "@/lib/teams/squadStatus";
+import { assess, daysUntil, isKeeperRow, lineupNote, playerStatus, whenText, type Outlook } from "@/lib/teams/squadStatus";
 import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -51,7 +51,8 @@ export async function loadOutlook(db: Db, clubId: string, opts: { days?: number;
       const cant = st.filter((x) => x === "away" || x === "out").length;
       const away = squad.filter((id, i) => st[i] === "away" || st[i] === "out").map((id) => ({ memberId: id, name: personName.get(id) ?? id, ...(gone.get(id)?.note ? { note: gone.get(id)!.note } : rsvp?.answers[id]?.note ? { note: rsvp.answers[id].note } : {}) }));
       const answers = rsvp ? { confirmed: st.filter((x) => x === "in").length, maybe: st.filter((x) => x === "maybe").length, waiting: st.filter((x) => x === "waiting").length } : null;
-      const o = assess({ squad: squad.length, away: cant, named: named.get(`${f.fixtureId}|${tid}`) ?? 0, answers });
+      const keepers = (Array.isArray(team.roster) ? (team.roster as Doc[]) : []).filter((r) => isKeeperRow(r) && squad.includes(String(r.memberId)) && st[squad.indexOf(String(r.memberId))] !== "away" && st[squad.indexOf(String(r.memberId))] !== "out").length;
+      const o = assess({ squad: squad.length, keepersAvailable: keepers, away: cant, named: named.get(`${f.fixtureId}|${tid}`) ?? 0, answers });
       const n = daysUntil(day, today);
       const home = String(f.homeTeamId) === tid;
       out.push({ fixtureId: String(f.fixtureId), teamId: tid, teamName: String(team.name ?? tid), opponent: oppName.get(String(home ? f.awayTeamId : f.homeTeamId)) ?? "Opponent", home, start: String(f.scheduledStart), venue: f.venueName ?? null, when: whenText(n), outlook: o, note: lineupNote(o, n), away, asked: !!rsvp });
