@@ -3,7 +3,7 @@ import type { Db } from "mongodb";
 import { randomUUID } from "crypto";
 import { INVOICES_COL } from "@/lib/finance/fines";
 import { notifyClub } from "@/lib/finance/clubNotices";
-import { ageGroupOf, amountDueCents, baseFeeCents, cleanFees, dueDateFor, emptyCounts, reminderStage, type AffiliationFees, type GroupCounts } from "@/lib/finance/affiliation";
+import { ageDateFor, ageGroupOf, amountDueCents, baseFeeCents, cleanFees, dueDateFor, emptyCounts, reminderStage, type AffiliationFees, type GroupCounts } from "@/lib/finance/affiliation";
 import { memberStatusString } from "@/lib/members/statusValue";
 
 type Doc = Record<string, unknown>;
@@ -17,13 +17,13 @@ export async function loadFees(db: Db, associationId: string): Promise<{ enabled
   return { enabled: aff.enabled === true, fees: cleanFees(aff) };
 }
 
-/** Active members of a club by age group on the due date. */
-export async function countClubMembers(db: Db, clubId: string, dueDay: string): Promise<GroupCounts> {
+/** Active members of a club by age group on `ageDay` (31 December of the fee year). */
+export async function countClubMembers(db: Db, clubId: string, ageDay: string): Promise<GroupCounts> {
   const members = (await db.collection("members").find({ $or: [{ "membership.clubId": clubId }, { clubId }] }, { projection: { status: 1, membership: 1, personalInfo: 1 } }).limit(50000).toArray()) as Doc[];
   const c = emptyCounts();
   for (const m of members) {
     if (memberStatusString(m) !== "active") continue;
-    const g = ageGroupOf((m.personalInfo as Doc | undefined)?.dateOfBirth, dueDay);
+    const g = ageGroupOf((m.personalInfo as Doc | undefined)?.dateOfBirth, ageDay);
     c[g.group]++;
     if (g.unknown) c.unknownAge++;
   }
@@ -43,7 +43,7 @@ export async function generateAffiliationInvoices(db: Db, o: { associationId: st
   for (const club of clubs) {
     const clubId = String(club.id ?? ""); if (!clubId) continue;
     if (await db.collection(INVOICES_COL).findOne({ kind: "affiliation", issuerAssociationId: o.associationId, billedClubId: clubId, year: o.year })) { skipped.push(clubId); continue; }
-    const counts = await countClubMembers(db, clubId, dueDate);
+    const counts = await countClubMembers(db, clubId, ageDateFor(o.year));
     const baseCents = baseFeeCents(counts, fees);
     const invoiceId = `inv-${randomUUID()}`;
     const issuedAt = now.toISOString();
