@@ -563,6 +563,7 @@ export default function ClubForm({
               onChangePartners={(rows) => handleChange("publicPartners", rows)}
               clubId={clubId}
               isEdit={isEdit}
+              owner={clubId ? { type: "club", id: clubId } : undefined}
             />
           </>
         );

@@ -310,7 +310,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
         <section className={card}>
           <h2 className="mb-1 text-sm font-black uppercase tracking-widest text-[var(--brand-ink,#06054e)]">Sponsors</h2>
           <p className="mb-3 text-xs text-slate-500">Shown in the left sidebar on every page of your site. Add a logo and a link for each sponsor.</p>
-          <ClubPartnersEditor partners={sponsors} onChangePartners={setSponsors} clubId={data.club.id} uploadCategory={`${uploadBase}/partners`} isEdit />
+          <ClubPartnersEditor partners={sponsors} onChangePartners={setSponsors} clubId={data.club.id} uploadCategory={`${uploadBase}/partners`} isEdit owner={{ type: noun, id: data.club.id }} />
           <button className={`${primary} mt-4`} disabled={saving} onClick={() => save({ sponsors: sponsors.filter((s) => s.name.trim()) }, "Sponsors saved")}>{saving ? "Saving…" : "Save sponsors"}</button>
         </section>
       )}

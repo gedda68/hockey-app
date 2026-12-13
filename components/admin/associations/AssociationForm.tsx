@@ -318,6 +318,18 @@ export default function AssociationForm({
   const [formData, setFormData] = useState(defaultFormData);
 
   // Hydrate on edit
+  const [blockedAds, setBlockedAds] = useState<string[]>([]);
+  const ownAssociationId = initialData?.associationId;
+  useEffect(() => {
+    if (!ownAssociationId) return;
+    let live = true;
+    fetch(`/api/admin/sponsors/blocked?type=association&id=${encodeURIComponent(ownAssociationId)}`)
+      .then((r) => (r.ok ? r.json() : { blocked: [] }))
+      .then((d) => { if (live) setBlockedAds(Array.isArray(d.blocked) ? d.blocked : []); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [ownAssociationId]);
+
   useEffect(() => {
     if (initialData) {
       setFormData({
@@ -1355,6 +1367,11 @@ export default function AssociationForm({
                     <option value="vaping">Vaping</option>
                   </select>
                   <p className="mt-1 text-[10px] font-semibold text-slate-400">Never shown publicly or to under-18s.</p>
+                  {row.category && blockedAds.includes(row.category) && (
+                    <p role="status" className="mt-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900">
+                      An association (this one or above) keeps {row.category} sponsors off its sponsor bars, so this one won&apos;t be shown.
+                    </p>
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <label className="mb-1 block text-[10px] font-black uppercase text-slate-400">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 
@@ -14,6 +14,8 @@ type Props = {
   /** Upload folder for logos when it isn't `clubs/{clubId}/partners` (e.g. `associations/{id}/partners`). */
   uploadCategory?: string;
   isEdit: boolean;
+  /** Where these sponsors belong, so we can warn about kinds an association above keeps off its sponsor bars. */
+  owner?: { type: "club" | "association"; id: string };
 };
 
 export default function ClubPartnersEditor({
@@ -22,7 +24,18 @@ export default function ClubPartnersEditor({
   clubId,
   uploadCategory,
   isEdit,
+  owner,
 }: Props) {
+  const [blocked, setBlocked] = useState<string[]>([]);
+  useEffect(() => {
+    if (!owner?.id) return;
+    let live = true;
+    fetch(`/api/admin/sponsors/blocked?type=${owner.type}&id=${encodeURIComponent(owner.id)}`)
+      .then((r) => (r.ok ? r.json() : { blocked: [] }))
+      .then((d) => { if (live) setBlocked(Array.isArray(d.blocked) ? d.blocked : []); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [owner?.type, owner?.id]);
   const { success, error: toastError } = useToast();
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
 
@@ -147,6 +160,11 @@ export default function ClubPartnersEditor({
               <p className="mt-1 text-[10px] font-semibold text-slate-400">
                 Never shown on public pages or to anyone under 18 or of unknown age.
               </p>
+              {row.category && blocked.includes(row.category) && (
+                <p role="status" className="mt-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900">
+                  An association above you keeps {row.category} sponsors off its sponsor bars, so this one won&apos;t be shown.
+                </p>
+              )}
             </div>
             <div className="min-w-0 flex-1">
               <label className="mb-1 block text-[10px] font-black uppercase text-slate-400">
