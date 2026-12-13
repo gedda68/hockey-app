@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth/accountRules";
 import { logAuthEvent, rolesOfUserDoc, type AuthEventActor, type AuthEventType } from "@/lib/auth/authEvents";
 import { forgetAccountState } from "@/lib/auth/accountGate";
+import { isLastAdmin } from "@/lib/auth/adminHandover";
 import { bumpOp } from "@/lib/auth/sessionVersion";
 import { attemptKey } from "@/lib/auth/lockout";
 import { clearAttempts } from "@/lib/auth/loginAttempts";
@@ -61,6 +62,15 @@ export async function superAdminCover(db: Db): Promise<{ active: number; withTwo
   const all = await db.collection("users").find({ role: "super-admin" }, { projection: { status: 1, twoStep: 1 } }).toArray();
   const active = all.filter((u) => normaliseAccountState(u.status) === "active");
   return { active: active.length, withTwoStep: active.filter((u) => u.twoStep?.enabled).length };
+}
+
+/** True when this staff login is the only active administrator of its association or club. */
+export async function onlyAdminOfOrg(db: Db, u: Doc): Promise<boolean> {
+  if (u.role !== "association-admin" && u.role !== "club-admin") return false;
+  const scope = u.role === "club-admin" ? (u.clubId ? { clubId: u.clubId } : null) : (u.associationId ? { associationId: u.associationId, clubId: { $in: [null, undefined] } } : null);
+  if (!scope) return false;
+  const same = await db.collection("users").find({ role: u.role, ...(u.role === "club-admin" ? scope : { associationId: u.associationId }) }, { projection: { userId: 1, role: 1, status: 1, clubId: 1, associationId: 1 } }).toArray();
+  return isLastAdmin(same.map((x) => ({ userId: String(x.userId), role: String(x.role), status: x.status, clubId: x.clubId ?? null, associationId: x.associationId ?? null })), { userId: String(u.userId), role: String(u.role), status: u.status, clubId: u.clubId ?? null, associationId: u.associationId ?? null });
 }
 
 export type AccountDoc = { kind: AccountKind; doc: Doc };
@@ -129,7 +139,8 @@ export async function performAccountAction(
   if (!account) return { ok: false, status: 404, error: "Login not found" };
   const tree = await loadOrgTree(db);
   const lastSuper = account.kind === "user" && account.doc.role === "super-admin" && (await countActiveSuperAdmins(db)) <= 1;
-  const decision = canManageAccount(tree, personOfActor(by), personOf(account), { action, lastSuperAdmin: lastSuper });
+  const lastOrg = account.kind === "user" && (await onlyAdminOfOrg(db, account.doc));
+  const decision = canManageAccount(tree, personOfActor(by), personOf(account), { action, lastSuperAdmin: lastSuper, lastOrgAdmin: lastOrg });
   if (!decision.ok) return { ok: false, status: 403, error: decision.reason ?? "Not allowed" };
 
   const before = stateOf(account);

@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { assignableRoles, type AccountAction, type AccountKind } from "@/lib/auth/accountRules";
-import { findAccount, performAccountAction, requireAccountAdmin, targetActor } from "@/lib/auth/accountServer";
+import { findAccount, onlyAdminOfOrg, performAccountAction, requireAccountAdmin, targetActor } from "@/lib/auth/accountServer";
 import { logAuthEvent, rolesOfUserDoc } from "@/lib/auth/authEvents";
 import { sendEmail } from "@/lib/email/client";
 
@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
     const newRole = str(body.role, 40);
     const curRole = String(kind === "user" ? account.doc.role : account.doc.auth?.role ?? "member");
     if (newRole && newRole !== curRole) {
+      if (kind === "user" && (await onlyAdminOfOrg(db, account.doc))) return NextResponse.json({ error: "This is the only administrator for their organisation. Hand over to someone else first." }, { status: 409 });
       if (!assignableRoles(ctx.actor.role, ALL_ROLES).includes(newRole)) return NextResponse.json({ error: "You can only give roles below your own level." }, { status: 403 });
       if (kind === "user") {
         patch.role = newRole;
