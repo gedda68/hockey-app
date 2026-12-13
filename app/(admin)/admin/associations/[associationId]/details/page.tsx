@@ -173,6 +173,13 @@ export default async function AssociationDetailPage({
                   Pitch calendar blocks
                 </Link>
                 <Link
+                  href={`/admin/associations/${associationId}/season-setup`}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-yellow-400 text-[var(--brand-ink,#06054e)] rounded-xl font-black hover:scale-[1.02] transition-all text-sm"
+                >
+                  <Wrench size={18} />
+                  Season setup checklist
+                </Link>
+                <Link
                   href={`/admin/associations/${associationId}/division-teams`}
                   className="inline-flex items-center gap-2 px-4 py-2 border-2 border-indigo-600 text-indigo-900 rounded-xl font-black hover:bg-indigo-50 transition-all text-sm"
                 >
