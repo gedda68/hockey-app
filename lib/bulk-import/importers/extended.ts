@@ -1,3 +1,4 @@
+import { refreshLadders } from "@/lib/competitions/afterResultChange";
 import type { Db } from "mongodb";
 import { ObjectId } from "mongodb";
 import type { TournamentFeeCategory } from "@/types/teamTournament";
@@ -328,6 +329,7 @@ export async function importTournamentResults(db: Db, rows: ImportRow[]): Promis
 }
 
 export async function importLeagueFixtureResults(db: Db, rows: ImportRow[]): Promise<ImportResult> {
+  const touched = new Set<string>();
   const result: ImportResult = { imported: 0, updated: 0, skipped: 0, errors: [] };
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
@@ -353,7 +355,9 @@ export async function importLeagueFixtureResults(db: Db, rows: ImportRow[]): Pro
       continue;
     }
     result.updated++;
+    touched.add(seasonCompetitionId);
   }
+    refreshLadders(touched);
   return result;
 }
 
