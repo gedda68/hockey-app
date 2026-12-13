@@ -11,6 +11,7 @@ import MyPlayingStats from "@/components/member/MyPlayingStats";
 import PersonalHome from "@/components/member/PersonalHome";
 import MyWeek from "@/components/member/MyWeek";
 import ClubAttention from "@/components/club/ClubAttention";
+import AssociationAttention from "@/components/association/AssociationAttention";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -191,6 +192,10 @@ export default function DashboardPage() {
       </div>
 
       <div className={`max-w-7xl mx-auto px-6 ${isMember ? "py-5 space-y-5" : "py-8 space-y-8"}`}>
+
+        {isAssoc && user?.associationId && ["association-admin","assoc-committee","assoc-registrar"].includes(user?.role ?? "") && (
+          <AssociationAttention associationId={user.associationId} />
+        )}
 
         {isClub && ["club-admin","club-committee","coach","manager"].includes(user?.role ?? "") && (user?.clubSlug || user?.clubId) && (
           <ClubAttention clubId={(user?.clubSlug || user?.clubId) as string} />
