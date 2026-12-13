@@ -2,7 +2,7 @@ import FollowButton from "@/components/follow/FollowButton";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Award, BarChart3, CalendarDays, LayoutGrid, ListOrdered, type LucideIcon } from "lucide-react";
+import { Award, BarChart3, CalendarDays, LayoutGrid, ListOrdered, Printer, type LucideIcon } from "lucide-react";
 import LeagueSwitcher from "@/components/competitions/LeagueSwitcher";
 import {
   getPublicLeagueById,
@@ -69,6 +69,7 @@ export default async function LeagueHubPage({ params }: Props) {
               subtitle="Leaders & team totals"
             />
             <HubCard href={`/competitions/awards?${q}`} icon={Award} title="Awards" subtitle="Player of the match & season honours" />
+            <HubCard href={`/competitions/print/${encodeURIComponent(seasonCompetitionId)}`} icon={Printer} title="Print draw and ladder" subtitle="A paper copy, or save as PDF" />
             <HubCard href="/competitions" icon={LayoutGrid} title="Match Centre" subtitle="All competition tools" />
           </div>
 
