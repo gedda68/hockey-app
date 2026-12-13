@@ -118,11 +118,20 @@ jobs:
     name: Accessibility
     # Pinned: Playwright does not yet support the browser install on ubuntu-latest (26.04).
     runs-on: ubuntu-24.04
+    # A throwaway database holding one club and one association, so their public pages can be checked too.
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
     env:
       SESSION_SECRET: ci-test-secret-at-least-32-chars-long
       NEXTAUTH_SECRET: ci-test-secret-at-least-32-chars-long
       NEXTAUTH_URL: http://localhost:3000
       PLAYWRIGHT_BASE_URL: http://localhost:3000
+      MONGODB_URI: mongodb://localhost:27017/hockey-ci
+      DB_NAME: hockey-ci
+      A11Y_SEEDED: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -140,6 +149,9 @@ jobs:
 
       - name: Install browser
         run: pnpm exec playwright install --with-deps chromium
+
+      - name: Seed the test database
+        run: node e2e/a11y/seed.mjs
 
       - name: Start the app
         run: |

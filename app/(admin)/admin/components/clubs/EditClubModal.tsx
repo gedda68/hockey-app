@@ -3,6 +3,7 @@
 
 "use client";
 
+import ThemePreview from "@/components/admin/ThemePreview";
 import { useState, useEffect } from "react";
 import {
   Club,
@@ -594,6 +595,8 @@ export default function EditClubModal({
                   </div>
                 </div>
               </div>
+
+              <ThemePreview colours={{ primaryColor: club.colors.primary, secondaryColor: club.colors.secondary, accentColor: club.colors.accent }} name={club.name} />
 
               <div className="p-6 bg-white rounded-xl border-2 border-slate-200">
                 <h4 className="text-sm font-bold text-slate-700 mb-4">
