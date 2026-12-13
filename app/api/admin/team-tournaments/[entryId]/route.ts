@@ -4,6 +4,7 @@
  * DELETE /api/admin/team-tournaments/[entryId]   — delete (draft/withdrawn only)
  */
 
+import { MAX_KEEPERS, MAX_SQUAD, isKeeperRow } from "@/lib/teams/squadStatus";
 import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete, archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
@@ -106,6 +107,15 @@ export async function PUT(
   const tournament = (await db.collection("rep_tournaments").findOne({ tournamentId: entry.tournamentId })) as Record<string, unknown> | null;
   const rules = effectiveEntryRules((tournament ?? {}) as RepTournamentDoc);
   const startDate = String(tournament?.startDate ?? "");
+
+  // A tournament squad is at most 18 players with at most 2 goalkeepers.
+  if (Array.isArray(body.attendingMemberIds)) {
+    const named = new Set<string>(body.attendingMemberIds.map(String));
+    if (named.size > MAX_SQUAD) return NextResponse.json({ error: `A tournament squad can have at most ${MAX_SQUAD} players (you've named ${named.size}).`, code: "squad_too_big" }, { status: 400 });
+    const teamDoc = (await db.collection("teams").findOne({ teamId: (entry as unknown as { teamId?: string }).teamId }, { projection: { roster: 1 } })) as { roster?: { memberId?: string; roleId?: string; position?: string }[] } | null;
+    const keepers = (teamDoc?.roster ?? []).filter((r) => isKeeperRow(r) && named.has(String(r.memberId))).length;
+    if (keepers > MAX_KEEPERS) return NextResponse.json({ error: `A tournament squad can have at most ${MAX_KEEPERS} goalkeepers (you've named ${keepers}).`, code: "too_many_keepers" }, { status: 400 });
+  }
 
   // Players: free to name until they are due, then changes need a reason, and they close when the tournament starts.
   const extra: Record<string, unknown> = {};
