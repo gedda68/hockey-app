@@ -2,6 +2,7 @@
 // ground unfit), tell everyone affected, or put the day back on. A preview shows what would be covered before anything changes.
 import type { Db } from "mongodb";
 import { classifyChange, closureTargets, type ClosureFixture, type Reason } from "@/lib/fixtures/disruption";
+import { refreshLadders } from "@/lib/competitions/afterResultChange";
 import { notifyFixtureDisruption } from "@/lib/fixtures/disruptionNotify";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -33,6 +34,7 @@ export async function closeDay(db: Db, i: ClosureInput, o: { dryRun: boolean }, 
   const nextStatus = i.action === "reinstate" ? "scheduled" : i.action;
   const stamp = now.getTime();
   let changed = 0, told = 0;
+  const touched = new Set<string>();
   for (const r of hit) {
     const prev = String(r.status ?? "scheduled");
     const entry = { at: now.toISOString(), by: i.by, ...(i.byName ? { byName: i.byName } : {}), from: prev, to: nextStatus, ...(i.reason ? { reason: i.reason } : {}), ...(i.note ? { note: i.note.slice(0, 300) } : {}) };
@@ -42,11 +44,13 @@ export async function closeDay(db: Db, i: ClosureInput, o: { dryRun: boolean }, 
     );
     if (!res.modifiedCount) continue;
     changed++;
+    touched.add(String(r.seasonCompetitionId ?? ""));
     const kind = classifyChange({ status: prev }, { status: nextStatus });
     if (!kind) continue;
     const m = matches.find((x) => x.fixtureId === String(r.fixtureId))!;
     const n = await notifyFixtureDisruption(db, r, kind, { home: m.homeName, away: m.awayName, competition: m.competition, round: Number(r.round ?? 0) || undefined, before: { scheduledStart: r.scheduledStart }, after: { scheduledStart: r.scheduledStart, venueName: r.venueName }, reason: i.reason, note: i.note }, { stamp });
     told += n.told;
   }
+  refreshLadders(touched); // a cancelled or postponed match changes the ladder
   return { matches, changed, told };
 }

@@ -24,7 +24,7 @@ import { forfeitScores, suspensionCovering, type TeamSuspension } from "@/lib/co
 import { createPayLinesForFixture } from "@/lib/officiating/autoPayLines";
 import { runAfter } from "@/lib/notifications/runAfter";
 import { notifyLiveScore } from "@/lib/notifications/liveScoreNotify";
-import { invalidateStandingsBundleCache } from "@/lib/competitions/standingsReadCache";
+import { afterResultChange } from "@/lib/competitions/afterResultChange";
 
 type Params = {
   params: Promise<{ seasonCompetitionId: string; fixtureId: string }>;
@@ -200,7 +200,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       seasonCompetitionId,
     });
 
-    invalidateStandingsBundleCache(seasonCompetitionId);
+    // Ladders and player stats are worked out from fixtures: clear the cached ladder and check finals already played.
+    const finalsCheck = await afterResultChange(db, sc as Record<string, unknown>);
 
     // A completed match pays the people who worked it (best effort: the result is already saved).
     if ($set.status === "completed" && updated) {
@@ -235,10 +236,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         statusChanged,
         correctionReason: body.correctionReason?.trim() || undefined,
         replayOfFixtureId: body.replayOfFixtureId ?? undefined,
+        ...(finalsCheck.conflicts.length ? { finalsConflicts: finalsCheck.conflicts } : {}),
       },
     });
 
-    return NextResponse.json({ ...updated, _id: updated?._id?.toString?.() });
+    return NextResponse.json({ ...updated, _id: updated?._id?.toString?.(), finalsCheck });
   } catch (error: unknown) {
     if (error instanceof ZodError) {
       return NextResponse.json(
