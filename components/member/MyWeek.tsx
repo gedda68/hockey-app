@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { ComingUpItem } from "@/lib/comingUp/build";
 import type { DuesView } from "@/lib/home/dues";
+import type { Check } from "@/lib/home/checks";
 import type { OfficiatingView } from "@/lib/members/officiatingStats";
 
 const money = (c: number) => `$${(c / 100).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -31,16 +32,18 @@ export default function MyWeek() {
   const [up, setUp] = useState<ComingUpItem[] | null>(null);
   const [dues, setDues] = useState<DuesView | null>(null);
   const [off, setOff] = useState<OfficiatingView | null>(null);
+  const [checks, setChecks] = useState<Check[]>([]);
   useEffect(() => {
     let live = true;
     (async () => {
-      const [u, d, o] = await Promise.all([
+      const [u, d, o, c] = await Promise.all([
         get<{ upcoming: ComingUpItem[] }>("/api/member/coming-up"),
         get<DuesView>("/api/member/my-dues"),
         get<OfficiatingView>("/api/member/my-officiating"),
+        get<{ checks: Check[] }>("/api/member/my-checks"),
       ]);
       if (!live) return;
-      setUp(u?.upcoming ?? []); setDues(d); setOff(o);
+      setUp(u?.upcoming ?? []); setDues(d); setOff(o); setChecks(c?.checks ?? []);
     })();
     return () => { live = false; };
   }, []);
@@ -48,10 +51,21 @@ export default function MyWeek() {
   const items = (up ?? []).filter((i) => i.kind !== "notification").slice(0, 6);
   const rows = dues?.rows ?? [];
   const showOff = !!off?.hasAny;
-  if (!items.length && !rows.length && !showOff) return null;
+  if (!items.length && !rows.length && !showOff && !checks.length) return null;
 
   return (
     <section aria-label="Coming up" className="grid gap-4 lg:grid-cols-2">
+      {checks.length > 0 && (
+        <div className={`${card} border-amber-300 bg-amber-50 lg:col-span-2`}>
+          <h2 className="mb-2 text-lg font-black text-amber-900">Needs sorting</h2>
+          <ul className="space-y-1">
+            {checks.map((c) => (
+              <li key={c.key}><Link href={c.href} className="block rounded-xl p-2 hover:bg-amber-100"><span className={`block text-sm font-black ${c.level === "urgent" ? "text-red-800" : "text-amber-900"}`}>{c.title}</span><span className="block text-xs font-semibold text-slate-700">{c.detail}</span></Link></li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {items.length > 0 && (
         <div className={card}>
           <div className="mb-2 flex items-baseline justify-between"><h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">Coming up</h2><Link href="/admin/coming-up" className="text-xs font-black underline">See all</Link></div>

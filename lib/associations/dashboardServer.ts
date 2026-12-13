@@ -49,18 +49,23 @@ export async function loadAssocFacts(db: Db, associationId: string, now: Date = 
   ]);
   const seasons = new Set(comps.map((c) => String(c.season ?? "")).filter(Boolean));
 
+  const openDisputes = (await db.collection("result_disputes").find({ associationId: { $in: under }, status: "open" }, { projection: { createdAt: 1 } }).limit(500).toArray()) as Doc[];
+  const oldest = openDisputes.reduce((m, d) => Math.max(m, Math.floor((now.getTime() - Date.parse(String(d.createdAt))) / DAY)), 0);
+  const regCount = (y: string) => db.collection("registrations").countDocuments({ ...clubFilter, status: { $in: ["active", "financial"] }, seasonYear: { $in: [y, Number(y)] } });
+  const [registrationsNow, registrationsLastSeason] = await Promise.all([regCount(year), regCount(String(Number(year) - 1))]);
   const invoices = await loadOrgMoney(db, { type: "association", id: associationId }, now);
   return {
     associationId,
     invoices,
     closingWindows: windows.map((w) => ({ windowId: String(w.windowId), title: String(w.title), closeDate: String(w.closeDate), daysLeft: between(today, String(w.closeDate).slice(0, 10)), pending: pend.get(String(w.windowId)) ?? 0 })),
     waitingNominations: waiting,
+    disputes: { waiting: openDisputes.length, oldestDays: Math.max(0, oldest) },
     tournaments: tournaments.map((t) => ({ tournamentId: String(t.tournamentId), title: String(t.title), startDate: String(t.startDate), daysAway: between(today, String(t.startDate).slice(0, 10)), location: String(t.location ?? "") })),
     meetings: meetings.map((m) => ({ meetingId: String(m.meetingId), title: String(m.title || (m.kind === "agm" ? "Annual General Meeting" : "Special meeting")), at: String(m.meetingAt), daysAway: between(today, dayOf(String(m.meetingAt))), kind: String(m.kind), status: String(m.status) })),
     events: events.map((e) => ({ id: String(e.eventId ?? e.id), name: String(e.name), at: new Date(e.startDate).toISOString(), daysAway: between(today, dayOf(new Date(e.startDate).toISOString())) })),
     owedByClubs: [...byClub].map(([id, cents]) => ({ clubId: id, clubName: clubName.get(id) ?? id, cents })).sort((a, b) => b.cents - a.cents).slice(0, 10),
     stats: {
-      season: year, clubs, teams, membersNow, membersAllTime,
+      season: year, registrationsNow, registrationsLastSeason, clubs, teams, membersNow, membersAllTime,
       competitionsNow: comps.filter((c) => String(c.season) === year).length, competitionsAllTime: comps.length,
       matchesPlayedNow: matchesNow, matchesPlayedAllTime: matchesAll, seasonsRun: seasons.size,
     },

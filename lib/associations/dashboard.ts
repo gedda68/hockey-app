@@ -7,6 +7,8 @@ export interface AssocFacts {
   closingWindows: { windowId: string; title: string; closeDate: string; daysLeft: number; pending: number }[];
   /** Windows already closed that still have nominations waiting for a decision. */
   waitingNominations: number;
+  /** Result disputes waiting for a decision from this association, and how many days the oldest has waited. */
+  disputes?: { waiting: number; oldestDays: number };
   /** Tournaments the association hosts that start in the next 90 days. */
   tournaments: { tournamentId: string; title: string; startDate: string; daysAway: number; location: string }[];
   meetings: { meetingId: string; title: string; at: string; daysAway: number; kind: string; status: string }[];
@@ -22,6 +24,8 @@ export interface AssocFacts {
     competitionsNow: number; competitionsAllTime: number;
     matchesPlayedNow: number; matchesPlayedAllTime: number;
     seasonsRun: number;
+    /** Registrations this season so far and last season in full. */
+    registrationsNow?: number; registrationsLastSeason?: number;
   };
 }
 export interface AssocAttention { key: string; level: "urgent" | "soon" | "info"; title: string; detail: string; href: string }
@@ -37,6 +41,7 @@ export function buildAssocAttention(f: AssocFacts): AssocAttention[] {
   const later = f.closingWindows.filter((w) => w.daysLeft > 3);
   if (later.length) out.push({ key: "closing", level: "soon", title: `${plural(later.length, "nomination window")} closing in the next 2 weeks`, detail: later.slice(0, 3).map((w) => `${w.title} (${daysText(w.daysLeft)})`).join(", "), href: "/admin/nominations" });
   if (f.waitingNominations > 0) out.push({ key: "waiting", level: "soon", title: `${plural(f.waitingNominations, "nomination")} waiting for a decision`, detail: "From windows that have closed.", href: "/admin/nominations" });
+  if (f.disputes && f.disputes.waiting > 0) out.push({ key: "disputes", level: f.disputes.oldestDays >= 5 ? "urgent" : "soon", title: `${plural(f.disputes.waiting, "result dispute")} waiting for a decision`, detail: `The oldest has waited ${plural(f.disputes.oldestDays, "day")}. Disputes must be raised within 7 days of the match.`, href: "/admin/result-disputes" });
   const inv = f.invoices;
   if (inv && inv.youOwe.totalCents > 0) out.push({ key: "you-owe", level: inv.youOwe.overdueCents > 0 ? "urgent" : "soon", title: `You owe ${money(inv.youOwe.totalCents)}${inv.youOwe.overdueCents > 0 ? ` (${money(inv.youOwe.overdueCents)} overdue)` : ""}`, detail: inv.youOwe.byOrg.slice(0, 3).map((o) => `${o.name} ${money(o.cents)}`).join(", "), href: "/admin/finance-summary" });
   if (inv && inv.owedToYou.totalCents > 0) out.push({ key: "owed-to-you", level: inv.owedToYou.overdueCents > 0 ? "soon" : "info", title: `${money(inv.owedToYou.totalCents)} owed to you by ${plural(inv.owedToYou.byOrg.length, "organisation")}${inv.owedToYou.overdueCents > 0 ? ` (${money(inv.owedToYou.overdueCents)} overdue)` : ""}`, detail: inv.owedToYou.byOrg.slice(0, 3).map((o) => `${o.name} ${money(o.cents)}`).join(", "), href: "/admin/finance-summary" });

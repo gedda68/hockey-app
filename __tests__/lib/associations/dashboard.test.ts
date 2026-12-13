@@ -42,3 +42,11 @@ describe("association attention list: money between organisations", () => {
     expect(buildAssocAttention({ ...base, invoices: { owedToYou: side(100000, 50000, ["Eagles", "Hawks"]), youOwe: none } })[0]).toMatchObject({ key: "owed-to-you", level: "soon" });
   });
 });
+
+describe("association attention list: result disputes", () => {
+  it("is urgent once the oldest dispute has waited 5 days", () => {
+    expect(buildAssocAttention({ ...base, disputes: { waiting: 2, oldestDays: 5 } })[0]).toMatchObject({ key: "disputes", level: "urgent", title: "2 result disputes waiting for a decision" });
+    expect(buildAssocAttention({ ...base, disputes: { waiting: 1, oldestDays: 1 } })[0].level).toBe("soon");
+    expect(buildAssocAttention({ ...base, disputes: { waiting: 0, oldestDays: 0 } })).toEqual([]);
+  });
+});
