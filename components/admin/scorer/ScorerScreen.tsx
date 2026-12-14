@@ -26,7 +26,7 @@ const isBonus = (k: string) => k === "bonus_goal" || k === "bonus_miss";
 
 type Player = { memberId: string; displayName: string; jerseyNumber?: number | null; isPlayer?: boolean; isGoalkeeper?: boolean };
 /** homePlayed / awayPlayed: who played, from the match line-up; null when no line-up has been recorded. */
-export type Ctx = { homeTeamId: string; awayTeamId: string; homeTeamName: string; awayTeamName: string; homeRoster: Player[]; awayRoster: Player[]; homePlayed: Player[] | null; awayPlayed: Player[] | null; matchEvents: ScorerEvent[]; /** The optional bonus goal rule is on for this match. */ bonusGoal?: boolean };
+export type Ctx = { homeTeamId: string; awayTeamId: string; homeTeamName: string; awayTeamName: string; homeRoster: Player[]; awayRoster: Player[]; homePlayed: Player[] | null; awayPlayed: Player[] | null; matchEvents: ScorerEvent[]; /** The optional bonus goal rule is on for this match. */ bonusGoal?: boolean; /** Rep games: the goalkeeper currently on the field for each team. */ homeKeeperOnField?: string | null; awayKeeperOnField?: string | null };
 
 const BUTTONS: { kind: QuickKind; tone: string }[] = [
   { kind: "goal", tone: "bg-emerald-600 text-white" },
@@ -106,6 +106,7 @@ function ScorerMatch({ base, ctxUrl, eventUrl, storeKey, backHref, backLabel = "
   const [late, setLate] = useState(search.get("late") === "1");
   const lastWhen = useRef({ period: 1 });
   const [error, setError] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const sending = useRef(false);
 
   // Restore what was on this phone (clock and anything not yet sent).
@@ -183,6 +184,10 @@ function ScorerMatch({ base, ctxUrl, eventUrl, storeKey, backHref, backLabel = "
   const keepersOf = (scoringTeamId: string): Player[] => {
     const other = ctx ? (scoringTeamId === ctx.homeTeamId ? ctx.awayTeamId : ctx.homeTeamId) : "";
     const list = players(other);
+    // In a game-time attempt the keeper is the one on the field.
+    const onField = ctx ? (other === ctx.homeTeamId ? ctx.homeKeeperOnField : ctx.awayKeeperOnField) : null;
+    const field = onField ? list.find((p) => p.memberId === onField) ?? [...ctx!.homeRoster, ...ctx!.awayRoster].find((p) => p.memberId === onField) : undefined;
+    if (field) return [field];
     const gk = list.filter((p) => p.isGoalkeeper);
     return gk.length ? gk : list;
   };
@@ -203,7 +208,7 @@ function ScorerMatch({ base, ctxUrl, eventUrl, storeKey, backHref, backLabel = "
   if (error && !ctx) return <div className="mx-auto max-w-xl p-6"><p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p><Link href={backHref} className="mt-4 inline-block font-semibold underline">Back</Link></div>;
   if (!ctx) return <p className="flex items-center gap-2 p-6 text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Opening match…</p>;
 
-  const recent = [...events].reverse().slice(0, 8);
+  const recent = showAll ? [...events].reverse() : [...events].reverse().slice(0, 8);
   const bonusSum = bonusSummary(events);
   const waiting = ctx.bonusGoal ? pendingBonusAttempts(events) : [];
   const running = clock.runningSince != null;
@@ -286,7 +291,10 @@ function ScorerMatch({ base, ctxUrl, eventUrl, storeKey, backHref, backLabel = "
 
       {/* Recent events with undo */}
       <section className="rounded-2xl border-2 border-slate-100 bg-white p-3">
-        <h2 className="mb-2 text-xs font-black uppercase tracking-wide text-slate-500">Recorded</h2>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-xs font-black uppercase tracking-wide text-slate-500">Recorded{showAll ? " (all)" : ""}</h2>
+          {events.length > 8 && <button onClick={() => setShowAll((v) => !v)} className="text-xs font-bold text-blue-700 underline">{showAll ? "Show latest only" : `Show all ${events.length} to check`}</button>}
+        </div>
         {recent.length === 0 && <p className="text-sm text-slate-500">Nothing yet.</p>}
         <ul className="divide-y divide-slate-100">
           {recent.map((e) => (
@@ -391,6 +399,7 @@ function BonusAttempt({ scorer, keepers, onTake }: { scorer: string; keepers: Pl
     <>
       <h3 className="mb-1 text-lg font-black text-violet-800">Bonus attempt</h3>
       <p className="mb-3 text-sm font-semibold text-slate-600">{scorer} against the opposing goalkeeper. One attempt. If it scores, the team gets an extra goal.</p>
+      {keepers.length === 1 && <p className="mb-3 rounded-xl bg-violet-50 p-2 text-sm font-bold text-violet-900">Goalkeeper on the field: {keepers[0].displayName}</p>}
       {keepers.length > 1 && (
         <>
           <p className="mb-1 text-xs font-black uppercase tracking-wide text-slate-500">Goalkeeper faced</p>

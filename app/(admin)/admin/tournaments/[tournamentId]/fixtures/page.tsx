@@ -2,6 +2,7 @@
 
 // D4 — Rep tournament fixtures: pool + knockout from draw, schedule, results.
 
+import BonusGoalSwitch from "@/components/admin/BonusGoalSwitch";
 import MatchSheetModal from "@/components/tournaments/MatchSheetModal";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -279,6 +280,7 @@ export default function RepTournamentFixturesPage() {
           </h1>
           <p className="text-sm text-slate-600 mt-1 font-mono">{tournamentIdParam}</p>
           {title && <p className="text-lg font-bold text-slate-800 mt-2">{title}</p>}
+          <div className="mt-3 max-w-xl"><BonusGoalSwitch url={apiBase} /></div>
           {resultApprovalRequired && (
             <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2 max-w-xl">
               Result approval is on: use <strong>Save</strong> to submit scores, then{" "}

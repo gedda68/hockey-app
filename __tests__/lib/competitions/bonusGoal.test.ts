@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { bonusAttemptError, earnsBonusAttempt, pendingBonusAttempts, bonusSummary } from "@/lib/competitions/bonusGoal";
+import { bonusListError, bonusAttemptError, earnsBonusAttempt, pendingBonusAttempts, bonusSummary } from "@/lib/competitions/bonusGoal";
 import { scoreFromEvents } from "@/lib/scoring/scorerRules";
 import { FixtureMatchEventSchema } from "@/lib/db/schemas/leagueFixture.schema";
 
@@ -39,5 +39,16 @@ describe("bonus goal rule", () => {
     expect(FixtureMatchEventSchema.safeParse({ ...base, kind: "gk_save", origin: "field" }).success).toBe(false);
     expect(FixtureMatchEventSchema.safeParse({ ...base, kind: "bonus_goal", forEventId: "g1", goalkeeperMemberId: "k" }).success).toBe(true);
     expect(FixtureMatchEventSchema.safeParse({ ...base, kind: "goal", forEventId: "g1" }).success).toBe(false);
+  });
+
+  it("checks a whole list at once (the whole-list editor)", () => {
+    const g = goal();
+    const b = { eventId: "b1", kind: "bonus_goal", teamId: "H", memberId: "a", forEventId: "g1" };
+    expect(bonusListError(true, [g, b])).toBeNull();
+    expect(bonusListError(false, [g, b])).toMatch(/not switched on/);
+    expect(bonusListError(true, [b])).toMatch(/already recorded/); // the goal was taken out
+    expect(bonusListError(true, [goal({ origin: "penalty_corner" }), b])).toMatch(/never a penalty corner/);
+    expect(bonusListError(true, [g, b, { ...b, eventId: "b2" }])).toMatch(/already had/);
+    expect(bonusListError(false, [g])).toBeNull();
   });
 });
