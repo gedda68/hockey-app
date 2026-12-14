@@ -403,6 +403,7 @@ export default function RepTournamentFixturesPage() {
                   onAssignEntries={(h, a) => void assignEntries(f, h, a)}
                   onApproveResult={() => void approveResult(f)}
                   onSheet={() => setSheetFor(f.fixtureId)}
+                  scorerHref={`/admin/scorer/rep/${encodeURIComponent(tournamentIdParam)}/${encodeURIComponent(f.fixtureId)}`}
                 />
               ))}
             </tbody>
@@ -424,10 +425,12 @@ function FixtureRow({
   onAssignEntries,
   onApproveResult,
   onSheet,
+  scorerHref,
   takers,
   stages,
 }: {
   onSheet: () => void;
+  scorerHref: string;
   takers: number;
   stages: KnockoutStage[];
   f: RepFx;
@@ -541,7 +544,10 @@ function FixtureRow({
           {knockoutLevel && <FinalOutcomeEntry stages={stages} takers={takers} regulation={{ home: Number(home), away: Number(away) }} homeName={f.homeTeamName ?? "Home"} awayName={f.awayTeamName ?? "Away"} placing={placing} value={so} onChange={setSo} />}
           {f.finalDecision && <p className="text-[10px] font-bold text-slate-600">Decided by: {DECIDED_BY_LABEL[f.finalDecision.decidedBy]}{f.finalDecision.declaredDraw ? ` (${f.finalDecision.declaredDraw.reason})` : ""}</p>}
           {f.homeEntryId && f.awayEntryId && (
-            <button type="button" onClick={onSheet} className="mt-1 block text-[11px] font-bold text-blue-700 hover:underline">Players and goals</button>
+            <>
+              <a href={scorerHref} className="mt-1 block text-[11px] font-black text-emerald-700 hover:underline">Live scoring</a>
+              <button type="button" onClick={onSheet} className="mt-1 block text-[11px] font-bold text-blue-700 hover:underline">Players and goals</button>
+            </>
           )}
           {canApprove && (
             <button

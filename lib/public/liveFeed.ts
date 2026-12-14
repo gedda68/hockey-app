@@ -119,6 +119,8 @@ const KIND_LABEL: Record<string, string> = {
   penalty_stroke_miss: "Penalty stroke missed",
   shootout_goal: "Shootout goal",
   shootout_miss: "Shootout miss",
+  bonus_goal: "Bonus goal",
+  bonus_miss: "Bonus attempt missed",
   green_card: "Green card",
   yellow_card: "Yellow card",
   red_card: "Red card",
@@ -130,7 +132,7 @@ const KIND_LABEL: Record<string, string> = {
 
 const OUTCOME_LABEL: Record<string, string> = { goal: "goal", saved: "saved", missed: "missed", cleared: "cleared", short_corner_lost: "lost" };
 
-export const isGoalKind = (kind: string) => kind === "goal" || kind === "penalty_stroke_goal" || kind === "shootout_goal";
+export const isGoalKind = (kind: string) => kind === "goal" || kind === "penalty_stroke_goal" || kind === "shootout_goal" || kind === "bonus_goal";
 
 /** One line for the ticker, e.g. "Goal – #7 Sam Smith (assist Jo Lee)". Team events name the team instead. */
 export function describeLiveEvent(e: LiveFeedEvent): { title: string; detail: string } {

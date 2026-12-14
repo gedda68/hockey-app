@@ -134,7 +134,7 @@ describe("DELETE take one event off", () => {
     const res = await DELETE(req("DELETE", { eventId: "evt-12345678" }), params);
     expect(await res.json()).toMatchObject({ ok: true, removed: true });
     const [, update] = updateOne.mock.calls[0];
-    expect(update.$pull.matchEvents).toEqual({ eventId: "evt-12345678" });
+    expect(update.$pull.matchEvents).toEqual({ $or: [{ eventId: "evt-12345678" }, { forEventId: "evt-12345678" }] }); // its bonus attempt goes too
   });
   it("is fine when the event is already gone", async () => {
     updateOne.mockResolvedValue({ matchedCount: 0 });

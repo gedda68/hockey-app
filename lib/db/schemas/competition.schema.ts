@@ -124,6 +124,8 @@ export const SeasonCompetitionSchema = z.object({
   supplyRequirements: z.object({ umpires: z.number().int().min(0).max(50), technical: z.number().int().min(0).max(50), umpireMinLevel: z.string().nullable().optional(), technicalMinLevel: z.string().nullable().optional() }).optional(),
   /** How a drawn final or cross-over is settled (stages in order). Chosen when the competition is created. */
   knockoutTieBreak: KnockoutTieBreakSchema.optional(),
+  /** Optional "bonus goal" rule: after a field goal the scorer has one attempt against the keeper for an extra goal. Can be switched on or off at any time. */
+  bonusGoal: z.boolean().optional(),
   ladderRules: z
     .object({
       pointsWin: z.number().int().default(3),
@@ -223,6 +225,7 @@ export const CreateSeasonCompetitionRequestSchema = z.object({
   ladderRules: SeasonCompetitionSchema.shape.ladderRules.optional(),
   knockoutTieBreak: KnockoutTieBreakSchema.optional(),
   resultApprovalRequired: z.boolean().optional(),
+  bonusGoal: z.boolean().optional(),
   technicalRequirements: SeasonCompetitionSchema.shape.technicalRequirements,
   supplyRequirements: SeasonCompetitionSchema.shape.supplyRequirements,
   logoUrl: z.string().max(2048).optional(),

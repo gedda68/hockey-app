@@ -5,6 +5,7 @@
 
 import { addId, parseIds, removeId } from "@/lib/tournaments/idList";
 import PointsSystemEditor from "@/components/admin/PointsSystemEditor";
+import BonusGoalRule from "@/components/admin/BonusGoalRule";
 import TieBreakEditor from "@/components/admin/TieBreakEditor";
 import { DEFAULT_LADDER_ORDER, type KnockoutStage, type LadderCriterion } from "@/lib/competitions/tieBreaks";
 import { STANDARD_POINTS, withStandardPoints, type PointsSystem } from "@/lib/competitions/pointsSystem";
@@ -113,6 +114,7 @@ type TournamentFormState = Omit<
   /** Whole dollars; converted to cents for API. */
   entryFeeDollars: number;
   resultApprovalRequired: boolean;
+  bonusGoal: boolean;
   /** Team tournament entry id, or "" if none. */
   championEntryId: string;
 };
@@ -152,6 +154,7 @@ const EMPTY_FORM: TournamentFormState = {
   fineIssuerAssociationId: "",
   entryFeeDollars: 0,
   resultApprovalRequired: false,
+  bonusGoal: false,
   championEntryId: "",
 };
 
@@ -219,6 +222,7 @@ function TournamentModal({
       ? Math.round(initial.entryRules.entryFeeCents) / 100
       : 0,
     resultApprovalRequired: Boolean(initial?.resultApprovalRequired),
+    bonusGoal: Boolean((initial as { bonusGoal?: boolean } | undefined)?.bonusGoal),
     championEntryId: initial?.championEntryId ?? "",
     pointsSystem: withStandardPoints(initial?.pointsSystem),
     ladderOrder: ((initial as { ladderOrder?: LadderCriterion[] } | undefined)?.ladderOrder) ?? [...DEFAULT_LADDER_ORDER],
@@ -537,6 +541,7 @@ function TournamentModal({
       payload.ladderOrder = form.ladderOrder;
       payload.knockoutTieBreak = form.knockoutTieBreak;
       payload.resultApprovalRequired = form.resultApprovalRequired;
+      payload.bonusGoal = form.bonusGoal;
       payload.championEntryId = form.championEntryId.trim()
         ? form.championEntryId.trim()
         : null;
@@ -1206,6 +1211,7 @@ function TournamentModal({
             <p className="text-xs font-black uppercase text-slate-500">Tie-breaks</p>
             {rulesLocked && <p className="text-[11px] font-bold text-amber-700">The tournament has started, so the points and tie-breaks can no longer be changed.</p>}
             <TieBreakEditor disabled={rulesLocked} order={form.ladderOrder} onOrder={(o) => setForm((f) => ({ ...f, ladderOrder: o }))} stages={form.knockoutTieBreak} onStages={(s) => setForm((f) => ({ ...f, knockoutTieBreak: s }))} />
+            <BonusGoalRule checked={form.bonusGoal} onChange={(v) => setForm((f) => ({ ...f, bonusGoal: v }))} />
           </div>
 
           {/* Forfeits, late withdrawals, nominations and players */}

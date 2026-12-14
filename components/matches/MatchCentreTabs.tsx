@@ -306,6 +306,8 @@ const EVENT_LABEL: Record<string, string> = {
   penalty_stroke_miss: "Penalty stroke missed",
   shootout_goal: "Shootout goal",
   shootout_miss: "Shootout miss",
+  bonus_goal: "Bonus goal",
+  bonus_miss: "Bonus attempt missed",
   green_card: "Green card",
   yellow_card: "Yellow card",
   red_card: "Red card",
@@ -407,7 +409,7 @@ export function TimelineEvent({
   return (
     <li
       className={`flex items-center gap-4 rounded-2xl border px-4 py-3 text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,0.6)] ${
-        isGoal ? "border-yellow-300/70 ring-1 ring-yellow-300/40" : "border-white/10"
+        e.kind === "bonus_goal" ? "border-violet-300/80 ring-2 ring-violet-400/60" : isGoal ? "border-yellow-300/70 ring-1 ring-yellow-300/40" : "border-white/10"
       }`}
       style={{
         // club colours fading into the dark card; dark base keeps text readable on light club colours

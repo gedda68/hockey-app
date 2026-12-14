@@ -41,6 +41,8 @@ export const FixtureMatchEventKindSchema = z.enum([
   "penalty_stroke_miss",
   "shootout_goal",
   "shootout_miss",
+  "bonus_goal",
+  "bonus_miss",
   "green_card",
   "yellow_card",
   "red_card",
@@ -66,7 +68,11 @@ export const FixtureMatchEventSchema = z
     /** Required for every kind except penalty_corner, which belongs to the team. */
     memberId: z.string().default(""),
     assistMemberId: z.string().min(1).nullable().optional(),
-    /** Shootout attempts only: the keeper the shooter faced. */
+    /** Goals and penalty strokes: where it came from. A bonus attempt follows only a goal from "field" play (never a penalty corner). */
+    origin: z.enum(["field", "penalty_corner"]).nullable().optional(),
+    /** Bonus attempts only: the goal (or stroke) event this attempt follows. */
+    forEventId: z.string().min(1).nullable().optional(),
+    /** Shootout and bonus attempts only: the keeper the shooter faced. */
     goalkeeperMemberId: z.string().min(1).nullable().optional(),
     /** Penalty corner events only. */
     outcome: PenaltyCornerOutcomeSchema.nullable().optional(),
@@ -122,14 +128,22 @@ export const FixtureMatchEventSchema = z
         path: ["assistMemberId"],
       });
     }
+    if (e.origin != null && e.kind !== "goal" && e.kind !== "penalty_stroke_goal" && e.kind !== "penalty_stroke_miss") {
+      ctx.addIssue({ code: "custom", message: "origin is only valid for goals and penalty strokes", path: ["origin"] });
+    }
+    if (e.forEventId != null && e.kind !== "bonus_goal" && e.kind !== "bonus_miss") {
+      ctx.addIssue({ code: "custom", message: "forEventId is only valid for bonus attempts", path: ["forEventId"] });
+    }
     if (
       e.goalkeeperMemberId != null &&
       e.kind !== "shootout_goal" &&
-      e.kind !== "shootout_miss"
+      e.kind !== "shootout_miss" &&
+      e.kind !== "bonus_goal" &&
+      e.kind !== "bonus_miss"
     ) {
       ctx.addIssue({
         code: "custom",
-        message: "goalkeeperMemberId is only valid for shootout events",
+        message: "goalkeeperMemberId is only valid for shootout and bonus attempts",
         path: ["goalkeeperMemberId"],
       });
     }

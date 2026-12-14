@@ -335,6 +335,7 @@ export async function POST(request: NextRequest) {
             ? FinalsSeriesConfigSchema.parse(req.finalsSeries)
             : FinalsSeriesConfigSchema.parse({}),
         clubNominatedVenues: req.clubNominatedVenues ?? [],
+        ...(req.bonusGoal !== undefined ? { bonusGoal: req.bonusGoal } : {}),
         ...(req.resultApprovalRequired !== undefined
           ? { resultApprovalRequired: req.resultApprovalRequired }
           : {}),

@@ -94,6 +94,8 @@ export const CreateRepTournamentBodySchema = z
     knockoutTieBreak: KnockoutTieBreakSchema.optional(),
     /** When true, rep fixture results stay `submitted` until `results.approve`. */
     resultApprovalRequired: z.boolean().optional(),
+    /** Optional "bonus goal" rule (see lib/competitions/bonusGoal.ts). Can be switched on or off at any time. */
+    bonusGoal: z.boolean().optional(),
     /** Declared champion (`team_tournament_entries.entryId`); null clears. */
     championEntryId: z.union([z.string().min(1), z.null()]).optional(),
     /** Denormalised for public display; set when `championEntryId` is saved. */

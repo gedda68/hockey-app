@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 type Person = { memberId: string; name: string };
 type Side = "home" | "away";
 type Ev = { kind: string; side: Side; memberId: string; assistMemberId: string | null; minute: number | null };
-type Sheet = { home: { teamName: string; squad: Person[] }; away: { teamName: string; squad: Person[] }; homePlayerIds: string[]; awayPlayerIds: string[]; events: Ev[] };
+type Sheet = { liveScored?: boolean; home: { teamName: string; squad: Person[] }; away: { teamName: string; squad: Person[] }; homePlayerIds: string[]; awayPlayerIds: string[]; events: Ev[] };
 
 const KINDS: Array<[string, string]> = [["goal", "Goal"], ["penalty_stroke_goal", "Penalty stroke goal"], ["shootout_goal", "Shootout goal"], ["gk_save", "Goalkeeper save"], ["green_card", "Green card"], ["yellow_card", "Yellow card"], ["red_card", "Red card"]];
 const kindLabel = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? k;
@@ -71,6 +71,9 @@ export default function MatchSheetModal({ apiBase, fixtureId, onClose }: { apiBa
               ))}
             </div>
 
+            {sheet.liveScored ? (
+              <p className="mt-4 rounded-xl bg-violet-50 p-3 text-sm font-semibold text-violet-900">This game was scored live, so its goals, saves, cards and shootout are changed on the live scoring screen. Here you can still change who played.</p>
+            ) : (
             <div className="mt-4 rounded-xl border border-slate-200 p-3">
               <p className="text-sm font-black text-slate-800">Goals, saves and cards</p>
               <div className="mt-2 flex flex-wrap items-end gap-2 text-sm">
@@ -98,6 +101,7 @@ export default function MatchSheetModal({ apiBase, fixtureId, onClose }: { apiBa
                 ))}
               </ul>
             </div>
+            )}
 
             <div className="mt-4 flex items-center gap-3">
               <button type="button" onClick={() => void save()} disabled={busy} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-black text-white disabled:opacity-50">{busy ? "Saving…" : "Save players and goals"}</button>
