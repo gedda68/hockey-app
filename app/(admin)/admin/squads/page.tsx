@@ -7,12 +7,12 @@ import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import PageHeader from "@/components/admin/PageHeader";
 import { current, cutAt, type Pool } from "@/lib/squads/rules";
+import { RepBoardView, TrainingBoardView } from "@/components/squads/SquadBoards";
 
 interface Found { memberId: string; name: string; dateOfBirth: string | null; financial: boolean }
 const btn = "rounded-xl px-4 py-2 text-sm font-black disabled:opacity-50";
 const field = "w-full rounded-xl border-2 border-slate-200 bg-white p-2.5 text-sm font-semibold";
 const AGE_GROUPS = ["Under 12", "Under 14", "Under 16", "Under 18", "Open", "Masters 40", "Masters 50"];
-const monday = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
 
 export default function SquadsPage() {
   const { user } = useAuth();
@@ -28,7 +28,6 @@ export default function SquadsPage() {
   const [found, setFound] = useState<Found[]>([]);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [stage, setStage] = useState({ name: "", kind: "cut", maxSize: "" });
-  const [pick, setPick] = useState({ teamName: "", weekOf: monday(), maxSize: "" });
 
   const base = scope ? `scopeType=${scope.type}&scopeId=${encodeURIComponent(scope.id)}` : "";
   const load = useCallback(async () => {
@@ -56,6 +55,7 @@ export default function SquadsPage() {
     } finally { setBusy(false); }
   }
   const act = (body: Record<string, unknown>, done: string) => pool && send(`/api/admin/squad-pools/${pool.poolId}`, "PATCH", body, done);
+  const replace = (p: Pool) => setPools((cur) => (cur ?? []).map((x) => (x.poolId === p.poolId ? p : x)));
   const toggle = (id: string) => setChosen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   async function search() {
@@ -130,28 +130,22 @@ export default function SquadsPage() {
             </div>
           )}
 
-          <div>
-            <p className="mb-1 text-sm font-black text-slate-700">{st.name}: {st.memberIds.length} {st.memberIds.length === 1 ? "player" : "players"}{st.maxSize !== null ? ` (limit ${st.maxSize})` : ""}</p>
-            {st.memberIds.length === 0 ? <p className="text-sm font-semibold text-slate-500">Nobody yet.</p> : (
+          {pool.status === "active" && pool.purpose === "training" ? (
+            <TrainingBoardView key={pool.poolId} pool={pool} onSaved={replace} />
+          ) : pool.status === "active" && !st.confirmedAt ? (
+            <RepBoardView key={`${pool.poolId}:${st.index}`} pool={pool} onSaved={replace} />
+          ) : (
+            <div>
+              <p className="mb-1 text-sm font-black text-slate-700">{st.name}: {st.memberIds.length} {st.memberIds.length === 1 ? "player" : "players"}{st.maxSize !== null ? ` (limit ${st.maxSize})` : ""}</p>
               <ul className="divide-y divide-slate-100">
-                {st.memberIds.map((id) => {
-                  const p = names.get(id);
-                  return (
-                    <li key={id} className="flex items-center gap-3 py-1.5 text-sm font-semibold">
-                      <input type="checkbox" aria-label={`Select ${p?.name ?? id}`} checked={chosen.has(id)} onChange={() => toggle(id)} />
-                      <span className="flex-1">{p?.name ?? id}</span>
-                      <label className="flex items-center gap-1 text-xs font-black text-slate-500"><input type="checkbox" disabled={busy || pool.status === "closed"} checked={!!p?.keeper} onChange={(e) => void act({ action: "keeper", memberId: id, keeper: e.target.checked }, "Updated.")} /> Goalkeeper</label>
-                    </li>
-                  );
-                })}
+                {st.memberIds.map((id) => (<li key={id} className="py-1.5 text-sm font-semibold">{names.get(id)?.name ?? id}{names.get(id)?.keeper ? <span className="ml-2 text-xs font-black text-slate-500">GK</span> : null}</li>))}
               </ul>
-            )}
-          </div>
+            </div>
+          )}
 
-          {pool.status === "active" && (
+          {pool.status === "active" && pool.purpose === "rep" && !st.confirmedAt && (
             <div className="flex flex-wrap gap-2">
-              {!st.confirmedAt && <button className={`${btn} bg-red-600 text-white`} disabled={busy || chosen.size === 0} onClick={() => act({ action: "cut", memberIds: [...chosen] }, `${chosen.size} cut from this stage.`)}>Cut {chosen.size || ""} selected</button>}
-              {!st.confirmedAt && <button className={`${btn} bg-emerald-600 text-white`} disabled={busy} onClick={() => act({ action: "confirm" }, "Stage confirmed. Players have been told.")}>Confirm this stage</button>}
+              <button className={`${btn} bg-emerald-600 text-white`} disabled={busy} onClick={() => act({ action: "confirm" }, "Stage confirmed. Players have been told.")}>Confirm this stage</button>
             </div>
           )}
 
@@ -167,23 +161,11 @@ export default function SquadsPage() {
             </div>
           )}
 
-          {pool.purpose === "training" && pool.status === "active" && (
-            <div className="space-y-2 rounded-xl bg-slate-50 p-3">
-              <p className="text-sm font-black text-slate-700">Pick a team from the ticked players</p>
-              <div className="grid gap-2 sm:grid-cols-3">
-                <input className={field} placeholder="Team (e.g. Division 1)" value={pick.teamName} onChange={(e) => setPick({ ...pick, teamName: e.target.value })} />
-                <input className={field} type="date" value={pick.weekOf} onChange={(e) => setPick({ ...pick, weekOf: e.target.value })} aria-label="Week starting" />
-                <input className={field} inputMode="numeric" placeholder="Limit (default 18)" value={pick.maxSize} onChange={(e) => setPick({ ...pick, maxSize: e.target.value })} />
-              </div>
-              <button className={`${btn} bg-[var(--brand-ink,#06054e)] text-white`} disabled={busy || chosen.size === 0 || !pick.teamName.trim()} onClick={() => act({ action: "pick", ...pick, memberIds: [...chosen] }, "Team picked. Players have been told.")}>Pick team ({chosen.size})</button>
-            </div>
-          )}
-
           {pool.picks.length > 0 && (
             <div>
               <p className="mb-1 text-sm font-black text-slate-700">Teams picked</p>
               {[...pool.picks].sort((a, b) => b.weekOf.localeCompare(a.weekOf) || a.teamName.localeCompare(b.teamName)).map((k) => (
-                <p key={k.pickId} className="text-sm font-semibold text-slate-600"><span className="font-black text-slate-800">{k.teamName}</span>, week of {k.weekOf}: {k.memberIds.map((id) => names.get(id)?.name ?? id).join(", ")}</p>
+                <p key={k.pickId} className="text-sm font-semibold text-slate-600"><span className="font-black text-slate-800">{k.teamName}</span>, week of {k.weekOf}: {k.memberIds.map((id) => names.get(id)?.name ?? id).join(", ")}{k.reserveIds?.length ? ` (reserves: ${k.reserveIds.map((id) => names.get(id)?.name ?? id).join(", ")})` : ""}{k.status === "draft" ? " · draft" : ""}</p>
               ))}
             </div>
           )}
