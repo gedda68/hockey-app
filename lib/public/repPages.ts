@@ -8,7 +8,7 @@ import type { Db } from "mongodb";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { associationChain, sharedDownConditions } from "@/lib/sharing/reach";
-import { namablePlayerIds } from "@/lib/analytics/namedPlayers";
+import { bioAccessFor } from "@/lib/people/bioAccess";
 import { ambientAssociationId } from "@/lib/public/ambientScope";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -21,7 +21,7 @@ export async function windowScope(db: Db, associationId: string | null): Promise
   return { $or: [{ scopeType: "association", scopeId: associationId }, ...sharedDownConditions(above, "association", FIELDS)] };
 }
 
-export interface SquadMember { name: string; club: string; clubLogo?: string; shadow: boolean; /** Only for a known adult who is not protected: the link to their public page. */ memberId?: string }
+export interface SquadMember { name: string; club: string; clubLogo?: string; shadow: boolean; /** Everyone except protected members: opens their public bio. */ memberId?: string; /** Only when the player (or a parent or guardian) has allowed it. */ photo?: string }
 export interface PublishedSquad { windowId: string; title: string; ageGroup: string; season: string; scopeName: string; publishedAt?: string; members: SquadMember[] }
 
 export async function loadPublishedSquads(): Promise<{ squads: PublishedSquad[]; seasons: string[] }> {
@@ -33,12 +33,12 @@ export async function loadPublishedSquads(): Promise<{ squads: PublishedSquad[];
   const clubIds = [...new Set(noms.map((n) => String(n.clubId ?? "")).filter(Boolean))];
   const clubs = clubIds.length ? ((await db.collection("clubs").find({ id: { $in: clubIds } }, { projection: { id: 1, logo: 1, iconSrc: 1, name: 1 } }).toArray()) as Doc[]) : [];
   const logo = new Map(clubs.map((c) => [String(c.id), String(c.logo || c.iconSrc || "") || undefined]));
-  const named = await namablePlayerIds(db, noms.filter((n) => n.nomineeType === "member").map((n) => String(n.nomineeId ?? "")));
+  const access = await bioAccessFor(db, noms.filter((n) => n.nomineeType === "member").map((n) => String(n.nomineeId ?? "")));
   const squads = wins.map((w): PublishedSquad => ({
     windowId: String(w.windowId), title: String(w.title ?? ""), ageGroup: String(w.ageGroup ?? "Representative"), season: String(w.seasonYear ?? ""),
     scopeName: String(w.scopeName ?? ""), publishedAt: w.publishedAt ? String(w.publishedAt) : undefined,
     members: noms.filter((n) => n.windowId === w.windowId).map((n) => ({
-      name: String(n.nomineeName ?? "").trim(), club: String(n.clubName ?? ""), clubLogo: logo.get(String(n.clubId ?? "")), shadow: n.isShadow === true, memberId: n.nomineeType === "member" && named.has(String(n.nomineeId)) ? String(n.nomineeId) : undefined,
+      name: String(n.nomineeName ?? "").trim(), club: String(n.clubName ?? ""), clubLogo: logo.get(String(n.clubId ?? "")), shadow: n.isShadow === true, memberId: n.nomineeType === "member" && access.get(String(n.nomineeId))?.bio ? String(n.nomineeId) : undefined, photo: n.nomineeType === "member" ? access.get(String(n.nomineeId))?.photo : undefined,
     })).filter((m) => m.name).sort((a, b) => Number(a.shadow) - Number(b.shadow) || a.name.localeCompare(b.name)),
   })).filter((s) => s.members.length > 0);
   const seasons = [...new Set(squads.map((s) => s.season).filter(Boolean))].sort().reverse();

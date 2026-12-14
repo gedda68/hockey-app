@@ -2,6 +2,7 @@
 
 // D4 — Rep tournament fixtures: pool + knockout from draw, schedule, results.
 
+import MatchSheetModal from "@/components/tournaments/MatchSheetModal";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
@@ -48,6 +49,7 @@ export default function RepTournamentFixturesPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [sheetFor, setSheetFor] = useState<string | null>(null);
   const [genReplace, setGenReplace] = useState(false);
   const [genDouble, setGenDouble] = useState(false);
   const [genMode, setGenMode] = useState<"pool_round_robin" | "knockout_from_draw">(
@@ -400,6 +402,7 @@ export default function RepTournamentFixturesPage() {
                   onSaveScore={(h, a, extra) => void saveScore(f, h, a, extra)}
                   onAssignEntries={(h, a) => void assignEntries(f, h, a)}
                   onApproveResult={() => void approveResult(f)}
+                  onSheet={() => setSheetFor(f.fixtureId)}
                 />
               ))}
             </tbody>
@@ -407,6 +410,7 @@ export default function RepTournamentFixturesPage() {
         </div>
         </>
       )}
+      {sheetFor && <MatchSheetModal apiBase={apiBase} fixtureId={sheetFor} onClose={() => setSheetFor(null)} />}
     </div>
   );
 }
@@ -419,9 +423,11 @@ function FixtureRow({
   onSaveScore,
   onAssignEntries,
   onApproveResult,
+  onSheet,
   takers,
   stages,
 }: {
+  onSheet: () => void;
   takers: number;
   stages: KnockoutStage[];
   f: RepFx;
@@ -534,6 +540,9 @@ function FixtureRow({
           </div>
           {knockoutLevel && <FinalOutcomeEntry stages={stages} takers={takers} regulation={{ home: Number(home), away: Number(away) }} homeName={f.homeTeamName ?? "Home"} awayName={f.awayTeamName ?? "Away"} placing={placing} value={so} onChange={setSo} />}
           {f.finalDecision && <p className="text-[10px] font-bold text-slate-600">Decided by: {DECIDED_BY_LABEL[f.finalDecision.decidedBy]}{f.finalDecision.declaredDraw ? ` (${f.finalDecision.declaredDraw.reason})` : ""}</p>}
+          {f.homeEntryId && f.awayEntryId && (
+            <button type="button" onClick={onSheet} className="mt-1 block text-[11px] font-bold text-blue-700 hover:underline">Players and goals</button>
+          )}
           {canApprove && (
             <button
               type="button"

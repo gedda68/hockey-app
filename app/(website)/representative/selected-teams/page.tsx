@@ -2,6 +2,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import RepPlayerButton from "@/components/website/RepPlayerButton";
 import PublicPanel from "@/components/website/PublicPanel";
 import { loadPublishedSquads } from "@/lib/public/repPages";
 
@@ -43,7 +44,7 @@ export default async function SelectedTeamsPage({ searchParams }: { searchParams
                         ? <img src={m.clubLogo} alt="" className="h-full w-full object-contain" />
                         : (m.club || m.name).charAt(0)}
                     </span>
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-slate-800">{m.memberId ? <Link href={`/competitions/people/${encodeURIComponent(m.memberId)}`} className="hover:underline focus-visible:underline">{m.name}</Link> : m.name}</span>{m.club && <span className="block truncate text-xs text-slate-500">{m.club}</span>}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-slate-800">{m.memberId ? <RepPlayerButton memberId={m.memberId} name={m.name} /> : m.name}</span>{m.club && <span className="block truncate text-xs text-slate-500">{m.club}</span>}</span>
                     {m.shadow && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase text-amber-700">Train-on</span>}
                   </li>
                 ))}
