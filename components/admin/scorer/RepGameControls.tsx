@@ -2,9 +2,10 @@
 
 // Rep game extras on the live scoring screen: the shootout switch, the shootout itself when a game is drawn at full time,
 // and finishing the game (which saves the result through the normal result route, so approval and ladders work as usual).
+import Link from "next/link";
 import { useState } from "react";
 import { evaluateShootout, shootersPerSide } from "@/lib/competitions/shootoutRules";
-import { newEventId, type ScorerEvent } from "@/lib/scoring/scorerRules";
+import type { ScorerEvent } from "@/lib/scoring/scorerRules";
 import type { Ctx } from "@/components/admin/scorer/ScorerScreen";
 
 type Confirm = { name: string; role: string; at: string };
@@ -14,8 +15,6 @@ export default function RepGameControls({ base, ctx, events, score, reload }: { 
   const rc = ctx as RepCtx;
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [shooter, setShooter] = useState("");
-  const [keeper, setKeeper] = useState("");
   const [who, setWho] = useState<{ home: { name: string; role: string }; away: { name: string; role: string } }>({ home: { name: "", role: "Manager" }, away: { name: "", role: "Manager" } });
   const [override, setOverride] = useState("");
   const [pickKeepers, setPickKeepers] = useState<{ home: string[] | null; away: string[] | null }>({ home: null, away: null });
@@ -34,7 +33,6 @@ export default function RepGameControls({ base, ctx, events, score, reload }: { 
   const canFinish = !busy && keepersSet && (!needShootout || state.complete) && (!needConfirm || override.trim().length >= 5);
   const approved = rc.resultStatus === "approved";
   const nameOf = (id: string) => [...ctx.homeRoster, ...ctx.awayRoster].find((p) => p.memberId === id)?.displayName ?? id;
-  const played = (teamId: string) => (teamId === ctx.homeTeamId ? ctx.homePlayed : ctx.awayPlayed) ?? (teamId === ctx.homeTeamId ? ctx.homeRoster : ctx.awayRoster);
 
   async function call(url: string, method: string, body: unknown): Promise<{ ok: boolean; error?: string }> {
     const r = await fetch(url, { method, credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -69,19 +67,6 @@ export default function RepGameControls({ base, ctx, events, score, reload }: { 
   async function unconfirm(side: "home" | "away") {
     setBusy(true); const r = await call(`${base}/scorer`, "PATCH", { unconfirm: side }); setBusy(false); if (!r.ok) setMsg(r.error ?? ""); reload();
   }
-  async function shoot(scored: boolean) {
-    if (!state.nextTeamId || !shooter) return;
-    setBusy(true); setMsg("");
-    const r = await call(`${base}/scorer/event`, "POST", { event: { eventId: newEventId(), kind: scored ? "shootout_goal" : "shootout_miss", teamId: state.nextTeamId, memberId: shooter, goalkeeperMemberId: keeper || null } });
-    setBusy(false); if (!r.ok) setMsg(r.error ?? ""); else { setShooter(""); setKeeper(""); }
-    reload();
-  }
-  async function undoLast() {
-    const last = shots[shots.length - 1];
-    if (!last) return;
-    setBusy(true); const r = await call(`${base}/scorer/event`, "DELETE", { eventId: last.eventId }); setBusy(false);
-    if (!r.ok) setMsg(r.error ?? ""); reload();
-  }
   async function finish() {
     setBusy(true); setMsg("");
     const result: Record<string, number | null> = { homeScore: score.home, awayScore: score.away };
@@ -90,12 +75,8 @@ export default function RepGameControls({ base, ctx, events, score, reload }: { 
     setBusy(false); setMsg(r.ok ? "Result saved." : r.error ?? ""); reload();
   }
 
+  const shootoutHref = `${typeof window !== "undefined" ? window.location.pathname.replace(/\/$/, "") : ""}/shootout`;
   const teamName = (id: string | null) => (id === ctx.homeTeamId ? ctx.homeTeamName : ctx.awayTeamName);
-  const shooterList = state.nextTeamId ? played(state.nextTeamId) : [];
-  // After the game, the shot is taken against one of the defending team's goalkeepers (at most 2).
-  const defKeepers = state.nextTeamId === ctx.homeTeamId ? awayK : homeK;
-  const keeperList = [...ctx.homeRoster, ...ctx.awayRoster].filter((p) => defKeepers.includes(p.memberId));
-
   return (
     <section className="space-y-3 rounded-2xl border-2 border-slate-200 bg-white p-4">
       <label className="flex items-start gap-3 text-sm font-bold text-slate-900">
@@ -105,27 +86,9 @@ export default function RepGameControls({ base, ctx, events, score, reload }: { 
 
       {needShootout && (
         <div className="rounded-xl bg-slate-50 p-3">
-          <p className="text-sm font-black text-slate-900">Shootout: {ctx.homeTeamName} {state.scores.home} – {state.scores.away} {ctx.awayTeamName}</p>
-          {state.complete ? (
-            <p className="mt-1 text-sm font-bold text-emerald-700">{teamName(state.winnerTeamId)} win the shootout.</p>
-          ) : (
-            <>
-              <p className="mt-1 text-xs font-bold uppercase tracking-wide text-slate-500">Next shot: {teamName(state.nextTeamId)}</p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <select aria-label="Shooter" value={shooter} onChange={(e) => setShooter(e.target.value)} className="rounded-xl border-2 border-slate-300 px-2 py-3 text-sm font-bold"><option value="">Shooter…</option>{shooterList.map((p) => <option key={p.memberId} value={p.memberId}>{p.displayName}</option>)}</select>
-                <select aria-label="Goalkeeper" value={keeper} onChange={(e) => setKeeper(e.target.value)} className="rounded-xl border-2 border-slate-300 px-2 py-3 text-sm font-bold"><option value="">Goalkeeper…</option>{keeperList.map((p) => <option key={p.memberId} value={p.memberId}>{p.displayName}</option>)}</select>
-                <button disabled={!shooter || busy} onClick={() => void shoot(true)} className="rounded-xl bg-emerald-600 px-3 py-4 text-sm font-black text-white disabled:opacity-40">Scored</button>
-                <button disabled={!shooter || busy} onClick={() => void shoot(false)} className="rounded-xl bg-slate-700 px-3 py-4 text-sm font-black text-white disabled:opacity-40">Missed or saved</button>
-              </div>
-            </>
-          )}
-          {shots.length > 0 && (
-            <>
-              <ul className="mt-2 text-xs text-slate-600">{shots.map((s) => <li key={s.eventId}>{s.kind === "shootout_goal" ? "Scored" : "Missed"}: {nameOf(s.memberId)} ({teamName(s.teamId)})</li>)}</ul>
-              <button onClick={() => void undoLast()} disabled={busy} className="mt-1 text-xs font-bold text-red-700 underline">Undo last shot</button>
-            </>
-          )}
-          {state.issues.length > 0 && <p className="mt-2 text-xs font-semibold text-amber-800">{state.issues[0]}</p>}
+          <p className="text-sm font-black text-slate-900">Level at full time: shootout {ctx.homeTeamName} {state.scores.home} – {state.scores.away} {ctx.awayTeamName}</p>
+          {state.complete && <p className="mt-1 text-sm font-bold text-emerald-700">{teamName(state.winnerTeamId)} win the shootout.</p>}
+          <Link href={`${shootoutHref}`} className="mt-2 block rounded-xl bg-slate-900 px-3 py-3 text-center text-sm font-black text-white">{shots.length > 0 ? (state.complete ? "Open the shootout" : `Continue the shootout (${shots.length} shots)`) : "Go to the shootout"}</Link>
         </div>
       )}
 

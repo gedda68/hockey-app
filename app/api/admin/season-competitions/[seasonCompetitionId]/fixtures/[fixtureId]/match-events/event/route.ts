@@ -82,15 +82,24 @@ export async function POST(request: NextRequest, { params }: Params) {
       if (absent) return NextResponse.json({ error: "That player is not in the match line-up for this team, so they can't have events." }, { status: 400 });
     }
 
-    // A bonus attempt is against the goalkeeper on the field for the defending team.
-    if (event.kind === "bonus_goal" || event.kind === "bonus_miss") {
+    // A bonus attempt is against the goalkeeper on the field for the defending team; an after-game shootout shot is against either of its (up to two) keepers.
+    const isBonus = event.kind === "bonus_goal" || event.kind === "bonus_miss";
+    if (isBonus || event.kind === "shootout_goal" || event.kind === "shootout_miss") {
       const defTeam = event.teamId === home ? away : home;
       const defLineup = await db.collection(FIXTURE_LINEUPS_COLLECTION).findOne({ fixtureId, teamId: defTeam }, { projection: { players: 1 } });
       const players = (defLineup?.players ?? []) as LineupPlayerRow[];
-      if (lineupKeepers(players).length === 0) return NextResponse.json({ error: "The other team has no goalkeeper in its match line-up, so the attempt can't be recorded. Add the line-up first." }, { status: 400 });
-      const onField = keeperOnField(players, fixture.keeperOnField?.[defTeam]);
-      if (event.goalkeeperMemberId && event.goalkeeperMemberId !== onField) return NextResponse.json({ error: "The attempt is against the goalkeeper on the field. Change who is in goal first if the keepers swapped." }, { status: 400 });
-      event.goalkeeperMemberId = onField;
+      const keepers = lineupKeepers(players);
+      if (keepers.length === 0) return NextResponse.json({ error: "The other team has no goalkeeper in its match line-up, so this can't be recorded. Add the line-up first." }, { status: 400 });
+      if (isBonus) {
+        const onField = keeperOnField(players, fixture.keeperOnField?.[defTeam]);
+        if (event.goalkeeperMemberId && event.goalkeeperMemberId !== onField) return NextResponse.json({ error: "The attempt is against the goalkeeper on the field. Change who is in goal first if the keepers swapped." }, { status: 400 });
+        event.goalkeeperMemberId = onField;
+      } else {
+        const gk = event.goalkeeperMemberId ?? (keepers.length === 1 ? keepers[0] : null);
+        if (!gk) return NextResponse.json({ error: "Say which goalkeeper faced the shot." }, { status: 400 });
+        if (!keepers.includes(gk)) return NextResponse.json({ error: "That isn't one of the other team's goalkeepers in its match line-up." }, { status: 400 });
+        event.goalkeeperMemberId = gk;
+      }
     }
 
     // Add it only if no event with this id is already there, so a repeat send changes nothing.

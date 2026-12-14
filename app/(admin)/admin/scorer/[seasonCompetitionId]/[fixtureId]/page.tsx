@@ -1,8 +1,10 @@
 // The phone scorer screen for a league match. The screen itself is shared with rep tournament games.
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useParams } from "next/navigation";
+import type { ScorerEvent } from "@/lib/scoring/scorerRules";
 import ScorerScreen, { type Ctx } from "@/components/admin/scorer/ScorerScreen";
 
 /** Which goalkeeper is in goal now. Shown when a team named two keepers; a bonus attempt faces the one on the field. */
@@ -44,6 +46,18 @@ function KeeperInGoal({ ctx, base, reload }: { ctx: Ctx; base: string; reload: (
   );
 }
 
+/** A level game can go to the after-game shootout on its own screen. */
+function ShootoutLink({ score, events, href }: { score: { home: number; away: number }; events: ScorerEvent[]; href: string }) {
+  const shots = events.filter((e) => e.kind === "shootout_goal" || e.kind === "shootout_miss").length;
+  if (score.home !== score.away || events.length === 0) return null;
+  return (
+    <div className="mx-auto mt-3 max-w-3xl rounded-2xl border border-slate-200 bg-white p-3">
+      <p className="text-sm font-black text-slate-900">Level at full time</p>
+      <Link href={href} className="mt-2 block rounded-xl bg-slate-900 px-3 py-3 text-center text-sm font-black text-white">{shots > 0 ? `Continue the shootout (${shots} shots so far)` : "Go to the shootout"}</Link>
+    </div>
+  );
+}
+
 export default function ScorerMatchPage() {
   const { seasonCompetitionId, fixtureId } = useParams<{ seasonCompetitionId: string; fixtureId: string }>();
   const base = `/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}/fixtures/${encodeURIComponent(fixtureId)}`;
@@ -55,7 +69,7 @@ export default function ScorerMatchPage() {
       storeKey={`scorer:${fixtureId}`}
       backHref="/admin/scorer"
       suggestions
-      renderExtra={({ ctx, reload }) => <KeeperInGoal ctx={ctx} base={base} reload={reload} />}
+      renderExtra={({ ctx, events, score, reload }) => (<><KeeperInGoal ctx={ctx} base={base} reload={reload} /><ShootoutLink score={score} events={events} href={`/admin/scorer/${encodeURIComponent(seasonCompetitionId)}/${encodeURIComponent(fixtureId)}/shootout`} /></>)}
     />
   );
 }
