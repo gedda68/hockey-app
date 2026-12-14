@@ -2,7 +2,7 @@
 // umpired, technical official. Each role is a pill on the person's page with its own seasons and matches. Built from the
 // player/staff side (team sheets) and the official side (match appointments), and only for people who are already
 // findable on the site or who have a published appointment.
-import { isNamable, loadRepHistory, loadPersonStats, hasStats, type RepEntry, type PersonStats } from "@/lib/people/repHistory";
+import { hasBio, loadRepHistory, loadPersonStats, hasStats, type RepEntry, type PersonStats } from "@/lib/people/repHistory";
 import type { Db } from "mongodb";
 import { memberPublicName } from "@/lib/data/matchPlayers";
 import { loadOfficialProfile, type OfficialMatch } from "@/lib/data/publicOfficial";
@@ -14,7 +14,7 @@ export interface PersonMatch { fixtureId: string; date: string | null; season: s
 export interface PersonSeasonRow { season: string; competition: string; team: string | null; matches: number }
 export interface PersonRole { key: string; label: string; total: number; seasons: PersonSeasonRow[]; matches: PersonMatch[] }
 export interface PersonTeamRow { season: string; level: "Club" | "Representative"; team: string; competition: string; role: string; matches: number }
-export interface PersonPageData { memberId: string; name: string; hasPlayerPage: boolean; years: string[]; roles: PersonRole[]; teams: PersonTeamRow[]; rep: RepEntry[]; stats: PersonStats | null }
+export interface PersonPageData { photo?: string; memberId: string; name: string; hasPlayerPage: boolean; years: string[]; roles: PersonRole[]; teams: PersonTeamRow[]; rep: RepEntry[]; stats: PersonStats | null }
 
 /** Pure: every team at every level, newest season first: club teams from the roles, then representative selections. */
 export function buildTeamHistory(roles: PersonRole[], rep: RepEntry[]): PersonTeamRow[] {
@@ -61,7 +61,8 @@ export async function loadPersonPage(db: Db, memberId: string, allowedClubIds: s
   const id = memberId.trim(); if (!id || id.length > 80) return null;
   const [player, official] = await Promise.all([loadPersonProfile(db, id, allowedClubIds, 2000), loadOfficialProfile(db, id)]);
   // A person picked for a representative team (and not a child, unknown age or protected) has a page even with no club matches.
-  const namable = await isNamable(db, id);
+  const access = await hasBio(db, id);
+  const namable = access.bio;
   const rep = namable ? await loadRepHistory(db, id) : [];
   if (!player && !official && !rep.length) return null;
   let name = player?.name ?? official?.name ?? "";
@@ -71,5 +72,5 @@ export async function loadPersonPage(db: Db, memberId: string, allowedClubIds: s
   const years = [...new Set(roles.flatMap((r) => r.matches.map((m) => m.season)).filter(Boolean))].sort().reverse();
   const stats = namable ? await loadPersonStats(db, id) : null;
   const allYears = [...new Set([...years, ...rep.map((r) => r.season)].filter(Boolean))].sort().reverse();
-  return { memberId: id, name, hasPlayerPage: !!player?.hasPlayerPage, years: allYears, roles, teams: buildTeamHistory(roles, rep), rep, stats: stats && (hasStats(stats.thisYear) || hasStats(stats.allTime)) ? stats : null };
+  return { photo: access.photo, memberId: id, name, hasPlayerPage: !!player?.hasPlayerPage, years: allYears, roles, teams: buildTeamHistory(roles, rep), rep, stats: stats && (hasStats(stats.thisYear) || hasStats(stats.allTime)) ? stats : null };
 }

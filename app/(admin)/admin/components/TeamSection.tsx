@@ -96,9 +96,6 @@ export default function TeamSection({
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2">
 <OriginBadge origin={player.origin} fallbackName={player.club} />
-{player.playerId && (
-<a href={`/competitions/people/${encodeURIComponent(player.playerId)}`} target="_blank" rel="noreferrer" className="text-[10px] font-black uppercase tracking-wider text-blue-600 hover:underline" onMouseDown={(e) => e.stopPropagation()}>Public bio</a>
-)}
 </div>
                   </div>
                 </div>

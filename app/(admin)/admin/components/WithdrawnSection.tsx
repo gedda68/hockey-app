@@ -71,9 +71,6 @@ export default function WithdrawnSection({
                   <span className="opacity-70 grayscale">
                     <OriginBadge origin={player.origin} fallbackName={player.club} />
                   </span>
-                  {player.playerId && (
-                    <a href={`/competitions/people/${encodeURIComponent(player.playerId)}`} target="_blank" rel="noreferrer" className="text-[10px] font-black uppercase tracking-wider text-blue-600 hover:underline" onMouseDown={(e) => e.stopPropagation()}>Public bio</a>
-                  )}
                 </div>
               </div>
             </div>
