@@ -29,12 +29,21 @@ async function POST_handler(request: NextRequest, { params }: Params) {
   const isHome = event.teamId === fixture.homeEntryId;
   if (!isHome && event.teamId !== fixture.awayEntryId) return NextResponse.json({ error: "That event is for a team that isn't in this game." }, { status: 400 });
   const own = isHome ? homeSquad : awaySquad;
-  const other = isHome ? awaySquad : homeSquad;
   if (!isTeamEvent(event.kind)) {
     if (!own.includes(event.memberId)) return NextResponse.json({ error: "That player isn't in this team's tournament squad." }, { status: 400 });
     if (event.assistMemberId && !own.includes(event.assistMemberId)) return NextResponse.json({ error: "The assist must go to a player in the same squad." }, { status: 400 });
   }
-  if (event.goalkeeperMemberId && !other.includes(event.goalkeeperMemberId)) return NextResponse.json({ error: "That goalkeeper isn't in the other team's squad." }, { status: 400 });
+  // Each team has 1 or 2 goalkeepers. A bonus attempt is against the keeper on the field; an after-game shootout shot against either of them.
+  const defKeepers = isHome ? g.awayKeepers : g.homeKeepers;
+  const defOnField = isHome ? g.awayOnField : g.homeOnField;
+  if (event.kind === "bonus_goal" || event.kind === "bonus_miss" || event.kind === "shootout_goal" || event.kind === "shootout_miss") {
+    if (!defKeepers.length) return NextResponse.json({ error: "Set each team's goalkeepers first (at least one a team)." }, { status: 400 });
+    const gk = event.goalkeeperMemberId ?? (event.kind.startsWith("bonus") ? defOnField : null);
+    if (!gk) return NextResponse.json({ error: "Say which goalkeeper faced it." }, { status: 400 });
+    if (!defKeepers.includes(gk)) return NextResponse.json({ error: "That isn't one of the other team's goalkeepers." }, { status: 400 });
+    if (event.kind.startsWith("bonus") && gk !== defOnField) return NextResponse.json({ error: "A bonus attempt is against the goalkeeper who is on the field." }, { status: 400 });
+    event.goalkeeperMemberId = gk;
+  }
   const bonusError = bonusAttemptError(tournament.bonusGoal === true, event, (fixture.matchEvents as never[] | undefined) ?? []);
   if (bonusError) return NextResponse.json({ error: bonusError }, { status: 400 });
 
@@ -42,7 +51,7 @@ async function POST_handler(request: NextRequest, { params }: Params) {
   const mark = isTeamEvent(event.kind) ? [] : [event.memberId, ...(event.assistMemberId ? [event.assistMemberId] : [])];
   const res = await db.collection("rep_tournament_fixtures").updateOne(
     { fixtureId, tournamentId: fixture.tournamentId, "matchEvents.eventId": { $ne: event.eventId } },
-    { $push: { matchEvents: event } as never, ...(mark.length ? { $addToSet: { playerIds: { $each: mark }, [sideField]: { $each: mark } } as never } : {}), $set: { liveScored: true, updatedAt: new Date().toISOString(), updatedBy: g.userId } },
+    { $push: { matchEvents: event } as never, ...(mark.length ? { $addToSet: { playerIds: { $each: mark }, [sideField]: { $each: mark } } as never } : {}), $set: { liveScored: true, confirmations: {}, updatedAt: new Date().toISOString(), updatedBy: g.userId } },
   );
   return NextResponse.json({ ok: true, duplicate: res.matchedCount === 0, eventId: event.eventId });
 }
@@ -61,7 +70,7 @@ async function DELETE_handler(request: NextRequest, { params }: Params) {
   const res = await g.db.collection("rep_tournament_fixtures").updateOne(
     { fixtureId, tournamentId: g.fixture.tournamentId, "matchEvents.eventId": eventId },
     // Taking a goal back also takes back its bonus attempt. Players stay marked as having played.
-    { $pull: { matchEvents: { $or: [{ eventId }, { forEventId: eventId }] } } as never, $set: { updatedAt: new Date().toISOString(), updatedBy: g.userId } },
+    { $pull: { matchEvents: { $or: [{ eventId }, { forEventId: eventId }] } } as never, $set: { confirmations: {}, updatedAt: new Date().toISOString(), updatedBy: g.userId } },
   );
   return NextResponse.json({ ok: true, removed: res.matchedCount > 0 });
 }

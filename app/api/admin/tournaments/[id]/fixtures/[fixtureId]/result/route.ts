@@ -51,6 +51,8 @@ const BodySchema = z
     }),
     status: FixtureResultStatusSchema.optional(),
     setMatchStatusCompleted: z.boolean().optional(),
+    /** A game scored live is finalised once both teams have checked its details; an administrator can finalise without that, with a reason. */
+    confirmationOverride: z.string().trim().min(5).max(300).optional(),
     correctionReason: z.string().max(2000).optional(),
     replayOfFixtureId: z.string().min(1).nullable().optional(),
     /** A level knockout match settled on a shootout: goals from the first round, then sudden-death pairs. */
@@ -97,6 +99,12 @@ export async function PATCH(
     }
 
     const requiresApproval = Boolean(tournament.resultApprovalRequired);
+    if (fixture.liveScored === true) {
+      const c = (fixture.confirmations ?? {}) as { home?: unknown; away?: unknown };
+      if (!(c.home && c.away) && !body.confirmationOverride) {
+        return NextResponse.json({ error: "Both teams need to check the game's details before it is finalised. A manager, coach or another person from each team confirms them on the scoring screen.", code: "needs_confirmation" }, { status: 409 });
+      }
+    }
     const perms = user.permissions as string[];
     const hasApprovePermission =
       perms.includes("results.approve") || perms.includes("selection.manage");
@@ -200,6 +208,7 @@ export async function PATCH(
 
     const nowIso = new Date().toISOString();
     const $set: Record<string, unknown> = {
+      ...(fixture.liveScored === true && body.confirmationOverride ? { confirmationOverride: { reason: body.confirmationOverride, by: user.userId, at: new Date().toISOString() } } : {}),
       result: mergedResult,
       resultStatus: nextStatus,
       ...(shootoutDetail ? { shootoutDetail } : {}),

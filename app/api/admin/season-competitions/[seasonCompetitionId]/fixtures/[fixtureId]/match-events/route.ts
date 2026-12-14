@@ -13,6 +13,7 @@ import {
   requirePermission,
   requireResourceAccess,
 } from "@/lib/auth/middleware";
+import { bonusListError } from "@/lib/competitions/bonusGoal";
 import { PatchMatchEventsBodySchema } from "@/lib/db/schemas/leagueFixture.schema";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import {
@@ -87,6 +88,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         );
       }
     }
+
+    // The optional bonus goal rule: set when the league is set up, or switched on later.
+    const bonusError = bonusListError(sc.bonusGoal === true, normalized as never[]);
+    if (bonusError) return NextResponse.json({ error: bonusError }, { status: 400 });
 
     // Finals: a shootout only applies when the game's draw rule is a shootout, and it must follow the shootout rules.
     const fin = fixture.matchLevel === "finals" ? (fixture.finals as { tiebreak?: string; discipline?: string } | undefined) : undefined;

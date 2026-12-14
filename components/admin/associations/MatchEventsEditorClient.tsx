@@ -1,5 +1,6 @@
 "use client";
 
+import BonusGoalSwitch from "@/components/admin/BonusGoalSwitch";
 import { CARD_DURATIONS, hasDuration, isCard, isTeamEvent } from "@/lib/competitions/eventKinds";
 import { formatFixtureLabel } from "@/lib/competitions/fixtureLabel";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,6 +19,8 @@ const KIND_OPTIONS: { value: FixtureMatchEventKind; label: string }[] = [
   { value: "goal", label: "Field goal" },
   { value: "penalty_stroke_goal", label: "Penalty stroke (goal)" },
   { value: "penalty_stroke_miss", label: "Penalty stroke (miss)" },
+  { value: "bonus_goal", label: "Bonus goal (scored)" },
+  { value: "bonus_miss", label: "Bonus attempt (missed)" },
   { value: "shootout_goal", label: "Shootout (goal)" },
   { value: "shootout_miss", label: "Shootout (miss)" },
   { value: "gk_save", label: "GK save" },
@@ -41,6 +44,8 @@ type Context = {
   awayTeamName: string;
   homeRoster: RosterOpt[];
   awayRoster: RosterOpt[];
+  /** The optional bonus goal rule is on for this competition. */
+  bonusGoal?: boolean;
   matchEvents: Array<{
     eventId?: string;
     kind: FixtureMatchEventKind;
@@ -48,6 +53,8 @@ type Context = {
     memberId: string;
     assistMemberId?: string | null;
     goalkeeperMemberId?: string | null;
+    origin?: "field" | "penalty_corner" | null;
+    forEventId?: string | null;
     outcome?: PenaltyCornerOutcome | null;
     durationMinutes?: number | null;
     reason?: string | null;
@@ -61,7 +68,7 @@ type Row = Context["matchEvents"][number] & { eventId: string };
 
 function emptyRow(homeTeamId: string): Row {
   return {
-    eventId: "",
+    eventId: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `ev-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
     kind: "goal",
     teamId: homeTeamId,
     memberId: "",
@@ -250,9 +257,10 @@ export default function MatchEventsEditorClient({
       if (patch.kind && patch.kind !== "goal") {
         cur.assistMemberId = null;
       }
-      if (patch.kind && !patch.kind.startsWith("shootout")) {
+      if (patch.kind && !patch.kind.startsWith("shootout") && !patch.kind.startsWith("bonus")) {
         cur.goalkeeperMemberId = null;
       }
+      if (patch.kind && !patch.kind.startsWith("bonus")) cur.forEventId = null;
       if (patch.kind && !hasDuration(patch.kind)) cur.durationMinutes = null;
       if (patch.kind && !isCard(patch.kind)) cur.reason = null;
       if (patch.kind && patch.kind !== "penalty_corner") cur.outcome = null;
@@ -286,7 +294,9 @@ export default function MatchEventsEditorClient({
           durationMinutes: hasDuration(r.kind) ? r.durationMinutes ?? null : undefined,
           reason: isCard(r.kind) ? r.reason?.trim() || null : undefined,
           assistMemberId: r.kind === "goal" ? r.assistMemberId ?? null : undefined,
-          goalkeeperMemberId: r.kind.startsWith("shootout") ? r.goalkeeperMemberId ?? null : undefined,
+          goalkeeperMemberId: r.kind.startsWith("shootout") || r.kind.startsWith("bonus") ? r.goalkeeperMemberId ?? null : undefined,
+          origin: r.kind === "goal" || r.kind.startsWith("penalty_stroke") ? r.origin ?? undefined : undefined,
+          forEventId: r.kind.startsWith("bonus") ? r.forEventId ?? null : undefined,
           period: r.period ?? null,
           minute: r.minute ?? null,
           notes: r.notes ?? null,
@@ -362,6 +372,10 @@ export default function MatchEventsEditorClient({
           </label>
         </div>
 
+        {seasonCompetitionId && (
+          <div className="mt-4"><BonusGoalSwitch url={`/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}`} /></div>
+        )}
+
         <label className="mt-4 flex items-center gap-2 text-sm font-bold text-slate-700">
           <input
             type="checkbox"
@@ -414,17 +428,21 @@ export default function MatchEventsEditorClient({
                       <td className="py-2 pr-2">
                         <select
                           className="w-full max-w-[10rem] rounded border border-slate-300 px-1 py-1"
-                          value={row.kind === "goal" && /penalty corner/i.test(row.notes ?? "") ? "goal_pc" : row.kind}
+                          value={row.kind === "goal" && /penalty corner/i.test(row.notes ?? "") ? "goal_pc" : row.kind === "penalty_stroke_goal" && row.origin === "penalty_corner" ? "stroke_pc" : row.kind}
                           onChange={(e) =>
                             e.target.value === "goal_pc"
-                              ? updateRow(i, { kind: "goal", notes: "Penalty corner" })
-                              : updateRow(i, {
-                                  kind: e.target.value as FixtureMatchEventKind,
-                                  ...(row.kind === "goal" && /penalty corner/i.test(row.notes ?? "") ? { notes: null } : {}),
-                                })
+                              ? updateRow(i, { kind: "goal", notes: "Penalty corner", origin: "penalty_corner" })
+                              : e.target.value === "stroke_pc"
+                                ? updateRow(i, { kind: "penalty_stroke_goal", origin: "penalty_corner" })
+                                : updateRow(i, {
+                                    kind: e.target.value as FixtureMatchEventKind,
+                                    // With the bonus rule on, say where a goal came from: open play unless chosen otherwise.
+                                    origin: ctx?.bonusGoal && (e.target.value === "goal" || e.target.value === "penalty_stroke_goal") ? "field" : e.target.value === "goal" || e.target.value.startsWith("penalty_stroke") ? row.origin ?? null : null,
+                                    ...(row.kind === "goal" && /penalty corner/i.test(row.notes ?? "") ? { notes: null } : {}),
+                                  })
                           }
                         >
-                          {[KIND_OPTIONS[0], { value: "goal_pc", label: "Penalty corner (goal)" }, ...KIND_OPTIONS.slice(1)].map((o) => (
+                          {[KIND_OPTIONS[0], { value: "goal_pc", label: "Penalty corner (goal)" }, ...KIND_OPTIONS.slice(1, 2), ...(ctx?.bonusGoal ? [{ value: "stroke_pc", label: "Penalty stroke (goal, from corner)" }] : []), ...KIND_OPTIONS.slice(2)].filter((o) => ctx?.bonusGoal || !o.value.startsWith("bonus")).map((o) => (
                             <option key={o.value} value={o.value}>
                               {o.label}
                             </option>
@@ -537,7 +555,26 @@ export default function MatchEventsEditorClient({
                               </option>
                             ))}
                           </select>
-                        ) : row.kind.startsWith("shootout") ? (
+                        ) : row.kind.startsWith("shootout") || row.kind.startsWith("bonus") ? (
+                          <div className="space-y-1">
+                          {row.kind.startsWith("bonus") && (
+                            <select
+                              className="w-full max-w-[12rem] rounded border border-violet-300 px-1 py-1"
+                              title="The goal this attempt follows"
+                              value={row.forEventId ?? ""}
+                              onChange={(e) => {
+                                const g = rows.find((r) => r.eventId === e.target.value);
+                                updateRow(i, { forEventId: e.target.value || null, ...(g ? { teamId: g.teamId, memberId: g.memberId } : {}) });
+                              }}
+                            >
+                              <option value="">Follows which goal…</option>
+                              {rows.filter((r) => (r.kind === "goal" || r.kind === "penalty_stroke_goal") && r.origin === "field" && r.eventId).map((r) => (
+                                <option key={r.eventId} value={r.eventId}>
+                                  {[...(ctx?.homeRoster ?? []), ...(ctx?.awayRoster ?? [])].find((p) => p.memberId === r.memberId)?.displayName ?? r.memberId}{r.minute != null ? ` (${r.minute}')` : ""}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                           <select
                             className="w-full max-w-[12rem] rounded border border-slate-300 px-1 py-1"
                             title="Goalkeeper faced"
@@ -553,6 +590,7 @@ export default function MatchEventsEditorClient({
                               </option>
                             ))}
                           </select>
+                          </div>
                         ) : (
                           <span className="text-slate-400">—</span>
                         )}

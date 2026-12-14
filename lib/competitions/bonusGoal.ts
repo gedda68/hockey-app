@@ -34,6 +34,15 @@ export function bonusAttemptError(rule: boolean, ev: E, existing: E[]): string |
   return null;
 }
 
+/** Checks a whole list of events (the whole-list editor): every bonus attempt must follow an eligible goal, once. */
+export function bonusListError(rule: boolean, events: E[]): string | null {
+  for (const ev of events) {
+    const err = bonusAttemptError(rule, ev, events.filter((x) => x !== ev));
+    if (err) return err;
+  }
+  return null;
+}
+
 /** Stats for the score sheet. */
 export function bonusSummary(events: E[]): { goals: number; misses: number } {
   return { goals: events.filter((e) => e.kind === "bonus_goal").length, misses: events.filter((e) => e.kind === "bonus_miss").length };
