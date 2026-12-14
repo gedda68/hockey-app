@@ -109,6 +109,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       awayRoster: away,
       matchEvents: fixture.matchEvents ?? [],
       bonusGoal: sc.bonusGoal === true,
+      resultStatus: fixture.resultStatus ?? null,
       homeKeeperOnField: keeperOnField(playersByTeam.get(homeTeamId), fixture.keeperOnField?.[homeTeamId]),
       awayKeeperOnField: keeperOnField(playersByTeam.get(awayTeamId), fixture.keeperOnField?.[awayTeamId]),
       finals: fixture.matchLevel === "finals" ? { tiebreak: fixture.finals?.tiebreak ?? "shootout", discipline: fixture.finals?.discipline ?? "field", shooters: takersFor(sc.knockoutTieBreak, fixture.finals?.discipline) } : null,
