@@ -30,6 +30,7 @@ import {
   FixtureLineupPlayerSchema,
   FixtureLineupStaffSchema,
 } from "@/lib/db/schemas/fixtureLineup.schema";
+import { startingKeeperProblem } from "@/lib/competitions/matchLineup";
 import { lineupEditWindow, type LineupActor } from "@/lib/lineups/lineupLock";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { dayInZone } from "@/lib/member/availability";
@@ -199,6 +200,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
     const startMs = fixture.scheduledStart ? new Date(String(fixture.scheduledStart)).getTime() : NaN;
     const badSquad = squadProblem(body.players, { started: (Number.isFinite(startMs) && Date.now() >= startMs) || ["live", "in_progress", "completed", "final"].includes(String(fixture.status ?? "")), previousCount: Array.isArray(before?.players) ? before.players.length : undefined, rules: squadRulesOf(scDoc as never) });
     if (badSquad) return NextResponse.json({ error: badSquad }, { status: 400 });
+    const noStartKeeper = startingKeeperProblem(body.players);
+    if (noStartKeeper) return NextResponse.json({ error: noStartKeeper }, { status: 400 });
     if (new Set(body.players.map((x) => x.memberId)).size !== body.players.length) {
       return NextResponse.json({ error: "A player is listed twice" }, { status: 400 });
     }

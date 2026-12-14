@@ -11,7 +11,7 @@ import {
 } from "@/lib/auth/middleware";
 import { buildRosterOptionsForTeams } from "@/lib/competitions/matchEventRoster";
 import { memberDisplayName } from "@/lib/competitions/playerSeasonStats";
-import { playedOptions, type LineupPlayerRow } from "@/lib/competitions/matchLineup";
+import { keeperOnField, playedOptions, type LineupPlayerRow } from "@/lib/competitions/matchLineup";
 import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
 
 type Params = {
@@ -109,6 +109,8 @@ export async function GET(request: NextRequest, { params }: Params) {
       awayRoster: away,
       matchEvents: fixture.matchEvents ?? [],
       bonusGoal: sc.bonusGoal === true,
+      homeKeeperOnField: keeperOnField(playersByTeam.get(homeTeamId), fixture.keeperOnField?.[homeTeamId]),
+      awayKeeperOnField: keeperOnField(playersByTeam.get(awayTeamId), fixture.keeperOnField?.[awayTeamId]),
       finals: fixture.matchLevel === "finals" ? { tiebreak: fixture.finals?.tiebreak ?? "shootout", discipline: fixture.finals?.discipline ?? "field", shooters: takersFor(sc.knockoutTieBreak, fixture.finals?.discipline) } : null,
     });
   } catch (error: unknown) {
