@@ -3,8 +3,9 @@ import type { Db } from "mongodb";
 import { guardianIdsFor, isMinor } from "@/lib/access/guardians";
 import { notifyMember } from "@/lib/exemptions/notify";
 import { notFinancial } from "@/lib/teams/financialCheck";
+import { unavailableOnDay } from "@/lib/member/availabilityLookup";
 import { clubRefsUnder, descendantAssociationIds } from "@/lib/surveys/audience";
-import { addPlayers, cutAt, eligibilityProblem, type Pool, type PoolPlayer, type R } from "@/lib/squads/rules";
+import { addPlayers, cutAt, eligibilityProblem, type Pick, type Pool, type PoolPlayer, type R } from "@/lib/squads/rules";
 
 export const POOLS = "squad_pools";
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -84,4 +85,24 @@ export async function tellStage(db: Db, pool: Pool, index: number): Promise<void
   const cut = cutAt(pool, index);
   await tell(db, st.memberIds, { key: `${pool.poolId}:s${index}:in`, title: `${pool.name}: you're through`, message: `You're in ${st.name} for ${pool.name}.` });
   if (cut.length) await tell(db, cut, { key: `${pool.poolId}:s${index}:out`, title: `${pool.name}: selection result`, message: `Thank you for taking part in ${pool.name}. You haven't been selected for ${st.name}.` });
+}
+
+const plusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** Of these people, who has marked themselves unavailable on the Saturday or Sunday of the week starting `weekOf` (a Monday). */
+export async function unavailableForWeek(db: Db, memberIds: string[], weekOf: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(weekOf)) return out;
+  for (const day of [plusDays(weekOf, 5), plusDays(weekOf, 6)]) {
+    for (const [id, e] of await unavailableOnDay(db, memberIds, day)) if (!out.has(id)) out.set(id, e.note || "Marked unavailable");
+  }
+  return out;
+}
+
+/** Tells the players and the reserves of teams that have just been named. Reserves are told they are on call. */
+export async function tellWeek(db: Db, pool: Pool, picks: Pick[]): Promise<void> {
+  for (const k of picks) {
+    await tell(db, k.memberIds, { key: `${pool.poolId}:${k.weekOf}:${k.teamName}`, title: `${pool.name}: team selected`, message: `You're picked for ${k.teamName}, week of ${k.weekOf}.` });
+    if (k.reserveIds?.length) await tell(db, k.reserveIds, { key: `${pool.poolId}:${k.weekOf}:${k.teamName}:r`, title: `${pool.name}: reserve`, message: `You're a reserve for ${k.teamName}, week of ${k.weekOf}. Please keep the weekend free in case you're needed.` });
+  }
 }

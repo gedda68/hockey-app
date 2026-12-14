@@ -18,7 +18,7 @@ export type Purpose = "rep" | "training";
 export type StageKind = "pool" | "cut" | "final";
 export interface PoolPlayer { memberId: string; name: string; keeper: boolean; dateOfBirth?: string | null; gender?: string | null }
 export interface Stage { index: number; name: string; kind: StageKind; maxSize: number | null; memberIds: string[]; confirmedAt?: string }
-export interface Pick { pickId: string; teamName: string; teamId?: string; weekOf: string; memberIds: string[]; note?: string; at: string }
+export interface Pick { pickId: string; teamName: string; teamId?: string; weekOf: string; memberIds: string[]; /** Reserves for the week: on call, not in the team. */ reserveIds?: string[]; /** "draft" is a work in progress; "named" has been checked against the team rules and the players told. Older picks have none and count as named. */ status?: "draft" | "named"; note?: string; at: string }
 export interface Pool {
   poolId: string; scopeType: "association" | "club"; scopeId: string; scopeName?: string; name: string; purpose: Purpose; season: number;
   ageGroup?: string; gender?: "male" | "female" | null; tournamentId?: string; status: "active" | "closed";
@@ -162,4 +162,65 @@ export function cutAt(p: Pool, stageIndex: number): string[] {
   if (stageIndex <= 0) return [];
   const prev = p.stages[stageIndex - 1].memberIds, now = new Set(p.stages[stageIndex].memberIds);
   return prev.filter((id) => !now.has(id));
+}
+
+// ── Drag and drop boards ──────────────────────────────────────────────────────────────────────────────────────
+
+/** Who is in the current stage of a rep squad, after a drag between "still in" and "cut". Only before the stage is confirmed. */
+export function setStageMembers(p: Pool, ids: string[]): R {
+  const c = open(p); if (c) return fail(c);
+  const st = current(p);
+  if (st.confirmedAt) return fail("This stage is confirmed. Start the next stage to change who is in the squad.");
+  const allowed = new Set(st.index === 0 ? p.players.map((x) => x.memberId) : p.stages[st.index - 1].memberIds);
+  const next = [...new Set(ids)];
+  if (next.some((id) => !allowed.has(id))) return fail("Only players from the earlier stage can be kept.");
+  if (st.maxSize !== null && next.length > st.maxSize) return fail(`This stage is limited to ${st.maxSize} players (that would make ${next.length}).`);
+  if (st.kind === "final" && next.length > MAX_TEAM) return fail(`A tournament squad has at most ${MAX_TEAM} players.`);
+  return { ok: true, pool: { ...p, stages: p.stages.map((s) => (s.index === st.index ? { ...s, memberIds: next } : s)) } };
+}
+
+export interface WeekTeam { teamName: string; teamId?: string; memberIds: string[]; reserveIds?: string[] }
+
+/** Why a team can't be named yet (named teams are a full side: 11 to the cap, with 1 or 2 goalkeepers), or null. */
+export function teamProblem(p: Pool, team: { teamName: string; memberIds: string[] }, cap: number = MAX_TEAM): string | null {
+  const n = team.memberIds.length, k = keepersIn(p, team.memberIds);
+  if (n < MIN_FINAL) return `${team.teamName} needs at least ${MIN_FINAL} players (it has ${n}).`;
+  if (n > cap) return `${team.teamName} can have at most ${cap} players (it has ${n}).`;
+  if (k < 1) return `${team.teamName} needs a goalkeeper.`;
+  if (k > MAX_KEEPERS) return `${team.teamName} can have at most ${MAX_KEEPERS} goalkeepers (it has ${k}).`;
+  return null;
+}
+
+/**
+ * The whole week's teams in one go (what a drag and drop board saves). As a draft any layout that obeys the hard limits is kept;
+ * naming also needs every team to be a full side and nobody unavailable. Replaces every earlier pick for that week.
+ */
+export function saveWeek(p: Pool, i: { weekOf: string; teams: WeekTeam[]; maxTeam?: unknown; maxReserves?: unknown; name: boolean; unavailable?: Set<string>; now: string }): R {
+  const c = open(p); if (c) return fail(c);
+  if (p.purpose !== "training") return fail("Teams are picked from training squads. Rep squads are narrowed by stages.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(i.weekOf)) return fail("Choose the week.");
+  const cap = parseMax(i.maxTeam); if (!cap.ok) return fail(cap.error);
+  const res = parseMax(i.maxReserves); if (!res.ok) return fail(res.error);
+  const limit = Math.min(cap.value ?? MAX_TEAM, MAX_TEAM);
+  const inSquad = new Set(current(p).memberIds), seen = new Set<string>(), names = new Set<string>(), people = byId(p);
+  const picks: Pick[] = [];
+  for (const [n, t] of i.teams.entries()) {
+    const teamName = t.teamName.trim().slice(0, 60);
+    if (!teamName) return fail("Name every team, for example Division 1.");
+    if (names.has(teamName.toLowerCase())) return fail(`There are two teams called ${teamName}.`);
+    names.add(teamName.toLowerCase());
+    const players = [...new Set(t.memberIds)], reserves = [...new Set(t.reserveIds ?? [])];
+    for (const id of [...players, ...reserves]) {
+      if (!inSquad.has(id)) return fail("Everyone picked must be in the squad.");
+      if (seen.has(id)) return fail(`${people.get(id)?.name ?? "A player"} is picked twice that week.`);
+      seen.add(id);
+      if (i.name && i.unavailable?.has(id)) return fail(`${people.get(id)?.name ?? "A player"} is unavailable that week.`);
+    }
+    if (players.length > limit) return fail(`${teamName} can have at most ${limit} players (it has ${players.length}).`);
+    if (keepersIn(p, players) > MAX_KEEPERS) return fail(`${teamName} can have at most ${MAX_KEEPERS} goalkeepers.`);
+    if (res.value !== null && reserves.length > res.value) return fail(`${teamName} can have at most ${res.value} reserves (it has ${reserves.length}).`);
+    if (i.name) { const why = teamProblem(p, { teamName, memberIds: players }, limit); if (why) return fail(why); }
+    picks.push({ pickId: `pk-${i.weekOf}-${n}`, teamName, ...(t.teamId ? { teamId: t.teamId } : {}), weekOf: i.weekOf, memberIds: players, reserveIds: reserves, status: i.name ? "named" : "draft", at: i.now });
+  }
+  return { ok: true, pool: { ...p, picks: [...p.picks.filter((x) => x.weekOf !== i.weekOf), ...picks] } };
 }
