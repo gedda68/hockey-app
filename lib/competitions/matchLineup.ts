@@ -44,3 +44,25 @@ export function playedOptions(
 export function playersToCheck(e: { kind: string; memberId?: string | null; assistMemberId?: string | null }): string[] {
   return [e.memberId, e.assistMemberId].filter((x): x is string => !!x);
 }
+
+/** Every named line-up needs a goalkeeper, and when a starting side is marked one of the starters must be a goalkeeper. */
+export function startingKeeperProblem(players: LineupPlayerRow[]): string | null {
+  const named = players.filter((p) => p?.memberId && p.didNotPlay !== true);
+  if (named.length === 0) return null;
+  const starters = named.filter((p) => p.started === true);
+  if (starters.length > 0 && !starters.some((p) => p.isGoalkeeper === true)) return "Choose a goalkeeper in the starting line-up.";
+  return null;
+}
+
+/** The goalkeepers named in a line-up (up to two), starter first. */
+export function lineupKeepers(players: LineupPlayerRow[] | null | undefined): string[] {
+  const gks = (players ?? []).filter((p) => p?.memberId && p.isGoalkeeper === true && p.didNotPlay !== true);
+  return [...gks.filter((p) => p.started === true), ...gks.filter((p) => p.started !== true)].map((p) => String(p.memberId));
+}
+
+/** Who is in goal now: the one chosen on the scorer screen if still a named keeper, otherwise the starting keeper. */
+export function keeperOnField(players: LineupPlayerRow[] | null | undefined, chosen?: string | null): string | null {
+  const keepers = lineupKeepers(players);
+  if (chosen && keepers.includes(chosen)) return chosen;
+  return keepers[0] ?? null;
+}
