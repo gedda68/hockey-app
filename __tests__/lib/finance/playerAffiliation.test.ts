@@ -23,3 +23,25 @@ describe("player affiliation counts", () => {
     expect(c.unknownAge).toBe(1);
   });
 });
+
+import { roleCounts } from "@/lib/finance/playerAffiliation";
+import { cleanRoleFees, defaultRoleFees, roleFeeCents, roleKindOf } from "@/lib/finance/affiliation";
+
+describe("role fees", () => {
+  it("recognises the charged roles and ignores the rest", () => {
+    expect(["role-coach", "role-head-coach", "role-team-manager", "role-physio", "role-umpire", "role-technical-official", "role-scorer"].map(roleKindOf)).toEqual(["coach", "coach", "manager", "physio", "umpire", "technical", "technical"]);
+    expect(["role-player", "role-volunteer", "role-club-member", "role-junior-player"].map(roleKindOf)).toEqual([null, null, null, null]);
+  });
+  it("counts non-players once per role, and never someone who also plays", () => {
+    const c = roleCounts([
+      reg("a", ["role-coach"]), reg("a", ["role-coach"]), reg("b", ["role-coach", "role-team-manager"]),
+      reg("c", ["role-player", "role-coach"]), reg("d", ["role-umpire"]), reg("e", ["role-volunteer"]), reg("f", ["role-physio"], "pending"),
+    ]);
+    expect(c).toEqual({ coach: 2, manager: 1, physio: 0, umpire: 1, technical: 0 });
+  });
+  it("starts every role at $20 and takes valid edits", () => {
+    expect(cleanRoleFees(undefined)).toEqual(defaultRoleFees());
+    expect(cleanRoleFees({ coachCents: 3000, umpireCents: -5, physioCents: "x" })).toMatchObject({ coachCents: 3000, umpireCents: 2000, physioCents: 2000 });
+    expect(roleFeeCents({ coach: 2, manager: 1, physio: 0, umpire: 1, technical: 0 }, { ...defaultRoleFees(), coachCents: 3000 })).toBe(6000 + 2000 + 2000);
+  });
+});
