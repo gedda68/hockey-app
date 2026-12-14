@@ -26,6 +26,10 @@ export type FixtureMatchEventKind =
   | "penalty_stroke_miss"
   | "shootout_goal"
   | "shootout_miss"
+  /** The extra goal won by the one-attempt scorer-v-keeper shootout that follows a field goal (optional "bonus goal" rule). */
+  | "bonus_goal"
+  /** The scorer missed (or the keeper saved) that one attempt. */
+  | "bonus_miss"
   | "green_card"
   | "yellow_card"
   | "red_card"

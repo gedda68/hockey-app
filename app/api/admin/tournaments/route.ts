@@ -172,6 +172,7 @@ async function POST_handler(request: NextRequest) {
       ...(body.ladderOrder ? { ladderOrder: body.ladderOrder } : {}),
       ...(body.knockoutTieBreak ? { knockoutTieBreak: body.knockoutTieBreak } : {}),
       resultApprovalRequired: Boolean(body.resultApprovalRequired),
+      bonusGoal: Boolean(body.bonusGoal),
       createdAt: now,
       updatedAt: now,
     };

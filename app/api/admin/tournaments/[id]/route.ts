@@ -244,6 +244,7 @@ export async function PUT(
       ...(body.pointsSystem !== undefined && { pointsSystem: body.pointsSystem }),
       ...(body.ladderOrder !== undefined && { ladderOrder: body.ladderOrder }),
       ...(body.knockoutTieBreak !== undefined && { knockoutTieBreak: body.knockoutTieBreak }),
+      ...(body.bonusGoal !== undefined && { bonusGoal: body.bonusGoal }),
       ...(body.resultApprovalRequired !== undefined && {
         resultApprovalRequired: body.resultApprovalRequired,
       }),
@@ -290,6 +291,7 @@ export async function PUT(
         brandingAssociationId: existing.brandingAssociationId,
         entryRules: existing.entryRules,
         resultApprovalRequired: existing.resultApprovalRequired,
+        bonusGoal: existing.bonusGoal ?? false,
         championEntryId: existing.championEntryId,
       },
       after: {
@@ -301,6 +303,7 @@ export async function PUT(
         brandingAssociationId: result?.brandingAssociationId,
         entryRules: result?.entryRules,
         resultApprovalRequired: result?.resultApprovalRequired,
+        bonusGoal: result?.bonusGoal ?? false,
         championEntryId: result?.championEntryId,
       },
     });

@@ -36,6 +36,8 @@ const UpdateSeasonCompetitionSchema = z.object({
   resultApprovalRequired:
     SeasonCompetitionSchema.shape.resultApprovalRequired.optional(),
   ladderRules: SeasonCompetitionSchema.shape.ladderRules.optional(),
+  /** The bonus goal rule can be switched on or off at any time, even after play has started. */
+  bonusGoal: z.boolean().optional(),
   knockoutTieBreak: KnockoutTieBreakSchema.optional(),
   logoUrl: z.union([z.string().max(2048), z.null()]).optional(),
   displayName: z.union([z.string().max(160), z.null()]).optional(),
@@ -149,6 +151,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
     if (validated.resultApprovalRequired !== undefined)
       update.resultApprovalRequired = validated.resultApprovalRequired;
+    if (validated.bonusGoal !== undefined) update.bonusGoal = validated.bonusGoal;
     if (validated.ladderRules !== undefined || validated.knockoutTieBreak !== undefined) {
       const order = validLadderOrder(validated.ladderRules?.tieBreakers ?? existing.ladderRules?.tieBreakers);
       if (!order.ok) return NextResponse.json({ error: order.error }, { status: 400 });
@@ -234,6 +237,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         status: existing.status,
         divisions: existing.divisions,
         resultApprovalRequired: existing.resultApprovalRequired,
+        bonusGoal: existing.bonusGoal ?? false,
         ladderRules: existing.ladderRules,
         logoUrl: (existing as { logoUrl?: unknown }).logoUrl,
         displayName: (existing as { displayName?: unknown }).displayName,
@@ -248,6 +252,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         status: updated?.status,
         divisions: updated?.divisions,
         resultApprovalRequired: updated?.resultApprovalRequired,
+        bonusGoal: updated?.bonusGoal ?? false,
         ladderRules: updated?.ladderRules,
         logoUrl: (updated as { logoUrl?: unknown } | null)?.logoUrl,
         displayName: (updated as { displayName?: unknown } | null)?.displayName,

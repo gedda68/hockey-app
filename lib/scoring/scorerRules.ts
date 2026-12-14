@@ -11,6 +11,11 @@ export type ScorerEvent = {
   memberId: string;
   assistMemberId?: string | null;
   outcome?: PenaltyCornerOutcome | null;
+  /** Goals and penalty strokes: "field" (open play) or "penalty_corner". */
+  origin?: "field" | "penalty_corner" | null;
+  /** Bonus attempts: the goal this follows, and the keeper faced. */
+  forEventId?: string | null;
+  goalkeeperMemberId?: string | null;
   /** Green and yellow cards: minutes off the field. */
   durationMinutes?: number | null;
   /** Cards: why it was given. */
@@ -20,8 +25,8 @@ export type ScorerEvent = {
   notes?: string | null;
 };
 
-/** Goals that count towards the score (shootout goals are kept apart). */
-const SCORING_KINDS: FixtureMatchEventKind[] = ["goal", "penalty_stroke_goal"];
+/** Goals that count towards the score, including a bonus goal (shootout goals are kept apart). */
+const SCORING_KINDS: FixtureMatchEventKind[] = ["goal", "penalty_stroke_goal", "bonus_goal"];
 
 export function scoreFromEvents(events: Pick<ScorerEvent, "kind" | "teamId">[], homeTeamId: string, awayTeamId: string): { home: number; away: number } {
   let home = 0;

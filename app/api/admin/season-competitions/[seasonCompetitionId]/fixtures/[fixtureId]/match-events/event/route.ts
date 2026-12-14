@@ -15,6 +15,7 @@ import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware"
 import { FixtureMatchEventSchema } from "@/lib/db/schemas/leagueFixture.schema";
 import { FIXTURE_LINEUPS_COLLECTION } from "@/lib/db/schemas/fixtureLineup.schema";
 import { playedMemberIds, playersToCheck, type LineupPlayerRow } from "@/lib/competitions/matchLineup";
+import { bonusAttemptError } from "@/lib/competitions/bonusGoal";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { loadRosterMemberIdsByTeamId, validateMatchEventsAgainstRosters } from "@/lib/competitions/matchEventRoster";
 
@@ -39,7 +40,7 @@ async function open(request: NextRequest, params: Params["params"]) {
   if (fixture.resultStatus === "approved") {
     return { response: NextResponse.json({ error: "This result has been approved, so events can't be changed here." }, { status: 409 }) } as const;
   }
-  return { db, user, seasonCompetitionId, fixtureId, fixture, owningAssociationId: String(sc.owningAssociationId ?? "") } as const;
+  return { db, user, seasonCompetitionId, fixtureId, fixture, owningAssociationId: String(sc.owningAssociationId ?? ""), bonusGoal: sc.bonusGoal === true } as const;
 }
 
 const fail = (error: unknown) => {
@@ -67,6 +68,8 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (event.kind === "goal" && event.assistMemberId && event.assistMemberId === event.memberId) {
       return NextResponse.json({ error: "assistMemberId cannot match scorer memberId" }, { status: 400 });
     }
+    const bonusError = bonusAttemptError(ctx.bonusGoal, event, (fixture.matchEvents as { eventId?: string; kind: string; teamId: string; memberId?: string; origin?: string | null; forEventId?: string | null }[] | undefined) ?? []);
+    if (bonusError) return NextResponse.json({ error: bonusError }, { status: 400 });
     const rosterByTeam = await loadRosterMemberIdsByTeamId(db, [home, away]);
     const check = validateMatchEventsAgainstRosters([event], home, away, rosterByTeam);
     if (!check.ok) return NextResponse.json({ error: check.error }, { status: check.status });
@@ -120,7 +123,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const { eventId } = UndoBody.parse(await request.json());
     const res = await db.collection("league_fixtures").updateOne(
       { fixtureId, seasonCompetitionId, "matchEvents.eventId": eventId },
-      { $pull: { matchEvents: { eventId } } as never, $set: { updatedAt: new Date().toISOString(), updatedBy: user.userId } },
+      // Taking a goal back also takes back its bonus attempt, if it had one.
+      { $pull: { matchEvents: { $or: [{ eventId }, { forEventId: eventId }] } } as never, $set: { updatedAt: new Date().toISOString(), updatedBy: user.userId } },
     );
     const removed = res.matchedCount > 0;
     if (removed) {

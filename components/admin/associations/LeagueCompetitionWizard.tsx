@@ -6,6 +6,7 @@
  */
 
 import PointsSystemEditor from "@/components/admin/PointsSystemEditor";
+import BonusGoalRule from "@/components/admin/BonusGoalRule";
 import TieBreakEditor from "@/components/admin/TieBreakEditor";
 import { DEFAULT_LADDER_ORDER, type KnockoutStage, type LadderCriterion } from "@/lib/competitions/tieBreaks";
 import { withStandardPoints } from "@/lib/competitions/pointsSystem";
@@ -264,6 +265,7 @@ export default function LeagueCompetitionWizard({
   const [ladderRules, setLadderRules] = useState(defaultLadderRules);
   const [knockoutTieBreak, setKnockoutTieBreak] = useState<KnockoutStage[]>([]);
   const [resultApprovalRequired, setResultApprovalRequired] = useState(false);
+  const [bonusGoal, setBonusGoal] = useState(false);
   const [officials, setOfficials] = useState<OfficialsNeeded>(NO_OFFICIALS);
 
   // An existing season: show what it already needs, so saving the rules step does not wipe it.
@@ -352,6 +354,7 @@ export default function LeagueCompetitionWizard({
       setDisplayName(String(sc.displayName ?? ""));
       setLogoUrl(String(sc.logoUrl ?? ""));
       setResultApprovalRequired(Boolean(sc.resultApprovalRequired));
+      setBonusGoal(Boolean(sc.bonusGoal));
       if (sc.divisions?.length) {
         setDivisions(
           sc.divisions.map(
@@ -656,6 +659,7 @@ export default function LeagueCompetitionWizard({
         ladderRules: lr,
         knockoutTieBreak,
         resultApprovalRequired,
+        bonusGoal,
         technicalRequirements: officials.requirements,
         supplyRequirements: { umpires: officials.umpires, technical: officials.technical },
         logoUrl: logoUrl.trim() || undefined,
@@ -732,6 +736,7 @@ export default function LeagueCompetitionWizard({
         },
         knockoutTieBreak,
         resultApprovalRequired,
+        bonusGoal,
         logoUrl: logoUrl.trim() || null,
         displayName: displayName.trim() || null,
       });
@@ -1069,6 +1074,7 @@ export default function LeagueCompetitionWizard({
               />
               Require result approval before scores appear publicly
             </label>
+            <BonusGoalRule checked={bonusGoal} onChange={setBonusGoal} />
           </div>
         )}
 

@@ -108,6 +108,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       homeRoster: home,
       awayRoster: away,
       matchEvents: fixture.matchEvents ?? [],
+      bonusGoal: sc.bonusGoal === true,
       finals: fixture.matchLevel === "finals" ? { tiebreak: fixture.finals?.tiebreak ?? "shootout", discipline: fixture.finals?.discipline ?? "field", shooters: takersFor(sc.knockoutTieBreak, fixture.finals?.discipline) } : null,
     });
   } catch (error: unknown) {

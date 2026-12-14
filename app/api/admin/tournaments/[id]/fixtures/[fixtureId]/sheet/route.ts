@@ -52,6 +52,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     home: { teamName: fixture.homeTeamName ?? "Home", squad: squad(home) },
     away: { teamName: fixture.awayTeamName ?? "Away", squad: squad(away) },
     homePlayerIds: fixture.homePlayerIds ?? [], awayPlayerIds: fixture.awayPlayerIds ?? [],
+    liveScored: fixture.liveScored === true,
     events: ((fixture.matchEvents as Doc[] | undefined) ?? []).map((e) => ({ kind: e.kind, side: side(e), memberId: e.memberId, assistMemberId: e.assistMemberId ?? null, minute: e.minute ?? null })),
   });
 }
@@ -67,9 +68,11 @@ async function PUT_handler(request: NextRequest, { params }: { params: Promise<{
   const r = await load(request, id, fixtureId);
   if ("error" in r && r.error) return r.error;
   const { db, fixture, home, away } = r as Exclude<typeof r, { error: NextResponse }>;
-  const built = buildSheet(parsed.data, { home, away }, { home: String(fixture.homeEntryId), away: String(fixture.awayEntryId) }, () => `ev-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  // A game scored live keeps its live events (bonus attempts, shootout, corners): the sheet then only sets who played.
+  const live = fixture.liveScored === true;
+  const built = buildSheet(live ? { ...parsed.data, events: [] } : parsed.data, { home, away }, { home: String(fixture.homeEntryId), away: String(fixture.awayEntryId) }, () => `ev-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   if ("error" in built) return NextResponse.json({ error: built.error }, { status: 400 });
-  await db.collection("rep_tournament_fixtures").updateOne({ fixtureId, tournamentId: fixture.tournamentId }, { $set: { playerIds: built.playerIds, homePlayerIds: built.homePlayerIds, awayPlayerIds: built.awayPlayerIds, matchEvents: built.matchEvents, updatedAt: new Date().toISOString() } });
+  await db.collection("rep_tournament_fixtures").updateOne({ fixtureId, tournamentId: fixture.tournamentId }, { $set: { playerIds: built.playerIds, homePlayerIds: built.homePlayerIds, awayPlayerIds: built.awayPlayerIds, ...(live ? {} : { matchEvents: built.matchEvents }), sheetSavedAt: new Date().toISOString(), updatedAt: new Date().toISOString() } });
   return NextResponse.json({ ok: true, players: built.playerIds.length, events: built.matchEvents.length });
 }
 export const PUT = auditedRoute(PUT_handler);
