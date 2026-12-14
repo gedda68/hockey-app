@@ -10,11 +10,14 @@ import clientPromise from "@/lib/mongodb";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { INVOICES_COL } from "@/lib/finance/fines";
 import { loadFees } from "@/lib/finance/affiliationService";
+import { ROLE_KINDS } from "@/lib/finance/affiliation";
 import { amountDueCents, DUE_MONTH_DAY } from "@/lib/finance/affiliation";
 
 type Params = { params: Promise<{ associationId: string }> };
 const cents = z.number().int().min(0).max(10_000_000);
-const Body = z.object({ enabled: z.boolean(), juniorCents: cents, seniorCents: cents, mastersCents: cents });
+const Rates = z.object({ juniorCents: cents, seniorCents: cents, mastersCents: cents });
+const Roles = z.object({ coachCents: cents, managerCents: cents, physioCents: cents, umpireCents: cents, technicalCents: cents });
+const Body = z.object({ enabled: z.boolean(), juniorCents: cents, seniorCents: cents, mastersCents: cents, associationFees: Rates.optional(), roleFees: Roles.optional() });
 
 export async function GET(request: NextRequest, { params }: Params) {
   const areaDenied = await areaGuard("fees", "GET");
@@ -25,7 +28,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   const scope = await requireResourceAccess(request, "association", associationId);
   if (scope.response) return scope.response;
   const db = (await clientPromise).db(dbName());
-  const { enabled, fees } = await loadFees(db, associationId);
+  const { enabled, fees, associationFees, roleFees, ownAssociationRates } = await loadFees(db, associationId);
   const today = new Date().toISOString().slice(0, 10);
   const rows = (await db.collection(INVOICES_COL).find({ kind: "affiliation", issuerAssociationId: associationId }, { projection: { _id: 0 } }).sort({ issuedAt: -1 }).limit(500).toArray()) as Record<string, unknown>[];
   const clubs = (await db.collection("clubs").find({ id: { $in: [...new Set(rows.map((r) => String(r.billedClubId)))] } }, { projection: { id: 1, name: 1 } }).toArray()) as unknown as { id: string; name?: string }[];
@@ -35,7 +38,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     const owing = r.status === "issued" ? amountDueCents(Number(r.baseCents ?? 0), String(r.dueDate), today) : null;
     return { invoiceId: r.invoiceId, clubId: r.billedClubId ?? r.billedAssociationId, billedType: r.billedAssociationId ? "association" : "club", clubName: nameOf.get(String(r.billedAssociationId ?? r.billedClubId)) ?? (r.billedAssociationId ?? r.billedClubId), year: r.year, dueDate: r.dueDate, description: r.description, counts: r.counts, baseCents: r.baseCents, status: r.status, amountCents: r.status === "paid" ? r.amountCents : owing?.amountCents ?? r.baseCents, surchargePct: r.status === "paid" ? r.surchargePct ?? 0 : owing?.pct ?? 0, paidDate: r.paidDate ?? null };
   });
-  return NextResponse.json({ enabled, fees: fees ?? { juniorCents: 0, seniorCents: 0, mastersCents: 0 }, dueMonthDay: DUE_MONTH_DAY, invoices });
+  return NextResponse.json({ enabled, fees: fees ?? { juniorCents: 0, seniorCents: 0, mastersCents: 0 }, associationFees: associationFees ?? { juniorCents: 0, seniorCents: 0, mastersCents: 0 }, ownAssociationRates, roleFees, roleKinds: ROLE_KINDS, dueMonthDay: DUE_MONTH_DAY, invoices });
 }
 
 async function PUT_handler(request: NextRequest, { params }: Params) {

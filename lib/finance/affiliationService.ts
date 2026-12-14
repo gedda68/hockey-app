@@ -4,9 +4,9 @@ import { randomUUID } from "crypto";
 import { INVOICES_COL } from "@/lib/finance/fines";
 import { notifyClub } from "@/lib/finance/clubNotices";
 import { notifyAssociation, type Notice } from "@/lib/finance/fines";
-import { playerCounts } from "@/lib/finance/playerAffiliation";
+import { playerCounts, roleCounts } from "@/lib/finance/playerAffiliation";
 import { clubRefsUnder, descendantAssociationIds } from "@/lib/surveys/audience";
-import { ageDateFor, ageGroupOf, amountDueCents, baseFeeCents, cleanFees, dueDateFor, emptyCounts, reminderStage, type AffiliationFees, type GroupCounts } from "@/lib/finance/affiliation";
+import { ageDateFor, ageGroupOf, amountDueCents, baseFeeCents, cleanFees, cleanRoleFees, dueDateFor, roleFeeCents, ROLE_KINDS, type RoleFees, emptyCounts, reminderStage, type AffiliationFees, type GroupCounts } from "@/lib/finance/affiliation";
 import { memberStatusString } from "@/lib/members/statusValue";
 
 type Doc = Record<string, unknown>;
@@ -14,10 +14,12 @@ const ENTRIES = "finance_entries";
 const money = (c: number) => `$${(c / 100).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 
-export async function loadFees(db: Db, associationId: string): Promise<{ enabled: boolean; fees: AffiliationFees | null }> {
+export async function loadFees(db: Db, associationId: string): Promise<{ enabled: boolean; fees: AffiliationFees | null; /** Rates for associations below; the club rates when none are set. */ associationFees: AffiliationFees | null; roleFees: RoleFees; ownAssociationRates: boolean }> {
   const a = (await db.collection("associations").findOne({ associationId }, { projection: { affiliation: 1 } })) as Doc | null;
   const aff = (a?.affiliation ?? {}) as Doc;
-  return { enabled: aff.enabled === true, fees: cleanFees(aff) };
+  const fees = cleanFees(aff);
+  const own = cleanFees(aff.associationFees);
+  return { enabled: aff.enabled === true, fees, associationFees: own ?? fees, roleFees: cleanRoleFees(aff.roleFees), ownAssociationRates: !!own };
 }
 
 /** Active members of a club by age group on `ageDay` (31 December of the fee year). */
@@ -74,7 +76,7 @@ async function notifyBilled(db: Db, inv: Doc, n: Notice): Promise<void> {
  */
 export async function generateAssociationAffiliationInvoices(db: Db, o: { associationId: string; year: number; by: string; now?: Date }): Promise<GenerateResult> {
   const now = o.now ?? new Date();
-  const { enabled, fees } = await loadFees(db, o.associationId);
+  const { enabled, associationFees: fees, roleFees } = await loadFees(db, o.associationId);
   if (!enabled || !fees) return { ok: false, status: 409, error: "Turn on affiliation fees and set the three fees first" };
   const dueDate = dueDateFor(o.year);
   const all = (await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1, name: 1, status: 1 } }).toArray()) as Doc[];
@@ -88,12 +90,14 @@ export async function generateAssociationAffiliationInvoices(db: Db, o: { associ
     const ids = [...new Set(regs.map((r) => String(r.memberId ?? "")).filter(Boolean))];
     const people = ids.length ? ((await db.collection("members").find({ memberId: { $in: ids } }, { projection: { memberId: 1, personalInfo: 1 } }).toArray()) as Doc[]) : [];
     const counts = playerCounts(regs, new Map(people.map((m) => [String(m.memberId), (m.personalInfo as Doc | undefined)?.dateOfBirth])), ageDateFor(o.year));
-    const baseCents = baseFeeCents(counts, fees);
+    const roles = roleCounts(regs);
+    const baseCents = baseFeeCents(counts, fees) + roleFeeCents(roles, roleFees);
     const invoiceId = `inv-${randomUUID()}`;
     const issuedAt = now.toISOString();
     const name = String(child.name ?? childId);
-    const description = `${o.year} affiliation (registered players): ${counts.junior} junior, ${counts.senior} senior, ${counts.masters} masters`;
-    await db.collection(INVOICES_COL).insertOne({ invoiceId, kind: "affiliation", issuerAssociationId: o.associationId, billedAssociationId: childId, year: o.year, dueDate, counts, fees, baseCents, amountCents: baseCents, description, status: "issued", issuedAt, issuedBy: o.by, remindersSent: 0 });
+    const roleText = ROLE_KINDS.filter(({ kind }) => roles[kind] > 0).map(({ kind, label }) => `${label.toLowerCase()} ${roles[kind]}`).join(", ");
+    const description = `${o.year} affiliation: ${counts.junior} junior, ${counts.senior} senior, ${counts.masters} masters players${roleText ? `, ${roleText}` : ""}`;
+    await db.collection(INVOICES_COL).insertOne({ invoiceId, kind: "affiliation", issuerAssociationId: o.associationId, billedAssociationId: childId, year: o.year, dueDate, counts, roleCounts: roles, fees, roleFees, baseCents, amountCents: baseCents, description, status: "issued", issuedAt, issuedBy: o.by, remindersSent: 0 });
     const entry = (scopeId: string, direction: "income" | "expense", categoryId: string, payee: string, text: string) => ({ entryId: `fin-${randomUUID()}`, scopeType: "association", scopeId, direction, date: dueDate, grossCents: baseCents, gst: "FRE", categoryId, description: text.slice(0, 300), payee, reference: invoiceId, status: "pending", createdAt: issuedAt, createdBy: o.by });
     await db.collection(ENTRIES).insertOne(entry(o.associationId, "income", "inc-affiliation", name, `Affiliation invoiced to ${name}: ${description}`));
     await db.collection(ENTRIES).insertOne(entry(childId, "expense", "exp-affiliation", o.associationId, `Affiliation from ${o.associationId}: ${description}`));

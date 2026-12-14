@@ -66,3 +66,38 @@ export function cleanFees(raw: unknown): AffiliationFees | null {
   if (f.some((n) => !Number.isInteger(n) || n < 0 || n > 10_000_000)) return null;
   return { juniorCents: f[0], seniorCents: f[1], mastersCents: f[2] };
 }
+
+// ── Other roles, when an association bills the association below it ─────────────────────────────────────────────
+// Registered people who do not play are charged a flat fee each, per role. Everything is editable; the start is $20 a person.
+export type RoleKind = "coach" | "manager" | "physio" | "umpire" | "technical";
+export type RoleFees = Record<`${RoleKind}Cents`, number>;
+export const ROLE_KINDS: { kind: RoleKind; label: string }[] = [
+  { kind: "coach", label: "Coaches" }, { kind: "manager", label: "Team managers" }, { kind: "physio", label: "Physios and trainers" },
+  { kind: "umpire", label: "Umpires" }, { kind: "technical", label: "Technical officials" },
+];
+export const DEFAULT_ROLE_FEE_CENTS = 2000;
+export const defaultRoleFees = (): RoleFees => ({ coachCents: DEFAULT_ROLE_FEE_CENTS, managerCents: DEFAULT_ROLE_FEE_CENTS, physioCents: DEFAULT_ROLE_FEE_CENTS, umpireCents: DEFAULT_ROLE_FEE_CENTS, technicalCents: DEFAULT_ROLE_FEE_CENTS });
+
+/** Which charged role a registration role id is, or null (volunteer, club-only member, player and so on). */
+export function roleKindOf(roleId: unknown): RoleKind | null {
+  const r = String(roleId ?? "").toLowerCase().replace(/^role-/, "");
+  if (/player/.test(r)) return null;
+  if (/umpire/.test(r)) return "umpire";
+  if (/technical|scorer|timekeeper|table|video|match-official/.test(r)) return "technical";
+  if (/physio|trainer|medical|first-aid/.test(r)) return "physio";
+  if (/manager/.test(r)) return "manager";
+  if (/coach/.test(r)) return "coach";
+  return null;
+}
+
+export type RoleCounts = Record<RoleKind, number>;
+export const emptyRoleCounts = (): RoleCounts => ({ coach: 0, manager: 0, physio: 0, umpire: 0, technical: 0 });
+
+/** Fees from stored settings: any role without a valid figure gets the $20 start. */
+export function cleanRoleFees(raw: unknown): RoleFees {
+  const out = defaultRoleFees();
+  const o = (raw ?? {}) as Record<string, unknown>;
+  for (const { kind } of ROLE_KINDS) { const v = o[`${kind}Cents`]; if (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 10_000_000) out[`${kind}Cents`] = v; }
+  return out;
+}
+export const roleFeeCents = (c: RoleCounts, f: RoleFees): number => ROLE_KINDS.reduce((s, { kind }) => s + c[kind] * f[`${kind}Cents`], 0);

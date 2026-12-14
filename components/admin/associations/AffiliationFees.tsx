@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 interface Invoice { invoiceId: string; clubName: string; billedType?: "club" | "association"; year: number; dueDate: string; description: string; baseCents: number; amountCents: number; surchargePct: number; status: string; paidDate: string | null }
-interface Data { enabled: boolean; fees: { juniorCents: number; seniorCents: number; mastersCents: number }; invoices: Invoice[] }
+type Rates = { juniorCents: number; seniorCents: number; mastersCents: number };
+interface Data { enabled: boolean; fees: Rates; associationFees: Rates; ownAssociationRates: boolean; roleFees: Record<string, number>; roleKinds: { kind: string; label: string }[]; invoices: Invoice[] }
 const money = (c: number) => `$${(c / 100).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const toCents = (v: string) => Math.round(Number(v || 0) * 100);
 
@@ -12,6 +13,8 @@ export default function AffiliationFees({ associationId }: { associationId: stri
   const base = `/api/admin/associations/${encodeURIComponent(associationId)}/affiliation`;
   const [data, setData] = useState<Data | null>(null);
   const [form, setForm] = useState({ enabled: false, junior: "0", senior: "0", masters: "0" });
+  const [assoc, setAssoc] = useState({ same: true, junior: "0", senior: "0", masters: "0" });
+  const [roles, setRoles] = useState<Record<string, string>>({});
   const [year, setYear] = useState(new Date().getFullYear());
   const [busy, setBusy] = useState("");
 
@@ -20,6 +23,8 @@ export default function AffiliationFees({ associationId }: { associationId: stri
       if (!d) return;
       setData(d);
       setForm({ enabled: d.enabled, junior: String(d.fees.juniorCents / 100), senior: String(d.fees.seniorCents / 100), masters: String(d.fees.mastersCents / 100) });
+      setAssoc({ same: !d.ownAssociationRates, junior: String(d.associationFees.juniorCents / 100), senior: String(d.associationFees.seniorCents / 100), masters: String(d.associationFees.mastersCents / 100) });
+      setRoles(Object.fromEntries(d.roleKinds.map((k) => [k.kind, String((d.roleFees[`${k.kind}Cents`] ?? 2000) / 100)])));
     }).catch(() => undefined);
   }, [base]);
   useEffect(load, [load]);
@@ -30,7 +35,15 @@ export default function AffiliationFees({ associationId }: { associationId: stri
     if (r?.ok) toast.success(path === "/generate" ? `${ok}: ${j?.created?.length ?? 0} raised, ${j?.skipped?.length ?? 0} already had one` : ok); else toast.error(j?.error ?? "That didn’t work");
     load();
   }
-  const save = async () => { setBusy("save"); await post("", { enabled: form.enabled, juniorCents: toCents(form.junior), seniorCents: toCents(form.senior), mastersCents: toCents(form.masters) }, "Fees saved"); setBusy(""); };
+  const save = async () => {
+    setBusy("save");
+    await post("", {
+      enabled: form.enabled, juniorCents: toCents(form.junior), seniorCents: toCents(form.senior), mastersCents: toCents(form.masters),
+      ...(assoc.same ? {} : { associationFees: { juniorCents: toCents(assoc.junior), seniorCents: toCents(assoc.senior), mastersCents: toCents(assoc.masters) } }),
+      roleFees: Object.fromEntries((data?.roleKinds ?? []).map((k) => [`${k.kind}Cents`, toCents(roles[k.kind] ?? "20")])),
+    }, "Fees saved");
+    setBusy("");
+  };
   const generate = async () => { if (!window.confirm(`Raise the ${year} affiliation invoice for every club under you that doesn’t have one? Each club is told by email and in the app.`)) return; setBusy("gen"); await post("/generate", { year }, "Invoices raised"); setBusy(""); };
   const generateAssoc = async () => { if (!window.confirm(`Raise the ${year} affiliation invoice for every association directly below you that doesn’t have one? It is worked out on registered players only, and each association is told by email and in the app.`)) return; setBusy("genA"); await post("/generate", { year, target: "associations" }, "Invoices raised"); setBusy(""); };
   const settle = async (i: Invoice, action: "paid" | "waived") => {
@@ -54,7 +67,29 @@ export default function AffiliationFees({ associationId }: { associationId: stri
           {field("senior", "Senior (18 to 60)", "per member")}
           {field("masters", "Masters (over 60)", "per member")}
         </div>
-        <p className="mt-3 text-sm font-semibold text-slate-600">Due 30 June each year. Reminders go to the club 30 and 7 days before and 7 days after. Paid after the due date adds 5%, or 10% once it is more than 7 days late. Clubs are charged for their active members. Associations below you are charged for registered players only (volunteers, club-only members and other roles are not counted). Anyone with no date of birth counts as a senior.</p>
+        <div className="mt-6 border-t-2 border-slate-100 pt-4">
+          <h3 className="font-black text-[var(--brand-ink,#06054e)]">Associations below you</h3>
+          <label className="mt-2 flex items-center gap-3 text-sm font-bold text-slate-700"><input type="checkbox" className="h-5 w-5" checked={assoc.same} onChange={(e) => setAssoc({ ...assoc, same: e.target.checked })} />Charge them the same rates as clubs</label>
+          {!assoc.same && (
+            <div className="mt-3 grid gap-4 sm:grid-cols-3">
+              {(["junior", "senior", "masters"] as const).map((k) => (
+                <label key={k} className="grid gap-1 text-sm font-black capitalize text-[var(--brand-ink,#06054e)]">{k}<span className="text-xs font-semibold normal-case text-slate-500">per registered player</span>
+                  <input type="number" min="0" step="0.01" value={assoc[k]} onChange={(e) => setAssoc({ ...assoc, [k]: e.target.value })} className="rounded-xl border-2 border-slate-200 px-3 py-2 font-bold" />
+                </label>
+              ))}
+            </div>
+          )}
+          <h4 className="mt-4 text-sm font-black text-[var(--brand-ink,#06054e)]">Other registered roles, per person (not charged to clubs)</h4>
+          <div className="mt-2 grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {(data?.roleKinds ?? []).map((k) => (
+              <label key={k.kind} className="grid gap-1 text-sm font-black text-[var(--brand-ink,#06054e)]">{k.label}
+                <input type="number" min="0" step="0.01" value={roles[k.kind] ?? "20"} onChange={(e) => setRoles({ ...roles, [k.kind]: e.target.value })} className="rounded-xl border-2 border-slate-200 px-3 py-2 font-bold" />
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs font-semibold text-slate-500">Someone who also plays is charged as a player, not for their other roles.</p>
+        </div>
+        <p className="mt-3 text-sm font-semibold text-slate-600">Due 30 June each year. Reminders go to the club 30 and 7 days before and 7 days after. Paid after the due date adds 5%, or 10% once it is more than 7 days late. Clubs are charged for their active members. Associations below you are charged for registered players at the rates above, plus a flat fee for each registered coach, manager, physio, umpire and technical official (volunteers and club-only members are not charged). Anyone with no date of birth counts as a senior.</p>
         <button disabled={busy === "save"} onClick={save} className="mt-4 rounded-xl bg-[var(--brand-ink,#06054e)] px-5 py-3 text-sm font-black uppercase text-white disabled:opacity-40">Save fees</button>
       </section>
       <section className="rounded-2xl border-2 border-slate-200 p-5">

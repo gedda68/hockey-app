@@ -65,6 +65,16 @@ describe("generateAssociationAffiliationInvoices", () => {
     expect(nsw.counts).toMatchObject({ junior: 0, senior: 1, masters: 0 });
     expect(inv.some((i) => i.billedAssociationId === "qld-north")).toBe(false); // not a direct child
   });
+  it("charges the association rates and a flat fee for coaches, umpires and other roles, once a person", async () => {
+    data.associations[0].affiliation = { ...fees, associationFees: { juniorCents: 500, seniorCents: 700, mastersCents: 600 }, roleFees: { coachCents: 3000, umpireCents: 1000 } };
+    data.registrations.push(reg("k1", "c1", ["role-coach"]), reg("k2", "c2", ["role-coach"]), reg("k2", "c1", ["role-coach"]), reg("u1", "c1", ["role-umpire"]), reg("v2", "c1", ["role-volunteer"]), reg("p2", "c1", ["role-coach"]));
+    await generateAssociationAffiliationInvoices(fakeDb(data), { associationId: "nat", year: 2026, by: "u1" });
+    const qld = data.association_invoices.find((i) => i.billedAssociationId === "qld")!;
+    // 1 junior $5 + 1 senior $7 + 1 masters $6, 2 coaches $30 each, 1 umpire $10; p2 also plays so their coaching is not charged
+    expect(qld.baseCents).toBe(500 + 700 + 600 + 6000 + 1000);
+    expect(qld.roleCounts).toMatchObject({ coach: 2, umpire: 1 });
+    expect(String(qld.description)).toContain("coaches 2, umpires 1");
+  });
   it("books both sides and tells the billed association", async () => {
     await generateAssociationAffiliationInvoices(fakeDb(data), { associationId: "nat", year: 2026, by: "u1" });
     const e = data.finance_entries.filter((x) => x.reference === data.association_invoices.find((i) => i.billedAssociationId === "nsw")!.invoiceId);
