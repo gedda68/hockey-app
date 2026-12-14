@@ -1,5 +1,6 @@
 // app/api/admin/rosters/[ageGroup]/route.ts
 
+import { stripRosterOrigins } from "@/lib/rep/origins";
 import { areaGuard } from "@/lib/access/enforce";
 import { archiveDelete } from "@/lib/audit/archiveDelete";
 import { dbName } from "@/lib/dbName";
@@ -96,9 +97,7 @@ export async function PUT(
     const updateData = {
       ageGroup: body.ageGroup,
       lastUpdated: body.lastUpdated || new Date().toLocaleDateString("en-AU"),
-      teams: body.teams || [],
-      shadowPlayers: body.shadowPlayers || [],
-      withdrawn: body.withdrawn || [],
+      ...stripRosterOrigins({ teams: body.teams || [], shadowPlayers: body.shadowPlayers || [], withdrawn: body.withdrawn || [] }),
       selectors: body.selectors || [],
       trialInfo: body.trialInfo !== undefined ? body.trialInfo : existing.trialInfo,
       trainingInfo: body.trainingInfo !== undefined ? body.trainingInfo : existing.trainingInfo,

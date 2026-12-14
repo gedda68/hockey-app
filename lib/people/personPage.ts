@@ -2,6 +2,7 @@
 // umpired, technical official. Each role is a pill on the person's page with its own seasons and matches. Built from the
 // player/staff side (team sheets) and the official side (match appointments), and only for people who are already
 // findable on the site or who have a published appointment.
+import { isNamable, loadRepHistory, loadPersonStats, hasStats, type RepEntry, type PersonStats } from "@/lib/people/repHistory";
 import type { Db } from "mongodb";
 import { memberPublicName } from "@/lib/data/matchPlayers";
 import { loadOfficialProfile, type OfficialMatch } from "@/lib/data/publicOfficial";
@@ -12,7 +13,16 @@ type Doc = Record<string, unknown>;
 export interface PersonMatch { fixtureId: string; date: string | null; season: string; competition: string; round: number | null; title: string; score: string | null; detail: string | null }
 export interface PersonSeasonRow { season: string; competition: string; team: string | null; matches: number }
 export interface PersonRole { key: string; label: string; total: number; seasons: PersonSeasonRow[]; matches: PersonMatch[] }
-export interface PersonPageData { memberId: string; name: string; hasPlayerPage: boolean; years: string[]; roles: PersonRole[] }
+export interface PersonTeamRow { season: string; level: "Club" | "Representative"; team: string; competition: string; role: string; matches: number }
+export interface PersonPageData { memberId: string; name: string; hasPlayerPage: boolean; years: string[]; roles: PersonRole[]; teams: PersonTeamRow[]; rep: RepEntry[]; stats: PersonStats | null }
+
+/** Pure: every team at every level, newest season first: club teams from the roles, then representative selections. */
+export function buildTeamHistory(roles: PersonRole[], rep: RepEntry[]): PersonTeamRow[] {
+  const rows: PersonTeamRow[] = [];
+  for (const r of roles) for (const s of r.seasons) rows.push({ season: s.season, level: "Club", team: s.team ?? "", competition: s.competition, role: r.label, matches: s.matches });
+  for (const e of rep) rows.push({ season: e.season, level: "Representative", team: [e.level, e.ageGroup, e.team].filter(Boolean).join(" · "), competition: e.reserve ? "Reserve" : "Selected", role: "Player", matches: 0 });
+  return rows.sort((a, b) => b.season.localeCompare(a.season) || a.level.localeCompare(b.level));
+}
 
 const ROLE_ORDER = ["player", "coach", "manager", "umpire", "technical"];
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "staff";
@@ -50,11 +60,16 @@ export function buildRoles(games: ProfileGame[], official: OfficialMatch[]): Per
 export async function loadPersonPage(db: Db, memberId: string, allowedClubIds: string[] | null): Promise<PersonPageData | null> {
   const id = memberId.trim(); if (!id || id.length > 80) return null;
   const [player, official] = await Promise.all([loadPersonProfile(db, id, allowedClubIds, 2000), loadOfficialProfile(db, id)]);
-  if (!player && !official) return null;
+  // A person picked for a representative team (and not a child, unknown age or protected) has a page even with no club matches.
+  const namable = await isNamable(db, id);
+  const rep = namable ? await loadRepHistory(db, id) : [];
+  if (!player && !official && !rep.length) return null;
   let name = player?.name ?? official?.name ?? "";
   if (!name) { const m = (await db.collection("members").findOne({ memberId: id }, { projection: { personalInfo: 1 } })) as Doc | null; name = memberPublicName(m as never, ""); }
   if (!name) return null;
   const roles = buildRoles(player?.games ?? [], official?.allMatches ?? []);
   const years = [...new Set(roles.flatMap((r) => r.matches.map((m) => m.season)).filter(Boolean))].sort().reverse();
-  return { memberId: id, name, hasPlayerPage: !!player?.hasPlayerPage, years, roles };
+  const stats = namable ? await loadPersonStats(db, id) : null;
+  const allYears = [...new Set([...years, ...rep.map((r) => r.season)].filter(Boolean))].sort().reverse();
+  return { memberId: id, name, hasPlayerPage: !!player?.hasPlayerPage, years: allYears, roles, teams: buildTeamHistory(roles, rep), rep, stats: stats && (hasStats(stats.thisYear) || hasStats(stats.allTime)) ? stats : null };
 }

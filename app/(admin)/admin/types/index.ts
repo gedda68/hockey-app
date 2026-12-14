@@ -6,6 +6,8 @@ export interface Player {
   club: string;
   icon: string;
   playerId?: string; // Link to Player entity
+  /** Where the player came from (club or association, with logo and colours). Looked up when the board loads, never saved. */
+  origin?: { kind: "club" | "association"; id: string; name: string; logo?: string; primary: string; secondary: string };
 }
 
 export interface Staff {

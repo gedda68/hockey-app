@@ -1,6 +1,6 @@
 // app/admin/components/TeamSection.tsx
 
-import Image from "next/image";
+import OriginBadge from "@/components/rep/OriginBadge";
 import { Team, Player, Staff } from "../types";
 import StaffSection from "./StaffSection";
 
@@ -90,24 +90,16 @@ export default function TeamSection({
                     ⋮⋮
                   </span>
 
-                  {player.icon && (
-                    <div className="w-8 h-8 relative flex-shrink-0">
-                      <Image
-                        src={player.icon}
-                        alt={player.club || "Club Icon"}
-                        fill
-                        className="object-contain"
-                      />
-                    </div>
-                  )}
-
                   <div>
                     <div className="font-bold text-sm text-[var(--brand-ink,#06054e)]">
                       {player.name}
                     </div>
-                    <div className="text-[10px] font-bold uppercase text-slate-400 tracking-tighter">
-                      {player.club}
-                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2">
+<OriginBadge origin={player.origin} fallbackName={player.club} />
+{player.playerId && (
+<a href={`/competitions/people/${encodeURIComponent(player.playerId)}`} target="_blank" rel="noreferrer" className="text-[10px] font-black uppercase tracking-wider text-blue-600 hover:underline" onMouseDown={(e) => e.stopPropagation()}>Public bio</a>
+)}
+</div>
                   </div>
                 </div>
 

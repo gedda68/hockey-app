@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth/middleware";
 import { rosterOwner, rosterScope } from "@/lib/rep/rosterScope";
+import { resolveOrigins, originKey, stripRosterOrigins, type RosterPerson } from "@/lib/rep/origins";
 
 // GET - Fetch rosters filtered by season
 export async function GET(request: NextRequest) {
@@ -30,7 +31,24 @@ export async function GET(request: NextRequest) {
 
     console.log(`✅ Fetched ${rosters.length} rosters for season ${year}`);
 
-    return NextResponse.json(rosters, {
+    // Where each player came from (club for city/regional teams, association for state teams): looked up now, never saved.
+    const withOrigins = await Promise.all(rosters.map(async (r) => {
+      const people: RosterPerson[] = [
+        ...((r.teams as { players?: RosterPerson[] }[] | undefined) ?? []).flatMap((t) => t.players ?? []),
+        ...((r.shadowPlayers as RosterPerson[] | undefined) ?? []),
+        ...((r.withdrawn as RosterPerson[] | undefined) ?? []),
+      ];
+      const origins = await resolveOrigins(db, typeof r.associationId === "string" ? r.associationId : null, people).catch(() => ({}));
+      const tag = <T extends RosterPerson>(p: T) => ({ ...p, origin: (origins as Record<string, unknown>)[originKey(p)] });
+      return {
+        ...r,
+        teams: ((r.teams as { players?: RosterPerson[] }[] | undefined) ?? []).map((t) => ({ ...t, players: (t.players ?? []).map(tag) })),
+        shadowPlayers: ((r.shadowPlayers as RosterPerson[] | undefined) ?? []).map(tag),
+        withdrawn: ((r.withdrawn as RosterPerson[] | undefined) ?? []).map(tag),
+      };
+    }));
+
+    return NextResponse.json(withOrigins, {
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
         Pragma: "no-cache",
@@ -95,7 +113,7 @@ async function POST_handler(request: NextRequest) {
       ageGroup: ageGroup.trim(),
       season: season.toString(),
       lastUpdated: body.lastUpdated || new Date().toLocaleDateString("en-AU"),
-      teams: body.teams || [],
+      teams: stripRosterOrigins({ teams: body.teams || [] }).teams,
       shadowPlayers: body.shadowPlayers || [],
       withdrawn: body.withdrawn || [],
       selectors: body.selectors || [],

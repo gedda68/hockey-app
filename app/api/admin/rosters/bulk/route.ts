@@ -1,3 +1,4 @@
+import { stripRosterOrigins } from "@/lib/rep/origins";
 import { areaGuard } from "@/lib/access/enforce";
 import { archiveDeleteMany } from "@/lib/audit/archiveDelete";
 import { NextRequest, NextResponse } from "next/server";
@@ -52,9 +53,7 @@ export async function POST(request: NextRequest) {
       associationId: rosterOwner(user, roster.associationId),
       ageGroup: roster.ageGroup,
       lastUpdated: roster.lastUpdated || timestamp.toLocaleDateString("en-AU"),
-      teams: roster.teams || [],
-      shadowPlayers: roster.shadowPlayers || [],
-      withdrawn: roster.withdrawn || [],
+      ...stripRosterOrigins({ teams: roster.teams || [], shadowPlayers: roster.shadowPlayers || [], withdrawn: roster.withdrawn || [] }),
       trialInfo: roster.trialInfo || null,
       trainingInfo: roster.trainingInfo || null,
       tournamentInfo: roster.tournamentInfo || null,

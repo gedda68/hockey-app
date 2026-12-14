@@ -1,5 +1,5 @@
 // app/admin/components/WithdrawnSection.tsx
-import Image from "next/image";
+import OriginBadge from "@/components/rep/OriginBadge";
 import { Player } from "../types";
 
 interface WithdrawnSectionProps {
@@ -60,17 +60,6 @@ export default function WithdrawnSection({
                 ⋮⋮
               </span>
 
-              {player.icon && (
-                <div className="w-8 h-8 relative flex-shrink-0 grayscale">
-                  <Image
-                    src={player.icon}
-                    alt={player.club || "Club"}
-                    fill
-                    className="object-contain opacity-50"
-                  />
-                </div>
-              )}
-
               <div>
                 <div className="font-bold text-sm text-slate-500 line-through decoration-slate-300">
                   {player.name}
@@ -79,9 +68,12 @@ export default function WithdrawnSection({
                   <span className="text-[9px] font-black bg-red-100 text-red-700 px-1.5 py-0.5 rounded uppercase">
                     {player.reason || "Withdrawn"}
                   </span>
-                  <span className="text-[10px] font-bold text-slate-400">
-                    {player.club}
+                  <span className="opacity-70 grayscale">
+                    <OriginBadge origin={player.origin} fallbackName={player.club} />
                   </span>
+                  {player.playerId && (
+                    <a href={`/competitions/people/${encodeURIComponent(player.playerId)}`} target="_blank" rel="noreferrer" className="text-[10px] font-black uppercase tracking-wider text-blue-600 hover:underline" onMouseDown={(e) => e.stopPropagation()}>Public bio</a>
+                  )}
                 </div>
               </div>
             </div>
