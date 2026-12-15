@@ -106,6 +106,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (body.weeklyDigestIntroText !== undefined) {
       $set.weeklyDigestIntroText = stripAllTags(body.weeklyDigestIntroText);
     }
+    if (body.adminDigestEnabled !== undefined) {
+      $set.adminDigestEnabled = body.adminDigestEnabled;
+    }
     if (body.enabledPushTopics !== undefined) {
       $set.enabledPushTopics = body.enabledPushTopics;
     }

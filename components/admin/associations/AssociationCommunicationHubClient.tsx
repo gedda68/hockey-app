@@ -30,6 +30,7 @@ export default function AssociationCommunicationHubClient({
   const [weeklyDigestEnabled, setWeeklyDigestEnabled] = useState(
     initial.weeklyDigestEnabled,
   );
+  const [adminDigestEnabled, setAdminDigestEnabled] = useState(initial.adminDigestEnabled);
   const [weeklyDigestIntro, setWeeklyDigestIntro] = useState(
     initial.weeklyDigestIntroText ?? "",
   );
@@ -64,6 +65,7 @@ export default function AssociationCommunicationHubClient({
           body: JSON.stringify({
             fixtureChangeEmailSupplementText: fixtureSupplement.trim() || null,
             weeklyDigestEnabled,
+            adminDigestEnabled,
             weeklyDigestIntroText: weeklyDigestIntro.trim() || null,
             enabledPushTopics: [...topics],
             // R6
@@ -87,6 +89,7 @@ export default function AssociationCommunicationHubClient({
     associationId,
     fixtureSupplement,
     weeklyDigestEnabled,
+    adminDigestEnabled,
     weeklyDigestIntro,
     topics,
     seasonalReminderEnabled,
@@ -140,6 +143,16 @@ export default function AssociationCommunicationHubClient({
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="space-y-2 rounded-xl border border-slate-100 bg-slate-50 p-4">
+        <div className="flex items-center gap-3">
+          <input id="admin-digest" type="checkbox" checked={adminDigestEnabled} onChange={(e) => setAdminDigestEnabled(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
+          <label htmlFor="admin-digest" className="text-sm font-bold text-slate-800">Weekly admin digest</label>
+        </div>
+        <p className="text-xs text-slate-600">
+          Every Monday morning, an email to the people who manage competitions and officials, listing what needs attention: results waiting for approval, recent matches with no result, matches without umpires, declined umpire slots and overdue umpire reports. Nothing is sent when it is switched off.
+        </p>
       </section>
 
       <section className="space-y-3 rounded-xl border border-slate-100 bg-slate-50 p-4">
