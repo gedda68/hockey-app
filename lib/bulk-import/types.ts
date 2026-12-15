@@ -7,6 +7,8 @@ export type ImportResult = {
   updated: number;
   skipped: number;
   errors: Array<{ row: number; message: string }>;
+  /** True when this was a check only and nothing was saved. */
+  dryRun?: boolean;
 };
 
 export type BulkImportEntity =
