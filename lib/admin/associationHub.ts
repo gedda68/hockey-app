@@ -44,6 +44,7 @@ export function associationHubGroups(id: string): HubGroup[] {
         { label: "Official register", desc: "Umpires", href: a("/official-register") },
         { label: "Technical officials register", desc: "Directors, managers, timing judges and other roles", href: a("/technical-register") },
         { label: "Officiating report", desc: "Appointments and workload", href: a("/officiating-report") },
+        { label: "Umpire match reports", desc: "Reports handed in and still due", href: a("/match-reports") },
         { label: "Umpire honoraria", desc: "Payments to officials", href: a("/umpire-payments") },
         { label: "Tournament official costs", desc: "Daily fees, per diem, travel and accommodation for our officials at tournaments", href: a("/tournament-official-costs") },
       ],
