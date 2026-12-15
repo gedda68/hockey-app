@@ -13,6 +13,8 @@ export type CommunicationHubSettings = {
   fixtureChangeEmailSupplementText: string | null;
   weeklyDigestEnabled: boolean;
   weeklyDigestIntroText: string | null;
+  /** Weekly email to administrators listing what needs their attention. */
+  adminDigestEnabled: boolean;
   enabledPushTopics: CommunicationHubPushTopic[];
   /**
    * R6 — Whether the seasonal re-registration reminder cron job should send
@@ -31,6 +33,7 @@ const DEFAULT_SETTINGS: CommunicationHubSettings = {
   fixtureChangeEmailSupplementText: null,
   weeklyDigestEnabled: false,
   weeklyDigestIntroText: null,
+  adminDigestEnabled: false,
   enabledPushTopics: ["fixture_changes"],
   seasonalReminderEnabled:    false,
   seasonalReminderCustomText: null,
@@ -67,6 +70,7 @@ export function mergeCommunicationHubSettings(
     fixtureChangeEmailSupplementText: supplement,
     weeklyDigestEnabled: Boolean(row.weeklyDigestEnabled),
     weeklyDigestIntroText: digestIntro,
+    adminDigestEnabled: Boolean(row.adminDigestEnabled),
     enabledPushTopics: normalizeTopics(row.enabledPushTopics),
     // R6
     seasonalReminderEnabled:    Boolean(row.seasonalReminderEnabled),
@@ -91,6 +95,7 @@ export const PatchCommunicationHubSettingsSchema = z.object({
   fixtureChangeEmailSupplementText: z.string().max(4000).nullable().optional(),
   weeklyDigestEnabled: z.boolean().optional(),
   weeklyDigestIntroText: z.string().max(4000).nullable().optional(),
+  adminDigestEnabled: z.boolean().optional(),
   enabledPushTopics: z
     .array(z.enum(COMMUNICATION_HUB_PUSH_TOPICS))
     .max(COMMUNICATION_HUB_PUSH_TOPICS.length)
