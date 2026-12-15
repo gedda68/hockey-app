@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
+import { MENTOR_AREAS } from "@/lib/officiating/mentorReport";
 
 type Assignment = {
   fixtureId: string;
@@ -24,11 +25,15 @@ type Assignment = {
   round?: number;
 };
 
+type ReceivedReport = { fixtureId: string; mentorName?: string; round?: number | null; scheduledStart?: string | null; rating?: number | null; areas?: Record<string, { positive?: string | null; recommended?: string | null }> };
+
 export default function MyUmpiringPage() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [pending, startTransition] = useTransition();
   const [nowMs] = useState(() => Date.now());
+  const [isMentor, setIsMentor] = useState(false);
+  const [feedback, setFeedback] = useState<ReceivedReport[]>([]);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/member/my-umpire-assignments");
@@ -44,9 +49,18 @@ export default function MyUmpiringPage() {
     setAssignments(data.assignments ?? []);
   }, []);
 
+  const loadExtras = useCallback(async () => {
+    const [m, f] = await Promise.all([
+      fetch("/api/member/mentor-reports?view=matches").then((r) => r.json()).catch(() => ({})),
+      fetch("/api/member/mentor-reports?view=received").then((r) => r.json()).catch(() => ({})),
+    ]);
+    setIsMentor(m?.isMentor === true);
+    setFeedback(Array.isArray(f?.reports) ? f.reports : []);
+  }, []);
+
   useEffect(() => {
-    if (isAuthenticated) void load();
-  }, [isAuthenticated, load]);
+    if (isAuthenticated) { void load(); void loadExtras(); }
+  }, [isAuthenticated, load, loadExtras]);
 
   function setStatus(
     a: Assignment,
@@ -130,6 +144,26 @@ export default function MyUmpiringPage() {
         the official register). Use accept or decline when your association uses that
         workflow.
       </p>
+
+      {isMentor && (
+        <Link href="/my-umpiring/mentor" className="mb-6 block rounded-2xl border border-slate-200 bg-white p-4 text-sm font-black text-[var(--brand-ink,#06054e)] underline">Write a mentor report on umpires in a recent match</Link>
+      )}
+
+      {feedback.length > 0 && (
+        <section className="mb-6 space-y-3">
+          <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">Mentor feedback for me</h2>
+          {feedback.map((f, i) => (
+            <details key={`${f.fixtureId}-${i}`} className="rounded-2xl border border-slate-200 bg-white p-4">
+              <summary className="cursor-pointer text-sm font-black">{f.scheduledStart ? new Date(f.scheduledStart).toLocaleDateString("en-AU", { dateStyle: "medium" }) : "Match"} · round {f.round ?? "—"} · rated {f.rating ?? "—"}/10 · {f.mentorName ?? "Mentor"}</summary>
+              <div className="mt-3 space-y-2 text-sm text-slate-700">
+                {Object.entries(f.areas ?? {}).filter(([, v]) => v?.positive || v?.recommended).map(([k, v]) => (
+                  <div key={k}><p className="font-black">{MENTOR_AREAS.find((a) => a.key === k)?.label ?? k}</p>{v?.positive && <p><span className="font-black text-emerald-700">Went well: </span>{v.positive}</p>}{v?.recommended && <p><span className="font-black text-amber-700">Work on: </span>{v.recommended}</p>}</div>
+                ))}
+              </div>
+            </details>
+          ))}
+        </section>
+      )}
 
       {assignments.length === 0 ? (
         <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center font-bold text-slate-500">

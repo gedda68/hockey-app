@@ -77,6 +77,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           ? null
           : String(body.nationalRegisterId).trim();
     }
+    if (body.isMentor !== undefined) $set.isMentor = body.isMentor;
     if (body.allocationAvailability !== undefined)
       $set.allocationAvailability = body.allocationAvailability;
     if (body.availabilityNote !== undefined) {
