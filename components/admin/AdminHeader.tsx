@@ -9,6 +9,7 @@ import { toneAlongGradient } from "@/lib/ui/readableText";
 import { profileGroups } from "@/lib/auth/orgPersonas";
 import { useAdminEditingScope } from "@/components/admin/AdminEditingScopeProvider";
 import NotificationBell from "@/components/notifications/NotificationBell";
+import AdminGlobalSearch from "@/components/admin/AdminGlobalSearch";
 import { useRouter } from "next/navigation";
 import { LogOut, User, ChevronDown, Shield } from "lucide-react";
 import { ROLE_DEFINITIONS, type UserRole } from "@/lib/types/roles";
@@ -164,6 +165,7 @@ export default function AdminHeader() {
 
           {/* ── Right: User + Logout ── */}
           <div className="flex items-center gap-3">
+            <AdminGlobalSearch light={rightLight} />
             <NotificationBell tone={rightLight ? "light" : "dark"} />
             <div className="relative">
               <button
