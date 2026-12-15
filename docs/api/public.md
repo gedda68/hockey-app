@@ -1,6 +1,6 @@
 # API: public
 
-35 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+36 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET` /api/public/associations/{associationId}
 
@@ -186,6 +186,17 @@
 | Access | Public (no sign-in) |
 | Path parameters | `fixtureId` |
 | Source | `app/api/public/match-centre/[fixtureId]/route.ts` |
+
+## `GET` /api/public/match-centre/{fixtureId}/ics
+
+> GET /api/public/match-centre/[fixtureId]/ics — one match as a calendar file (Apple, Google and Outlook import it).
+> Same visibility as the public match centre: a match that isn't public isn't found here either.
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Path parameters | `fixtureId` |
+| Source | `app/api/public/match-centre/[fixtureId]/ics/route.ts` |
 
 ## `POST` /api/public/partner-strip-click
 
