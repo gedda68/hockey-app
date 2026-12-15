@@ -388,6 +388,15 @@ export default function ClubsList() {
                   <h3 className="text-xl font-black text-[var(--brand-ink,#06054e)] mb-2 group-hover:text-yellow-600 transition-colors">
                     {club.name}
                   </h3>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      router.push(`/admin/clubs/${club.slug || club.id}/support`);
+                    }}
+                    className="mb-3 text-xs font-black uppercase tracking-wide text-slate-600 underline"
+                  >
+                    Support view
+                  </button>
 
                   <div className="space-y-2 text-sm">
                     {club.homeGround && (
