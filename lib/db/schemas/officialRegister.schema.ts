@@ -40,6 +40,8 @@ export const OfficialRegisterRecordSchema = z.object({
   levelLabel: z.string().nullable().optional(),
   expiresAt: z.string().nullable().optional(),
   isActive: z.boolean().default(true),
+  /** Can write mentor reports on the umpires of a match. */
+  isMentor: z.boolean().default(false),
   /** Region / zone label for reporting (e.g. "QLD — Brisbane"). */
   homeRegion: z.string().max(120).nullable().optional(),
   /** External accreditation id (state/national body); format is a local placeholder. */
@@ -65,6 +67,7 @@ export const PostOfficialRegisterBodySchema = z
     levelLabel: z.string().nullable().optional(),
     expiresAt: z.string().nullable().optional(),
     isActive: z.boolean().optional().default(true),
+    isMentor: z.boolean().optional().default(false),
     homeRegion: z.string().max(120).nullable().optional(),
     nationalRegisterId: z.union([NationalRegisterIdSchema, z.null()]).optional(),
   })
@@ -89,6 +92,7 @@ export const PatchOfficialRegisterBodySchema = z
     levelLabel: z.string().nullable().optional(),
     expiresAt: z.string().nullable().optional(),
     isActive: z.boolean().optional(),
+    isMentor: z.boolean().optional(),
     homeRegion: z.union([z.string().max(120), z.null()]).optional(),
     nationalRegisterId: z.union([NationalRegisterIdSchema, z.null()]).optional(),
   })

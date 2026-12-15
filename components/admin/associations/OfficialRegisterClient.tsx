@@ -20,6 +20,7 @@ type OfficialRow = {
   levelLabel?: string | null;
   expiresAt?: string | null;
   isActive?: boolean;
+  isMentor?: boolean;
 };
 
 export default function OfficialRegisterClient({
@@ -135,6 +136,7 @@ export default function OfficialRegisterClient({
       levelLabel: string | null;
       expiresAt: string | null;
       isActive: boolean;
+      isMentor: boolean;
       homeRegion: string | null;
       nationalRegisterId: string | null;
     }>,
@@ -403,6 +405,7 @@ export default function OfficialRegisterClient({
               <th className="px-3 py-2 text-left">Qualifications</th>
               <th className="px-3 py-2 text-left">Level</th>
               <th className="px-3 py-2 text-left">Expires</th>
+              <th className="px-3 py-2 text-left">Mentor</th>
               <th className="px-3 py-2 text-left">Active</th>
               <th className="px-3 py-2" />
             </tr>
@@ -577,6 +580,17 @@ export default function OfficialRegisterClient({
                           expiresAt: v ? `${v}T00:00:00.000Z` : null,
                         });
                     }}
+                  />
+                </td>
+                <td className="px-3 py-2">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    aria-label="Mentor"
+                    defaultChecked={r.isMentor === true}
+                    onChange={(e) =>
+                      patchRow(r.officialRecordId, { isMentor: e.target.checked })
+                    }
                   />
                 </td>
                 <td className="px-3 py-2">

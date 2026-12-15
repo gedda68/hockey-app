@@ -117,6 +117,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       levelLabel: body.levelLabel?.trim() || null,
       expiresAt: body.expiresAt ?? null,
       isActive: body.isActive ?? true,
+      isMentor: body.isMentor ?? false,
       createdAt: nowIso,
       updatedAt: nowIso,
       createdBy: user.userId,

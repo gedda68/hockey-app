@@ -88,6 +88,7 @@ function defs(a: string): Def[] {
     { section: "a_umpires", href: x("/technical-register"), label: "Technical register", icon: "🗂️", extra: true },
     { section: "a_umpires", href: x("/officiating-report"), label: "Officiating report", icon: "📊", extra: true },
     { section: "a_umpires", href: x("/match-reports"), label: "Umpire match reports", icon: "📝", extra: true },
+    { section: "a_umpires", href: x("/mentor-reports"), label: "Umpire mentor reports", icon: "🎓", extra: true },
     { section: "a_umpires", href: x("/umpire-payments"), label: "Umpire honoraria", icon: "💵", extra: true },
     { section: "a_umpires", href: x("/tournament-official-costs"), label: "Tournament official costs", icon: "🧳", extra: true },
     { section: "a_umpires", href: "/admin/credentials", label: "Credentials", icon: "🎫" },
