@@ -490,6 +490,7 @@ interface ImportResult {
   updated:  number;
   skipped:  number;
   errors:   Array<{ row: number; message: string }>;
+  dryRun?:  boolean;
 }
 
 // ── sub-component: EntityPanel ────────────────────────────────────────────────
@@ -524,7 +525,7 @@ function EntityPanel({ entity }: { entity: EntityDef }) {
     if (f) handleFile(f);
   }, [handleFile]);
 
-  const onImport = async () => {
+  const onImport = async (dryRun = false) => {
     if (!rows.length) return;
     setImporting(true);
     setResult(null);
@@ -532,7 +533,7 @@ function EntityPanel({ entity }: { entity: EntityDef }) {
       const res = await fetch(`/api/admin/bulk-import/${entity.key}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows }),
+        body: JSON.stringify({ rows, dryRun }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Import failed");
@@ -656,7 +657,7 @@ function EntityPanel({ entity }: { entity: EntityDef }) {
       )}
 
       {/* File loaded — preview */}
-      {file && rows.length > 0 && !result && (
+      {file && rows.length > 0 && (!result || result.dryRun) && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -726,7 +727,14 @@ function EntityPanel({ entity }: { entity: EntityDef }) {
           {/* Import button */}
           <div className="flex items-center gap-3 pt-1">
             <button
-              onClick={onImport}
+              onClick={() => onImport(true)}
+              disabled={importing}
+              className="px-5 py-3 border-2 border-indigo-600 text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 rounded-xl font-black transition-colors"
+            >
+              Preview changes
+            </button>
+            <button
+              onClick={() => onImport(false)}
               disabled={importing}
               className="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white rounded-xl font-black transition-colors"
             >
@@ -748,14 +756,24 @@ function EntityPanel({ entity }: { entity: EntityDef }) {
         <div className="space-y-4">
           {/* Summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <ResultCard label="Imported" value={result.imported} color="bg-green-50 text-green-700 border-green-200" />
-            <ResultCard label="Updated"  value={result.updated}  color="bg-blue-50 text-blue-700 border-blue-200" />
-            <ResultCard label="Skipped"  value={result.skipped}  color="bg-slate-50 text-slate-600 border-slate-200" />
+            <ResultCard label={result.dryRun ? "Would add" : "Imported"} value={result.imported} color="bg-green-50 text-green-700 border-green-200" />
+            <ResultCard label={result.dryRun ? "Would update" : "Updated"}  value={result.updated}  color="bg-blue-50 text-blue-700 border-blue-200" />
+            <ResultCard label={result.dryRun ? "Would skip" : "Skipped"}  value={result.skipped}  color="bg-slate-50 text-slate-600 border-slate-200" />
             <ResultCard label="Errors"   value={result.errors.length} color="bg-red-50 text-red-700 border-red-200" />
           </div>
 
           {/* Success banner */}
-          {result.errors.length === 0 && (
+          {result.dryRun && (
+            <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4">
+              <AlertCircle size={20} className="text-amber-500 flex-shrink-0" />
+              <div>
+                <p className="font-black text-amber-800">Preview only. Nothing has been saved.</p>
+                <p className="text-sm text-amber-700">Fix any errors in the file, then choose Import. Rows that repeat the same person or club inside the file are each counted as new here.</p>
+              </div>
+            </div>
+          )}
+
+          {!result.dryRun && result.errors.length === 0 && (
             <div className="flex items-center gap-3 bg-green-50 border border-green-200 rounded-xl p-4">
               <CheckCircle size={20} className="text-green-600 flex-shrink-0" />
               <div>

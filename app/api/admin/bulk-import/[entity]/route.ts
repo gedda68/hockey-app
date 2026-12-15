@@ -11,6 +11,7 @@ import {
   authorizeBulkImport,
   buildImportRuntimeContext,
 } from "@/lib/bulk-import/bulkImportAccess";
+import { dryRunDb } from "@/lib/bulk-import/dryRun";
 import { isBulkImportEntity, runBulkImport } from "@/lib/bulk-import/runBulkImport";
 import type { ImportRow } from "@/lib/bulk-import/types";
 
@@ -33,8 +34,9 @@ async function POST_handler(req: NextRequest, ctx: Ctx) {
     const { response: gateRes } = await authorizeBulkImport(req, user, entity);
     if (gateRes) return gateRes;
 
-    const body = (await req.json()) as { rows?: ImportRow[] };
+    const body = (await req.json()) as { rows?: ImportRow[]; dryRun?: boolean };
     const rows = body.rows;
+    const dryRun = body.dryRun === true;
     if (!Array.isArray(rows) || rows.length === 0) {
       return NextResponse.json({ error: "No rows provided" }, { status: 400 });
     }
@@ -45,8 +47,9 @@ async function POST_handler(req: NextRequest, ctx: Ctx) {
     const client = await clientPromise;
     const db = client.db();
 
-    const result = await runBulkImport(db, entity, scopedRows, runtime);
-    return NextResponse.json(result);
+    // dryRun: look every row up and judge it as normal, but save nothing.
+    const result = await runBulkImport(dryRun ? dryRunDb(db) : db, entity, scopedRows, runtime);
+    return NextResponse.json({ ...result, dryRun });
   } catch (err: unknown) {
     console.error("Bulk import error:", err);
     return NextResponse.json(
