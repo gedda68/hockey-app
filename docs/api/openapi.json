@@ -35651,6 +35651,40 @@
         }
       }
     },
+    "/api/public/match-centre/{fixtureId}/ics": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "one match as a calendar file (Apple, Google and Outlook import it).",
+        "description": "GET /api/public/match-centre/[fixtureId]/ics — one match as a calendar file (Apple, Google and Outlook import it).\nSame visibility as the public match centre: a match that isn't public isn't found here either.",
+        "parameters": [
+          {
+            "name": "fixtureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/public/partner-strip-click": {
       "post": {
         "tags": [

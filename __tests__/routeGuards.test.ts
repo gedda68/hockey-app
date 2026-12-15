@@ -84,6 +84,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "public/shop/[scopeType]/[scopeId]": "published shop products and prices, no personal data",
   "public/shop/[scopeType]/[scopeId]/orders": "anyone may order; rate-limited, validated and priced on the server, members pay through their own fees",
   "public/calendar/[token]": "calendar feed, token is the credential",
+  "public/match-centre/[fixtureId]/ics": "one published match as a calendar entry, same visibility as the match page",
   "umpire/respond": "emailed response link, token is the credential",
   "public/clubs/[clubId]/volunteer-duty-interest": "public volunteer interest form",
   "public/clubs/[clubId]/live": "a club's games in progress: public scores, no personal data",

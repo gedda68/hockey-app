@@ -188,6 +188,15 @@ export default function MatchCard({
                 Quick view
               </button>
             ) : null}
+            {isUpcoming && match.status !== "Cancelled" ? (
+              <a
+                href={`/api/public/match-centre/${encodeURIComponent(match.matchId)}/ics`}
+                className={actionButtonClass}
+                aria-label={`Add ${match.homeTeam} vs ${match.awayTeam} to your calendar`}
+              >
+                Add to calendar
+              </a>
+            ) : null}
           </div>
         </div>
 

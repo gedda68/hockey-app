@@ -13,6 +13,7 @@ const EXEMPT: Record<string, string> = {
   "public/competitions/fixtures-export": "public fixtures, nothing private",
   "public/tickets/[code]/wallet/[kind]": "the ticket holder's own wallet pass",
   "public/calendar/[token]": "a calendar feed the person subscribed to",
+  "public/match-centre/[fixtureId]/ics": "a public match as a calendar entry, no personal data",
   "calendar/league": "a public calendar feed of published fixtures",
   "admin/credentials/import": "the word appears in a comment; this route reads a file, it doesn't send one",
 };
