@@ -28,6 +28,7 @@ export default function MyUmpiringPage() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [pending, startTransition] = useTransition();
+  const [nowMs] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     const res = await fetch("/api/member/my-umpire-assignments");
@@ -173,6 +174,9 @@ export default function MyUmpiringPage() {
                     <span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-black uppercase text-slate-700">
                       {st}
                     </span>
+                    {!a.isStandby && a.scheduledStart && new Date(a.scheduledStart).getTime() < nowMs && st !== "declined" && (
+                      <Link href={`/my-umpiring/report/${encodeURIComponent(a.fixtureId)}`} className="rounded-lg bg-[var(--brand-frame,#06054e)] px-3 py-1.5 text-xs font-black text-white">Match report</Link>
+                    )}
                     {!a.isStandby && (
                       <div className="flex gap-2">
                         <button
