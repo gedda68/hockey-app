@@ -91,6 +91,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "public/partner-strip-click": "anonymous click counter",
   "public/site-event": "anonymous daily counter for page views, outbound link clicks and player profile views",
   "public/partner-strip-impression": "anonymous impression counter",
+  "public/csp-report": "browsers post policy violation reports here; logs one line, stores nothing",
   // Authentication itself
   "auth/login": "sign-in",
   "auth/two-step": "second step of sign-in; needs the signed challenge from the password step",

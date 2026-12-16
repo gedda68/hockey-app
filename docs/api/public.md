@@ -1,6 +1,6 @@
 # API: public
 
-36 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+37 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET` /api/public/associations/{associationId}
 
@@ -107,6 +107,17 @@
 |---|---|
 | Access | Signed-in member (own data) |
 | Source | `app/api/public/competitions/fixtures-export/route.ts` |
+
+## `POST` /api/public/csp-report
+
+> POST /api/public/csp-report — where browsers send content-security-policy violation reports (the policy is report-only).
+> Each report becomes one log line: which rule, and the host of what would have been blocked. Nothing is stored.
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Audit log | No |
+| Source | `app/api/public/csp-report/route.ts` |
 
 ## `GET` /api/public/division-matches
 
