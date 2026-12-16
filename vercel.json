@@ -43,6 +43,10 @@
       "schedule": "0 20 * * 0"
     },
     {
+      "path": "/api/cron/sponsor-renewal-reminders",
+      "schedule": "30 22 * * *"
+    },
+    {
       "path": "/api/cron/membership-renewal-reminder",
       "schedule": "0 22 * * *"
     },

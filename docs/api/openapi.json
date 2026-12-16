@@ -30010,6 +30010,52 @@
         }
       }
     },
+    "/api/cron/sponsor-renewal-reminders": {
+      "get": {
+        "tags": [
+          "cron"
+        ],
+        "summary": "/api/cron/sponsor-renewal-reminders",
+        "description": "GET /api/cron/sponsor-renewal-reminders\n\nTells a club's or association's administrators (and the sponsor's own contact, when one was entered) that a booked sponsor\nplacement is ending: once within a month, and again within a week. Deduped per booking, reminder and address in\nreminder_log { type: \"sponsor_renewal\" }.\n\nQuery: ?secret=CRON_SECRET (or Bearer) · ?dryRun=true",
+        "parameters": [
+          {
+            "name": "secret",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cronSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/cron/weekly-digest": {
       "get": {
         "tags": [

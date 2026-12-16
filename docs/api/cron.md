@@ -1,6 +1,6 @@
 # API: cron
 
-13 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+14 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET` /api/cron/admin-handover-reminders
 
@@ -168,6 +168,22 @@
 | Access | Cron secret (CRON_SECRET) |
 | Query parameters | `secret`, `weeks`, `dryRun`, `force`, `associationId` |
 | Source | `app/api/cron/seasonal-registration-reminder/route.ts` |
+
+## `GET` /api/cron/sponsor-renewal-reminders
+
+> GET /api/cron/sponsor-renewal-reminders
+>
+> Tells a club's or association's administrators (and the sponsor's own contact, when one was entered) that a booked sponsor
+> placement is ending: once within a month, and again within a week. Deduped per booking, reminder and address in
+> reminder_log { type: "sponsor_renewal" }.
+>
+> Query: ?secret=CRON_SECRET (or Bearer) · ?dryRun=true
+
+| | |
+|---|---|
+| Access | Cron secret (CRON_SECRET) |
+| Query parameters | `secret`, `dryRun` |
+| Source | `app/api/cron/sponsor-renewal-reminders/route.ts` |
 
 ## `GET` /api/cron/weekly-digest
 
