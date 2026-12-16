@@ -17896,6 +17896,69 @@
         }
       }
     },
+    "/api/admin/problem-reports": {
+      "get": {
+        "tags": [
+          "admin-problem-reports"
+        ],
+        "summary": "GET/PATCH /api/admin/problem-reports?scopeType=club|association&scopeId=",
+        "description": "GET/PATCH /api/admin/problem-reports?scopeType=club|association&scopeId=\nProblems reported from the club's or association's pages.\nGET   the latest reports (newest first), with counts by status\nPATCH { reportId, status: new|seen|resolved, note? }",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "settings GET",
+          "settings PATCH"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "admin-problem-reports"
+        ],
+        "summary": "GET/PATCH /api/admin/problem-reports?scopeType=club|association&scopeId=",
+        "description": "GET/PATCH /api/admin/problem-reports?scopeType=club|association&scopeId=\nProblems reported from the club's or association's pages.\nGET   the latest reports (newest first), with counts by status\nPATCH { reportId, status: new|seen|resolved, note? }",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "settings GET",
+          "settings PATCH"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/registrations/{memberId}/fees": {
       "put": {
         "tags": [
@@ -36295,6 +36358,35 @@
           }
         ],
         "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/public/problem-report": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "{ kind, message, path?, contactOk?, clubId?, associationId? }",
+        "description": "POST /api/public/problem-report  { kind, message, path?, contactOk?, clubId?, associationId? }\nAnyone can report a problem; signed-in people are recorded as the reporter (contact details only if they agree).\nThe report goes to the club or association it came from, and its admins are emailed. Rate limited.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-audited": false,
         "responses": {
           "200": {
             "description": "OK"
