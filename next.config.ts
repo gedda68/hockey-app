@@ -1,4 +1,5 @@
 //import type { NextConfig } from "next";
+import { securityHeaders } from "./lib/security/headers";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -18,6 +19,8 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // Security headers on everything (see lib/security/headers.ts).
+      { source: "/:path*", headers: securityHeaders({ production: process.env.NODE_ENV === "production" }) },
       // The service worker must always be fetched fresh, and may control the whole site.
       {
         source: "/sw.js",
