@@ -85,6 +85,7 @@ Defined in `vercel.json`; each is a `GET` under `/api/cron/` protected by `CRON_
 | `weekly-digest` | daily 21:00 | Weekly member digest (once per person per week, where an association has switched it on) |
 | `admin-weekly-digest` | Sundays 20:00 (Monday morning in Brisbane) | Weekly email to administrators of what needs attention (where switched on) |
 | `sponsor-renewal-reminders` | daily 22:30 | Emails administrators, and the sponsor's contact if entered, when a booked sponsor placement ends within a month and again within a week |
+| `scheduled-report-emails` | daily 21:00 | Sends reports administrators have scheduled: weekly on Monday, monthly on the 1st (Brisbane). Each send saves a fresh copy and emails a private, expiring, view-only link |
 | `membership-renewal-reminder` | daily 22:00 | Renewal reminders |
 | `seasonal-registration-reminder?weeks=6` and `?weeks=2` | daily 01:00 and 01:15 | Re-registration reminders |
 | `fine-reminders` | daily 23:40 | Overdue fine reminders |

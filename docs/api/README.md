@@ -1,6 +1,6 @@
 # API reference
 
-The app exposes 575 route files under `/api`. This reference is generated from them by `npm run docs:api`, and a test fails if it is out of date, so it always matches the code. The same information as an OpenAPI 3 file is in [openapi.json](openapi.json).
+The app exposes 577 route files under `/api`. This reference is generated from them by `npm run docs:api`, and a test fails if it is out of date, so it always matches the code. The same information as an OpenAPI 3 file is in [openapi.json](openapi.json).
 
 ## How the API works
 
@@ -57,7 +57,7 @@ The app exposes 575 route files under `/api`. This reference is generated from t
 | [admin / financials](admin-financials.md) | 1 |
 | [admin / global / config](admin-global-config.md) | 1 |
 | [admin / home / gallery](admin-home-gallery.md) | 2 |
-| [admin / insights](admin-insights.md) | 9 |
+| [admin / insights](admin-insights.md) | 10 |
 | [admin / integrity / cases](admin-integrity-cases.md) | 2 |
 | [admin / lookups](admin-lookups.md) | 5 |
 | [admin / match / votes](admin-match-votes.md) | 1 |
@@ -120,7 +120,7 @@ The app exposes 575 route files under `/api`. This reference is generated from t
 | [clubs](clubs.md) | 19 |
 | [competitions](competitions.md) | 2 |
 | [config](config.md) | 1 |
-| [cron](cron.md) | 14 |
+| [cron](cron.md) | 15 |
 | [events](events.md) | 2 |
 | [export](export.md) | 2 |
 | [fixtures](fixtures.md) | 1 |

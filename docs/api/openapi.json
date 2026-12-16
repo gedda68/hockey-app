@@ -13357,6 +13357,165 @@
         }
       }
     },
+    "/api/admin/insights/{scopeType}/{scopeId}/schedules": {
+      "get": {
+        "tags": [
+          "admin-insights"
+        ],
+        "summary": "Reports emailed on a schedule.",
+        "description": "Reports emailed on a schedule.\nGET list this organisation's schedules · POST { kind, frequency, recipients[], linkDays } make one · DELETE ?scheduleId= remove one.\nOnly reports that are safe to share by link can be scheduled; the person must be allowed to open that report themselves.",
+        "parameters": [
+          {
+            "name": "scopeType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scopeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheduleId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "reports GET",
+          "reports POST",
+          "reports DELETE"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-insights"
+        ],
+        "summary": "Reports emailed on a schedule.",
+        "description": "Reports emailed on a schedule.\nGET list this organisation's schedules · POST { kind, frequency, recipients[], linkDays } make one · DELETE ?scheduleId= remove one.\nOnly reports that are safe to share by link can be scheduled; the person must be allowed to open that report themselves.",
+        "parameters": [
+          {
+            "name": "scopeType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scopeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "reports GET",
+          "reports POST",
+          "reports DELETE"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-insights"
+        ],
+        "summary": "Reports emailed on a schedule.",
+        "description": "Reports emailed on a schedule.\nGET list this organisation's schedules · POST { kind, frequency, recipients[], linkDays } make one · DELETE ?scheduleId= remove one.\nOnly reports that are safe to share by link can be scheduled; the person must be allowed to open that report themselves.",
+        "parameters": [
+          {
+            "name": "scopeType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scopeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "reports GET",
+          "reports POST",
+          "reports DELETE"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/insights/{scopeType}/{scopeId}/share": {
       "get": {
         "tags": [
@@ -29904,6 +30063,52 @@
           },
           {
             "name": "budgetSeconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cronSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/cron/scheduled-report-emails": {
+      "get": {
+        "tags": [
+          "cron"
+        ],
+        "summary": "/api/cron/scheduled-report-emails",
+        "description": "GET /api/cron/scheduled-report-emails\n\nSends the reports administrators have scheduled: builds each due report, saves it, makes a private view-only link that\nexpires, and emails the link to the people listed. Weekly goes on Monday and monthly on the 1st (Brisbane); a day the job\nmissed is made up. Each schedule sends once per period. A report that fails is retried the next day.\n\nQuery: ?secret=CRON_SECRET (or Bearer) · ?dryRun=true",
+        "parameters": [
+          {
+            "name": "secret",
             "in": "query",
             "required": false,
             "schema": {

@@ -47,6 +47,10 @@
       "schedule": "30 22 * * *"
     },
     {
+      "path": "/api/cron/scheduled-report-emails",
+      "schedule": "0 21 * * *"
+    },
+    {
       "path": "/api/cron/membership-renewal-reminder",
       "schedule": "0 22 * * *"
     },
