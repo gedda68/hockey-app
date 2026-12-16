@@ -8,7 +8,7 @@ type Scope = "association" | "club";
 
 /** Adds one impression to each of the listed sponsors (by position in the scope's list) for today. Anything unknown is ignored. */
 export async function recordImpressions(db: Db, o: { scopeType: Scope; scopeId: string; slots: number[]; source: "site" | "portal"; member?: boolean; now?: Date }): Promise<number> {
-  const partners = await loadPartnersForPublicScope(db, o.scopeType, o.scopeId, o.member ? "adult" : "public");
+  const partners = await loadPartnersForPublicScope(db, o.scopeType, o.scopeId, o.member ? "adult" : "public", o.source);
   if (!partners?.length) return 0;
   const day = utcDayString(o.now ?? new Date()), at = (o.now ?? new Date()).toISOString();
   let n = 0;

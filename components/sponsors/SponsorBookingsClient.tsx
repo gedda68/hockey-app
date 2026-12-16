@@ -9,9 +9,9 @@ import { PACE_LABELS, PLACEMENTS, PLACEMENT_LABELS, type Booking, type Delivery,
 
 type Row = Booking & { delivery: Delivery };
 type Data = { org: { name: string; type: string; id: string }; today: string; bookings: Row[] };
-type Form = { bookingId?: string; partnerName: string; partnerUrl: string; startDate: string; endDate: string; placement: Placement; agreed: string; fee: string; contactEmail: string; notes: string };
+type Form = { bookingId?: string; partnerName: string; partnerUrl: string; startDate: string; endDate: string; placement: Placement; agreed: string; fee: string; contactEmail: string; notes: string; controlsDisplay: boolean; emailSponsor: boolean };
 
-const blank = (today: string): Form => ({ partnerName: "", partnerUrl: "", startDate: today, endDate: today, placement: "both", agreed: "", fee: "", contactEmail: "", notes: "" });
+const blank = (today: string): Form => ({ partnerName: "", partnerUrl: "", startDate: today, endDate: today, placement: "both", agreed: "", fee: "", contactEmail: "", notes: "", controlsDisplay: true, emailSponsor: true });
 const n = (v: number) => v.toLocaleString("en-AU");
 const PACE_TONE: Record<string, string> = { met: "bg-emerald-100 text-emerald-800", ahead: "bg-emerald-100 text-emerald-800", on_track: "bg-sky-100 text-sky-800", behind: "bg-red-100 text-red-700", not_started: "bg-slate-100 text-slate-600", no_target: "bg-slate-100 text-slate-600" };
 const STATE_LABEL: Record<string, string> = { upcoming: "Starts soon", running: "Running", ended: "Ended", cancelled: "Cancelled" };
@@ -37,7 +37,7 @@ export default function SponsorBookingsClient({ scopeType, scopeId }: { scopeTyp
   }, [qs]);
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
-  const edit = (b: Row) => setForm({ bookingId: b.bookingId, partnerName: b.partnerName, partnerUrl: b.partnerUrl ?? "", startDate: b.startDate, endDate: b.endDate, placement: b.placement, agreed: b.agreedImpressions ? String(b.agreedImpressions) : "", fee: b.feeCents ? String(b.feeCents / 100) : "", contactEmail: b.contactEmail ?? "", notes: b.notes ?? "" });
+  const edit = (b: Row) => setForm({ bookingId: b.bookingId, partnerName: b.partnerName, partnerUrl: b.partnerUrl ?? "", startDate: b.startDate, endDate: b.endDate, placement: b.placement, agreed: b.agreedImpressions ? String(b.agreedImpressions) : "", fee: b.feeCents ? String(b.feeCents / 100) : "", contactEmail: b.contactEmail ?? "", notes: b.notes ?? "", controlsDisplay: b.controlsDisplay === true, emailSponsor: b.emailSponsor !== false });
 
   const save = async () => {
     if (!form) return;
@@ -46,7 +46,7 @@ export default function SponsorBookingsClient({ scopeType, scopeId }: { scopeTyp
       bookingId: form.bookingId, partnerName: form.partnerName, partnerUrl: form.partnerUrl, startDate: form.startDate, endDate: form.endDate, placement: form.placement,
       ...(form.agreed.trim() ? { agreedImpressions: Math.round(Number(form.agreed)) } : {}),
       ...(form.fee.trim() ? { feeDollars: Number(form.fee) } : {}),
-      contactEmail: form.contactEmail, notes: form.notes,
+      contactEmail: form.contactEmail, notes: form.notes, controlsDisplay: form.controlsDisplay, emailSponsor: form.emailSponsor,
     };
     const r = await fetch(`/api/admin/sponsor-bookings?${qs()}`, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     const d = await r?.json().catch(() => ({}));
@@ -94,6 +94,8 @@ export default function SponsorBookingsClient({ scopeType, scopeId }: { scopeTyp
             <label className="text-xs font-bold text-slate-600">Sponsor contact email (optional)<input type="email" value={form.contactEmail} onChange={set("contactEmail")} className={input} /></label>
           </div>
           <label className="block text-xs font-bold text-slate-600">Notes<textarea value={form.notes} onChange={set("notes")} rows={2} maxLength={500} className={input} /></label>
+          <label className="flex items-start gap-2 text-sm font-semibold text-slate-800"><input type="checkbox" className="mt-1" checked={form.controlsDisplay} onChange={(e) => setForm((f) => (f ? { ...f, controlsDisplay: e.target.checked } : f))} /> <span>Show this sponsor only during these dates, and only in the places above. Outside them it is hidden. Cancelling the booking puts the sponsor back to showing all the time, so remove them from your sponsor list if they should go.</span></label>
+          <label className="flex items-start gap-2 text-sm font-semibold text-slate-800"><input type="checkbox" className="mt-1" checked={form.emailSponsor} onChange={(e) => setForm((f) => (f ? { ...f, emailSponsor: e.target.checked } : f))} /> <span>Email the sponsor&apos;s contact when this booking is about to end (the contact email above). Your own administrators are always emailed.</span></label>
           <p className="text-xs text-slate-500">The name and website must match how the sponsor is listed on your sponsor bar, so the shows are counted against this booking.</p>
           <div className="flex gap-2">
             <button type="button" disabled={saving} onClick={save} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-black text-white disabled:opacity-50">{saving ? "Saving…" : "Save booking"}</button>
@@ -113,7 +115,7 @@ export default function SponsorBookingsClient({ scopeType, scopeId }: { scopeTyp
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="text-base font-black text-slate-900">{b.partnerName}</p>
-                    <p className="text-xs text-slate-600">{b.startDate} to {b.endDate} · {PLACEMENT_LABELS[b.placement]}{b.feeCents ? ` · $${(b.feeCents / 100).toLocaleString("en-AU", { minimumFractionDigits: 2 })}` : ""}</p>
+                    <p className="text-xs text-slate-600">{b.startDate} to {b.endDate} · {PLACEMENT_LABELS[b.placement]}{b.controlsDisplay ? " · shown only on these dates" : ""}{b.feeCents ? ` · $${(b.feeCents / 100).toLocaleString("en-AU", { minimumFractionDigits: 2 })}` : ""}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-700">{STATE_LABEL[d.state]}{d.daysLeft !== null ? `, ${d.daysLeft} day${d.daysLeft === 1 ? "" : "s"} left` : ""}</span>

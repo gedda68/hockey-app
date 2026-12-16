@@ -3,6 +3,7 @@
 // Pure: the API loads the club and associations.
 
 import { blockedFor } from "@/lib/sponsors/adRules";
+import { applySchedule, todayUtc } from "@/lib/sponsors/schedule";
 import { isRestrictedCategory, normalizePublicPartners, type PublicSitePartner } from "@/lib/tenant/tenantPartners";
 
 export interface SponsorGroup {
@@ -27,7 +28,7 @@ export function sponsorGroups(club: any | null, associations: Map<string, any>, 
   const out: SponsorGroup[] = [];
   const blocked = blockedFor(club?.parentAssociationId, associations);
   if (club) {
-    const partners = forViewer(normalizePublicPartners(club.publicPartners, "adult"), isAdult, blocked);
+    const partners = forViewer(applySchedule(normalizePublicPartners(club.publicPartners, "adult"), club.partnerSchedule, "portal", todayUtc()), isAdult, blocked);
     if (partners.length) out.push({ label: String(club.name ?? "Club"), scopeType: "club", scopeId: String(club.id ?? club.clubId ?? club.slug ?? ""), partners });
   }
   const seen = new Set<string>();
@@ -36,7 +37,7 @@ export function sponsorGroups(club: any | null, associations: Map<string, any>, 
     const id = String(cur.associationId ?? "");
     if (!id || seen.has(id)) break; // a loop in the data must not hang the page
     seen.add(id);
-    const partners = forViewer(normalizePublicPartners(cur.branding?.partners ?? cur.branding?.sponsors, "adult"), isAdult, blocked);
+    const partners = forViewer(applySchedule(normalizePublicPartners(cur.branding?.partners ?? cur.branding?.sponsors, "adult"), cur.partnerSchedule, "portal", todayUtc()), isAdult, blocked);
     if (partners.length) out.push({ label: String(cur.name ?? id), scopeType: "association", scopeId: id, partners });
     cur = cur.parentAssociationId ? associations.get(String(cur.parentAssociationId)) : undefined;
   }

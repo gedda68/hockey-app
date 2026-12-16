@@ -23,6 +23,10 @@ export const BookingInput = z
     feeDollars: z.number().min(0).max(10_000_000).optional(),
     contactEmail: z.string().trim().email().max(200).optional().or(z.literal("")),
     notes: z.string().trim().max(500).optional(),
+    /** Show this sponsor only while the booking runs (and only in the booked places). */
+    controlsDisplay: z.boolean().optional(),
+    /** Email the sponsor's contact about renewals; on unless switched off. */
+    emailSponsor: z.boolean().optional(),
   })
   .refine((b) => b.endDate >= b.startDate, { message: "The end date can't be before the start date", path: ["endDate"] });
 export type BookingInputT = z.infer<typeof BookingInput>;
@@ -39,6 +43,8 @@ export interface Booking {
   feeCents?: number;
   contactEmail?: string;
   notes?: string;
+  controlsDisplay?: boolean;
+  emailSponsor?: boolean;
   cancelled?: boolean;
 }
 
@@ -57,6 +63,8 @@ export function toBooking(input: BookingInputT, bookingId: string): Booking {
     ...(input.feeDollars !== undefined ? { feeCents: Math.round(input.feeDollars * 100) } : {}),
     ...(input.contactEmail?.trim() ? { contactEmail: input.contactEmail.trim() } : {}),
     ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
+    controlsDisplay: input.controlsDisplay === true,
+    emailSponsor: input.emailSponsor !== false,
   };
 }
 

@@ -24,12 +24,12 @@ export async function GET() {
       isAdult = (ageOf(me?.personalInfo?.dateOfBirth) ?? -1) >= 18;
     }
 
-    const assocDocs = await db.collection("associations").find({}, { projection: { associationId: 1, name: 1, parentAssociationId: 1, branding: 1, adRules: 1 } }).toArray();
+    const assocDocs = await db.collection("associations").find({}, { projection: { associationId: 1, name: 1, parentAssociationId: 1, branding: 1, adRules: 1, partnerSchedule: 1 } }).toArray();
     const byId = new Map(assocDocs.map((a: any) => [String(a.associationId), a]));
 
     const clubRef = session.clubId || session.clubSlug || "";
     if (clubRef) {
-      const club = await db.collection("clubs").findOne({ $or: [{ id: clubRef }, { clubId: clubRef }, { slug: clubRef }] }, { projection: { id: 1, clubId: 1, slug: 1, name: 1, publicPartners: 1, parentAssociationId: 1 } });
+      const club = await db.collection("clubs").findOne({ $or: [{ id: clubRef }, { clubId: clubRef }, { slug: clubRef }] }, { projection: { id: 1, clubId: 1, slug: 1, name: 1, publicPartners: 1, partnerSchedule: 1, parentAssociationId: 1 } });
       return NextResponse.json({ groups: sponsorGroups(club, byId, 4, isAdult) });
     }
     if (session.associationId) {

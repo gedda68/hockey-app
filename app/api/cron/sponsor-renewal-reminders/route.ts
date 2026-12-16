@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
     const sponsor = sponsorRenewalEmail({ orgName, booking: b, delivery, window });
     const targets = [
       ...(await adminEmailsForScope(db, b.scopeType, [b.scopeId])).map((email) => ({ email, mail: admin, who: "admin" })),
-      ...(b.contactEmail ? [{ email: b.contactEmail, mail: sponsor, who: "sponsor" }] : []),
+      ...(b.contactEmail && b.emailSponsor !== false ? [{ email: b.contactEmail, mail: sponsor, who: "sponsor" }] : []),
     ];
     const done = new Set((await db.collection("reminder_log").find({ type: "sponsor_renewal", bookingId: b.bookingId, window, email: { $in: targets.map((t) => t.email) } }, { projection: { email: 1 } }).toArray()).map((l) => String(l.email)));
 
