@@ -16,17 +16,17 @@ describe("associationLogo", () => {
     expect(associationLogo({ associationId: "hq", branding: { logo: "/a.png", logoUrl: "/b.png" } })).toBe("/a.png");
     expect(associationLogo({ associationId: "hq", logo: "/c.png" })).toBe("/c.png");
   });
-  it("otherwise looks for public/icons/associations/<id>.png", () => {
-    expect(associationLogo({ associationId: "gha" })).toBe("/icons/associations/gha.png");
-    expect(associationLogo({ associationId: "gha", branding: { logo: "  " } })).toBe("/icons/associations/gha.png");
+  it("otherwise looks for the file shipped in public/icons/associations", () => {
+    expect(associationLogo({ associationId: "gha" })).toBe("/icons/associations/gha.jpeg");
+    expect(associationLogo({ associationId: "gha", branding: { logo: "  " } })).toBe("/icons/associations/gha.jpeg");
   });
 });
 
 import { associationLogoCandidates } from "@/lib/public/portalFrame";
 describe("associationLogoCandidates", () => {
-  it("tries saved logo then every supported format", () => {
+  it("tries the saved logo, then the shipped file", () => {
     const c = associationLogoCandidates({ associationId: "gha", branding: { logoUrl: "/x.png" } });
     expect(c[0]).toBe("/x.png");
-    expect(c).toEqual(expect.arrayContaining(["/icons/associations/gha.jpg", "/icons/associations/gha.jpeg", "/icons/associations/gha.svg", "/icons/associations/gha.png"]));
+    expect(c).toEqual(["/x.png", "/icons/associations/gha.jpeg"]);
   });
 });
