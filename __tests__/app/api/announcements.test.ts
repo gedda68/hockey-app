@@ -86,7 +86,7 @@ describe("announcements API", () => {
     h.teams = [{ teamId: "T1", clubId: "club-1" }];
     const res = await post({ ...ok, targeting: { teamIds: ["T1"], maxAge: 12 } });
     expect(res.status).toBe(201);
-    expect(h.insertOne).toHaveBeenCalledWith(expect.objectContaining({ targeting: { teamIds: ["T1"], includeGuardians: true, maxAge: 12 } }));
+    expect(h.insertOne).toHaveBeenCalledWith(expect.objectContaining({ targeting: { teamIds: ["T1"], includeGuardians: true, maxAge: 12, roles: [], unfinancialOnly: false } }));
     h.teams = [{ teamId: "T1", clubId: "club-2" }];
     expect((await post({ ...ok, targeting: { teamIds: ["T1"] } })).status).toBe(400);
     h.teams = [];

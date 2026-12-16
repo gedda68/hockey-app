@@ -9,7 +9,7 @@ const kid = { teamIds: ["U12"], dateOfBirth: "2016-03-01" }; // age 10
 
 describe("cleanTargeting", () => {
   it("cleans teams and age, defaulting to include guardians", () => {
-    expect(cleanTargeting({ teamIds: ["a", "a", " b ", ""], maxAge: "12" })).toEqual({ teamIds: ["a", "b"], includeGuardians: true, maxAge: 12 });
+    expect(cleanTargeting({ teamIds: ["a", "a", " b ", ""], maxAge: "12" })).toEqual({ teamIds: ["a", "b"], includeGuardians: true, maxAge: 12, roles: [], unfinancialOnly: false });
     expect(cleanTargeting({ maxAge: 2 }).maxAge).toBeNull();
     expect(cleanTargeting({ maxAge: 200 }).maxAge).toBeNull();
     expect(cleanTargeting({ includeGuardians: false }).includeGuardians).toBe(false);

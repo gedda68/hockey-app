@@ -15181,6 +15181,113 @@
         }
       }
     },
+    "/api/admin/message-templates": {
+      "get": {
+        "tags": [
+          "admin-message-templates"
+        ],
+        "summary": "GET/POST/DELETE /api/admin/message-templates?level=club|association&scopeId=",
+        "description": "GET/POST/DELETE /api/admin/message-templates?level=club|association&scopeId=\nReady-made announcement wording. GET returns the club's or association's own templates plus the starters; POST saves\none; DELETE ?id= removes one of your own. Same permissions as writing announcements to that audience.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "comms GET",
+          "comms POST",
+          "comms DELETE"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-message-templates"
+        ],
+        "summary": "GET/POST/DELETE /api/admin/message-templates?level=club|association&scopeId=",
+        "description": "GET/POST/DELETE /api/admin/message-templates?level=club|association&scopeId=\nReady-made announcement wording. GET returns the club's or association's own templates plus the starters; POST saves\none; DELETE ?id= removes one of your own. Same permissions as writing announcements to that audience.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "comms GET",
+          "comms POST",
+          "comms DELETE"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-message-templates"
+        ],
+        "summary": "GET/POST/DELETE /api/admin/message-templates?level=club|association&scopeId=",
+        "description": "GET/POST/DELETE /api/admin/message-templates?level=club|association&scopeId=\nReady-made announcement wording. GET returns the club's or association's own templates plus the starters; POST saves\none; DELETE ?id= removes one of your own. Same permissions as writing announcements to that audience.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "comms GET",
+          "comms POST",
+          "comms DELETE"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/metadata": {
       "get": {
         "tags": [

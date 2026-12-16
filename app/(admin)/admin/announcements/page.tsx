@@ -8,12 +8,14 @@ import { toast } from "sonner";
 import { Loader2, Megaphone, Trash2 } from "lucide-react";
 
 import PageHeader from "@/components/admin/PageHeader";
+import { ROLE_OPTIONS } from "@/lib/announcements/audienceOptions";
+import type { MessageTemplate } from "@/lib/announcements/templates";
 type Audience = "global" | "association" | "club";
-interface Reach { total: number; byChannel: Record<string, number>; silenced: number; capped?: boolean }
+interface Reach { total: number; byChannel: Record<string, number>; silenced: number; capped?: boolean; people?: { memberId: string; name: string; via: "direct" | "guardian"; childName?: string }[] }
 interface Deliveries { counts: Record<string, { sent: number; failed: number }>; failures: { memberId: string; name: string; channel: string; error: string }[] }
 const CHANNEL_LABEL: Record<string, string> = { inApp: "In the app", email: "Email", sms: "SMS", social: "WhatsApp" };
 
-interface Ann { targeting?: { teamIds?: string[]; maxAge?: number | null; includeGuardians?: boolean }; announcementId: string; level: Audience; scopeId?: string; title: string; body: string; status: string; publishAt: string; expiresAt?: string | null; createdByName?: string }
+interface Ann { targeting?: { teamIds?: string[]; maxAge?: number | null; includeGuardians?: boolean; roles?: string[]; unfinancialOnly?: boolean }; announcementId: string; level: Audience; scopeId?: string; title: string; body: string; status: string; publishAt: string; expiresAt?: string | null; createdByName?: string }
 
 const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
 const labelCls = "mb-1 block text-xs font-black uppercase tracking-wide text-slate-400";
@@ -31,7 +33,8 @@ export default function AnnouncementsPage() {
   const [rows, setRows] = useState<Ann[] | null>(null);
   const [audiences, setAudiences] = useState<Audience[]>([]);
   const [teams, setTeams] = useState<{ teamId: string; name: string }[]>([]);
-  const [target, setTarget] = useState<{ teamIds: string[]; maxAge: string; includeGuardians: boolean }>({ teamIds: [], maxAge: "", includeGuardians: true });
+  const [target, setTarget] = useState<{ teamIds: string[]; maxAge: string; includeGuardians: boolean; roles: string[]; unfinancialOnly: boolean }>({ teamIds: [], maxAge: "", includeGuardians: true, roles: [], unfinancialOnly: false });
+  const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [defaults, setDefaults] = useState({ clubId: "", associationId: "" });
   const [form, setForm] = useState({ level: "club" as Audience, title: "", body: "", link: "", publishAt: "", expiresAt: "" });
   const [sharing, setSharing] = useState({ childAssociations: false, clubs: false });
@@ -61,7 +64,7 @@ export default function AnnouncementsPage() {
     const scopeId = form.level === "club" ? defaults.clubId : form.level === "association" ? defaults.associationId : "";
     const t = setTimeout(async () => {
       try {
-        const d = await api("/api/admin/announcements/preview", { method: "POST", body: JSON.stringify({ level: form.level, scopeId, targeting: form.level === "global" ? undefined : { teamIds: form.level === "club" ? target.teamIds : [], maxAge: target.maxAge ? Number(target.maxAge) : null, includeGuardians: target.includeGuardians } }) });
+        const d = await api("/api/admin/announcements/preview", { method: "POST", body: JSON.stringify({ level: form.level, scopeId, targeting: form.level === "global" ? undefined : { teamIds: form.level === "club" ? target.teamIds : [], maxAge: target.maxAge ? Number(target.maxAge) : null, includeGuardians: target.includeGuardians, roles: target.roles, unfinancialOnly: target.unfinancialOnly } }) });
         if (live) setReach(d);
       } catch { if (live) setReach(null); }
     }, 400);
@@ -84,18 +87,36 @@ export default function AnnouncementsPage() {
     catch (e) { setLog((l) => { const n = { ...l }; delete n[a.announcementId]; return n; }); toast.error(e instanceof Error ? e.message : "Couldn't load"); }
   };
 
-  const targeted = target.teamIds.length > 0 || !!target.maxAge;
+  const targeted = target.teamIds.length > 0 || !!target.maxAge || target.roles.length > 0 || target.unfinancialOnly;
   const scopeForPost = form.level === "club" ? defaults.clubId : form.level === "association" ? defaults.associationId : "";
   const canPost = form.level !== "global" && !targeted && pages.some((p) => p.ownerLevel === form.level && p.ownerId === scopeForPost);
+
+  const tplQuery = `level=${form.level === "association" ? "association" : "club"}&scopeId=${encodeURIComponent(form.level === "association" ? defaults.associationId : defaults.clubId)}`;
+  const loadTemplates = useCallback(async () => {
+    if (form.level === "global") { setTemplates([]); return; }
+    const id = form.level === "association" ? defaults.associationId : defaults.clubId;
+    if (!id) return;
+    try { setTemplates((await api(`/api/admin/message-templates?level=${form.level}&scopeId=${encodeURIComponent(id)}`)).templates ?? []); } catch { setTemplates([]); }
+  }, [form.level, defaults]);
+  useEffect(() => { void (async () => { await loadTemplates(); })(); }, [loadTemplates]);
+  const saveTemplate = async () => {
+    const name = window.prompt("Name this template");
+    if (!name) return;
+    try {
+      await api(`/api/admin/message-templates?${tplQuery}`, { method: "POST", body: JSON.stringify({ name, title: form.title, body: form.body, roles: target.roles, unfinancialOnly: target.unfinancialOnly }) });
+      toast.success("Template saved");
+      await loadTemplates();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
+  };
 
   const publish = async () => {
     setBusy(true);
     try {
       const scopeId = form.level === "club" ? defaults.clubId : form.level === "association" ? defaults.associationId : "";
-      await api("/api/admin/announcements", { method: "POST", body: JSON.stringify({ ...form, sharing: form.level === "association" ? sharing : undefined, scopeId, postToSocial: canPost && toSocial, targeting: form.level === "global" ? undefined : { teamIds: form.level === "club" ? target.teamIds : [], maxAge: target.maxAge ? Number(target.maxAge) : null, includeGuardians: target.includeGuardians }, link: form.link || null, publishAt: form.publishAt || null, expiresAt: form.expiresAt || null }) });
+      await api("/api/admin/announcements", { method: "POST", body: JSON.stringify({ ...form, sharing: form.level === "association" ? sharing : undefined, scopeId, postToSocial: canPost && toSocial, targeting: form.level === "global" ? undefined : { teamIds: form.level === "club" ? target.teamIds : [], maxAge: target.maxAge ? Number(target.maxAge) : null, includeGuardians: target.includeGuardians, roles: target.roles, unfinancialOnly: target.unfinancialOnly }, link: form.link || null, publishAt: form.publishAt || null, expiresAt: form.expiresAt || null }) });
       toast.success("Announcement published");
       setForm({ ...form, title: "", body: "", link: "", publishAt: "", expiresAt: "" });
-      setTarget({ teamIds: [], maxAge: "", includeGuardians: true });
+      setTarget({ teamIds: [], maxAge: "", includeGuardians: true, roles: [], unfinancialOnly: false });
       setToSocial(false);
       await load();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); } finally { setBusy(false); }
@@ -141,11 +162,29 @@ export default function AnnouncementsPage() {
                   })}
                 </div>
               )}
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Roles">
+                {ROLE_OPTIONS.map((r) => {
+                  const on = target.roles.includes(r.key);
+                  return <button type="button" key={r.key} aria-pressed={on} onClick={() => setTarget({ ...target, roles: on ? target.roles.filter((x) => x !== r.key) : [...target.roles, r.key] })} className={`rounded-lg px-3 py-1 text-xs font-black ${on ? "bg-indigo-500 text-white" : "bg-white text-slate-500"}`}>{r.label}</button>;
+                })}
+              </div>
               <div className="flex flex-wrap items-center gap-4">
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-600"><input type="checkbox" checked={target.unfinancialOnly} onChange={(e) => setTarget({ ...target, unfinancialOnly: e.target.checked })} /> Only people who haven&apos;t paid or registered this season</label>
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-600">Aged up to <input type="number" min={4} max={99} className="w-20 rounded-lg border-2 border-slate-200 px-2 py-1" value={target.maxAge} onChange={(e) => setTarget({ ...target, maxAge: e.target.value })} /></label>
                 <label className="flex items-center gap-2 text-xs font-bold text-slate-600"><input type="checkbox" checked={target.includeGuardians} onChange={(e) => setTarget({ ...target, includeGuardians: e.target.checked })} /> Also send to parents and guardians</label>
               </div>
-              <p className="text-xs font-semibold text-slate-400">{target.teamIds.length || target.maxAge ? "Only people who match get it." : "Leave blank to reach everyone in the audience."}</p>
+              <p className="text-xs font-semibold text-slate-400">{targeted ? "Only people who match get it." : "Leave blank to reach everyone in the audience."}</p>
+            </div>
+          )}
+          {form.level !== "global" && (
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+              <label className="flex items-center gap-2 text-xs font-bold text-slate-600">Start from a template
+                <select className="rounded-lg border-2 border-slate-200 px-2 py-1 text-xs font-semibold" value="" onChange={(e) => { const t = templates.find((x) => x.templateId === e.target.value); if (t) { setForm((f) => ({ ...f, title: t.title, body: t.body })); setTarget((x) => ({ ...x, roles: t.roles, unfinancialOnly: t.unfinancialOnly })); } }}>
+                  <option value="">Choose…</option>
+                  {templates.map((t) => <option key={t.templateId} value={t.templateId}>{t.name}{t.starter ? " (starter)" : ""}</option>)}
+                </select>
+              </label>
+              <button type="button" disabled={!form.title.trim() || !form.body.trim()} onClick={saveTemplate} className="rounded-lg border-2 border-slate-200 px-3 py-1 text-xs font-black text-slate-600 disabled:opacity-40">Save as template</button>
             </div>
           )}
           <div className="sm:col-span-2"><label className={labelCls}>Headline</label><input className={inputCls} maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
@@ -167,6 +206,14 @@ export default function AnnouncementsPage() {
                 {["email", "sms", "social"].filter((c) => reach.byChannel[c] > 0).map((c) => ` · ${CHANNEL_LABEL[c]}: ${reach.byChannel[c]}`).join("")}
                 {reach.silenced > 0 ? ` · ${reach.silenced} have announcements switched off` : ""}
               </span>
+            )}
+            {reach.people && reach.people.length > 0 && (
+              <details className="mt-2">
+                <summary className="cursor-pointer text-xs font-black text-teal-800">Who would get it{reach.total > reach.people.length ? ` (first ${reach.people.length})` : ""}</summary>
+                <ul className="mt-1 max-h-48 overflow-y-auto text-xs font-semibold text-teal-900">
+                  {reach.people.map((p) => <li key={p.memberId}>{p.name}{p.via === "guardian" ? ` (parent of ${p.childName || "a player"})` : ""}</li>)}
+                </ul>
+              </details>
             )}
           </div>
         )}

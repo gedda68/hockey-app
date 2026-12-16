@@ -3,6 +3,7 @@
 // Runs when they open the app (at most every REFRESH_MINUTES), so there is no fan-out job to keep running.
 // Each thing notifies once: the dedupe key keeps dismissed or read notifications from coming back.
 
+import { notFinancial } from "@/lib/teams/financialCheck";
 import { loadTechRoles } from "@/lib/officiating/technicalRegister";
 import { sharedToPerson } from "@/lib/sharing/reach";
 import { meetingCandidates, type MeetingLike } from "@/lib/meetings/candidates";
@@ -136,9 +137,12 @@ export async function gatherCandidates(db: Db, memberId: string, now: Date): Pro
   if (announcements.some((a) => isTargeted(a.targeting))) {
     const rosterTeams = await db.collection("teams").find({ "roster.memberId": { $in: [memberId, ...kidIds] } }, { projection: { teamId: 1, roster: 1 } }).toArray();
     const teamsOf = (id: string) => rosterTeams.filter((t) => ((t.roster ?? []) as { memberId?: string }[]).some((r) => r.memberId === id)).map((t) => String(t.teamId));
+    // Role and financial-status targeting need a little more about each person; only looked up when an announcement asks for it.
+    const needsMore = announcements.some((a) => (a.targeting?.roles?.length ?? 0) > 0 || a.targeting?.unfinancialOnly === true);
+    const owing = new Set(needsMore ? await notFinancial(db, [memberId, ...kidIds]).catch(() => []) : []);
     who = {
-      me: { teamIds: teamsOf(memberId), dateOfBirth: member.personalInfo?.dateOfBirth },
-      kids: kids.map((k: any) => ({ teamIds: teamsOf(String(k.memberId)), dateOfBirth: k.personalInfo?.dateOfBirth })),
+      me: { teamIds: teamsOf(memberId), dateOfBirth: member.personalInfo?.dateOfBirth, roles: member.roles, unfinancial: owing.has(memberId) },
+      kids: kids.map((k: any) => ({ teamIds: teamsOf(String(k.memberId)), dateOfBirth: k.personalInfo?.dateOfBirth, roles: k.roles, unfinancial: owing.has(String(k.memberId)) })),
     };
   }
   out.push(...announcementCandidates(announcements, now, 14, who));

@@ -10,21 +10,33 @@ export interface Targeting {
   includeGuardians: boolean;
   /** Only people this age or younger (for guardians: whose child is). null = no age limit. */
   maxAge: number | null;
+  /** Only people who hold one of these roles ("coach", "umpire", "player"...). Empty = no role limit. */
+  roles: string[];
+  /** Only people who are not financial and registered this season (for guardians: whose child isn't). */
+  unfinancialOnly: boolean;
 }
 
-export const NO_TARGETING: Targeting = { teamIds: [], includeGuardians: true, maxAge: null };
+export const NO_TARGETING: Targeting = { teamIds: [], includeGuardians: true, maxAge: null, roles: [], unfinancialOnly: false };
 
-export const isTargeted = (t: Partial<Targeting> | null | undefined) => !!t && ((t.teamIds?.length ?? 0) > 0 || t.maxAge != null);
+export const isTargeted = (t: Partial<Targeting> | null | undefined) => !!t && ((t.teamIds?.length ?? 0) > 0 || t.maxAge != null || (t.roles?.length ?? 0) > 0 || t.unfinancialOnly === true);
+
+const roleKey = (r: unknown) => String(r ?? "").trim().toLowerCase().replace(/^role-/, "");
+/** Does anyone holding `held` match one of the `wanted` roles? "player" also matches junior-player, senior-player and so on. */
+export function hasAnyRole(held: unknown[] | undefined, wanted: string[]): boolean {
+  const have = (held ?? []).map(roleKey).filter(Boolean);
+  return wanted.map(roleKey).some((w) => have.some((h) => (w === "player" ? h.includes("player") : h === w)));
+}
 
 export function cleanTargeting(raw: unknown): Targeting {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const teamIds = [...new Set((Array.isArray(r.teamIds) ? r.teamIds : []).map((x) => String(x ?? "").trim().slice(0, 80)).filter(Boolean))].slice(0, 30);
   const age = Number(r.maxAge);
   const maxAge = r.maxAge === null || r.maxAge === undefined || r.maxAge === "" || !Number.isFinite(age) || age < 4 || age > 99 ? null : Math.floor(age);
-  return { teamIds, includeGuardians: r.includeGuardians !== false, maxAge };
+  const roles = [...new Set((Array.isArray(r.roles) ? r.roles : []).map((x) => roleKey(x).slice(0, 60)).filter(Boolean))].slice(0, 20);
+  return { teamIds, includeGuardians: r.includeGuardians !== false, maxAge, roles, unfinancialOnly: r.unfinancialOnly === true };
 }
 
-export interface Subject { teamIds: string[]; dateOfBirth?: unknown }
+export interface Subject { teamIds: string[]; dateOfBirth?: unknown; roles?: unknown[]; unfinancial?: boolean }
 
 const fits = (t: Targeting, s: Subject, now: Date) => {
   if (t.teamIds.length && !s.teamIds.some((id) => t.teamIds.includes(id))) return false;
@@ -32,6 +44,8 @@ const fits = (t: Targeting, s: Subject, now: Date) => {
     const age = ageOn(s.dateOfBirth, now);
     if (age === null || age > t.maxAge) return false;
   }
+  if (t.roles.length && !hasAnyRole(s.roles, t.roles)) return false;
+  if (t.unfinancialOnly && s.unfinancial !== true) return false;
   return true;
 };
 
