@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2 } from "lucide-react";
+import ShiftSync from "@/components/volunteers/ShiftSync";
 import PageHeader from "@/components/admin/PageHeader";
 import { KINDS, KIND_LABELS, timeRange, type ShiftKind } from "@/lib/volunteers/logic";
 
@@ -81,6 +82,7 @@ export default function VolunteerShiftsPage() {
       <PageHeader eyebrow="Volunteering" title="Volunteer shifts" subtitle={data ? `${data.club.name}: canteen, scoring and ground set-up. Volunteers sign up themselves and get reminders.` : "Canteen, scoring and ground set-up."}
         aside={data && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setAuto((a) => ({ ...a, open: !a.open }))} className="rounded-xl bg-white/95 px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)] shadow">From home matches</button><button type="button" onClick={() => setShowForm((s) => !s)} className="inline-flex items-center gap-2 rounded-xl bg-white/95 px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)] shadow"><Plus size={16} /> New shift</button></div>} />
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
+      {data && <ShiftSync onDone={() => void load()} />}
 
       {auto.open && data && (
         <section className="space-y-4 rounded-2xl border-2 border-teal-200 bg-white p-5">
