@@ -33182,6 +33182,44 @@
         }
       }
     },
+    "/api/member/my-match": {
+      "get": {
+        "tags": [
+          "member"
+        ],
+        "summary": "the signed-in umpire's own page for one match they are appointed to:",
+        "description": "GET /api/member/my-match?fixtureId=   the signed-in umpire's own page for one match they are appointed to:\nteams, time, venue, role, the other umpires, their own pay for it, and the state of their report.\nOnly the signed-in person's own pay is returned, and only names (no contact details) for the other umpires.",
+        "parameters": [
+          {
+            "name": "fixtureId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/member/my-nominations": {
       "get": {
         "tags": [

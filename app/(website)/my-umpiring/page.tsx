@@ -200,9 +200,7 @@ export default function MyUmpiringPage() {
                     <p className="text-sm font-bold text-slate-600">
                       {a.venueName?.trim() || "Venue TBC"}
                     </p>
-                    <p className="mt-2 font-mono text-xs text-slate-500">
-                      {a.seasonCompetitionId} · {a.fixtureId}
-                    </p>
+                    <Link href={`/my-umpiring/match/${encodeURIComponent(a.fixtureId)}`} className="mt-2 inline-block text-sm font-black text-[var(--brand-ink,#06054e)] underline">Match details</Link>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-black uppercase text-slate-700">

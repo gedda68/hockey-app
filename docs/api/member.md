@@ -1,6 +1,6 @@
 # API: member
 
-88 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+89 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET | POST` /api/member/awards
 
@@ -523,6 +523,18 @@
 | Access | Signed-in member (own data) |
 | Query parameters | `year` |
 | Source | `app/api/member/my-fees/route.ts` |
+
+## `GET` /api/member/my-match
+
+> GET /api/member/my-match?fixtureId=   the signed-in umpire's own page for one match they are appointed to:
+> teams, time, venue, role, the other umpires, their own pay for it, and the state of their report.
+> Only the signed-in person's own pay is returned, and only names (no contact details) for the other umpires.
+
+| | |
+|---|---|
+| Access | Signed-in member (own data) |
+| Query parameters | `fixtureId` |
+| Source | `app/api/member/my-match/route.ts` |
 
 ## `GET` /api/member/my-nominations
 
