@@ -43,8 +43,42 @@ describe("tournaments and settings", () => {
     expect(isTournamentCompetition(null)).toBe(false);
   });
   it("validates settings", () => {
-    expect(validRules({ minGapMinutes: 90, enforcement: "warn" })).toEqual({ ok: true, value: { minGapMinutes: 90, tournamentExclusive: true, enforcement: "warn", reserveRequiredTournament: false, reserveRequiredFinals: false } });
+    expect(validRules({ minGapMinutes: 90, enforcement: "warn" })).toEqual({ ok: true, value: { minGapMinutes: 90, tournamentExclusive: true, enforcement: "warn", reserveRequiredTournament: false, reserveRequiredFinals: false, travelGapMinutes: 0, maxVenuesPerDay: 0 } });
     expect(validRules({ minGapMinutes: 900 }).ok).toBe(false);
     expect(validRules({ enforcement: "ignore" }).ok).toBe(false);
+  });
+});
+
+describe("travel between venues", () => {
+  const rules = { ...DEFAULT_RULES, minGapMinutes: 120, travelGapMinutes: 30, maxVenuesPerDay: 0 }; // 30 minutes switched on for these tests
+  const other = (start: string, venue: string) => ({ fixtureId: "x", seasonCompetitionId: "A", start, tournament: false, venue });
+  const base = { seasonCompetitionId: "A", tournament: false };
+
+  it("needs the extra travel time only when the venues differ", () => {
+    const o = other("2027-03-06T00:00:00.000Z", "Perry Park"); // 10:00 Brisbane
+    const at = "2027-03-06T02:15:00.000Z"; // 135 minutes later: past the gap, inside gap + travel
+    expect(timeRuleIssues({ ...base, start: at, venue: "Perry Park", others: [o], rules })).toEqual([]);
+    expect(timeRuleIssues({ ...base, start: at, venue: "Nudgee", others: [o], rules }).map((i) => i.code)).toEqual(["travel_time"]);
+    expect(timeRuleIssues({ ...base, start: "2027-03-06T02:30:00.000Z", venue: "Nudgee", others: [o], rules })).toEqual([]);
+  });
+  it("never holds an unknown venue against anyone", () => {
+    const o = other("2027-03-06T00:00:00.000Z", "Perry Park");
+    expect(timeRuleIssues({ ...base, start: "2027-03-06T02:15:00.000Z", venue: null, others: [o], rules })).toEqual([]);
+  });
+  it("can be switched off", () => {
+    const o = other("2027-03-06T00:00:00.000Z", "Perry Park");
+    expect(timeRuleIssues({ ...base, start: "2027-03-06T02:15:00.000Z", venue: "Nudgee", others: [o], rules: { ...rules, travelGapMinutes: 0 } })).toEqual([]);
+  });
+  it("limits venues in a day when asked to", () => {
+    const limited = { ...rules, maxVenuesPerDay: 2, travelGapMinutes: 0 };
+    const others = [other("2027-03-06T00:00:00.000Z", "A"), other("2027-03-06T03:00:00.000Z", "B")];
+    expect(timeRuleIssues({ ...base, start: "2027-03-06T06:00:00.000Z", venue: "C", others, rules: limited }).map((i) => i.code)).toEqual(["too_many_venues"]);
+    expect(timeRuleIssues({ ...base, start: "2027-03-06T06:00:00.000Z", venue: "B", others, rules: limited })).toEqual([]);
+  });
+  it("validates the new settings", () => {
+    expect(validRules({ travelGapMinutes: 500 }).ok).toBe(false);
+    expect(validRules({ maxVenuesPerDay: 9 }).ok).toBe(false);
+    const v = validRules({ travelGapMinutes: 45, maxVenuesPerDay: 2 });
+    expect(v.ok && v.value.travelGapMinutes).toBe(45);
   });
 });

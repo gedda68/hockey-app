@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-interface Rules { minGapMinutes: number; tournamentExclusive: boolean; enforcement: "block" | "warn"; reserveRequiredTournament?: boolean; reserveRequiredFinals?: boolean }
+interface Rules { minGapMinutes: number; tournamentExclusive: boolean; enforcement: "block" | "warn"; reserveRequiredTournament?: boolean; reserveRequiredFinals?: boolean; travelGapMinutes?: number; maxVenuesPerDay?: number }
 const inputCls = "w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm font-semibold";
 
 /** The association's rules for rationing officials' time, plus whether this competition is a tournament. */
@@ -41,6 +41,8 @@ export default function OfficialRulesPanel({ associationId, seasonCompetitionId 
       <summary className="cursor-pointer text-sm font-black text-[var(--brand-ink,#06054e)]">Rules for officials&apos; time</summary>
       <div className="mt-3 grid gap-3 text-sm font-semibold text-slate-700 sm:grid-cols-2">
         <label className="flex items-center gap-2">At least <input aria-label="Minutes between matches" type="number" min={0} max={480} step={15} className={inputCls} value={rules.minGapMinutes} onChange={(e) => setRules({ ...rules, minGapMinutes: Number(e.target.value) })} /> minutes between the start of one match and the next</label>
+        <label className="flex items-center gap-2">Add <input aria-label="Travel minutes between venues" type="number" min={0} max={240} step={5} className={inputCls} value={rules.travelGapMinutes ?? 0} onChange={(e) => setRules({ ...rules, travelGapMinutes: Number(e.target.value) })} /> minutes when the next match is at a different venue (0 to switch off)</label>
+        <label className="flex items-center gap-2">No more than <input aria-label="Venues per day" type="number" min={0} max={6} className={inputCls} value={rules.maxVenuesPerDay ?? 0} onChange={(e) => setRules({ ...rules, maxVenuesPerDay: Number(e.target.value) })} /> venues in a day (0 for no limit)</label>
         <label className="flex items-center gap-2">When a rule is broken <select aria-label="Enforcement" className={inputCls} value={rules.enforcement} onChange={(e) => setRules({ ...rules, enforcement: e.target.value as Rules["enforcement"] })}><option value="block">Block (override with a reason)</option><option value="warn">Warn only</option></select></label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={rules.tournamentExclusive} onChange={(e) => setRules({ ...rules, tournamentExclusive: e.target.checked })} /> Someone working a tournament that day works only that tournament</label>
         <p className="text-xs font-semibold text-slate-500 sm:col-span-2">Every match has two umpires. A third, the reserve umpire, is optional unless you make it required below.</p>

@@ -442,7 +442,7 @@
 
 ## `GET | PUT` /api/admin/associations/{associationId}/official-rules
 
-> /api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement }
+> /api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement, travelGapMinutes, maxVenuesPerDay }
 > How this association rations its officials' time. Used by the allocation check and the draw suggestions.
 
 | | |

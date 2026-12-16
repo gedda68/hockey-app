@@ -98,6 +98,7 @@ export const GUIDES: Guide[] = [
       { title: "Club support view", body: "From the clubs list, open a club's Support view to see its setup checklist, administrators and anything overdue." },
       { title: "Access matrix", body: "Decide who can only view and who can edit each area." },
       { title: "Competitions", body: "Seasons, grades, draws, results, ladders, finals, shootout and bonus-goal settings." },
+      { title: "Rules for officials' time", body: "Set the minimum gap between an official's matches, extra travel time when the next match is at a different venue, and a limit on venues in one day. Rules can block (with an override reason) or only warn." },
       { title: "Season rollover", body: "Create next season's competitions, teams and fees, renew members and move players up age groups. Each step shows a preview before anything is changed." },
       { title: "Reports and scheduled emails", body: "Insight reports, share links, and reports emailed on a schedule.", href: "/admin/insights" },
     ],
