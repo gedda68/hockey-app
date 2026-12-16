@@ -1,6 +1,6 @@
 # API: public
 
-37 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+38 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET` /api/public/associations/{associationId}
 
@@ -242,6 +242,18 @@
 | Access | Public (no sign-in) |
 | Path parameters | `memberId` |
 | Source | `app/api/public/person/[memberId]/route.ts` |
+
+## `POST` /api/public/problem-report
+
+> POST /api/public/problem-report  { kind, message, path?, contactOk?, clubId?, associationId? }
+> Anyone can report a problem; signed-in people are recorded as the reporter (contact details only if they agree).
+> The report goes to the club or association it came from, and its admins are emailed. Rate limited.
+
+| | |
+|---|---|
+| Access | Signed-in user |
+| Audit log | No |
+| Source | `app/api/public/problem-report/route.ts` |
 
 ## `GET` /api/public/report-share/{token}
 

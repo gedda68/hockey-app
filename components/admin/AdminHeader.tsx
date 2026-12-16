@@ -3,6 +3,7 @@
 
 "use client";
 
+import ReportProblem from "@/components/ReportProblem";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { useBrand } from "@/lib/contexts/BrandContext";
 import { toneAlongGradient } from "@/lib/ui/readableText";
@@ -166,6 +167,7 @@ export default function AdminHeader() {
           {/* ── Right: User + Logout ── */}
           <div className="flex items-center gap-3">
             <AdminGlobalSearch light={rightLight} />
+            <ReportProblem label="Report a problem" signedIn className={`hidden text-xs font-bold underline md:inline ${rightLight ? "text-slate-700" : "text-white/80"}`} />
             <NotificationBell tone={rightLight ? "light" : "dark"} />
             <div className="relative">
               <button

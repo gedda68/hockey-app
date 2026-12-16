@@ -1170,6 +1170,15 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: ["super-admin", "association-admin", "club-admin"],
   },
   {
+    label: "Reported problems",
+    href: "/admin/problem-reports",
+    icon: "🛟",
+    description: "What people reported as broken or wrong, with the page they were on",
+    color: "from-rose-500 to-rose-600",
+    section: "directory",
+    allowedRoles: ["super-admin", "association-admin", "club-admin"],
+  },
+  {
     label: "Sponsor bookings",
     href: "/admin/sponsor-bookings",
     icon: "📅",
