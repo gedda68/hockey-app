@@ -1,6 +1,7 @@
 "use client";
 
 import BonusGoalSwitch from "@/components/admin/BonusGoalSwitch";
+import SquadRulesPanel from "@/components/admin/SquadRulesPanel";
 import { CARD_DURATIONS, hasDuration, isCard, isTeamEvent } from "@/lib/competitions/eventKinds";
 import { formatFixtureLabel } from "@/lib/competitions/fixtureLabel";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -374,6 +375,9 @@ export default function MatchEventsEditorClient({
 
         {seasonCompetitionId && (
           <div className="mt-4"><BonusGoalSwitch url={`/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}`} /></div>
+        )}
+        {seasonCompetitionId && (
+          <div className="mt-4"><SquadRulesPanel url={`/api/admin/season-competitions/${encodeURIComponent(seasonCompetitionId)}`} /></div>
         )}
 
         <label className="mt-4 flex items-center gap-2 text-sm font-bold text-slate-700">

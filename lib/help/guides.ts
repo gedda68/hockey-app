@@ -41,7 +41,7 @@ export const GUIDES: Guide[] = [
     id: "coach", title: "Coach or team manager", who: "Coaches and team managers",
     items: [
       { title: "Build the squad", body: "Choose the squad and, for representative teams, record the final squad and any cuts. Each team needs at least one goalkeeper (a rep team may have up to two).", href: "/admin/squads" },
-      { title: "Team outlook", body: "Check who is available, injured or suspended, and whether the squad rules are met." },
+      { title: "Team outlook", body: "Check who is available, injured or suspended, and whether the squad rules are met. Competitions that play a smaller game (juniors) can set their own squad size in the competition settings." },
       { title: "Score a game live", body: "Open your game, set the starting line-up (it must include a goalkeeper), then record goals, cards and substitutions as they happen. If your competition uses bonus-goal attempts or a shootout, the screens offer them at the right moment.", href: "/admin/scorer" },
       { title: "Confirm the result", body: "Before a game is finalised, the managers or coaches of both teams check the details and confirm. Goals, cards and shootout can be changed on the live screen until then." },
       { title: "A result looks wrong", body: "Raise a result dispute after the game." },

@@ -42,6 +42,8 @@ const UpdateSeasonCompetitionSchema = z.object({
   logoUrl: z.union([z.string().max(2048), z.null()]).optional(),
   displayName: z.union([z.string().max(160), z.null()]).optional(),
   homeAndAway: z.boolean().optional(),
+  /** Junior formats: players in a side (5 to 11) and the fewest able to take the field (3 up to the side size). null returns to the standard 11 and 7. */
+  squadRules: z.union([z.object({ side: z.number().int().min(5).max(11), minToPlay: z.number().int().min(3).max(11) }), z.null()]).optional(),
   /** A carnival: officials who work it that day work only it (see the association's official rules). */
   isTournament: z.boolean().optional(),
   blockoutPeriods: z.array(SeasonBlockoutPeriodSchema).max(40).optional(),
@@ -152,6 +154,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (validated.resultApprovalRequired !== undefined)
       update.resultApprovalRequired = validated.resultApprovalRequired;
     if (validated.bonusGoal !== undefined) update.bonusGoal = validated.bonusGoal;
+    if (validated.squadRules !== undefined) {
+      if (validated.squadRules !== null && validated.squadRules.minToPlay > validated.squadRules.side) {
+        return NextResponse.json({ error: "The fewest able to take the field can't be more than the players in a side." }, { status: 400 });
+      }
+      update.squadRules = validated.squadRules;
+    }
     if (validated.ladderRules !== undefined || validated.knockoutTieBreak !== undefined) {
       const order = validLadderOrder(validated.ladderRules?.tieBreakers ?? existing.ladderRules?.tieBreakers);
       if (!order.ok) return NextResponse.json({ error: order.error }, { status: 400 });
