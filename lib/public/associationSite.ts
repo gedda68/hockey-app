@@ -2,6 +2,7 @@
 // Public data for an association's editable website: header picture, menu names, added pages and links, sponsors.
 // An association that has changed nothing gets `customized: false` and its hub looks exactly as before.
 
+import { applySchedule, todayUtc } from "@/lib/sponsors/schedule";
 import { isRestrictedCategory } from "@/lib/tenant/tenantPartners";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
@@ -19,11 +20,11 @@ export async function loadAssociationSite(associationId: string): Promise<Associ
   const empty: AssociationSite = { customized: false, nav: [], sponsors: [] };
   try {
     const db = (await clientPromise).db(dbName());
-    const doc = await db.collection("associations").findOne({ associationId }, { projection: { site: 1, publicPartners: 1 } });
+    const doc = await db.collection("associations").findOne({ associationId }, { projection: { site: 1, publicPartners: 1, partnerSchedule: 1 } });
     if (!doc) return empty;
     const config = normalizeSiteConfig(doc.site, "association");
     const custom = await loadCustomPageLinks(associationId);
-    const sponsors = (Array.isArray(doc.publicPartners) ? doc.publicPartners : [])
+    const sponsors = applySchedule((Array.isArray(doc.publicPartners) ? doc.publicPartners : []) as { name: string; url?: string }[], doc.partnerSchedule, "site", todayUtc())
       .filter((p: Record<string, unknown>) => !isRestrictedCategory(p.category)) // age-restricted sponsors are never on a public page
       .map((p: Record<string, unknown>) => ({ name: String(p.name ?? ""), url: p.url ? String(p.url) : undefined, logoUrl: p.logoUrl ? String(p.logoUrl) : undefined }))
       .filter((p: { name: string }) => p.name);

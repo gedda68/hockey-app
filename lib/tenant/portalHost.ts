@@ -19,6 +19,7 @@
  *   clubs.portalSlug — preferred host label; falls back to clubs.slug
  */
 
+import { applySchedule, todayUtc } from "@/lib/sponsors/schedule";
 import type { Db } from "mongodb";
 import { escapeRegex } from "@/lib/utils/regex";
 import { normalizePortalLabel } from "@/lib/tenant/portalLabels";
@@ -223,7 +224,7 @@ export async function resolveTenantByPortalSlug(
       (typeof b.logoUrl === "string" && b.logoUrl.trim()) ||
       (typeof ar.logo === "string" && ar.logo.trim()) ||
       "";
-    const partners = normalizePublicPartners(b.partners ?? b.sponsors);
+    const partners = applySchedule(normalizePublicPartners(b.partners ?? b.sponsors), ar.partnerSchedule, "site", todayUtc());
     const publicHeaderBannerRaw =
       typeof b.publicHeaderBannerUrl === "string"
         ? b.publicHeaderBannerUrl.trim()
@@ -305,8 +306,11 @@ export async function resolveTenantByPortalSlug(
       cr.branding && typeof cr.branding === "object" && !Array.isArray(cr.branding)
         ? (cr.branding as Record<string, unknown>)
         : {};
-    const partners = normalizePublicPartners(
-      cr.publicPartners ?? clubBranding.partners,
+    const partners = applySchedule(
+      normalizePublicPartners(cr.publicPartners ?? clubBranding.partners),
+      cr.partnerSchedule,
+      "site",
+      todayUtc(),
     );
     const publicHeaderBannerRaw =
       typeof clubBranding.publicHeaderBannerUrl === "string"

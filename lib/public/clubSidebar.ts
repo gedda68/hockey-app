@@ -7,6 +7,7 @@ import type { Db } from "mongodb";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { getMatches } from "@/lib/data/matches";
+import { applySchedule, todayUtc } from "@/lib/sponsors/schedule";
 import { normalizePublicPartners, type PublicSitePartner } from "@/lib/tenant/tenantPartners";
 import { resolveSiteClub, type SiteMatch, type SiteNomination } from "@/lib/public/clubSite";
 import { loadClubLive, type LiveMatch } from "@/lib/public/clubLive";
@@ -68,10 +69,10 @@ export async function loadClubSidebar(key: string): Promise<ClubSidebarData> {
     const [mine, sponsors, nominations, live] = await Promise.all([
       loadClubMatches(db, club).catch((e) => { console.error("[clubSidebar] matches", e instanceof Error ? e.message : e); return [] as SiteMatch[]; }),
       (async () => {
-        let list = normalizePublicPartners(club.raw.publicPartners);
+        let list = applySchedule(normalizePublicPartners(club.raw.publicPartners), (club.raw as { partnerSchedule?: unknown }).partnerSchedule, "site", todayUtc());
         if (list.length === 0 && club.associationId) {
-          const a = await db.collection("associations").findOne({ associationId: club.associationId }, { projection: { branding: 1 } });
-          list = normalizePublicPartners((a?.branding as { partners?: unknown } | undefined)?.partners);
+          const a = await db.collection("associations").findOne({ associationId: club.associationId }, { projection: { branding: 1, partnerSchedule: 1 } });
+          list = applySchedule(normalizePublicPartners((a?.branding as { partners?: unknown } | undefined)?.partners), a?.partnerSchedule, "site", todayUtc());
         }
         return list;
       })().catch(() => [] as PublicSitePartner[]),

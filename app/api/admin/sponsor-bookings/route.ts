@@ -15,12 +15,21 @@ import { resolveClubByIdOrSlug } from "@/lib/volunteerDuty/resolveClub";
 import { PARTNER_STRIP_CLICK_COLLECTION, utcDayString } from "@/lib/analytics/partnerStripClick";
 import { auditedExport } from "@/lib/audit/auditedExport";
 import { BookingInput, deliveryDetail, deliveryOf, toBooking, type Booking } from "@/lib/sponsors/bookings";
+import { scheduleFrom } from "@/lib/sponsors/schedule";
 import { renderProofOfDelivery } from "@/lib/sponsors/proofHtml";
 import type { DailyRow } from "@/lib/sponsors/report";
 
 const CLUB_PERMS: Permission[] = ["club.edit", "club.members"];
 const ASSOC_PERMS: Permission[] = ["association.settings", "association.edit"];
 const COLLECTION = "sponsor_bookings";
+
+/** Copies the display-controlling bookings onto the club or association, where every sponsor list reads them from. */
+async function syncSchedule(db: import("mongodb").Db, scopeType: "club" | "association", scopeId: string) {
+  const live = (await db.collection(COLLECTION).find({ scopeType, scopeId, cancelled: { $ne: true } }).limit(500).toArray()) as unknown as Booking[];
+  const partnerSchedule = scheduleFrom(live);
+  if (scopeType === "club") await db.collection("clubs").updateOne({ $or: [{ id: scopeId }, { clubId: scopeId }] }, { $set: { partnerSchedule } });
+  else await db.collection("associations").updateOne({ associationId: scopeId }, { $set: { partnerSchedule } });
+}
 
 /** Who is asking, which club or association, and are they allowed. Returns a response when not. */
 async function scopeOf(request: NextRequest) {
@@ -98,10 +107,12 @@ async function PUT_handler(request: NextRequest) {
     if (parsed.data.bookingId) {
       const r = await col.updateOne({ bookingId: parsed.data.bookingId, scopeType: s.scopeType, scopeId: s.scopeId }, { $set: { ...toBooking(parsed.data, parsed.data.bookingId), updatedAt: now } });
       if (!r.matchedCount) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+      await syncSchedule(s.db, s.scopeType, s.scopeId);
       return NextResponse.json({ ok: true, bookingId: parsed.data.bookingId });
     }
     const bookingId = randomUUID();
     await col.insertOne({ ...toBooking(parsed.data, bookingId), scopeType: s.scopeType, scopeId: s.scopeId, createdAt: now, updatedAt: now });
+    await syncSchedule(s.db, s.scopeType, s.scopeId);
     return NextResponse.json({ ok: true, bookingId }, { status: 201 });
   } catch (e) {
     console.error("sponsor bookings PUT:", e);
@@ -120,6 +131,7 @@ async function DELETE_handler(request: NextRequest) {
     if (!bookingId) return NextResponse.json({ error: "bookingId required" }, { status: 400 });
     const r = await s.db.collection(COLLECTION).updateOne({ bookingId, scopeType: s.scopeType, scopeId: s.scopeId }, { $set: { cancelled: true, updatedAt: new Date() } });
     if (!r.matchedCount) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+    await syncSchedule(s.db, s.scopeType, s.scopeId);
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("sponsor bookings DELETE:", e);

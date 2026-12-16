@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     const client = await clientPromise;
     const db = client.db(dbName());
 
-    const partners = await loadPartnersForPublicScope(db, scopeType, scopeId, parsed.data.member ? "adult" : "public");
+    const partners = await loadPartnersForPublicScope(db, scopeType, scopeId, parsed.data.member ? "adult" : "public", source);
     if (!partners?.length) {
       return NextResponse.json({ error: "Unknown scope or no partners" }, { status: 404 });
     }
