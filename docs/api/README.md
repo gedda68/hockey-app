@@ -1,6 +1,6 @@
 # API reference
 
-The app exposes 572 route files under `/api`. This reference is generated from them by `npm run docs:api`, and a test fails if it is out of date, so it always matches the code. The same information as an OpenAPI 3 file is in [openapi.json](openapi.json).
+The app exposes 573 route files under `/api`. This reference is generated from them by `npm run docs:api`, and a test fails if it is out of date, so it always matches the code. The same information as an OpenAPI 3 file is in [openapi.json](openapi.json).
 
 ## How the API works
 
@@ -96,6 +96,7 @@ The app exposes 572 route files under `/api`. This reference is generated from t
 | [admin / selection / panels](admin-selection-panels.md) | 4 |
 | [admin / shop](admin-shop.md) | 5 |
 | [admin / social](admin-social.md) | 5 |
+| [admin / sponsor / bookings](admin-sponsor-bookings.md) | 1 |
 | [admin / sponsor / report](admin-sponsor-report.md) | 1 |
 | [admin / sponsors](admin-sponsors.md) | 1 |
 | [admin / squad / pools](admin-squad-pools.md) | 2 |
