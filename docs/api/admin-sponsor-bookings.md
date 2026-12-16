@@ -12,7 +12,7 @@
 |---|---|
 | Access | Signed-in staff with the permission or area below |
 | Access-matrix area | `comms GET`, `comms PUT`, `comms DELETE` |
-| Query parameters | `bookingId` |
+| Query parameters | `format`, `bookingId` |
 | Audit log | Yes, writes are recorded |
 | Source | `app/api/admin/sponsor-bookings/route.ts` |
 
