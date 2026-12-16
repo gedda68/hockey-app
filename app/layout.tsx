@@ -24,6 +24,7 @@ import {
 } from "@/lib/tenant/resolveTenantFavicon";
 import { requestMetadataBase } from "@/lib/tenant/requestMetadataBase";
 import ThemeScript from "@/components/theme/ThemeScript";
+import WebVitals from "@/components/perf/WebVitals";
 import ThemeController from "@/components/theme/ThemeController";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -121,6 +122,7 @@ export default async function RootLayout({
       <body className={inter.className}>
         <TrainingBanner />
         <ThemeController />
+        <WebVitals />
         <AuthProvider>
           <SignInNotice />
           <PublicTenantProvider initialTenant={initialTenant}>

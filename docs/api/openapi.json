@@ -16327,6 +16327,44 @@
         }
       }
     },
+    "/api/admin/page-speed": {
+      "get": {
+        "tags": [
+          "admin-page-speed"
+        ],
+        "summary": "real visitors' page timings against the speed budget, per page. Super-admin only.",
+        "description": "GET /api/admin/page-speed?days=7 — real visitors' page timings against the speed budget, per page. Super-admin only.",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/people/{kind}": {
       "get": {
         "tags": [
@@ -37136,6 +37174,31 @@
           }
         ],
         "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/public/web-vitals": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "{ name: LCP|INP|CLS|FCP|TTFB, value, path }",
+        "description": "POST /api/public/web-vitals  { name: LCP|INP|CLS|FCP|TTFB, value, path }\nOne timing from a visitor's browser, filed into a daily histogram per page and measure. Stores counts only:\nno visitor id, no address, no query string. Rate limited, and always answers 204.",
+        "security": [],
+        "x-audited": false,
         "responses": {
           "200": {
             "description": "OK"

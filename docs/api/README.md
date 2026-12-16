@@ -1,6 +1,6 @@
 # API reference
 
-The app exposes 583 route files under `/api`. This reference is generated from them by `npm run docs:api`, and a test fails if it is out of date, so it always matches the code. The same information as an OpenAPI 3 file is in [openapi.json](openapi.json).
+The app exposes 585 route files under `/api`. This reference is generated from them by `npm run docs:api`, and a test fails if it is out of date, so it always matches the code. The same information as an OpenAPI 3 file is in [openapi.json](openapi.json).
 
 ## How the API works
 
@@ -71,6 +71,7 @@ The app exposes 583 route files under `/api`. This reference is generated from t
 | [admin / nominations](admin-nominations.md) | 8 |
 | [admin / officiating / requirements](admin-officiating-requirements.md) | 1 |
 | [admin / onboarding](admin-onboarding.md) | 1 |
+| [admin / page / speed](admin-page-speed.md) | 1 |
 | [admin / people](admin-people.md) | 1 |
 | [admin / player / pool](admin-player-pool.md) | 2 |
 | [admin / players](admin-players.md) | 8 |
@@ -133,7 +134,7 @@ The app exposes 583 route files under `/api`. This reference is generated from t
 | [nominations](nominations.md) | 2 |
 | [payments](payments.md) | 4 |
 | [players](players.md) | 2 |
-| [public](public.md) | 38 |
+| [public](public.md) | 39 |
 | [records](records.md) | 6 |
 | [registration](registration.md) | 5 |
 | [rep / tournament / fixtures](rep-tournament-fixtures.md) | 1 |

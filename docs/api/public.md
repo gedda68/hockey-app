@@ -1,6 +1,6 @@
 # API: public
 
-38 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+39 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET` /api/public/associations/{associationId}
 
@@ -435,4 +435,16 @@
 | Access | Public (no sign-in) |
 | Path parameters | `code`, `kind` |
 | Source | `app/api/public/tickets/[code]/wallet/[kind]/route.ts` |
+
+## `POST` /api/public/web-vitals
+
+> POST /api/public/web-vitals  { name: LCP|INP|CLS|FCP|TTFB, value, path }
+> One timing from a visitor's browser, filed into a daily histogram per page and measure. Stores counts only:
+> no visitor id, no address, no query string. Rate limited, and always answers 204.
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Audit log | No |
+| Source | `app/api/public/web-vitals/route.ts` |
 
