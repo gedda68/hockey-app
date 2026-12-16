@@ -21608,6 +21608,103 @@
         }
       }
     },
+    "/api/admin/season-locks": {
+      "get": {
+        "tags": [
+          "admin-season-locks"
+        ],
+        "summary": "GET/PUT/POST /api/admin/season-locks?scopeType=club|association&scopeId=",
+        "description": "GET/PUT/POST /api/admin/season-locks?scopeType=club|association&scopeId=\nThe optional year-end lock for the club or association the signed-in person runs.\nGET  the seasons (this year and its neighbours, plus any already set up) and their lock state\nPUT  { season, areas[], closeOn?, note? } choose what to close and when (nothing closes until a date arrives or someone locks it)\nPOST { season, action: \"lock\" | \"reopen\", reason? } close it now, or reopen it (a reason is required and kept in the history)",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "settings GET",
+          "settings PUT",
+          "settings POST"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-season-locks"
+        ],
+        "summary": "GET/PUT/POST /api/admin/season-locks?scopeType=club|association&scopeId=",
+        "description": "GET/PUT/POST /api/admin/season-locks?scopeType=club|association&scopeId=\nThe optional year-end lock for the club or association the signed-in person runs.\nGET  the seasons (this year and its neighbours, plus any already set up) and their lock state\nPUT  { season, areas[], closeOn?, note? } choose what to close and when (nothing closes until a date arrives or someone locks it)\nPOST { season, action: \"lock\" | \"reopen\", reason? } close it now, or reopen it (a reason is required and kept in the history)",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "settings GET",
+          "settings PUT",
+          "settings POST"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin-season-locks"
+        ],
+        "summary": "GET/PUT/POST /api/admin/season-locks?scopeType=club|association&scopeId=",
+        "description": "GET/PUT/POST /api/admin/season-locks?scopeType=club|association&scopeId=\nThe optional year-end lock for the club or association the signed-in person runs.\nGET  the seasons (this year and its neighbours, plus any already set up) and their lock state\nPUT  { season, areas[], closeOn?, note? } choose what to close and when (nothing closes until a date arrives or someone locks it)\nPOST { season, action: \"lock\" | \"reopen\", reason? } close it now, or reopen it (a reason is required and kept in the history)",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "settings GET",
+          "settings PUT",
+          "settings POST"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/selection-appeals": {
       "get": {
         "tags": [

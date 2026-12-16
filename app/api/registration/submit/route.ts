@@ -1,6 +1,7 @@
 // app/api/registration/submit/route.ts
 // Complete registration submission - creates member, associations, club, and payment
 
+import { seasonLockedResponse } from "@/lib/season/lock";
 import { recordMemberChange } from "@/lib/members/changeHistory";
 import { NextRequest, NextResponse } from "next/server";
 import type { Db, Document, WithId } from "mongodb";
@@ -78,6 +79,18 @@ export async function POST(request: NextRequest) {
     if (!club) {
       return NextResponse.json({ error: "Club not found" }, { status: 404 });
     }
+
+    // The club, or the association above it, may have closed registrations for this season (an optional year-end lock).
+    const locked = await seasonLockedResponse(
+      db,
+      [
+        { type: "club", id: String(club.id ?? club.clubId ?? payload.clubId), name: String(club.name ?? "") },
+        ...(club.parentAssociationId ? [{ type: "association" as const, id: String(club.parentAssociationId) }] : []),
+      ],
+      payload.seasonYear,
+      "registrations",
+    );
+    if (locked) return locked;
 
     const associations = await getAssociationHierarchy(
       db,
