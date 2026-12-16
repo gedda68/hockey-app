@@ -2,6 +2,8 @@
 // Everything the association portal's persistent frame shows on every page: next games, ladder choices, news, events,
 // open nominations and clubs. Public data only. Each part loads on its own so one failing never blanks the frame.
 
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { TtlCache } from "@/lib/cache/ttlCache";
 import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
@@ -47,16 +49,36 @@ const frames = new TtlCache<PortalFrameData>({ maxEntries: 200 });
 /** Drop the kept frames (all of them: a change to one association shows in its neighbours' footers too). */
 export const invalidatePortalFrames = (): void => frames.invalidate();
 
+let shippedLogos: Set<string> | null | undefined;
+/** The file names in public/icons/associations, read once. null when that folder can't be read (for example on a host that serves public files from a CDN). */
+function loadShippedLogos(): Set<string> | null {
+  if (shippedLogos !== undefined) return shippedLogos;
+  try { shippedLogos = new Set(readdirSync(join(process.cwd(), "public", "icons", "associations"))); } catch { shippedLogos = null; }
+  return shippedLogos;
+}
+
+/** Drop guesses at shipped files that don't exist, so the browser isn't sent to fetch (and 404 on) each file type in turn. Saved logos and unreadable folders are left alone. */
+export function onlyShippedLogos(urls: string[], shipped: Set<string> | null = loadShippedLogos()): string[] {
+  if (!shipped) return urls;
+  const prefix = "/icons/associations/";
+  const kept = urls.filter((u) => {
+    if (!u.startsWith(prefix)) return true;
+    const rest = u.slice(prefix.length);
+    return !rest.includes("/") && shipped.has(decodeURIComponent(rest));
+  });
+  return kept;
+}
+
 /** A logo for an association: what it has saved, else the file named after it in public/icons/associations (id.png). */
 /** Every logo to try for an association: the one it saved, then public/icons/associations/<id>.<ext>. */
 export function associationLogoCandidates(d: Record<string, unknown>): string[] {
   const b = (d.branding ?? {}) as Record<string, unknown>;
   const saved = [b.logo, b.logoUrl, d.logo].find((v) => typeof v === "string" && v.trim()) as string | undefined;
-  return associationLogoUrls(String(d.associationId), saved);
+  return onlyShippedLogos(associationLogoUrls(String(d.associationId), saved));
 }
 
 export function associationLogo(d: Record<string, unknown>): string {
-  return associationLogoCandidates(d)[0];
+  return associationLogoCandidates(d)[0] ?? "";
 }
 
 export function relatedFromDoc(d: Record<string, unknown>): RelatedAssociation {
