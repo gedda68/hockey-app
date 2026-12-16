@@ -22793,6 +22793,113 @@
         }
       }
     },
+    "/api/admin/sponsor-bookings": {
+      "get": {
+        "tags": [
+          "admin-sponsor-bookings"
+        ],
+        "summary": "GET/PUT/DELETE /api/admin/sponsor-bookings?scopeType=club|association&scopeId=",
+        "description": "GET/PUT/DELETE /api/admin/sponsor-bookings?scopeType=club|association&scopeId=\nBooked sponsor placements for the club or association the signed-in person runs: dates, where the sponsor appears,\nthe shows agreed, and (on GET) how many have been delivered so far.",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "comms GET",
+          "comms PUT",
+          "comms DELETE"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin-sponsor-bookings"
+        ],
+        "summary": "GET/PUT/DELETE /api/admin/sponsor-bookings?scopeType=club|association&scopeId=",
+        "description": "GET/PUT/DELETE /api/admin/sponsor-bookings?scopeType=club|association&scopeId=\nBooked sponsor placements for the club or association the signed-in person runs: dates, where the sponsor appears,\nthe shows agreed, and (on GET) how many have been delivered so far.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "comms GET",
+          "comms PUT",
+          "comms DELETE"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-sponsor-bookings"
+        ],
+        "summary": "GET/PUT/DELETE /api/admin/sponsor-bookings?scopeType=club|association&scopeId=",
+        "description": "GET/PUT/DELETE /api/admin/sponsor-bookings?scopeType=club|association&scopeId=\nBooked sponsor placements for the club or association the signed-in person runs: dates, where the sponsor appears,\nthe shows agreed, and (on GET) how many have been delivered so far.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "comms GET",
+          "comms PUT",
+          "comms DELETE"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/sponsor-report": {
       "get": {
         "tags": [

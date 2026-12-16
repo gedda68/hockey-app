@@ -1161,6 +1161,15 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"],
   },
   {
+    label: "Sponsor bookings",
+    href: "/admin/sponsor-bookings",
+    icon: "📅",
+    description: "Who is booked, for which dates and where, and how much of the deal has been delivered",
+    color: "from-emerald-500 to-emerald-600",
+    section: "directory",
+    allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"],
+  },
+  {
     label: "Match votes",
     href: "/admin/match-votes",
     icon: "🗳️",
