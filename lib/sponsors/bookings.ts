@@ -122,3 +122,34 @@ export function deliveryOf(b: Booking, rows: DailyRow[], today: string): Deliver
 export const PACE_LABELS: Record<Pace, string> = {
   no_target: "No target set", not_started: "Not started", met: "Target met", ahead: "Ahead of pace", on_track: "On track", behind: "Behind pace",
 };
+
+export interface DeliveryDetail extends Delivery {
+  daily: { day: string; impressions: number; clicks: number }[];
+  bySource: Record<"site" | "portal", { impressions: number; clicks: number }>;
+}
+
+/** The delivery figures plus the day-by-day and where-seen breakdown, for the proof-of-delivery page. Days run from the start to the end, or to today while it is still running. */
+export function deliveryDetail(b: Booking, rows: DailyRow[], today: string): DeliveryDetail {
+  const base = deliveryOf(b, rows, today);
+  const last = today < b.endDate ? today : b.endDate;
+  const bySource = { site: { impressions: 0, clicks: 0 }, portal: { impressions: 0, clicks: 0 } };
+  const byDay = new Map<string, { impressions: number; clicks: number }>();
+  for (const r of rows) {
+    if (r.partnerRef !== b.partnerRef || r.day < b.startDate || r.day > last || !placementMatches(b.placement, r.source)) continue;
+    const s = r.source === "portal" ? "portal" : "site";
+    bySource[s].impressions += r.impressions ?? 0;
+    bySource[s].clicks += r.clicks ?? 0;
+    const d = byDay.get(r.day) ?? { impressions: 0, clicks: 0 };
+    d.impressions += r.impressions ?? 0;
+    d.clicks += r.clicks ?? 0;
+    byDay.set(r.day, d);
+  }
+  const daily: DeliveryDetail["daily"] = [];
+  if (last >= b.startDate) {
+    for (let t = ms(b.startDate); t <= ms(last) && daily.length < 800; t += 86400_000) {
+      const day = new Date(t).toISOString().slice(0, 10);
+      daily.push({ day, ...(byDay.get(day) ?? { impressions: 0, clicks: 0 }) });
+    }
+  }
+  return { ...base, daily, bySource };
+}

@@ -135,6 +135,7 @@ export default function SponsorBookingsClient({ scopeType, scopeId }: { scopeTyp
                 {b.notes && <p className="mt-2 text-xs text-slate-600">{b.notes}</p>}
                 {d.state !== "cancelled" && (
                   <div className="mt-3 flex gap-2 print:hidden">
+                    <a href={`/api/admin/sponsor-bookings?${qs({ format: "html", bookingId: b.bookingId })}`} target="_blank" rel="noopener noreferrer" className="rounded-lg border-2 border-slate-200 px-3 py-1.5 text-xs font-black text-slate-700">Proof of delivery</a>
                     <button type="button" onClick={() => edit(b)} className="rounded-lg border-2 border-slate-200 px-3 py-1.5 text-xs font-black text-slate-700">Edit</button>
                     <button type="button" onClick={() => cancel(b)} className="rounded-lg border-2 border-red-200 px-3 py-1.5 text-xs font-black text-red-700">Cancel booking</button>
                   </div>

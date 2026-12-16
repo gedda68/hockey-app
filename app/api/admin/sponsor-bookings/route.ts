@@ -13,7 +13,9 @@ import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
 import { resolveClubByIdOrSlug } from "@/lib/volunteerDuty/resolveClub";
 import { PARTNER_STRIP_CLICK_COLLECTION, utcDayString } from "@/lib/analytics/partnerStripClick";
-import { BookingInput, deliveryOf, toBooking, type Booking } from "@/lib/sponsors/bookings";
+import { auditedExport } from "@/lib/audit/auditedExport";
+import { BookingInput, deliveryDetail, deliveryOf, toBooking, type Booking } from "@/lib/sponsors/bookings";
+import { renderProofOfDelivery } from "@/lib/sponsors/proofHtml";
 import type { DailyRow } from "@/lib/sponsors/report";
 
 const CLUB_PERMS: Permission[] = ["club.edit", "club.members"];
@@ -46,7 +48,7 @@ async function scopeOf(request: NextRequest) {
   return { db, scopeType, scopeId: id, ids, name } as const;
 }
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   try {
     const denied = await areaGuard("comms", "GET");
     if (denied) return denied;
@@ -61,6 +63,16 @@ export async function GET(request: NextRequest) {
       rows = (await s.db.collection(PARTNER_STRIP_CLICK_COLLECTION)
         .find({ scopeType: s.scopeType, scopeId: { $in: s.ids }, day: { $gte: from, $lte: today }, partnerRef: { $in: bookings.map((b) => b.partnerRef) } }, { projection: { partnerRef: 1, day: 1, source: 1, clicks: 1, impressions: 1 } })
         .limit(60000).toArray()) as unknown as DailyRow[];
+    }
+    // ?format=html&bookingId= : the one-page proof of delivery to send or print.
+    if (request.nextUrl.searchParams.get("format") === "html") {
+      const b = bookings.find((x) => x.bookingId === request.nextUrl.searchParams.get("bookingId"));
+      if (!b) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+      const color = s.scopeType === "club"
+        ? (await s.db.collection("clubs").findOne({ $or: [{ id: s.scopeId }, { clubId: s.scopeId }] }, { projection: { branding: 1, primaryColor: 1 } }) as { branding?: { primaryColor?: string }; primaryColor?: string } | null)
+        : (await s.db.collection("associations").findOne({ associationId: s.scopeId }, { projection: { branding: 1 } }) as { branding?: { primaryColor?: string } } | null);
+      const html = renderProofOfDelivery({ orgName: s.name, booking: b, delivery: deliveryDetail(b, rows, today), color: color?.branding?.primaryColor ?? (color as { primaryColor?: string } | null)?.primaryColor, generatedAt: new Date() });
+      return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
     return NextResponse.json({
       org: { name: s.name, type: s.scopeType, id: s.scopeId },
@@ -115,5 +127,6 @@ async function DELETE_handler(request: NextRequest) {
   }
 }
 
+export const GET = auditedExport(GET_handler, { report: "sponsor-proof-of-delivery", label: "Sponsor proof of delivery", level: "counts" });
 export const PUT = auditedRoute(PUT_handler);
 export const DELETE = auditedRoute(DELETE_handler);

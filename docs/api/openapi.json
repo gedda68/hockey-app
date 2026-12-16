@@ -22802,6 +22802,14 @@
         "description": "GET/PUT/DELETE /api/admin/sponsor-bookings?scopeType=club|association&scopeId=\nBooked sponsor placements for the club or association the signed-in person runs: dates, where the sponsor appears,\nthe shows agreed, and (on GET) how many have been delivered so far.",
         "parameters": [
           {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "bookingId",
             "in": "query",
             "required": false,

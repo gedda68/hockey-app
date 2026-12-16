@@ -42,3 +42,31 @@ describe("sponsor bookings", () => {
     expect(deliveryOf(mk({ agreedImpressions: undefined }), [], "2027-03-05").pace).toBe("no_target");
   });
 });
+
+import { deliveryDetail } from "@/lib/sponsors/bookings";
+import { proofSummary, renderProofOfDelivery } from "@/lib/sponsors/proofHtml";
+
+describe("proof of delivery", () => {
+  const b = mk({ placement: "site" });
+  const rows = [row("2027-03-02", 100, "site", 2), row("2027-03-03", 50, "portal"), row("2027-03-04", 200)];
+  it("lists each day to today, with the booked place only", () => {
+    const d = deliveryDetail(b, rows, "2027-03-05");
+    expect(d.daily.map((x) => x.day)).toEqual(["2027-03-01", "2027-03-02", "2027-03-03", "2027-03-04", "2027-03-05"]);
+    expect(d.impressions).toBe(300);
+    expect(d.bySource.site.impressions).toBe(300);
+    expect(d.bySource.portal.impressions).toBe(0);
+  });
+  it("says it plainly", () => {
+    expect(proofSummary(b, deliveryDetail(b, rows, "2027-03-05"))).toContain("30% of the 1,000 agreed");
+    expect(proofSummary(b, deliveryDetail(b, [row("2027-03-02", 1200)], "2027-03-12"))).toContain("Delivered in full");
+    expect(proofSummary(b, deliveryDetail(b, rows, "2027-04-01"))).toContain("700 short");
+    expect(proofSummary(b, deliveryDetail(b, [], "2027-02-01"))).toContain("starts on 1 March 2027");
+  });
+  it("makes a page, safe against odd names", () => {
+    const evil = mk({ partnerName: "<script>x</script>" });
+    const html = renderProofOfDelivery({ orgName: "Chargers & Co", booking: evil, delivery: deliveryDetail(evil, [], "2027-03-05"), generatedAt: new Date("2027-03-05T00:00:00Z") });
+    expect(html).toContain("&lt;script&gt;");
+    expect(html).not.toContain("<script>x");
+    expect(html).toContain("Chargers &amp; Co");
+  });
+});
