@@ -82,6 +82,7 @@ function isPublicPath(path: string): boolean {
     "/contact",
     "/privacy",
     "/report-concern",
+    "/help",
     "/manifest.webmanifest",
     "/sw.js",
     "/offline.html",
