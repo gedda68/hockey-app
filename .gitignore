@@ -83,3 +83,4 @@ next-env.d.ts
 /user-link-output/
 /user-link-backups/
 org-admin-logins.csv
+private-uploads/

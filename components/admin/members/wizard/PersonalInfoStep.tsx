@@ -408,6 +408,7 @@ export default function PersonalInfoStep({
                     <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-blue-500 shadow-xl">
                       <Image
                         src={data.photoUrl}
+                        unoptimized
                         alt={data.displayName || "Member photo"}
                         width={128}
                         height={128}

@@ -24,6 +24,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "public/resolve-portal-host": "portal host to slug lookup",
   "public/ladder": "published ladder with club logos for the portal frame",
   "public/division-matches": "published fixtures",
+  "files/[...path]": "private files: signed-in people, or a photo whose member consented to show it publicly; checked in the handler",
   "public/match-centre/[fixtureId]": "published match page data",
   "member/chat/count": "signed-in member's own chats; membership checked in the handler",
   "member/chat/groups": "signed-in member's own chats; membership checked in the handler",

@@ -4,7 +4,7 @@
 
 import { unlink } from "fs/promises";
 import path from "path";
-import { deleteStored, isBlobUrl } from "@/lib/uploads/storage";
+import { deleteStored, isBlobUrl, isPrivateRef } from "@/lib/uploads/storage";
 
 const ROOTS = ["icons", "uploads"];
 
@@ -21,7 +21,7 @@ export function publicFilePath(url: unknown, cwd = process.cwd()): string | null
 
 /** true when a file was removed; false when there was nothing to remove or the URL is not ours. */
 export async function removePublicFile(url: unknown): Promise<boolean> {
-  if (isBlobUrl(url)) return deleteStored(url);
+  if (isBlobUrl(url) || isPrivateRef(url)) return deleteStored(url);
   const p = publicFilePath(url);
   if (!p) return false;
   try { await unlink(p); return true; } catch { return false; }

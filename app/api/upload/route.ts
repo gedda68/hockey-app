@@ -3,7 +3,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth/middleware";
-import { storeFile } from "@/lib/uploads/storage";
+import { storePrivate } from "@/lib/uploads/storage";
 import { safeStem, sniffPublicFile, extensionFor } from "@/lib/uploads/safeUpload";
 
 export async function POST(request: NextRequest) {
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
     // Unique filename with our own extension from the real type
     const randomString = Math.random().toString(36).substring(2, 11);
     const filename = `${Date.now()}-${randomString}-${safeStem(file.name)}.${extensionFor(real)}`;
-    const url = await storeFile(`uploads/players/${filename}`, buffer, real);
+    const url = await storePrivate(`members/${filename}`, buffer, real);
 
     return NextResponse.json({
       url,

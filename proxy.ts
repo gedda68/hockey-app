@@ -141,6 +141,8 @@ function isPublicPath(path: string): boolean {
     "/api/rep-tournament-fixtures",
     "/api/associations",
     "/api/public",
+    // Private files: the route decides (signed in, or a photo its owner consented to show publicly)
+    "/api/files",
     "/api/cron",
     "/api/rosters",
     "/_next",

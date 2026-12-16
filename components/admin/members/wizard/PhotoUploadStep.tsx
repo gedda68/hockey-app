@@ -121,6 +121,7 @@ export default function PhotoUploadStep({
               <div className="w-48 h-48 rounded-full overflow-hidden border-4 border-blue-500 shadow-xl">
                 <Image
                   src={previewUrl}
+                  unoptimized
                   alt={displayName || "Member photo"}
                   width={192}
                   height={192}

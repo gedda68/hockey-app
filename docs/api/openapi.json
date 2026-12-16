@@ -31088,6 +31088,44 @@
         }
       }
     },
+    "/api/files/{path}": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "serves private files (member photos and documents).",
+        "description": "GET /api/files/<path> — serves private files (member photos and documents).\nSigned-in people can open them. Signed-out visitors can only open a photo its member has agreed to show publicly\n(photo consent given and not a protected member); anything else is refused. Nothing here is listed or guessable.",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/fixtures": {
       "get": {
         "tags": [
