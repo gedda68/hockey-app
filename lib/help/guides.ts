@@ -51,6 +51,7 @@ export const GUIDES: Guide[] = [
     id: "umpire", title: "Umpire", who: "Umpires and officials",
     items: [
       { title: "My appointments", body: "Accept or decline, and see where and when.", href: "/my-umpiring" },
+      { title: "My match page", body: "Open Match details on any appointment for the teams, time, venue and directions, who you are umpiring with, your pay for that match, your report status, and an add-to-calendar button.", href: "/my-umpiring" },
       { title: "My pay", body: "What is owed and what has been paid.", href: "/my-pay" },
       { title: "Match report", body: "After a game, use Match report next to that game. Reports are due 90 minutes after the scheduled start. Include cards, injuries and anything the association should know.", href: "/my-umpiring" },
       { title: "Mentor feedback for me", body: "The feedback an umpire mentor wrote about you: a rating out of 10 and written positives and recommendations.", href: "/my-umpiring/mentor" },
