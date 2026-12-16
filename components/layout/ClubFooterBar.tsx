@@ -65,6 +65,7 @@ export default function ClubFooterBar({ governing = [] }: { governing?: RelatedA
           </ul>
         ) : <div className="flex-1" />}
         <div className={`flex shrink-0 items-center gap-3 text-[11px] font-semibold ${text}`}>
+          <Link href="/help" className="text-[10px] font-bold underline">Help</Link>
           <ReportProblem label="Report a problem" className="text-[10px] font-bold underline" clubId={scopeId || undefined} />
           <Link href="/login" className="rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase" style={{ backgroundColor: accent, color: isLight(accent) ? "#0f172a" : "#ffffff" }}>Portal login</Link>
           <span>© {new Date().getFullYear()} {tenant?.displayName ?? "Brisbane Hockey Association"}</span>

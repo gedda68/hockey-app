@@ -2,6 +2,8 @@
 
 Version 1.0, December 2026. Short, task-based guides. Menu names can differ slightly between associations because menus follow your role and your association's settings. If you can't see something described here, your role doesn't include it; ask your club or association administrator.
 
+The in-app version of these guides is the Help centre at `/help`, with search and a guide per role (its source is `lib/help/guides.ts`; a test checks that every screen it links to exists).
+
 **Everyone:** sign in from your association's or club's website. Use "Forgot password" if needed. You can switch on two-step verification, and choose how you get notifications (in the app, email, text, WhatsApp, push) under your notification settings. After signing out you return to the home page.
 
 ---
