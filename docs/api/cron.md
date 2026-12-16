@@ -1,6 +1,6 @@
 # API: cron
 
-15 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+16 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET` /api/cron/admin-handover-reminders
 
@@ -141,6 +141,17 @@
 | Access | Cron secret (CRON_SECRET) |
 | Query parameters | `secret`, `limit`, `budgetSeconds`, `dryRun` |
 | Source | `app/api/cron/notifications/route.ts` |
+
+## `GET` /api/cron/operational-retention
+
+> GET /api/cron/operational-retention — clears resolved problem reports older than the retention period.
+> Auth: Bearer CRON_SECRET (Vercel sends this) or ?secret=. ?dryRun=true only counts.
+
+| | |
+|---|---|
+| Access | Cron secret (CRON_SECRET) |
+| Query parameters | `secret`, `dryRun` |
+| Source | `app/api/cron/operational-retention/route.ts` |
 
 ## `GET` /api/cron/scheduled-report-emails
 

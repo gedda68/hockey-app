@@ -720,6 +720,15 @@ export const menuConfig: MenuItem[] = [
     areas: ["usersRoles"],
   },
   {
+    label: "Retention schedule",
+    href: "/admin/retention",
+    icon: "🗓️",
+    description: "What is kept, for how long, and how it is cleared",
+    color: "from-slate-600 to-slate-700",
+    section: "governance",
+    allowedRoles: ["super-admin", "association-admin", "club-admin", "registrar"],
+  },
+  {
     label: "Privacy Requests",
     href: "/admin/privacy-requests",
     icon: "🔐",

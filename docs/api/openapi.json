@@ -18317,6 +18317,34 @@
         }
       }
     },
+    "/api/admin/retention": {
+      "get": {
+        "tags": [
+          "admin-retention"
+        ],
+        "summary": "the retention schedule (what is kept, for how long, and how it is cleared). Read only.",
+        "description": "GET /api/admin/retention — the retention schedule (what is kept, for how long, and how it is cleared). Read only.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/role-holders": {
       "get": {
         "tags": [
@@ -30271,6 +30299,52 @@
           },
           {
             "name": "budgetSeconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cronSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/cron/operational-retention": {
+      "get": {
+        "tags": [
+          "cron"
+        ],
+        "summary": "clears resolved problem reports older than the retention period.",
+        "description": "GET /api/cron/operational-retention — clears resolved problem reports older than the retention period.\nAuth: Bearer CRON_SECRET (Vercel sends this) or ?secret=. ?dryRun=true only counts.",
+        "parameters": [
+          {
+            "name": "secret",
             "in": "query",
             "required": false,
             "schema": {
