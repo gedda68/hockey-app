@@ -95,7 +95,7 @@ The privacy engine (`lib/privacy/`) is designed to the strictest common ground o
 
 | Gap | Recommendation |
 |---|---|
-| No security headers are set in `next.config.ts` (Content-Security-Policy, X-Frame-Options, Referrer-Policy, Permissions-Policy). | Add them, starting with `X-Frame-Options: DENY` and a report-only CSP. |
+| Security headers are set (`lib/security/headers.ts`), but the content security policy is report-only. | Watch the browser console for violations on the live site, tighten the policy, then enforce it (the policy allows inline scripts today). |
 | Sign-in rate limiting is per instance. | Use a shared store (Upstash Redis) when running more than one instance. |
 | Identity-number encryption is optional until the key is set. | Make the key mandatory in production and add a startup check. |
 | Public routes are many (the API reference lists them). | Review the "Public (no sign-in)" routes in `docs/api` each quarter to confirm each should be public. |
