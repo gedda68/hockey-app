@@ -12,6 +12,9 @@ interface Fee { kind: string; id: string; name: string; add: { role: string; amo
 interface Summary { fromSeason: string; toSeason: string; applied: boolean; competitions: Plan[]; fees: Fee[] }
 interface Renewal { fromSeasonYear: string; toSeasonYear: string; dryRun: boolean; deactivatedAssignments: number; createdRoleRequests: number; skippedExistingRoleRequests: number; errors: unknown[] }
 
+interface AgeRow { memberId: string; name: string; fromTeam: string; move: { kind: string; fromGroup: string; toGroup: string | null; age: number | null }; toTeam: string | null }
+interface AgeMoves { toSeason: string; applied: boolean; placed: number; alreadyThere: number; notReady: string | null; counts: { stays: number; moves: number; agesOut: number; tooYoung: number; noDate: number; noTeam: number }; players: AgeRow[] }
+
 const inp = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-40";
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
@@ -26,6 +29,7 @@ export default function SeasonRolloverPage({ params }: { params: Promise<{ assoc
   const [fees, setFees] = useState(true);
   const [sum, setSum] = useState<Summary | null>(null);
   const [ren, setRen] = useState<Renewal | null>(null);
+  const [age, setAge] = useState<AgeMoves | null>(null);
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -60,6 +64,14 @@ export default function SeasonRolloverPage({ params }: { params: Promise<{ assoc
     if (!res.ok) { setErr(d.error ?? "Something went wrong"); return; }
     setRen(d);
   }
+
+  const ageRun = async (apply: boolean) => {
+    setBusy(true); setErr("");
+    const r = await fetch(`/api/admin/associations/${associationId}/season-rollover/age-moves`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fromSeason: from, apply }) }).catch(() => null);
+    const d = await r?.json().catch(() => ({}));
+    setBusy(false);
+    if (r?.ok) setAge(d); else setErr(d?.error || "Couldn't work out age moves");
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
@@ -125,6 +137,24 @@ export default function SeasonRolloverPage({ params }: { params: Promise<{ assoc
           <div className="flex gap-2"><button className={btn} disabled={busy || !from} onClick={() => renew(true)}>Preview renewals</button>
             <button className={btn} disabled={busy || !ren?.dryRun} onClick={() => { if (confirm("Queue renewals and end last season's roles?")) renew(false); }}>Run renewals</button></div>
           {ren && <p className="text-sm font-bold text-slate-700">{ren.dryRun ? "Would end" : "Ended"} {ren.deactivatedAssignments} roles and {ren.dryRun ? "queue" : "queued"} {ren.createdRoleRequests} renewals ({ren.skippedExistingRoleRequests} already queued){ren.errors.length ? `, ${ren.errors.length} problems` : ""}.</p>}
+        </div>
+
+        <div className="space-y-3 rounded-2xl bg-white p-4 shadow">
+          <p className="font-black text-slate-900">3. Age moves</p>
+          <p className="text-sm font-semibold text-slate-600">Once next season&apos;s teams exist, works out which age team each player belongs in for {from ? Number(from) + 1 : "next season"} (age is the season year minus birth year) and adds them to it. Nobody is removed from last season&apos;s teams. Preview first.</p>
+          <div className="flex gap-2"><button className={btn} disabled={busy || !from} onClick={() => ageRun(false)}>Preview age moves</button>
+            <button className={btn} disabled={busy || !age || age.applied || !!age.notReady || !age.players.some((p) => p.toTeam)} onClick={() => { if (confirm("Add these players to next season's teams?")) ageRun(true); }}>Add players to teams</button></div>
+          {age?.notReady && <p className="text-sm font-bold text-amber-700">{age.notReady}</p>}
+          {age && !age.notReady && (
+            <div className="space-y-2 text-sm">
+              <p className="font-bold text-slate-700">{age.applied ? `Added ${age.placed} players (${age.alreadyThere} already there). ` : ""}{age.counts.stays} stay in their age group, {age.counts.moves} move up, {age.counts.agesOut} age out with nowhere to go, {age.counts.tooYoung} are too young, {age.counts.noDate} have no date of birth{age.counts.noTeam ? `, ${age.counts.noTeam} have no matching team yet` : ""}.</p>
+              <ul className="max-h-72 space-y-0.5 overflow-auto font-semibold text-slate-700">
+                {age.players.filter((p) => p.move.kind !== "stays").map((p) => (
+                  <li key={p.memberId + p.fromTeam}>{p.name} ({p.fromTeam}): {p.move.kind === "moves" ? `${p.move.fromGroup} → ${p.move.toGroup}${p.toTeam ? ` · ${p.toTeam}` : " · no matching team"}` : p.move.kind === "ages-out" ? "too old for any age group on offer" : p.move.kind === "too-young" ? "too young for their group" : "no date of birth"}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
     </div>

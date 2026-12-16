@@ -1,6 +1,6 @@
 # API: admin / associations
 
-57 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+58 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET | POST` /api/admin/associations
 
@@ -609,6 +609,24 @@
 | Path parameters | `associationId` |
 | Audit log | Yes, writes are recorded |
 | Source | `app/api/admin/associations/[associationId]/season-rollover/route.ts` |
+
+## `POST` /api/admin/associations/{associationId}/season-rollover/age-moves
+
+> POST /api/admin/associations/[associationId]/season-rollover/age-moves   { fromSeason: "2026", apply?: boolean }
+> Works out, for each player on last season's age teams, which next-season team they belong in once the new season's ages
+> apply (Under 14 players who turn 15 go to Under 16, and so on). Without apply it only returns the plan. With apply it adds
+> each player to the next-season team the plan named (created earlier by the competitions rollover); nobody is removed from
+> last season's teams, anyone already on the team is skipped, and players with no matching team are listed, not placed.
+
+| | |
+|---|---|
+| Access | Signed-in staff with the permission or area below |
+| Permissions | `competitions.manage` |
+| Access-matrix area | `competitions POST` |
+| Scope check | association must be within the caller's reach |
+| Path parameters | `associationId` |
+| Audit log | Yes, writes are recorded |
+| Source | `app/api/admin/associations/[associationId]/season-rollover/age-moves/route.ts` |
 
 ## `POST` /api/admin/associations/{associationId}/season-rollover/competitions
 
