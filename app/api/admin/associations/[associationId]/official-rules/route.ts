@@ -1,4 +1,4 @@
-// /api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement }
+// /api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement, travelGapMinutes, maxVenuesPerDay }
 // How this association rations its officials' time. Used by the allocation check and the draw suggestions.
 import { NextRequest, NextResponse } from "next/server";
 import { areaGuard } from "@/lib/access/enforce";
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest, ctx: Ctx) {
   const scope = await requireResourceAccess(request, "association", associationId);
   if (scope.response) return scope.response;
   const d = await (await clientPromise).db().collection(COL).findOne({ associationId });
-  return NextResponse.json({ rules: d ? { minGapMinutes: d.minGapMinutes, tournamentExclusive: d.tournamentExclusive !== false, enforcement: d.enforcement === "warn" ? "warn" : "block", reserveRequiredTournament: d.reserveRequiredTournament === true, reserveRequiredFinals: d.reserveRequiredFinals === true } : DEFAULT_RULES, isDefault: !d });
+  return NextResponse.json({ rules: d ? { minGapMinutes: d.minGapMinutes, tournamentExclusive: d.tournamentExclusive !== false, enforcement: d.enforcement === "warn" ? "warn" : "block", reserveRequiredTournament: d.reserveRequiredTournament === true, reserveRequiredFinals: d.reserveRequiredFinals === true, travelGapMinutes: typeof d.travelGapMinutes === "number" ? d.travelGapMinutes : DEFAULT_RULES.travelGapMinutes, maxVenuesPerDay: typeof d.maxVenuesPerDay === "number" ? d.maxVenuesPerDay : DEFAULT_RULES.maxVenuesPerDay } : DEFAULT_RULES, isDefault: !d });
 }
 
 async function PUT_handler(request: NextRequest, ctx: Ctx) {

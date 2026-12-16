@@ -17,7 +17,9 @@ export type CoiIssueCode =
   | "family_check_skipped"
   | "too_close_to_other_match"
   | "double_booked"
-  | "tournament_exclusive";
+  | "tournament_exclusive"
+  | "travel_time"
+  | "too_many_venues";
 
 export type CoiIssueSeverity = "block" | "warn";
 
@@ -177,6 +179,8 @@ export async function evaluateFixtureUmpireAssignments(
     /** The fixture being allocated, so it isn't counted against itself, and its competition (for tournament rules). */
     fixtureId?: string;
     seasonCompetitionId?: string;
+    /** Where the match is played; read from the fixture when not given. */
+    venueName?: string | null;
     now?: Date;
   },
 ): Promise<{ slots: SlotEvaluation[] }> {
@@ -222,14 +226,17 @@ export async function evaluateFixtureUmpireAssignments(
 
   // Time rules: the association's minimum gap and tournament exclusivity, against everything else these officials are on.
   const rulesDoc = await db.collection("association_official_rules").findOne({ associationId });
-  const rules: OfficialRules = { ...DEFAULT_RULES, ...(rulesDoc ? { minGapMinutes: Number(rulesDoc.minGapMinutes ?? DEFAULT_RULES.minGapMinutes), tournamentExclusive: rulesDoc.tournamentExclusive !== false, enforcement: rulesDoc.enforcement === "warn" ? "warn" as const : "block" as const } : {}) };
+  const rules: OfficialRules = { ...DEFAULT_RULES, ...(rulesDoc ? { minGapMinutes: Number(rulesDoc.minGapMinutes ?? DEFAULT_RULES.minGapMinutes), tournamentExclusive: rulesDoc.tournamentExclusive !== false, enforcement: rulesDoc.enforcement === "warn" ? "warn" as const : "block" as const, travelGapMinutes: Number(rulesDoc.travelGapMinutes ?? DEFAULT_RULES.travelGapMinutes), maxVenuesPerDay: Number(rulesDoc.maxVenuesPerDay ?? DEFAULT_RULES.maxVenuesPerDay) } : {}) };
   const othersByOfficial = new Map<string, OtherMatch[]>();
   const spansByOfficial = new Map<string, TournamentSpan[]>();
   let thisIsTournament = false;
+  // Where this match is played, for the travel rules: given, or read from the fixture being allocated.
+  let thisVenue: string | null = input.venueName ?? null;
+  if (!thisVenue && input.fixtureId) thisVenue = ((await db.collection("league_fixtures").findOne({ fixtureId: input.fixtureId }, { projection: { venueName: 1 } }))?.venueName as string | undefined) ?? null;
   if (input.scheduledStart && Number.isFinite(Date.parse(input.scheduledStart))) {
     const t0 = Date.parse(input.scheduledStart);
     const ids = [...new Set(proposedUmpires.filter((u) => !u.isStandby).map((u) => u.umpireId?.trim() ?? "").filter(Boolean))];
-    const near = ids.length ? await db.collection("league_fixtures").find({ "umpires.umpireId": { $in: ids }, scheduledStart: { $gte: new Date(t0 - 36 * 3600_000).toISOString(), $lte: new Date(t0 + 36 * 3600_000).toISOString() }, status: { $nin: ["cancelled"] }, ...(input.fixtureId ? { fixtureId: { $ne: input.fixtureId } } : {}) }, { projection: { fixtureId: 1, seasonCompetitionId: 1, scheduledStart: 1, umpires: 1 } }).limit(500).toArray() : [];
+    const near = ids.length ? await db.collection("league_fixtures").find({ "umpires.umpireId": { $in: ids }, scheduledStart: { $gte: new Date(t0 - 36 * 3600_000).toISOString(), $lte: new Date(t0 + 36 * 3600_000).toISOString() }, status: { $nin: ["cancelled"] }, ...(input.fixtureId ? { fixtureId: { $ne: input.fixtureId } } : {}) }, { projection: { fixtureId: 1, seasonCompetitionId: 1, scheduledStart: 1, umpires: 1, venueName: 1 } }).limit(500).toArray() : [];
     const compIds = [...new Set([...near.map((f) => String(f.seasonCompetitionId)), ...(input.seasonCompetitionId ? [input.seasonCompetitionId] : [])])];
     const comps = compIds.length ? await db.collection("season_competitions").find({ seasonCompetitionId: { $in: compIds } }, { projection: { seasonCompetitionId: 1, isTournament: 1, name: 1, displayName: 1 } }).toArray() : [];
     const tourney = new Map(comps.map((c) => [String(c.seasonCompetitionId), isTournamentCompetition(c as { isTournament?: unknown; name?: unknown; displayName?: unknown })]));
@@ -238,7 +245,7 @@ export async function evaluateFixtureUmpireAssignments(
       for (const u of (f.umpires as { umpireId?: string; isStandby?: boolean; allocationStatus?: string }[] | undefined) ?? []) {
         const id = String(u.umpireId ?? "");
         if (!id || !ids.includes(id) || u.isStandby || u.allocationStatus === "declined") continue;
-        othersByOfficial.set(id, [...(othersByOfficial.get(id) ?? []), { fixtureId: String(f.fixtureId), seasonCompetitionId: String(f.seasonCompetitionId), start: String(f.scheduledStart), tournament: tourney.get(String(f.seasonCompetitionId)) === true }]);
+        othersByOfficial.set(id, [...(othersByOfficial.get(id) ?? []), { fixtureId: String(f.fixtureId), seasonCompetitionId: String(f.seasonCompetitionId), start: String(f.scheduledStart), tournament: tourney.get(String(f.seasonCompetitionId)) === true, venue: (f.venueName as string | undefined) ?? null }]);
       }
     }
     // Tournaments they are on, wherever the match falls: they are away for the tournament's whole run.
@@ -289,7 +296,7 @@ export async function evaluateFixtureUmpireAssignments(
     }
 
     if (input.scheduledStart) {
-      for (const i of timeRuleIssues({ start: input.scheduledStart, seasonCompetitionId: input.seasonCompetitionId ?? "", tournament: thisIsTournament, others: othersByOfficial.get(umpireId) ?? [], rules })) {
+      for (const i of timeRuleIssues({ start: input.scheduledStart, seasonCompetitionId: input.seasonCompetitionId ?? "", tournament: thisIsTournament, venue: thisVenue, others: othersByOfficial.get(umpireId) ?? [], rules })) {
         (rules.enforcement === "block" ? blockingIssues : warnings).push({ code: i.code, severity: rules.enforcement, message: i.message });
       }
       // Away for the tournament's whole run, not only the days they have a match (one message if the same-day rule already said so).

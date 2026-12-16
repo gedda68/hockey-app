@@ -3369,8 +3369,8 @@
         "tags": [
           "admin-associations"
         ],
-        "summary": "/api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement }",
-        "description": "/api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement }\nHow this association rations its officials' time. Used by the allocation check and the draw suggestions.",
+        "summary": "/api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement, travelGapMinutes, maxVenuesPerDay }",
+        "description": "/api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement, travelGapMinutes, maxVenuesPerDay }\nHow this association rations its officials' time. Used by the allocation check and the draw suggestions.",
         "parameters": [
           {
             "name": "associationId",
@@ -3416,8 +3416,8 @@
         "tags": [
           "admin-associations"
         ],
-        "summary": "/api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement }",
-        "description": "/api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement }\nHow this association rations its officials' time. Used by the allocation check and the draw suggestions.",
+        "summary": "/api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement, travelGapMinutes, maxVenuesPerDay }",
+        "description": "/api/admin/associations/{id}/official-rules   GET   PUT { minGapMinutes, tournamentExclusive, enforcement, travelGapMinutes, maxVenuesPerDay }\nHow this association rations its officials' time. Used by the allocation check and the draw suggestions.",
         "parameters": [
           {
             "name": "associationId",
