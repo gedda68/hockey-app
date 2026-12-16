@@ -1161,6 +1161,15 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"],
   },
   {
+    label: "Year-end lock",
+    href: "/admin/season-locks",
+    icon: "🔒",
+    description: "Optionally close a season to registrations, results and fee changes, on your own date",
+    color: "from-slate-500 to-slate-600",
+    section: "directory",
+    allowedRoles: ["super-admin", "association-admin", "club-admin"],
+  },
+  {
     label: "Sponsor bookings",
     href: "/admin/sponsor-bookings",
     icon: "📅",

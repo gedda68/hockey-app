@@ -1,6 +1,7 @@
 // PATCH /api/admin/season-competitions/[seasonCompetitionId]/fixtures/[fixtureId]/result
 // Result entry + (optional) approval workflow (E3, E7, E8).
 
+import { seasonLockedResponse } from "@/lib/season/lock";
 import { dbName } from "@/lib/dbName";
 import { scopeGuard } from "@/lib/access/enforce";
 import { NextRequest, NextResponse } from "next/server";
@@ -86,6 +87,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       sc.owningAssociationId as string,
     );
     if (scope.response) return scope.response;
+
+    // The association may have closed results for this season (an optional year-end lock).
+    const locked = await seasonLockedResponse(db, [{ type: "association", id: String(sc.owningAssociationId ?? "") }], sc.season as string | undefined, "results");
+    if (locked) return locked;
 
     const fixture = await db.collection("league_fixtures").findOne({
       seasonCompetitionId,
