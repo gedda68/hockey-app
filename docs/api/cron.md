@@ -1,6 +1,6 @@
 # API: cron
 
-14 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+15 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET` /api/cron/admin-handover-reminders
 
@@ -141,6 +141,22 @@
 | Access | Cron secret (CRON_SECRET) |
 | Query parameters | `secret`, `limit`, `budgetSeconds`, `dryRun` |
 | Source | `app/api/cron/notifications/route.ts` |
+
+## `GET` /api/cron/scheduled-report-emails
+
+> GET /api/cron/scheduled-report-emails
+>
+> Sends the reports administrators have scheduled: builds each due report, saves it, makes a private view-only link that
+> expires, and emails the link to the people listed. Weekly goes on Monday and monthly on the 1st (Brisbane); a day the job
+> missed is made up. Each schedule sends once per period. A report that fails is retried the next day.
+>
+> Query: ?secret=CRON_SECRET (or Bearer) · ?dryRun=true
+
+| | |
+|---|---|
+| Access | Cron secret (CRON_SECRET) |
+| Query parameters | `secret`, `dryRun` |
+| Source | `app/api/cron/scheduled-report-emails/route.ts` |
 
 ## `GET` /api/cron/seasonal-registration-reminder
 

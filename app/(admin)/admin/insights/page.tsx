@@ -6,6 +6,7 @@
 
 import { groupTabs, INSIGHT_GROUPS } from "@/lib/insights/groups";
 import ReportShareLinks from "@/components/admin/ReportShareLinks";
+import ReportSchedules from "@/components/admin/ReportSchedules";
 import PublicFiguresPanel from "@/components/admin/PublicFiguresPanel";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -1025,6 +1026,7 @@ function Insights() {
                 rows={snaps.map((s) => [s.title, when(s.createdAt), `${s.params.year - 1}–${String(s.params.year).slice(2)}`, s.auto ? "Monthly" : "Saved by hand", <button key="o" className="font-black text-teal-700 underline" onClick={() => void openSnap(s)}>Open</button>])} />
             </section>
             <ReportShareLinks base={base} snaps={snaps} />
+            <ReportSchedules base={base} />
             </div>
           ))}
         </>

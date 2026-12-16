@@ -1,6 +1,6 @@
 # API: admin / insights
 
-9 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+10 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET | PUT` /api/admin/insights/{scopeType}/{scopeId}/access
 
@@ -85,6 +85,21 @@
 | Path parameters | `scopeType`, `scopeId`, `kind` |
 | Query parameters | `format`, `sheet` |
 | Source | `app/api/admin/insights/[scopeType]/[scopeId]/report/[kind]/route.ts` |
+
+## `GET | POST | DELETE` /api/admin/insights/{scopeType}/{scopeId}/schedules
+
+> Reports emailed on a schedule.
+> GET list this organisation's schedules · POST { kind, frequency, recipients[], linkDays } make one · DELETE ?scheduleId= remove one.
+> Only reports that are safe to share by link can be scheduled; the person must be allowed to open that report themselves.
+
+| | |
+|---|---|
+| Access | Signed-in staff with the permission or area below |
+| Access-matrix area | `reports GET`, `reports POST`, `reports DELETE` |
+| Path parameters | `scopeType`, `scopeId` |
+| Query parameters | `scheduleId` |
+| Audit log | Yes, writes are recorded |
+| Source | `app/api/admin/insights/[scopeType]/[scopeId]/schedules/route.ts` |
 
 ## `GET | POST | DELETE` /api/admin/insights/{scopeType}/{scopeId}/share
 
