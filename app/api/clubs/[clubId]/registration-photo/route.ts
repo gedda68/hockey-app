@@ -2,7 +2,7 @@
 // Only real JPEG, PNG or WebP images up to 5 MB. Saved with the other member photos (signed-in people only can view it).
 import { NextRequest, NextResponse } from "next/server";
 import { rateLimitResponse } from "@/lib/rateLimit";
-import { storeFile } from "@/lib/uploads/storage";
+import { storePrivate } from "@/lib/uploads/storage";
 import { extensionFor, sniffPublicFile } from "@/lib/uploads/safeUpload";
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     const real = sniffPublicFile(buffer);
     if (!real || !IMAGE_TYPES.has(real)) return NextResponse.json({ error: "Please choose a JPEG, PNG or WebP photo." }, { status: 400 });
     const name = `reg-${Date.now()}-${Math.random().toString(36).slice(2, 11)}.${extensionFor(real)}`;
-    return NextResponse.json({ url: await storeFile(`uploads/players/${name}`, buffer, real) });
+    return NextResponse.json({ url: await storePrivate(`members/${name}`, buffer, real) });
   } catch (e) {
     console.error("registration photo upload error:", e);
     return NextResponse.json({ error: "Couldn't upload the photo. Please try again." }, { status: 500 });

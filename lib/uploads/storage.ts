@@ -7,9 +7,9 @@
 //
 // Either way callers keep the returned address and read it back unchanged.
 
-import { mkdir, unlink, writeFile } from "fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "fs/promises";
 import path from "path";
-import { del, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 
 export const blobEnabled = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
 
@@ -18,9 +18,13 @@ const BLOB_HOST = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i;
 /** True when this address is a file we stored in Vercel Blob. */
 export const isBlobUrl = (url: unknown): boolean => typeof url === "string" && BLOB_HOST.test(url);
 
-/** True for anything this app stored itself: a Blob address, or a local /uploads or /icons path. */
+/** Private files (member photos and documents) are stored as /api/files/<path> and only served through that gated route. */
+export const PRIVATE_PREFIX = "/api/files/";
+export const isPrivateRef = (url: unknown): boolean => typeof url === "string" && url.startsWith(PRIVATE_PREFIX);
+
+/** True for anything this app stored itself: a Blob address, a private file, or a local /uploads or /icons path. */
 export const isOurUpload = (url: unknown): boolean =>
-  isBlobUrl(url) || (typeof url === "string" && (url.startsWith("/uploads/") || url.startsWith("/icons/")));
+  isBlobUrl(url) || isPrivateRef(url) || (typeof url === "string" && (url.startsWith("/uploads/") || url.startsWith("/icons/")));
 
 /** Plain path segments only: never "..", never an empty or odd name. */
 export function cleanRelPath(rel: string): string | null {
@@ -48,8 +52,59 @@ export async function storeFile(rel: string, bytes: Buffer | Uint8Array, content
   return `/${clean}`;
 }
 
+const privateDir = () => path.join(process.cwd(), "private-uploads");
+
+/**
+ * Saves a private file (a member photo or document) where the public can't fetch it by address, and returns the
+ * reference to keep: /api/files/<path>. With Blob connected it goes in as a private blob; otherwise under private-uploads/.
+ * @param rel such as "members/1700000000-ab12-photo.jpg"
+ */
+export async function storePrivate(rel: string, bytes: Buffer | Uint8Array, contentType: string): Promise<string> {
+  const clean = cleanRelPath(rel);
+  if (!clean) throw new Error("Invalid upload path");
+  const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
+  if (blobEnabled()) {
+    const blob = await put(`private/${clean}`, buf, { access: "private", contentType, addRandomSuffix: true });
+    return `${PRIVATE_PREFIX}${blob.pathname.replace(/^private\//, "")}`;
+  }
+  const filepath = path.join(privateDir(), ...clean.split("/"));
+  await mkdir(path.dirname(filepath), { recursive: true });
+  await writeFile(filepath, buf);
+  return `${PRIVATE_PREFIX}${clean}`;
+}
+
+/** The path part of a private reference, or null when it isn't one or isn't plain path segments. */
+export function privateKey(ref: unknown): string | null {
+  if (!isPrivateRef(ref)) return null;
+  return cleanRelPath((ref as string).slice(PRIVATE_PREFIX.length).split("?")[0].split("#")[0]);
+}
+
+/** Reads a private file: the bytes and the type to serve it as, or null when it isn't there. */
+export async function readPrivate(ref: string): Promise<{ data: Uint8Array; contentType: string } | null> {
+  const key = privateKey(ref);
+  if (!key) return null;
+  if (blobEnabled()) {
+    try {
+      const r = await get(`private/${key}`, { access: "private" });
+      if (r && r.statusCode === 200 && r.stream) {
+        const data = new Uint8Array(await new Response(r.stream).arrayBuffer());
+        return { data, contentType: r.blob.contentType || "application/octet-stream" };
+      }
+    } catch { /* fall through to local */ }
+  }
+  try {
+    const data = new Uint8Array(await readFile(path.join(privateDir(), ...key.split("/"))));
+    return { data, contentType: "application/octet-stream" };
+  } catch { return null; }
+}
+
 /** Removes a stored file. True when something was removed; false when there was nothing to remove or the address isn't ours. */
 export async function deleteStored(url: unknown): Promise<boolean> {
+  const priv = privateKey(url);
+  if (priv) {
+    if (blobEnabled()) { try { await del(`private/${priv}`); return true; } catch { /* try local */ } }
+    try { await unlink(path.join(privateDir(), ...priv.split("/"))); return true; } catch { return false; }
+  }
   if (isBlobUrl(url)) {
     try { await del(url as string); return true; } catch { return false; }
   }
