@@ -4185,6 +4185,54 @@
         }
       }
     },
+    "/api/admin/associations/{associationId}/season-rollover/age-moves": {
+      "post": {
+        "tags": [
+          "admin-associations"
+        ],
+        "summary": "{ fromSeason: \"2026\", apply?: boolean }",
+        "description": "POST /api/admin/associations/[associationId]/season-rollover/age-moves   { fromSeason: \"2026\", apply?: boolean }\nWorks out, for each player on last season's age teams, which next-season team they belong in once the new season's ages\napply (Under 14 players who turn 15 go to Under 16, and so on). Without apply it only returns the plan. With apply it adds\neach player to the next-season team the plan named (created earlier by the competitions rollover); nobody is removed from\nlast season's teams, anyone already on the team is skipped, and players with no matching team are listed, not placed.",
+        "parameters": [
+          {
+            "name": "associationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permissions": [
+          "competitions.manage"
+        ],
+        "x-areas": [
+          "competitions POST"
+        ],
+        "x-scopes": [
+          "association"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/associations/{associationId}/season-rollover/competitions": {
       "post": {
         "tags": [
