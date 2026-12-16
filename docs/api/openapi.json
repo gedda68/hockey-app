@@ -35475,6 +35475,31 @@
         }
       }
     },
+    "/api/public/csp-report": {
+      "post": {
+        "tags": [
+          "public"
+        ],
+        "summary": "where browsers send content-security-policy violation reports (the policy is report-only).",
+        "description": "POST /api/public/csp-report — where browsers send content-security-policy violation reports (the policy is report-only).\nEach report becomes one log line: which rule, and the host of what would have been blocked. Nothing is stored.",
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/public/division-matches": {
       "get": {
         "tags": [

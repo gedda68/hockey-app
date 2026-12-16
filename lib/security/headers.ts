@@ -19,6 +19,8 @@ export const CSP_REPORT_ONLY = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'self'",
+  // Where the browser sends what it would have blocked (a log line only; see app/api/public/csp-report).
+  "report-uri /api/public/csp-report",
 ].join("; ");
 
 export function securityHeaders(o: { production: boolean }): Header[] {
