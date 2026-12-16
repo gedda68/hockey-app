@@ -27,6 +27,10 @@
       "schedule": "30 16 * * *"
     },
     {
+      "path": "/api/cron/operational-retention",
+      "schedule": "15 17 * * *"
+    },
+    {
       "path": "/api/cron/chat-retention",
       "schedule": "45 16 * * *"
     },

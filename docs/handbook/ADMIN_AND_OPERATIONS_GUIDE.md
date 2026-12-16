@@ -80,6 +80,7 @@ Defined in `vercel.json`; each is a `GET` under `/api/cron/` protected by `CRON_
 | `events-complete` | daily 14:15 | Marks past events complete |
 | `archive-reports` | 1st to 5th of month, 18:00 | Archives monthly reports |
 | `exemption-retention` | daily 16:30 | Removes expired selection-exemption evidence |
+| `operational-retention` | daily 17:15 | Clears resolved problem reports older than 12 months (`?dryRun=true` only counts). The full schedule of what is kept is at `/admin/retention` |
 | `chat-retention` | daily 16:45 | Removes chat past its retention period; also runs privacy housekeeping |
 | `notifications` | daily 20:00 | Works out and sends member notifications |
 | `weekly-digest` | daily 21:00 | Weekly member digest (once per person per week, where an association has switched it on) |
