@@ -1,6 +1,6 @@
 # API: admin / volunteer / shifts
 
-4 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+5 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET | POST` /api/admin/volunteer-shifts
 
@@ -52,4 +52,20 @@
 | Access | Signed-in user |
 | Query parameters | `clubId`, `q` |
 | Source | `app/api/admin/volunteer-shifts/members/route.ts` |
+
+## `POST` /api/admin/volunteer-shifts/sync-fixtures
+
+> POST /api/admin/volunteer-shifts/sync-fixtures   { dryRun?, clubId? }
+> Checks the club's automatically planned shifts against its home fixtures as they are now.
+>   moved      the match changed time or ground: the shift is updated and its volunteers are emailed
+>   cancelled  the match is off or on another day: the shift is cancelled and its volunteers are emailed
+>   missing    shifts the plan would add (use "Plan shifts from fixtures" to create them): reported only
+> dryRun only reports. Hand-made shifts (no autoKey) are never touched.
+
+| | |
+|---|---|
+| Access | Signed-in staff with the permission or area below |
+| Access-matrix area | `volunteers POST` |
+| Audit log | Yes, writes are recorded |
+| Source | `app/api/admin/volunteer-shifts/sync-fixtures/route.ts` |
 

@@ -27634,6 +27634,38 @@
         }
       }
     },
+    "/api/admin/volunteer-shifts/sync-fixtures": {
+      "post": {
+        "tags": [
+          "admin-volunteer-shifts"
+        ],
+        "summary": "{ dryRun?, clubId? }",
+        "description": "POST /api/admin/volunteer-shifts/sync-fixtures   { dryRun?, clubId? }\nChecks the club's automatically planned shifts against its home fixtures as they are now.\n  moved      the match changed time or ground: the shift is updated and its volunteers are emailed\n  cancelled  the match is off or on another day: the shift is cancelled and its volunteers are emailed\n  missing    shifts the plan would add (use \"Plan shifts from fixtures\" to create them): reported only\ndryRun only reports. Hand-made shifts (no autoKey) are never touched.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "volunteers POST"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/auth/admin-editing-scope": {
       "get": {
         "tags": [
