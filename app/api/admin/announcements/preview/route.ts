@@ -13,12 +13,14 @@ import { canWriteTo, writableAudiences } from "@/lib/announcements/access";
 import { AUDIENCES, type Audience } from "@/lib/announcements/validate";
 import { cleanTargeting } from "@/lib/announcements/targeting";
 import { estimateReach, type ReachMember } from "@/lib/announcements/reach";
+import { notFinancial } from "@/lib/teams/financialCheck";
 import { guardianIdsFor, isMinor } from "@/lib/access/guardians";
 import { memberBelongsToClubFilter } from "@/lib/rosters/memberClubQuery";
 
 const LIMIT = 5000;
-const PROJ = { memberId: 1, personalInfo: 1, family: 1, notificationPrefs: 1 };
-const toReach = (m: any, guardianIds?: string[]): ReachMember => ({ memberId: String(m.memberId), dateOfBirth: m.personalInfo?.dateOfBirth, prefs: m.notificationPrefs, guardianIds });
+const PROJ = { memberId: 1, personalInfo: 1, family: 1, notificationPrefs: 1, roles: 1 };
+const nameOf = (m: { personalInfo?: { firstName?: string; lastName?: string } }) => `${m.personalInfo?.firstName ?? ""} ${m.personalInfo?.lastName ?? ""}`.trim();
+const toReach = (m: any, guardianIds?: string[], owing?: Set<string>): ReachMember => ({ memberId: String(m.memberId), name: nameOf(m), dateOfBirth: m.personalInfo?.dateOfBirth, prefs: m.notificationPrefs, guardianIds, roles: m.roles, unfinancial: owing?.has(String(m.memberId)) });
 
 async function POST_handler(request: NextRequest): Promise<NextResponse> {
   const areaDenied = await areaGuard("comms", "POST");
@@ -56,6 +58,9 @@ async function POST_handler(request: NextRequest): Promise<NextResponse> {
       rosterIds = new Set(teams.flatMap((t) => ((t.roster ?? []) as { memberId?: string }[]).map((r) => String(r.memberId))));
     }
 
+    // Who is not financial this season: only worked out when the announcement is aimed at them.
+    const owing = targeting?.unfinancialOnly ? new Set(await notFinancial(db, scopeDocs.map((m) => String(m.memberId)))) : undefined;
+
     // Guardians only matter for the juniors the announcement is aimed at.
     const others = new Map<string, ReachMember>();
     const reachMembers: ReachMember[] = [];
@@ -63,7 +68,7 @@ async function POST_handler(request: NextRequest): Promise<NextResponse> {
       let guardianIds: string[] | undefined;
       const aimedAt = !!targeting && targeting.includeGuardians && isMinor(m.personalInfo?.dateOfBirth) && (!targeting.teamIds.length || rosterIds?.has(String(m.memberId)));
       if (aimedAt) guardianIds = await guardianIdsFor(db, m).catch(() => []);
-      reachMembers.push(toReach(m, guardianIds));
+      reachMembers.push(toReach(m, guardianIds, owing));
     }
     const need = [...new Set(reachMembers.flatMap((m) => m.guardianIds ?? []))].filter((id) => !reachMembers.some((m) => m.memberId === id));
     if (need.length) for (const g of await db.collection("members").find({ memberId: { $in: need } }, { projection: PROJ }).toArray()) others.set(String(g.memberId), toReach(g));

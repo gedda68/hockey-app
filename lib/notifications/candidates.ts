@@ -157,7 +157,7 @@ export function eventCandidates(events: EventLike[], now: Date, withinDays = 7):
 export interface AnnouncementLike {
   announcementId: string; level: "global" | "association" | "club"; scopeId?: string; title: string; body: string;
   link?: string | null; status?: string; publishAt: string; expiresAt?: string | null; pinned?: boolean;
-  targeting?: { teamIds?: string[]; includeGuardians?: boolean; maxAge?: number | null };
+  targeting?: { teamIds?: string[]; includeGuardians?: boolean; maxAge?: number | null; roles?: string[]; unfinancialOnly?: boolean };
 }
 
 /** Published, not yet expired, and already due (scheduled ones wait). Announcements stay visible for 14 days unless they set an end. */

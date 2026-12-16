@@ -78,6 +78,7 @@ export const GUIDES: Guide[] = [
     items: [
       { title: "Dashboard", body: "Members, teams, money owed and tasks waiting." },
       { title: "Members", body: "Add, import, renew and update. Add and edit buttons only appear if your role allows them." },
+      { title: "Aim an announcement", body: "Narrow an announcement by team, age, role (coaches, umpires, volunteers and so on) or to people who haven't paid or registered this season. A preview shows how many people it reaches and lists who. Start from a template, or save your own.", href: "/admin/announcements" },
       { title: "Announcements", body: "Message your members. Choose who and which channels.", href: "/admin/announcements" },
       { title: "Club health", body: "How your club's setup and compliance look. Fix anything marked as needing attention.", href: "/admin/club-health" },
       { title: "Handing a role over", body: "Use the checklist so the old holder loses access and the new one has what they need.", href: "/admin/admin-handover" },
