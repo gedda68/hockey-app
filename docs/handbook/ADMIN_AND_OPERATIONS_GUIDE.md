@@ -132,3 +132,9 @@ All support `?dryRun=true` where they send messages, and several accept `?associ
 - **Alert on:** a rise in 5xx responses, failed cron jobs, email bounce or complaint rates, and failed Stripe webhooks.
 - **Outage:** check Vercel status and the latest deployment; roll back if the problem began with a deploy; if the database is the cause, check Atlas. Tell affected associations what is known and when you will update them.
 - **Data problem:** stop the cause first, then see "If something goes wrong" in the security guide before fixing records.
+
+## Page speed budget
+
+- **What it measures:** about one visitor in five sends five timings (main content shows, responds to taps, layout stays put, first paint, server response) to `/api/public/web-vitals`. They are stored as daily counts per page pattern (`web_vitals_daily`); no visitor id, address or query string is kept.
+- **Where to read it:** `/admin/page-speed` (super-administrator) shows each page's 75th percentile against Google's limits: LCP 2.5 s, INP 200 ms, CLS 0.1, FCP 1.8 s, TTFB 0.8 s. Amber is "needs work", red is "over budget".
+- **Shipped images:** a test fails if an image over 1 MB is added under `public/`. Shrink it (aim for under 300 KB), or store uploads in Vercel Blob instead of in the repository. Existing large files are listed in `__tests__/lib/shippedAssetBudget.test.ts` and the list should only shrink.

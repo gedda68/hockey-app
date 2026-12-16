@@ -720,6 +720,15 @@ export const menuConfig: MenuItem[] = [
     areas: ["usersRoles"],
   },
   {
+    label: "Page speed",
+    href: "/admin/page-speed",
+    icon: "⚡",
+    description: "How fast pages feel to real visitors, against the speed budget",
+    color: "from-amber-500 to-amber-600",
+    section: "governance",
+    allowedRoles: ["super-admin"],
+  },
+  {
     label: "Retention schedule",
     href: "/admin/retention",
     icon: "🗓️",
