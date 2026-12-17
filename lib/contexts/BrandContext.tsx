@@ -81,8 +81,14 @@ const PORTAL_CLUB_ROLES = new Set<string>([
   "parent",
 ]);
 
-function userShouldLoadClubBrand(user: User): boolean {
+/**
+ * Which brand a signed-in person sees follows the role they are acting as. Someone acting as an association
+ * administrator gets the association's colours and name even when they also hold club roles (the club roles
+ * only apply once they switch to one of them).
+ */
+export function userShouldLoadClubBrand(user: User): boolean {
   if (!(user.clubId || user.clubSlug)) return false;
+  if (ASSOC_ROLES.has(user.role)) return false;
   if (PORTAL_CLUB_ROLES.has(user.role)) return true;
   return (
     user.scopedRoles?.some(
@@ -94,7 +100,7 @@ function userShouldLoadClubBrand(user: User): boolean {
   );
 }
 
-function userShouldLoadAssocBrand(user: User): boolean {
+export function userShouldLoadAssocBrand(user: User): boolean {
   if (user.role === "super-admin") return false;
   if (userShouldLoadClubBrand(user)) return false;
   if (!user.associationId) return false;
