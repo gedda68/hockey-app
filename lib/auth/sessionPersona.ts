@@ -6,11 +6,12 @@ import { normalizeMemberRoles } from "@/lib/auth/memberRoles";
 import type { Db } from "mongodb";
 import { ObjectId } from "mongodb";
 import type { SessionData, ScopedRole } from "@/lib/auth/session";
-import { numericLevelToString } from "@/lib/types/roles";
+import { numericLevelToString, ROLE_DEFINITIONS, type UserRole } from "@/lib/types/roles";
 import type { AssociationLevel } from "@/lib/types/roles";
 import { generateSlug } from "@/lib/utils/slug";
 import { applyPortalSubdomainToSession } from "@/lib/tenant/applySessionPortalSubdomain";
 import { toScopedRoles } from "@/lib/auth/toScopedRoles";
+import { dropMisplacedPersonas } from "@/lib/auth/personaValidity";
 import type { RoleAssignment } from "@/lib/types/roles";
 
 export type PersonaOption = {
@@ -52,18 +53,27 @@ export function parsePersonaKey(
   };
 }
 
+/**
+ * The level the session's own role is held at. A login can carry both a club and an association; an association-only
+ * role (an association administrator) belongs to the association, a club-only role to the club.
+ */
+export function primaryScopeOfSession(session: SessionData): { scopeType: ScopedRole["scopeType"]; scopeId: string } {
+  const types = (ROLE_DEFINITIONS[session.role as UserRole]?.scopeTypes ?? []) as string[];
+  if (session.associationId && types.includes("association") && !types.includes("club")) {
+    return { scopeType: "association", scopeId: String(session.associationId) };
+  }
+  if (session.clubId) return { scopeType: "club", scopeId: String(session.clubId) };
+  if (session.associationId) return { scopeType: "association", scopeId: String(session.associationId) };
+  return { scopeType: "global", scopeId: "" };
+}
+
 /** Current session’s active persona key (matches JWT primary scope). */
 export function activePersonaKeyFromSession(session: SessionData): string {
   if (session.role === "super-admin") {
     return encodePersonaKey("super-admin", "global", "");
   }
-  if (session.clubId) {
-    return encodePersonaKey(session.role, "club", session.clubId);
-  }
-  if (session.associationId) {
-    return encodePersonaKey(session.role, "association", session.associationId);
-  }
-  return encodePersonaKey(session.role, "global", "");
+  const { scopeType, scopeId } = primaryScopeOfSession(session);
+  return encodePersonaKey(session.role, scopeType, scopeId);
 }
 
 export function personaIsAllowed(
@@ -107,10 +117,13 @@ export async function enrichPersonaLabels(
   }
 
   const teamClub = new Map<string, string>();
+  const teamName = new Map<string, string>();
   for (const o of options) {
     if (o.scopeType === "team" && o.scopeId) {
-      const t = await db.collection("teams").findOne({ teamId: o.scopeId }, { projection: { clubId: 1 } });
+      const t = await db.collection("teams").findOne({ teamId: o.scopeId }, { projection: { clubId: 1, name: 1, displayName: 1 } });
       if (t?.clubId) teamClub.set(o.scopeId, String(t.clubId));
+      const nm = String(t?.displayName ?? t?.name ?? "").trim();
+      if (nm) teamName.set(o.scopeId, nm);
     }
   }
 
@@ -146,7 +159,7 @@ export async function enrichPersonaLabels(
     } else if (o.scopeType === "association" && o.scopeId) {
       extra = assocMap.get(o.scopeId) ? ` — ${assocMap.get(o.scopeId)}` : "";
     } else if (o.scopeType === "team" && o.scopeId) {
-      extra = ` — Team ${o.scopeId}`;
+      extra = ` — ${teamName.get(o.scopeId) ?? "Team"}`;
     }
     let orgKey = "personal";
     let orgLabel = "Personal";
@@ -196,12 +209,9 @@ export async function buildPersonaOptions(
 
   if (session.role === "super-admin") {
     add("super-admin", "global", "");
-  } else if (session.clubId) {
-    add(session.role, "club", session.clubId);
-  } else if (session.associationId) {
-    add(session.role, "association", session.associationId);
   } else {
-    add(session.role, "global", "");
+    const p = primaryScopeOfSession(session);
+    add(session.role, p.scopeType, p.scopeId);
   }
 
   // Load additional personas from DB to keep the JWT small (avoid cookie size limits).
@@ -251,7 +261,7 @@ export async function buildPersonaOptions(
     add("member", "global", "");
   }
 
-  return enrichPersonaLabels(db, raw);
+  return enrichPersonaLabels(db, dropMisplacedPersonas(raw));
 }
 
 export async function sessionWithPersona(
