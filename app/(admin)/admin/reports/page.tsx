@@ -259,6 +259,17 @@ export default function ReportsPage() {
   const [showHistoric,  setShowHistoric]  = useState(false);
   const [associationId, setAssociationId] = useState<string>(user?.associationId ?? "");
   const [clubId,        setClubId]        = useState<string>(user?.clubId ?? "");
+  // The signed-in user arrives after the first render, so pick the starting scope and ids once they are known.
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (seeded.current || !user?.role) return;
+    seeded.current = true;
+    void (async () => {
+      setScope(defaultScope);
+      if (user.associationId) setAssociationId(user.associationId);
+      if (user.clubId) setClubId(user.clubId);
+    })();
+  }, [user, defaultScope]);
   const [associations,  setAssociations]  = useState<Association[]>([]);
   const [clubs,         setClubs]         = useState<Club[]>([]);
 

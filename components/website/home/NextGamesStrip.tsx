@@ -40,6 +40,14 @@ export default function NextGamesStrip({ games, divisions = [], allHref }: { gam
       : week),
     [games, week, picked, now],
   );
+  // "The coming week" only when the games really are this week; otherwise name the round that is coming.
+  const firstGame = shown[0] ? new Date(shown[0].dateTime) : null;
+  const farAway = !picked && firstGame !== null && firstGame.getTime() > now + 7 * 86400_000;
+  const subtitle = picked
+    ? `Forthcoming games · ${picked}`
+    : farAway && firstGame
+      ? `Next round from ${firstGame.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, all divisions`
+      : "The coming week, all divisions";
   const choose = (d: string | null) => { setPicked(d); scroller.current?.scrollTo({ left: 0 }); };
 
   return (
@@ -47,7 +55,7 @@ export default function NextGamesStrip({ games, divisions = [], allHref }: { gam
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-48">
           <h2 className="text-xs font-black uppercase tracking-[0.25em] text-[var(--brand-accent)]">Next games</h2>
-          <p className="mt-0.5 truncate text-[11px] font-semibold text-white/70">{picked ? `Forthcoming games · ${picked}` : "The coming week, all divisions"}</p>
+          <p className="mt-0.5 truncate text-[11px] font-semibold text-white/70">{subtitle}</p>
         </div>
         <div className="w-full sm:w-64 sm:flex-none">
           <DivisionCombobox options={options} selectedId={picked} onSelect={(d) => choose(d)} />
