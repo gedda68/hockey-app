@@ -19487,7 +19487,7 @@
           "admin-season-competitions"
         ],
         "summary": "Manage a SeasonCompetition lifecycle + configuration (divisions/eligibility source-of-truth).",
-        "description": "Manage a SeasonCompetition lifecycle + configuration (divisions/eligibility source-of-truth).",
+        "description": "Manage a SeasonCompetition lifecycle + configuration (divisions/eligibility source-of-truth).\nPATCH body can carry seasonFormat { legs: 1-4 or null (automatic), finals: none, placings (2/4/6/8 places), a series template, or null (automatic) }: how many times teams meet and what follows the regular season.",
         "parameters": [
           {
             "name": "seasonCompetitionId",
@@ -19534,7 +19534,7 @@
           "admin-season-competitions"
         ],
         "summary": "Manage a SeasonCompetition lifecycle + configuration (divisions/eligibility source-of-truth).",
-        "description": "Manage a SeasonCompetition lifecycle + configuration (divisions/eligibility source-of-truth).",
+        "description": "Manage a SeasonCompetition lifecycle + configuration (divisions/eligibility source-of-truth).\nPATCH body can carry seasonFormat { legs: 1-4 or null (automatic), finals: none, placings (2/4/6/8 places), a series template, or null (automatic) }: how many times teams meet and what follows the regular season.",
         "parameters": [
           {
             "name": "seasonCompetitionId",

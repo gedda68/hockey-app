@@ -2,6 +2,8 @@
 // Loads what the draw needs (teams, pitches, what is already booked, officials and their conflicts), builds the plan,
 // and saves it. The plan is always rebuilt on the server when saving, so what is saved is what the rules produce.
 
+import { readSeasonFormat } from "@/lib/competitions/seasonFormat";
+import { legsForTeams } from "@/lib/draw/finals";
 import type { Db } from "mongodb";
 import { randomBytes, randomUUID } from "crypto";
 import type { Busy, DrawPitch } from "@/lib/draw/generate";
@@ -75,7 +77,7 @@ export function cleanDrawInput(raw: unknown): { ok: true; value: DrawInput } | {
   const b = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const list = (v: unknown) => (Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : []);
   const rawDivs = Array.isArray(b.divisions) ? b.divisions : [];
-  const divisions: DivisionPick[] = rawDivs.map((d) => { const o = (d && typeof d === "object" ? d : {}) as Record<string, unknown>; const dayOffset = Number(o.dayOffset ?? 0); return { seasonCompetitionId: String(o.seasonCompetitionId ?? "").trim(), teamIds: [...new Set(list(o.teamIds))], dayOffset: Number.isInteger(dayOffset) && dayOffset >= 0 && dayOffset <= 6 ? dayOffset : 0, ...(isClock(o.startTime) ? { startTime: o.startTime } : {}), ...(isClock(o.endTime) ? { endTime: o.endTime } : {}), ...(Number.isInteger(Number(o.legs)) && Number(o.legs) >= 1 && Number(o.legs) <= 4 ? { legs: Number(o.legs) } : {}) }; }).filter((d) => d.seasonCompetitionId);
+  const divisions: DivisionPick[] = rawDivs.map((d) => { const o = (d && typeof d === "object" ? d : {}) as Record<string, unknown>; const dayOffset = Number(o.dayOffset ?? 0); return { seasonCompetitionId: String(o.seasonCompetitionId ?? "").trim(), teamIds: [...new Set(list(o.teamIds))], dayOffset: Number.isInteger(dayOffset) && dayOffset >= 0 && dayOffset <= 6 ? dayOffset : 0, ...(isClock(o.startTime) ? { startTime: o.startTime } : {}), ...(isClock(o.endTime) ? { endTime: o.endTime } : {}), ...(Number.isInteger(Number(o.legs)) && Number(o.legs) >= 0 && Number(o.legs) <= 4 ? { legs: Number(o.legs) } : {}) }; }).filter((d) => d.seasonCompetitionId);
   if (!divisions.length) return { ok: false, error: "Choose at least one division" };
   if (new Set(divisions.map((d) => d.seasonCompetitionId)).size !== divisions.length) return { ok: false, error: "A division is listed twice" };
   if (divisions.length > 12) return { ok: false, error: "Too many divisions for one draw" };
@@ -135,7 +137,7 @@ export async function buildPlan(db: Db, input: DrawInput): Promise<PlanResult> {
   }
 
   const draw = generateMultiDraw({
-    divisions: input.divisions.map((d, i) => ({ id: d.seasonCompetitionId, name: divName(scs[i] as Record<string, unknown>), doubleRound: input.doubleRound, legs: d.legs, teams: d.teamIds.map((id) => teamById.get(id)!), dayOffset: d.dayOffset ?? 0, ...(d.startTime ? { slotTimes: slotGrid(d.startTime, d.endTime ?? "19:00", input.slotMinutes ?? 90, input.bufferMinutes ?? 15) } : {}) })),
+    divisions: input.divisions.map((d, i) => ({ id: d.seasonCompetitionId, name: divName(scs[i] as Record<string, unknown>), doubleRound: input.doubleRound, legs: d.legs === undefined ? undefined : d.legs || readSeasonFormat((scs[i] as Record<string, unknown>).seasonFormat).legs || legsForTeams(d.teamIds.length), teams: d.teamIds.map((id) => teamById.get(id)!), dayOffset: d.dayOffset ?? 0, ...(d.startTime ? { slotTimes: slotGrid(d.startTime, d.endTime ?? "19:00", input.slotMinutes ?? 90, input.bufferMinutes ?? 15) } : {}) })),
     sharedVenueIds: input.sharedVenueIds?.length ? input.sharedVenueIds : undefined,
     alignClubs: input.alignClubs, startDate: input.startDate, roundGapDays: input.roundGapDays, slotTimes: input.slotTimes.length ? input.slotTimes : input.divisions.flatMap((d) => (d.startTime ? [d.startTime] : [])), slotMinutes: input.slotMinutes ?? 90, bufferMinutes: input.bufferMinutes,
     pitches: chosen, blackoutDates: input.blackoutDates, pitchBusy, teamBusy, offset: DEFAULT_OFFSET,

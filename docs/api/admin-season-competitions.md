@@ -5,6 +5,7 @@
 ## `GET | PATCH` /api/admin/season-competitions/{seasonCompetitionId}
 
 > Manage a SeasonCompetition lifecycle + configuration (divisions/eligibility source-of-truth).
+> PATCH body can carry seasonFormat { legs: 1-4 or null (automatic), finals: none, placings (2/4/6/8 places), a series template, or null (automatic) }: how many times teams meet and what follows the regular season.
 
 | | |
 |---|---|

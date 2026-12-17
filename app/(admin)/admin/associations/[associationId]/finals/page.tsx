@@ -6,10 +6,11 @@ import { use, useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 
 import BackLink from "@/components/ui/BackLink";
+import SeasonFormatPanel from "@/components/admin/SeasonFormatPanel";
 type Comp = { seasonCompetitionId: string; competitionName?: string; season?: string };
 interface Game { fixtureId: string; finals?: { game: number; name: string; week: number; grandFinal: boolean; tiebreak?: "ladder" | "shootout"; discipline?: "field" | "indoor" }; homeLabel: string; awayLabel: string; scheduledStart?: string | null; venueName?: string | null; placeholder: boolean; result?: unknown }
 interface Proposal { fixtureId: string; game: number; gameName: string; side: "home" | "away"; fromLabel: string; toLabel: string; because: string }
-interface Data { teamCount: number; regularSeasonDone: boolean; games: Game[]; proposals: Proposal[]; blocked: { fixtureId: string; message: string }[]; waitingFor: string }
+interface Data { teamCount: number; plan?: { qualifiers: number; games: unknown[] } | null; regularSeasonDone: boolean; games: Game[]; proposals: Proposal[]; blocked: { fixtureId: string; message: string }[]; waitingFor: string }
 
 const inp = "rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[var(--brand-ink,#06054e)] focus:outline-none";
 const btn = "rounded-xl px-3 py-1.5 text-xs font-black uppercase tracking-wide bg-[var(--brand-frame,#06054e)] text-white disabled:opacity-40";
@@ -74,10 +75,11 @@ export default function FinalsPage({ params }: { params: Promise<{ associationId
         </select>
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{err}</p>}
         {msg && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{msg}</p>}
+        {scId && data && !data.games.length && <SeasonFormatPanel key={scId} url={`/api/admin/season-competitions/${encodeURIComponent(scId)}`} teamCount={data.teamCount} onSaved={() => load(scId)} />}
 
         {data && data.games.length === 0 && (
           <div className="space-y-2 rounded-2xl bg-white p-4 shadow">
-            <p className="text-sm font-bold text-slate-700">{data.teamCount} teams in the regular season. Finals are created for the top {data.teamCount >= 10 ? 5 : 4}.</p>
+            <p className="text-sm font-bold text-slate-700">{data.teamCount} teams in the regular season. Finals are created for the top {data.plan?.qualifiers ?? 0}. Change the format under Season length and finals on the competition.</p>
             {rulesUi}
             <label className="block text-xs font-black uppercase text-slate-500">Grand final date<input type="date" className={inp + " mt-1 block"} value={gf} onChange={(e) => setGf(e.target.value)} /></label>
             <button className={btn} disabled={!gf} onClick={() => post({ action: "create", grandFinalDate: gf, tiebreak, discipline }, "Finals created. They stay unpublished until you publish them.")}>Create finals games</button>

@@ -13,7 +13,8 @@ import clientPromise from "@/lib/mongodb";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { computeSeasonCompetitionStandings } from "@/lib/competitions/standings";
-import { finalsPlan, placeFinals } from "@/lib/draw/finals";
+import { finalsPlan, finalsPlanFor, placeFinals } from "@/lib/draw/finals";
+import { finalsProblem, readSeasonFormat } from "@/lib/competitions/seasonFormat";
 import type { DrawPitch } from "@/lib/draw/generate";
 import { shootersPerSide } from "@/lib/competitions/shootoutRules";
 import { finalsFixtureDocs, isPlaceholder, proposeFills, teamLabel } from "@/lib/draw/finalsFill";
@@ -58,7 +59,7 @@ export async function GET(request: NextRequest, { params }: Params) {
   const s = await state(g.db, g.sc);
   const name = (id: string) => teamLabel(id, (x) => s.names.get(x));
   return NextResponse.json({
-    teamCount: s.teamCount, regularSeasonDone: s.regularSeasonDone, plan: s.teamCount >= 2 ? finalsPlan(s.teamCount) : null,
+    teamCount: s.teamCount, regularSeasonDone: s.regularSeasonDone, plan: s.teamCount >= 2 ? finalsPlanFor(s.teamCount, readSeasonFormat(g.sc.seasonFormat).finals) : null, format: readSeasonFormat(g.sc.seasonFormat).finals,
     games: s.finals.map((f) => ({ ...strip(f), homeLabel: name(String(f.homeTeamId)), awayLabel: name(String(f.awayTeamId)), placeholder: isPlaceholder(f.homeTeamId) || isPlaceholder(f.awayTeamId) })),
     proposals: s.fills.proposals.map((p) => ({ ...p, fromLabel: name(p.from), toLabel: name(p.to) })), blocked: s.fills.blocked, waitingFor: s.fills.waitingFor,
   });
@@ -79,11 +80,15 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (s.finals.length) return NextResponse.json({ error: "Finals have already been created. Remove them first if nothing has been played." }, { status: 409 });
     if (!isDay(b.grandFinalDate)) return NextResponse.json({ error: "Give the grand final date" }, { status: 400 });
     if (s.teamCount < 2) return NextResponse.json({ error: "The regular season needs fixtures before finals can be created" }, { status: 409 });
-    const plan = finalsPlan(s.teamCount);
+    const format = readSeasonFormat(sc.seasonFormat).finals;
+    const problem = finalsProblem(s.teamCount, format);
+    if (problem) return NextResponse.json({ error: problem }, { status: 409 });
+    const plan = finalsPlan(s.teamCount, format);
+    if (!plan.games.length) return NextResponse.json({ error: "This competition is set to have no finals. Change the season format first." }, { status: 409 });
     const venues = await db.collection("association_venues").find({ associationId: String(sc.owningAssociationId), status: "active" }).toArray();
     const pitches: DrawPitch[] = venues.flatMap((v) => ((v.pitches ?? []) as { pitchId: string; label?: string }[]).map((p) => ({ pitchId: p.pitchId, venueId: String(v.venueId), venueName: `${v.name ?? "Venue"}${p.label ? ` · ${p.label}` : ""}`, addressLine: null })));
     const wanted = Array.isArray(b.pitchIds) && b.pitchIds.length ? pitches.filter((p) => (b.pitchIds as string[]).includes(p.pitchId)) : pitches;
-    const { placed, unplaced } = placeFinals([{ id: seasonCompetitionId, teamCount: s.teamCount, grandFinalDate: b.grandFinalDate, startTime: isTime(b.startTime) ? b.startTime : "09:00", endTime: isTime(b.endTime) ? b.endTime : "17:00" }],
+    const { placed, unplaced } = placeFinals([{ id: seasonCompetitionId, finals: format, teamCount: s.teamCount, grandFinalDate: b.grandFinalDate, startTime: isTime(b.startTime) ? b.startTime : "09:00", endTime: isTime(b.endTime) ? b.endTime : "17:00" }],
       { pitches: wanted, matchMinutes: Number(b.matchMinutes) > 0 ? Number(b.matchMinutes) : 90, gapMinutes: 15 });
     const baseRound = Math.max(0, ...s.regular.map((f) => Number(f.round) || 0));
     const docs = finalsFixtureDocs({ seasonCompetitionId, competitionId: String(sc.competitionId ?? ""), owningAssociationId: String(sc.owningAssociationId) }, plan.games, baseRound, placed.map((p) => ({ ...p, game: p.game })), user.userId, now, { tiebreak: b.tiebreak === "ladder" ? "ladder" : "shootout", discipline: b.discipline === "indoor" ? "indoor" : "field" });

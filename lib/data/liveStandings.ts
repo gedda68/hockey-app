@@ -6,6 +6,8 @@ import clientPromise from "@/lib/mongodb";
 import { computeSeasonCompetitionStandings, loadLeagueFixturesForStandings } from "@/lib/competitions/standings";
 import { buildSeasonLadderView } from "@/lib/competitions/ladderView";
 import { listPublicLeagues } from "@/lib/public/publicLeagues";
+import { finalsQualifiers } from "@/lib/draw/finals";
+import { readSeasonFormat } from "@/lib/competitions/seasonFormat";
 import { ladderFinalistCount } from "@/lib/competitions/seasonFinalsRules";
 import type { Division, Team } from "@/types";
 
@@ -162,7 +164,7 @@ export async function getLiveStandingsDivision(
   );
 
   const label = comp?.name ? String(comp.name) : "Ladder";
-  const finalsPlaces = sc.finalsSeries ? ladderFinalistCount(teams.length, sc.finalsSeries) : undefined;
+  const finalsPlaces = sc.seasonFormat?.finals ? finalsQualifiers(teams.length, readSeasonFormat(sc.seasonFormat).finals) : sc.finalsSeries ? ladderFinalistCount(teams.length, sc.finalsSeries) : undefined;
   const fixtures = await loadLeagueFixturesForStandings(db, seasonCompetitionId, true);
   const level = new Map(standings.filter((s) => s.level).map((s) => [s.teamId, true]));
   const ladder = buildSeasonLadderView({
