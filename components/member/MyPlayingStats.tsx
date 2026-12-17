@@ -38,7 +38,7 @@ const record = (t: PlayingStats["allTime"]) => (t.wins + t.draws + t.losses > 0 
 
 export default function MyPlayingStats() {
   const [d, setD] = useState<Resp | null>(null);
-  const [state, setState] = useState<"loading" | "ok" | "error">("loading");
+  const [state, setState] = useState<"loading" | "ok" | "error" | "none">("loading");
   const [errMsg, setErrMsg] = useState("");
 
   useEffect(() => {
@@ -47,13 +47,16 @@ export default function MyPlayingStats() {
       .then(async (r) => {
         const j = await r.json().catch(() => ({}));
         if (!live) return;
-        if (!r.ok) { setErrMsg(j?.error ? `${j.error} (${r.status})` : `Request failed (${r.status})`); setState("error"); return; }
+        // A login with no player record of its own (a staff login, say) has no stats to show: say nothing.
+        if (r.status === 401 || r.status === 403 || r.status === 404) { setState("none"); return; }
+        if (!r.ok) { setErrMsg(j?.error ? String(j.error) : "Please try again shortly"); setState("error"); return; }
         setD(j); setState("ok");
       })
       .catch((e) => { if (live) { setErrMsg(e instanceof Error ? e.message : "Network error"); setState("error"); } });
     return () => { live = false; };
   }, []);
 
+  if (state === "none") return null;
   if (state === "loading") return <p className="text-xs font-bold text-slate-400">Loading your playing stats…</p>;
   if (state === "error" || !d) {
     return (
