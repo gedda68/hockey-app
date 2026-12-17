@@ -54,12 +54,12 @@ const STATUS_BADGE: Record<EventStatus, string> = {
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] as const;
 
 function parseDateParts(iso: string): { day: number; month: string; year: number } {
-  // Parse from ISO string without relying on timezone shifts
+  // In the viewer's own time zone, the same as the date line under the title (a Brisbane event at 8am is the day before in UTC).
   const d = new Date(iso);
   return {
-    day:   d.getUTCDate(),
-    month: MONTHS[d.getUTCMonth()],
-    year:  d.getUTCFullYear(),
+    day:   d.getDate(),
+    month: MONTHS[d.getMonth()],
+    year:  d.getFullYear(),
   };
 }
 
