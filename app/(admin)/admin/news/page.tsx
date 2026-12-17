@@ -194,18 +194,18 @@ export default function AdminNewsPage() {
                       )}
                     </td>
                     <td className="px-6 py-4 text-xs font-mono text-slate-600">
-                      {item.scopeType ?? "platform"}
+                      {({ association: "Association", club: "Club", platform: "Whole site" } as Record<string, string>)[item.scopeType ?? "platform"] ?? item.scopeType}
                       {item.scopeId ? (
-                        <span className="block text-[10px] text-slate-400 truncate max-w-[140px]">
+                        <span className="block text-[10px] uppercase text-slate-400 truncate max-w-[140px]" title={item.scopeId}>
                           {item.scopeId}
                         </span>
                       ) : null}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600">
-                      {new Date(item.publishDate).toLocaleDateString()}
+                      {new Date(item.publishDate).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600">
-                      {new Date(item.expiryDate).toLocaleDateString()}
+                      {new Date(item.expiryDate).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex flex-col gap-1">

@@ -196,7 +196,7 @@ function resolvedFeesItem(
   if (SIDEBAR_ASSOC_ROLES.includes(role) && assocId) {
     return { label: "Fees", href: `/admin/associations/${assocId}/fees`, icon: "💵", description: "Association fee management" };
   }
-  return { label: "Fees", href: "/admin/fees", icon: "💵", description: "Fee management" };
+  return { label: "Rep fees", href: "/admin/fees", icon: "💵", description: "Representative nomination fees" };
 }
 
 /** Primary “Team selection policy” menu target: scoped org, else association hub. */

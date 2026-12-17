@@ -521,7 +521,7 @@ export default function FeesPage() {
           <div className="flex items-center justify-between gap-3 mb-2">
             <div className="flex items-center gap-3">
               <DollarSign size={28} className="text-yellow-400" />
-              <h1 className="text-3xl font-black uppercase tracking-tighter">Fee Management</h1>
+              <h1 className="text-3xl font-black uppercase tracking-tighter">Representative Fees</h1>
             </div>
             <ExportButton
               rows={feeExportRows}

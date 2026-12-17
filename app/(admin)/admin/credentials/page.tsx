@@ -4,6 +4,7 @@
 
 "use client";
 
+import MemberPicker from "@/components/admin/MemberPicker";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -96,7 +97,7 @@ export default function CredentialsPage() {
               <select name="levelKey" className={input}>{ladderFor(kind).map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select>
             </label>
           )}
-          <label className="text-xs font-bold text-slate-600">Member ID <span className="font-normal">(blank for yourself)</span><input name="memberId" className={input} /></label>
+          <label className="text-xs font-bold text-slate-600">Member <span className="font-normal">(blank for yourself)</span><MemberPicker name="memberId" className={input} /></label>
           <label className="text-xs font-bold text-slate-600">Issued<input type="date" name="issuedOn" required className={input} /></label>
           <label className="text-xs font-bold text-slate-600">Expires <span className="font-normal">(if it does)</span><input type="date" name="expiresOn" className={input} /></label>
         </div>

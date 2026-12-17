@@ -5,6 +5,7 @@
 
 "use client";
 
+import MemberPicker from "@/components/admin/MemberPicker";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -68,7 +69,7 @@ export default function SuspensionsPage() {
         <form onSubmit={impose} className="space-y-3 rounded-2xl border-2 border-slate-200 bg-white p-5">
           <h2 className="text-sm font-black uppercase tracking-wide text-slate-700">Record a suspension</h2>
           <div className="grid gap-3 md:grid-cols-4">
-            <label className="text-xs font-bold text-slate-600">Member ID<input name="memberId" required className={input} /></label>
+            <label className="text-xs font-bold text-slate-600">Member<MemberPicker name="memberId" required className={input} /></label>
             <label className="text-xs font-bold text-slate-600">From<input type="date" name="from" required className={input} /></label>
             <label className="text-xs font-bold text-slate-600">To <span className="font-normal">(blank = until lifted)</span><input type="date" name="to" className={input} /></label>
             <label className="text-xs font-bold text-slate-600">Tribunal reference<input name="decisionRef" className={input} /></label>

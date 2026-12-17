@@ -32,7 +32,7 @@ async function POST_handler(request: NextRequest): Promise<NextResponse> {
     const body = await request.json().catch(() => ({}));
     const db = await getDatabase();
     const club = await coordinatedClub(session, db, body?.clubId);
-    if (!club) return NextResponse.json({ error: "You can't manage volunteer shifts" }, { status: 403 });
+    if (!club) return NextResponse.json({ error: "Volunteer shifts are managed by each club. Sign in as a club administrator or volunteer coordinator to manage them" }, { status: 403 });
     const today = todayInZone();
 
     const all = (await db.collection(SHIFTS).find({ clubId: club.clubId, autoKey: { $exists: true } }, { projection: { _id: 0 } }).limit(3000).toArray()) as unknown as (ExistingShift & { status: string; clubName?: string })[];

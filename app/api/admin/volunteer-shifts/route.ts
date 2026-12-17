@@ -19,7 +19,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     const db = await getDatabase();
     const club = await coordinatedClub(session, db, request.nextUrl.searchParams.get("clubId"));
-    if (!club) return NextResponse.json({ error: "You can't manage volunteer shifts" }, { status: 403 });
+    if (!club) return NextResponse.json({ error: "Volunteer shifts are managed by each club. Sign in as a club administrator or volunteer coordinator to manage them" }, { status: 403 });
     const since = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
     const shifts = await db.collection(SHIFTS).find({ clubId: club.clubId, date: { $gte: since } }, { projection: { _id: 0 } }).sort({ date: 1, startTime: 1 }).limit(400).toArray();
     const signups = await db.collection(SIGNUPS).find({ shiftId: { $in: shifts.map((s) => String(s.shiftId)) }, status: { $in: ["confirmed", "swap_requested"] } }, { projection: { _id: 0, remindersSent: 0 } }).toArray();
@@ -46,7 +46,7 @@ async function POST_handler(request: NextRequest): Promise<NextResponse> {
     const body = await request.json().catch(() => null);
     const db = await getDatabase();
     const club = await coordinatedClub(session, db, body?.clubId);
-    if (!club) return NextResponse.json({ error: "You can't manage volunteer shifts" }, { status: 403 });
+    if (!club) return NextResponse.json({ error: "Volunteer shifts are managed by each club. Sign in as a club administrator or volunteer coordinator to manage them" }, { status: 403 });
     const v = cleanShift(body, todayInZone());
     if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });
     const now = new Date().toISOString();

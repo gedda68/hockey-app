@@ -28,7 +28,7 @@ async function POST_handler(request: NextRequest): Promise<NextResponse> {
     const body = await request.json().catch(() => ({}));
     const db = await getDatabase();
     const club = await coordinatedClub(session, db, body?.clubId);
-    if (!club) return NextResponse.json({ error: "You can't manage volunteer shifts" }, { status: 403 });
+    if (!club) return NextResponse.json({ error: "Volunteer shifts are managed by each club. Sign in as a club administrator or volunteer coordinator to manage them" }, { status: 403 });
 
     const today = todayInZone();
     const from = DAY_RE.test(String(body.from)) && body.from >= today ? String(body.from) : today;
