@@ -14,7 +14,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     if (!session) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     const db = await getDatabase();
     const club = await coordinatedClub(session, db, request.nextUrl.searchParams.get("clubId"));
-    if (!club) return NextResponse.json({ error: "You can't manage volunteer shifts" }, { status: 403 });
+    if (!club) return NextResponse.json({ error: "Volunteer shifts are managed by each club. Sign in as a club administrator or volunteer coordinator to manage them" }, { status: 403 });
     const q = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 40);
     if (q.length < 2) return NextResponse.json({ members: [] });
     const rx = new RegExp(esc(q), "i");
