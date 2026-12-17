@@ -18,6 +18,7 @@ import { getErrorMessage } from "@/lib/utils/errors";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { useBrand } from "@/lib/contexts/BrandContext";
 import { buildMenuForUser } from "@/lib/admin/buildMenu";
+import { quickAccessGroups } from "@/lib/admin/quickAccess";
 import {
   Users, Building2, TrendingUp, Shield, Trophy,
   AlertCircle, Loader2, ChevronRight,
@@ -157,18 +158,19 @@ export default function DashboardPage() {
 
   useEffect(() => { fetchAnalytics(); }, [fetchAnalytics]);
 
-  // Role-filtered quick-access tiles
-  const quickTiles = user
-    ? buildMenuForUser(user)
-        .filter(i => i.color && i.href !== "/admin/dashboard")
-        .map(i =>
+  // Quick access: the sidebar's pages for this role, grouped under its headings (own pages tucked away for staff).
+  const quick = quickAccessGroups(
+    user
+      ? buildMenuForUser(user).map((i) =>
           i.label === "Match rosters" && (user.clubSlug || user.clubId)
             ? { ...i, href: `/admin/clubs/${user.clubSlug || user.clubId}/match-rosters` }
             : i.label === "Competition panel" && user.associationId
             ? { ...i, href: `/admin/associations/${user.associationId}/competition-panel` }
             : i,
         )
-    : [];
+      : [],
+    isMember,
+  );
 
   const totals = analytics?.totals;
   const ec     = analytics?.entityCounts ?? {};
@@ -417,13 +419,31 @@ export default function DashboardPage() {
             <MyPlayingStats />
 
             {/* ── Quick access tiles ─────────────────────────────────────── */}
-            <div>
-              <h2 className="text-xs font-black uppercase text-slate-400 tracking-widest mb-4">Quick Access</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {quickTiles.map(item => (
-                  <QuickTile key={`${item.href}::${item.label}`} item={item} />
-                ))}
-              </div>
+            <div className="space-y-6">
+              <h2 className="text-xs font-black uppercase text-slate-400 tracking-widest">Quick Access</h2>
+              {quick.groups.map((g) => (
+                <section key={g.key} aria-label={g.label}>
+                  <h3 className="text-[11px] font-black uppercase tracking-wide text-slate-500 mb-2">{g.label}</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {g.items.map((item) => <QuickTile key={`${item.href}::${item.label}`} item={item} />)}
+                  </div>
+                </section>
+              ))}
+              {quick.own.length > 0 && (
+                <details className="group rounded-2xl border border-slate-200 bg-white/60 p-4">
+                  <summary className="cursor-pointer text-sm font-black text-[var(--brand-ink,#06054e)]">My own pages ({quick.own.reduce((n, g) => n + g.items.length, 0)})</summary>
+                  <div className="mt-4 space-y-6">
+                    {quick.own.map((g) => (
+                      <section key={g.key} aria-label={g.label}>
+                        <h3 className="text-[11px] font-black uppercase tracking-wide text-slate-500 mb-2">{g.label}</h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                          {g.items.map((item) => <QuickTile key={`${item.href}::${item.label}`} item={item} />)}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+                </details>
+              )}
             </div>
           </>
         )}
