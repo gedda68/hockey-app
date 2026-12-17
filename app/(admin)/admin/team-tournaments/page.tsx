@@ -301,6 +301,7 @@ function EntryDetailPanel({
   const [saving, setSaving] = useState(false);
   const [distributing, setDistributing] = useState(false);
   const [showRoster, setShowRoster] = useState(true);
+  const [finalSquads, setFinalSquads] = useState<{ windowId: string; title: string; ageGroup: string | null; players: { memberId: string; name: string; isReserve: boolean }[] }[]>([]);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/admin/team-tournaments/${entryId}`);
@@ -337,6 +338,21 @@ function EntryDetailPanel({
   }, [entryId]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    void (async () => {
+      const r = await fetch(`/api/admin/team-tournaments/${entryId}/final-squad`).catch(() => null);
+      const j = r && r.ok ? await r.json().catch(() => null) : null;
+      setFinalSquads(Array.isArray(j?.squads) ? j.squads : []);
+    })();
+  }, [entryId]);
+
+  function fillFromFinalSquad(windowId: string) {
+    const sq = finalSquads.find((x) => x.windowId === windowId);
+    if (!sq) return;
+    setAttendingIds(new Set(sq.players.map((p) => p.memberId)));
+    setAllTeamMembers((prev) => [...prev, ...sq.players.filter((p) => !prev.some((m) => m.memberId === p.memberId)).map((p) => ({ memberId: p.memberId, name: p.name }))]);
+    toast.success(`Filled from the final squad (${sq.players.length} players). Check it, then save.`);
+  }
 
   function addFeeItem() {
     const newItem: TeamFeeItem = {
@@ -569,6 +585,17 @@ function EntryDetailPanel({
               Attending Members ({attendingIds.size})
               {showRoster ? <ChevronUp className="w-4 h-4 ml-auto" /> : <ChevronDown className="w-4 h-4 ml-auto" />}
             </button>
+
+            {finalSquads.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-indigo-50 p-2 text-sm">
+                <span className="font-semibold text-indigo-900">Final squad chosen by the selection panel:</span>
+                {finalSquads.map((sq) => (
+                  <button key={sq.windowId} type="button" onClick={() => fillFromFinalSquad(sq.windowId)} className="rounded-lg bg-indigo-600 px-3 py-1 font-bold text-white">
+                    Use {sq.title}{sq.ageGroup ? ` (${sq.ageGroup})` : ""}: {sq.players.length}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {showRoster && (
               <div className="mt-2 space-y-1 max-h-56 overflow-y-auto border rounded-lg p-2">

@@ -1,6 +1,6 @@
 # API: admin / team / tournaments
 
-3 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+4 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET | POST` /api/admin/team-tournaments
 
@@ -59,4 +59,20 @@
 | Path parameters | `entryId` |
 | Audit log | Yes, writes are recorded |
 | Source | `app/api/admin/team-tournaments/[entryId]/distribute/route.ts` |
+
+## `GET` /api/admin/team-tournaments/{entryId}/final-squad
+
+> GET /api/admin/team-tournaments/[entryId]/final-squad
+> The final squads chosen by selection panels for this entry's tournament (selection windows linked to the tournament
+> that have been finalised, ratified or published): who is in each, and who is a reserve. Shadow (train-on) players are left out.
+> The entry page uses this to fill the tournament squad; saving still goes through the entry's own checks
+> (at most 18 players and 2 goalkeepers, and the player-change deadline).
+
+| | |
+|---|---|
+| Access | Signed-in staff with the permission or area below |
+| Permissions | `registration.payments` |
+| Scope check | club must be within the caller's reach |
+| Path parameters | `entryId` |
+| Source | `app/api/admin/team-tournaments/[entryId]/final-squad/route.ts` |
 
