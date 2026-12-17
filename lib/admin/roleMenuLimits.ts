@@ -1,0 +1,71 @@
+// lib/admin/roleMenuLimits.ts
+// What each role is NOT offered in the sidebar, even though the page may exist and open for others.
+// The generic menu lists a page for every role that may open it; a few roles may open far more than they have a
+// reason to be shown (a media officer does not need draws or the books). This trims the menu only: whether a page
+// opens, and what can be saved there, is still decided by the route rules and the permission checks on each API.
+// Pure, so it can be tested.
+import type { MenuItem } from "@/app/(admin)/admin/global-config/menuConfig";
+
+const pathOf = (h: string) => h.split("?")[0];
+
+/** Money pages: fees, financials, fines, the treasurer's summary and the books. */
+const MONEY = [/\/(fees|financials|fines)$/, /^\/admin\/(finance-summary|books|team-tournaments)$/];
+/** Running the competition: draws, fixtures, finals, venues, publishing and roll-over. */
+const COMPETITION_RUNNING = [/\/(draw-generator|fixtures-console|finals|venues|venue-calendar|publishing|season-rollover)$/];
+/** Umpire pay and costs. */
+const OFFICIAL_PAY = [/\/(umpire-payments|tournament-official-costs)$/];
+/** Selection: panels, trials, policy and the representative teams. */
+const SELECTION = [/^\/admin\/(representative|selection-panel|selection-events)$/, /\/selection-policy$/];
+/** Calls for nominations. */
+const NOMINATION_CALLS = [/^\/admin\/(nominations|nomination-windows|exemptions)$/];
+
+const LIMITS: Record<string, RegExp[]> = {
+  // Media and marketing: news, events, gallery and communications. Not the competition, selection or money.
+  "media-marketing": [...MONEY, ...COMPETITION_RUNNING, ...OFFICIAL_PAY, ...SELECTION, ...NOMINATION_CALLS,
+    /^\/admin\/(umpires|technical-officials|credentials|credential-settings|competition-awards|competition-votes|match-votes|teams|training|injuries|incidents|integrity-cases|squads|draft)$/, /\/(official-register|technical-register|officiating-report|match-reports|mentor-reports|competition-panel|competitions|division-teams)$/,
+    /^\/admin\/(bulk-import)$/],
+  // Association coach: selection and coaching; not the money, publishing, roll-over or official pay.
+  "assoc-coach": [...MONEY, ...OFFICIAL_PAY, ...NOMINATION_CALLS, /\/(publishing|season-rollover|venues|venue-calendar)$/, /^\/admin\/(bulk-import)$/],
+  // Association selector: selection; not the money, publishing, roll-over or official pay.
+  "assoc-selector": [...MONEY, ...OFFICIAL_PAY, /\/(publishing|season-rollover|venues|venue-calendar)$/, /^\/admin\/(bulk-import)$/],
+  // Association registrar: registrations, members and fees; not selection, running the competition or official pay.
+  "assoc-registrar": [...SELECTION, ...COMPETITION_RUNNING, ...OFFICIAL_PAY, /\/(match-reports|mentor-reports|officiating-report)$/, /^\/admin\/(squad-availability|team-availability|selection-appeals)$/],
+  // Association committee: governance, so no bulk loading, branding or fee set-up from the menu.
+  "assoc-committee": [/^\/admin\/(bulk-import)$/, /^\/admin\/configuration\/(club|fees)$/],
+  // Association competition coordinator: fixtures, draws and results; no money, selection or people admin.
+  "assoc-competition": [...MONEY, ...SELECTION, ...NOMINATION_CALLS, /^\/admin\/(bulk-import|credentials|credential-settings)$/, /\/(umpire-payments|tournament-official-costs)$/],
+  // Club registrar: also the club's treasurer in small clubs, so the books stay; not the registers of discipline and breaches.
+  registrar: [/^\/admin\/(disciplinary-register|privacy-incidents)$/],
+  // Officials and volunteers: no training sessions, which are a team's.
+  umpire: [/^\/admin\/training$/],
+  "technical-official": [/^\/admin\/training$/],
+  volunteer: [/^\/admin\/training$/],
+};
+
+/** Roles an item must be hidden for: the one the person is acting as. */
+export function limitMenuForRole(items: MenuItem[], role: string): MenuItem[] {
+  const rules = LIMITS[role];
+  if (!rules) return items;
+  const hidden = (it: MenuItem) => rules.some((re) => re.test(pathOf(it.href)));
+  const out: MenuItem[] = [];
+  for (const it of items) {
+    // A person's own pages (My ...) are never trimmed here.
+    if (it.section === "personal" || it.section === "participation") { out.push(it); continue; }
+    if (hidden(it)) continue;
+    const subs = it.subItems?.filter((s) => !hidden(s));
+    out.push(subs && subs.length !== it.subItems?.length ? { ...it, subItems: subs } : it);
+  }
+  return out;
+}
+
+/** The same page listed twice (in two sections): keep the first. Personal and participation lists come first, so a
+ *  page listed there is not repeated under finance or selection. */
+export function withoutDuplicates(items: MenuItem[]): MenuItem[] {
+  const seen = new Set<string>();
+  return items.filter((it) => {
+    if (!it.href || it.href === "#") return true;
+    if (seen.has(it.href)) return false;
+    seen.add(it.href);
+    return true;
+  });
+}

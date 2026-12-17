@@ -5,6 +5,7 @@
 import { menuConfig, type MenuItem } from "@/app/(admin)/admin/global-config/menuConfig";
 import type { User } from "@/lib/auth/AuthContext";
 import { canOpenAdminPath } from "@/lib/auth/adminRouteAccess";
+import { limitMenuForRole, withoutDuplicates } from "@/lib/admin/roleMenuLimits";
 import { ASSOC_SECTION_ICONS, ASSOC_SECTION_LABELS, regroupForAssociation } from "@/lib/admin/associationMenu";
 
 // Roles that are scoped to a club
@@ -16,7 +17,7 @@ const SIDEBAR_CLUB_ROLES = [
 // Roles that are scoped to an association
 const SIDEBAR_ASSOC_ROLES = [
   "association-admin", "assoc-committee", "assoc-coach",
-  "assoc-selector", "assoc-registrar", "media-marketing",
+  "assoc-selector", "assoc-registrar", "assoc-competition", "media-marketing",
 ];
 
 // ── Menu building ─────────────────────────────────────────────────────────────
@@ -369,6 +370,8 @@ export function buildMenuForUser(user: User | null): MenuItem[] {
     items = regroupForAssociation({ items, associationId: assocId, orgBelow: user.orgBelow, opens: (p) => canOpenAdminPath(p, userRoles) });
   }
 
+  // Trim what this role has no reason to be shown, and drop a page listed twice. The super admin sees everything.
+  if (role !== "super-admin") items = withoutDuplicates(limitMenuForRole(items, role));
   return items;
 }
 
