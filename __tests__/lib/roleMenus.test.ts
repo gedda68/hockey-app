@@ -57,3 +57,23 @@ describe("role menus", () => {
     expect(has(m, /\/draw-generator$/)).toBe(true);
   });
 });
+
+describe("association menu has no loose items", () => {
+  for (const role of ["association-admin", "assoc-committee", "assoc-registrar", "assoc-competition", "media-marketing"]) {
+    it(`${role}: nothing is left under More`, () => {
+      const u = { ...user(role), orgBelow: { clubs: 17, associations: 0 } } as User;
+      const m = buildMenuForUser(u);
+      expect(m.filter((i) => i.section === "other").map((i) => i.label)).toEqual([]);
+    });
+  }
+  it("the association administrator finds the moved pages in their groups", () => {
+    const m = buildMenuForUser({ ...user("association-admin"), orgBelow: { clubs: 17, associations: 0 } } as User);
+    const sec = (re: RegExp) => m.find((i) => re.test(i.href.split("?")[0]))?.section;
+    expect(sec(/^\/admin\/training$/)).toBe("a_competition");
+    expect(sec(/^\/admin\/season-locks$/)).toBe("a_competition");
+    expect(sec(/^\/admin\/reports$/)).toBe("a_insights");
+    expect(sec(/^\/admin\/retention$/)).toBe("governance");
+    expect(sec(/^\/admin\/sponsor-bookings$/)).toBe("content");
+    expect(sec(/^\/admin\/problem-reports$/)).toBe("platform");
+  });
+});

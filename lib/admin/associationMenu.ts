@@ -66,6 +66,12 @@ function defs(a: string): Def[] {
     { section: "a_competition", href: "/admin/competition-votes", label: "Competition votes", icon: "🗳️" },
     { section: "a_competition", href: "/admin/match-votes", label: "Match votes", icon: "🗳️" },
     { section: "a_competition", href: "/admin/teams", label: "Teams", icon: "👥" },
+    { section: "a_competition", href: "/admin/squads", label: "Squads", icon: "🎯" },
+    { section: "a_competition", href: "/admin/training", label: "Training", icon: "🏑" },
+    { section: "a_competition", href: "/admin/draft", label: "Draft management", icon: "📝" },
+    { section: "a_competition", href: "/admin/result-disputes", label: "Result disputes", icon: "⚖️" },
+    { section: "a_competition", href: "/admin/awards", label: "Season awards", icon: "🏆" },
+    { section: "a_competition", href: "/admin/season-locks", label: "Year-end lock", icon: "🔒" },
     // Tournament management
     { section: "a_tournament", href: "/admin/tournaments", label: "Tournaments", icon: "🏆", description: "Set up tournaments, draws, results", extra: true },
     { section: "a_tournament", href: "/admin/team-tournaments", label: "Tournament fees", icon: "💳" },
@@ -110,6 +116,7 @@ function defs(a: string): Def[] {
     { section: "a_people", href: "/admin/volunteer-shifts", label: "Volunteer shifts", icon: "🙋" },
     { section: "a_people", href: "/admin/coaches", label: "Coaches", icon: "🎓" },
     // Insights & reports: one entry, opening the reports grouped as money, people, competition, officials, safety and communications
+    { section: "a_insights", href: "/admin/reports", label: "Reports", icon: "📈" },
     { section: "a_insights", href: "/admin/insights", label: "Insights and reports", icon: "📈", description: "Figures for the committee and the AGM, saved and downloadable", extra: true, subItems: insightMenuItems() },
     // Access & roles
     { section: "governance", href: "/admin/accounts", label: "Logins & access", icon: "🔐" },
@@ -119,6 +126,9 @@ function defs(a: string): Def[] {
     { section: "governance", href: "/admin/role-expiry", label: "Role expiry", icon: "⏳" },
     { section: "governance", href: "/admin/meetings", label: "Meetings & elections", icon: "🏛️" },
     { section: "governance", href: "/admin/audit", label: "Change history", icon: "🧾" },
+    { section: "governance", href: "/admin/export-log", label: "Export log", icon: "📤" },
+    { section: "governance", href: "/admin/retention", label: "Retention schedule", icon: "🗓️" },
+    { section: "governance", href: "/admin/admin-handover", label: "Administrator handover", icon: "🤝" },
     // Finance
     { section: "finance", href: x("/fees"), label: "Fees", icon: "💵", extra: true },
     { section: "finance", href: x("/financials"), label: "Financials", icon: "💰", extra: true },
@@ -145,6 +155,8 @@ function defs(a: string): Def[] {
     { section: "content", href: x("/communications"), label: "Communications", icon: "✉️", extra: true },
     { section: "content", href: "/admin/shop", label: "Shop and events", icon: "🛍️" },
     { section: "content", href: "/admin/deliveries", label: "Delivery log", icon: "📬" },
+    { section: "content", href: "/admin/sponsor-report", label: "Sponsor reports", icon: "🤝" },
+    { section: "content", href: "/admin/sponsor-bookings", label: "Sponsor bookings", icon: "📅" },
     { section: "content", href: x("/website"), label: "Website pages", icon: "🌐", extra: true },
     // Configuration
     { section: "platform", href: "/admin/configuration/lists", label: "Lists", icon: "📚" },
@@ -153,6 +165,8 @@ function defs(a: string): Def[] {
     { section: "platform", href: "/admin/associations/positions", label: "Committee positions", icon: "👔" },
     { section: "platform", href: "/admin/bulk-import", label: "Bulk import", icon: "📥" },
     { section: "platform", href: "/admin/users", label: "Users", icon: "👤" },
+    { section: "platform", href: "/admin/problem-reports", label: "Reported problems", icon: "🛟" },
+    { section: "platform", href: "/admin/onboarding", label: "Set up an organisation", icon: "🚀" },
     { section: "platform", href: "/admin/training-outbox", label: "Training outbox", icon: "📤" },
     { section: "platform", href: x("/edit"), label: "Association details", icon: "🏛️", extra: true },
   ];
@@ -182,6 +196,7 @@ function flatten(items: MenuItem[], out: Map<string, MenuItem> = new Map()): Map
 export function regroupForAssociation({ items, associationId, orgBelow, opens }: AssocMenuInput): MenuItem[] {
   const index = flatten(items);
   const placed = new Set<string>();
+  const placedLabels = new Set<string>();
   const out: MenuItem[] = items.filter((i) => i.section && KEEP.has(i.section));
 
   for (const d of defs(associationId)) {
@@ -192,6 +207,7 @@ export function regroupForAssociation({ items, associationId, orgBelow, opens }:
     const known = index.get(p);
     if (!known && !(d.extra && opens(p))) continue;
     placed.add(p);
+    placedLabels.add(d.label.toLowerCase());
     const sub = d.subItems?.filter((s) => opens(pathOf(s.href)) || index.has(pathOf(s.href)));
     out.push({
       label: d.label,
@@ -210,6 +226,10 @@ export function regroupForAssociation({ items, associationId, orgBelow, opens }:
     if (it.section && KEEP.has(it.section)) continue;
     const p = pathOf(it.href);
     const subPaths = (it.subItems ?? []).map((s) => pathOf(s.href));
+    // Pages for clubs and associations below are left out when nothing reports to this association; a page the
+    // association's groups already list under another link (Website pages) is not repeated.
+    if (/^\/admin\/(clubs|associations|club-registrations|association-registrations|club-health)(\/|$)/.test(p)) continue;
+    if (placedLabels.has(it.label.toLowerCase())) continue;
     if (placed.has(p) || (subPaths.length > 0 && subPaths.every((sp) => placed.has(sp)))) continue;
     if (/^\/admin\/(clubs|associations)(\/|$)/.test(p) && (it.label === "Match rosters" || it.label === "League setup")) continue;
     out.push({ ...it, section: "other" });
