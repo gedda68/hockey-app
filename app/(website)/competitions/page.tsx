@@ -24,28 +24,16 @@ export default function EventDashboard() {
   const router = useRouter();
   const [upcoming, setUpcoming] = useState<EventEntry[]>([]);
 
+  // The next five public events for this association (or the whole site when there is no association portal).
+  const assocId = tenant?.kind === "association" ? tenant.id : "";
   useEffect(() => {
-    fetch("/data/events.json")
-      .then((res) => res.json())
-      .then((data: { events?: EventEntry[] }) => {
-        const events = Array.isArray(data.events) ? data.events : [];
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        const nextFive = events
-          .filter((e) => {
-            if (!e?.startDate) return false;
-            return new Date(String(e.startDate)) >= today;
-          })
-          .sort((a, b) =>
-            String(a.startDate).localeCompare(String(b.startDate)),
-          )
-          .slice(0, 5);
-
-        setUpcoming(nextFive);
-      })
-      .catch((err) => console.error("Error loading preview:", err));
-  }, []);
+    const q = new URLSearchParams({ upcoming: "true", limit: "5" });
+    if (assocId) q.set("associationId", assocId);
+    fetch(`/api/events?${q}`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((data: { events?: EventEntry[] }) => setUpcoming(Array.isArray(data.events) ? data.events.slice(0, 5) : []))
+      .catch((err) => console.error("Error loading events preview:", err));
+  }, [assocId]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[var(--brand-frame,#06054e)] via-slate-900 to-slate-800 px-4 md:px-8 lg:px-12 w-full ">
@@ -117,12 +105,8 @@ export default function EventDashboard() {
             <div className="space-y-2">
               {upcoming.map((event) => {
                 const key = `${event.name}-${event.startDate}`;
-                const startDateStr = String(event.startDate || "");
-                const dateParts = startDateStr
-                  .split("-")
-                  .reverse()
-                  .slice(0, 2)
-                  .join("/");
+                const when = new Date(String(event.startDate || ""));
+                const dateParts = Number.isNaN(when.getTime()) ? "" : when.toLocaleDateString("en-AU", { day: "numeric", month: "short" });
                 return (
                   <div
                     key={key}

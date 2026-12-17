@@ -366,12 +366,13 @@ function LoginFormInner() {
             {!step && (<>
             {/* Username */}
             <div>
-              <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">
+              <label htmlFor="login-username" className="block text-xs font-black uppercase text-slate-500 mb-1.5">
                 Username
               </label>
               <div className="relative">
                 <User size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
+                  id="login-username"
                   type="text"
                   value={formData.username}
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
@@ -388,12 +389,13 @@ function LoginFormInner() {
 
             {/* Password */}
             <div>
-              <label className="block text-xs font-black uppercase text-slate-500 mb-1.5">
+              <label htmlFor="login-password" className="block text-xs font-black uppercase text-slate-500 mb-1.5">
                 Password
               </label>
               <div className="relative">
                 <Lock size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
+                  id="login-password"
                   type="password"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
