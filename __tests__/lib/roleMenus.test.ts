@@ -1,0 +1,59 @@
+// What each role is offered in the sidebar: trimmed to its job, no page listed twice, and the competition coordinator
+// gets the association's own groups.
+import { describe, it, expect } from "vitest";
+import { buildMenuForUser } from "@/lib/admin/buildMenu";
+import type { User } from "@/lib/auth/AuthContext";
+import type { MenuItem } from "@/app/(admin)/admin/global-config/menuConfig";
+
+const user = (role: string, assoc = true): User => ({
+  username: role, email: "x@x", firstName: "T", lastName: role, role,
+  clubId: assoc ? undefined : "c1", clubSlug: assoc ? undefined : "chc", associationId: "bha",
+  scopedRoles: [{ role, scopeType: assoc ? "association" : "club", scopeId: assoc ? "bha" : "c1", active: true }],
+}) as unknown as User;
+
+const paths = (items: MenuItem[]) => items.flatMap((i) => [i.href.split("?")[0], ...(i.subItems ?? []).map((s) => s.href.split("?")[0])]);
+const has = (items: MenuItem[], re: RegExp) => paths(items).some((p) => re.test(p));
+
+describe("role menus", () => {
+  it("media and marketing is not offered the competition, selection or money pages", () => {
+    const m = buildMenuForUser(user("media-marketing"));
+    expect(has(m, /\/(draw-generator|fixtures-console|finals|season-rollover|publishing)$/)).toBe(false);
+    expect(has(m, /\/(fees|financials|fines)$/)).toBe(false);
+    expect(has(m, /\/(representative|selection-panel)$/)).toBe(false);
+    expect(has(m, /^\/admin\/news$/)).toBe(true);
+  });
+  it("association coach, selector and registrar are not offered the money pages", () => {
+    for (const r of ["assoc-coach", "assoc-selector"]) expect(has(buildMenuForUser(user(r)), /\/(financials|fines)$/)).toBe(false);
+    expect(has(buildMenuForUser(user("assoc-registrar")), /\/(fees)$/)).toBe(true);
+    expect(has(buildMenuForUser(user("assoc-registrar")), /\/(selection-panel|draw-generator)$/)).toBe(false);
+  });
+  it("the competition coordinator gets the association's competition groups, not the money", () => {
+    const m = buildMenuForUser(user("assoc-competition"));
+    expect(m.some((i) => i.label === "My Association")).toBe(true);
+    expect(has(m, /\/draw-generator$/)).toBe(true);
+    expect(has(m, /\/fixtures-console$/)).toBe(true);
+    expect(has(m, /\/finals$/)).toBe(true);
+    expect(has(m, /\/(financials|fines)$/)).toBe(false);
+  });
+  it("a club registrar does not see the discipline and breach registers", () => {
+    const m = buildMenuForUser(user("registrar", false));
+    expect(has(m, /^\/admin\/(disciplinary-register|privacy-incidents)$/)).toBe(false);
+    expect(has(m, /^\/admin\/books$/)).toBe(true);
+    expect(has(m, /^\/admin\/members$/)).toBe(true);
+  });
+  it("officials do not see Training", () => {
+    expect(has(buildMenuForUser(user("umpire", false)), /^\/admin\/training$/)).toBe(false);
+  });
+  it("no page is listed twice", () => {
+    for (const r of ["association-admin", "assoc-coach", "media-marketing", "club-admin"]) {
+      const m = buildMenuForUser(user(r, r !== "club-admin" && r !== "coach"));
+      const tops = m.map((i) => i.href);
+      expect(new Set(tops).size).toBe(tops.length);
+    }
+  });
+  it("the association administrator keeps everything", () => {
+    const m = buildMenuForUser(user("association-admin"));
+    expect(has(m, /\/(financials|fines)$/)).toBe(true);
+    expect(has(m, /\/draw-generator$/)).toBe(true);
+  });
+});
