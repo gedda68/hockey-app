@@ -24485,6 +24485,50 @@
         }
       }
     },
+    "/api/admin/team-tournaments/{entryId}/final-squad": {
+      "get": {
+        "tags": [
+          "admin-team-tournaments"
+        ],
+        "summary": "/api/admin/team-tournaments/{entryId}/final-squad",
+        "description": "GET /api/admin/team-tournaments/[entryId]/final-squad\nThe final squads chosen by selection panels for this entry's tournament (selection windows linked to the tournament\nthat have been finalised, ratified or published): who is in each, and who is a reserve. Shadow (train-on) players are left out.\nThe entry page uses this to fill the tournament squad; saving still goes through the entry's own checks\n(at most 18 players and 2 goalkeepers, and the player-change deadline).",
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permissions": [
+          "registration.payments"
+        ],
+        "x-scopes": [
+          "club"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/teams/by-id/{teamId}/lineage": {
       "patch": {
         "tags": [
