@@ -1,4 +1,6 @@
 // lib/competitions/setupFacts.ts — loads the facts the setup checklist needs for each of an association's season competitions.
+import { finalsQualifiers } from "@/lib/draw/finals";
+import { readSeasonFormat } from "@/lib/competitions/seasonFormat";
 import type { Db } from "mongodb";
 import { buildChecklist, progressOf, type SetupFacts, type Step } from "@/lib/competitions/setupChecklist";
 
@@ -29,7 +31,7 @@ export async function loadSetupViews(db: Db, associationId: string, only?: strin
     const facts: SetupFacts = {
       status: String(s.status ?? "draft"), divisions: Array.isArray(s.divisions) ? s.divisions.length : 0, teams: teamCount, teamsByDivision: byDiv, venuesWithPitches,
       blockouts: Array.isArray(s.blockoutPeriods) ? s.blockoutPeriods.length : 0,
-      finalsQualifiers: teamCount >= (fs.teamCountThreshold ?? 10) ? (fs.qualifierCountAtOrAboveThreshold ?? 5) : (fs.qualifierCountBelowThreshold ?? 4),
+      finalsQualifiers: s.seasonFormat?.finals ? finalsQualifiers(teamCount, readSeasonFormat(s.seasonFormat).finals) : teamCount >= (fs.teamCountThreshold ?? 10) ? (fs.qualifierCountAtOrAboveThreshold ?? 5) : (fs.qualifierCountBelowThreshold ?? 4),
       pointsWin: r.pointsWin ?? 3, pointsDraw: r.pointsDraw ?? 1, pointsLoss: r.pointsLoss ?? 0,
       needsOfficials: !!(s.supplyRequirements && (s.supplyRequirements.umpires > 0 || s.supplyRequirements.technical > 0)) || (Array.isArray(s.technicalRequirements) && s.technicalRequirements.length > 0),
       fixtures: fx.length, published: fx.filter((f) => f.published === true).length, withVenue: fx.filter((f) => f.venueId).length,

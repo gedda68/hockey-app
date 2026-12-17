@@ -11,7 +11,7 @@ type Team = { teamId: string; name: string; clubName: string; clubId: string };
 type Div = { seasonCompetitionId: string; teamIds: string[]; weekday: number; startTime: string; legs: number };
 type Venue = { venueId: string; name: string; pitches?: { pitchId: string; label?: string }[] };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const blank = (): Div => ({ seasonCompetitionId: "", teamIds: [], weekday: 6, startTime: "13:00", legs: 2 });
+const blank = (): Div => ({ seasonCompetitionId: "", teamIds: [], weekday: 6, startTime: "13:00", legs: 0 });
 
 const fmtDay = (d: string | null) => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }) : "No date");
 const fmtTime = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" }) : "Not placed");
@@ -128,7 +128,7 @@ export default function DrawGeneratorPage({ params }: { params: Promise<{ associ
                   </select>
                   <select className={inp} aria-label="Day" value={d.weekday} onChange={(e) => setDiv(i, { weekday: Number(e.target.value) })}>{DAYS.map((n, k) => <option key={n} value={k}>{n}</option>)}</select>
                   <label className="text-xs font-bold text-slate-500">from <input type="time" className={inp} value={d.startTime} onChange={(e) => setDiv(i, { startTime: e.target.value })} /></label>
-                  <label className="text-xs font-bold text-slate-500">meet <select className={inp} value={d.legs} onChange={(e) => setDiv(i, { legs: Number(e.target.value) })}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}x</option>)}</select></label>
+                  <label className="text-xs font-bold text-slate-500">meet <select className={inp} value={d.legs} onChange={(e) => setDiv(i, { legs: Number(e.target.value) })}><option value={0}>as set for the competition</option>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}x</option>)}</select></label>
                   <span className="text-xs font-bold text-slate-500">{d.teamIds.length} teams</span>
                   <button className="text-xs font-black text-slate-500" onClick={() => setDiv(i, { teamIds: d.teamIds.length === avail.length ? [] : avail.map((t) => t.teamId) })}>{d.teamIds.length === avail.length ? "Clear" : "Select all"}</button>
                   {divs.length > 1 && <button className="text-xs font-black text-red-600 ml-auto" onClick={() => setDivs((all) => all.filter((_, k) => k !== i))}>Remove division</button>}
