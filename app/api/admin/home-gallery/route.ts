@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { readdir, unlink } from "fs/promises";
 import path from "path";
 import { requireRole } from "@/lib/auth/middleware";
-import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
+import { HOME_GALLERY_ROLES } from "@/lib/auth/mediaContentRoles";
 import { HOME_GALLERY_CATEGORY } from "@/lib/constants/homeGallery";
 import { adminHomeGallerySegment } from "@/lib/tenant/homeGalleryScope";
 
@@ -27,7 +27,7 @@ function scopeDir(segment: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const { user, response } = await requireRole(request, MEDIA_CONTENT_ADMIN_ROLES);
+  const { user, response } = await requireRole(request, HOME_GALLERY_ROLES);
   if (response) return response;
 
   const scopeParam = request.nextUrl.searchParams.get("scope");
@@ -63,7 +63,7 @@ async function DELETE_handler(request: NextRequest) {
   const areaDenied = await areaGuard("comms", "DELETE");
   if (areaDenied) return areaDenied;
 
-  const { user, response } = await requireRole(request, MEDIA_CONTENT_ADMIN_ROLES);
+  const { user, response } = await requireRole(request, HOME_GALLERY_ROLES);
   if (response) return response;
 
   let body: { filename?: string; scope?: string };

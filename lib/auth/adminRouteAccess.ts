@@ -2,7 +2,7 @@
 // Pure admin UI route access rules — shared by middleware.ts and Vitest (K3).
 // Edge-safe: no Node-only imports.
 
-import { MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
+import { HOME_GALLERY_ROLES, MEDIA_CONTENT_ADMIN_ROLES } from "@/lib/auth/mediaContentRoles";
 
 export interface AdminRouteScopedRole {
   role: string;
@@ -212,6 +212,7 @@ const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/club-health(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "registrar"] },
   { pattern: /^\/admin\/reports(\/|$)/, allowedRoles: ANY_ADMIN },
 
+  { pattern: /^\/admin\/settings\/home-gallery(\/|$)/, allowedRoles: HOME_GALLERY_ROLES, scopeCheck: true },
   { pattern: /^\/admin\/settings(\/|$)/, allowedRoles: SETTINGS_ROLES, scopeCheck: true },
 
   {

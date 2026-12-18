@@ -77,3 +77,26 @@ describe("association menu has no loose items", () => {
     expect(sec(/^\/admin\/problem-reports$/)).toBe("platform");
   });
 });
+
+import { evaluateAdminRouteAccess } from "@/lib/auth/adminRouteAccess";
+
+describe("home page gallery and league setup", () => {
+  const sess = (role: string) => ({ role, scopedRoles: [{ role, scopeType: "global" as const }] }) as never;
+  it("club administrators and committees are not offered the gallery and cannot open it", () => {
+    for (const r of ["club-admin", "club-committee"]) {
+      expect(has(buildMenuForUser(user(r, false)), /home-gallery$/)).toBe(false);
+      expect(evaluateAdminRouteAccess("/admin/settings/home-gallery", sess(r))).not.toBe("allow");
+    }
+  });
+  it("the association and its media officers keep the gallery", () => {
+    for (const r of ["association-admin", "media-marketing"]) {
+      expect(has(buildMenuForUser(user(r)), /home-gallery$/)).toBe(true);
+      expect(evaluateAdminRouteAccess("/admin/settings/home-gallery", sess(r))).toBe("allow");
+    }
+  });
+  it("a club administrator has no league setup or live scorer, and media and marketing has no league setup", () => {
+    const m = buildMenuForUser(user("club-admin", false));
+    expect(m.some((i) => i.label === "League setup" || i.label === "Live scorer")).toBe(false);
+    expect(buildMenuForUser(user("media-marketing")).some((i) => i.label === "League setup")).toBe(false);
+  });
+});
