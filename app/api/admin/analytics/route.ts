@@ -251,12 +251,12 @@ export async function GET(request: NextRequest) {
           ? db.collection("associations").countDocuments({ status: "active" })
           : Promise.resolve(1),
         scope === "global"
-          ? db.collection("clubs").countDocuments({ active: true })
-          : db.collection("clubs").countDocuments({ parentAssociationId: scopeId, active: true }),
+          ? db.collection("clubs").countDocuments({ active: { $ne: false } })
+          : db.collection("clubs").countDocuments({ parentAssociationId: scopeId, active: { $ne: false } }),
         scope === "global"
-          ? db.collection("teams").countDocuments({})
+          ? db.collection("teams").countDocuments({ status: { $ne: "archived" } })
           : db.collection("teams").countDocuments(
-              scopeId ? { $or: [{ associationId: scopeId }, { clubId: { $in: Object.keys(byClub) } }] } : {}
+              scopeId ? { status: { $ne: "archived" }, $or: [{ associationId: scopeId }, { clubId: { $in: Object.keys(byClub) } }] } : { status: { $ne: "archived" } }
             ),
       ]);
       entityCounts = { associations: assocCount, clubs: clubCount, teams: teamCount };

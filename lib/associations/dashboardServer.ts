@@ -40,7 +40,7 @@ export async function loadAssocFacts(db: Db, associationId: string, now: Date = 
 
   const clubFilter = clubRefs.length ? { clubId: { $in: clubRefs } } : { clubId: "__none__" };
   const [clubs, teams, membersNow, membersAllTime, matchesNow, matchesAll] = await Promise.all([
-    db.collection("clubs").countDocuments({ parentAssociationId: { $in: under } }),
+    db.collection("clubs").countDocuments({ parentAssociationId: { $in: under }, active: { $ne: false } }),
     db.collection("teams").countDocuments({ ...clubFilter, status: { $ne: "archived" } }),
     db.collection("members").countDocuments({ ...clubFilter, "membership.status": { $in: ["active", "Active", "financial", "Financial"] } }),
     db.collection("members").countDocuments(clubFilter),
