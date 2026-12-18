@@ -45,6 +45,7 @@ const LIMITS: Record<string, RegExp[]> = {
   "team-selector": [MY_CLUB, /^\/admin\/(bulk-import|incidents)$/],
   // Officials and volunteers: no training sessions, which are a team's.
   // None of these may open the club's edit page, so My Club would only lead to "access denied".
+  // Umpires don't play, so no draft, player pool or selection appeals.
   umpire: [MY_CLUB, /^\/admin\/training$/],
   "technical-official": [MY_CLUB, /^\/admin\/training$/],
   volunteer: [MY_CLUB, /^\/admin\/training$/],
@@ -53,6 +54,11 @@ const LIMITS: Record<string, RegExp[]> = {
 };
 
 /** Roles an item must be hidden for: the one the person is acting as. */
+/** Everyone-pages (Get involved) that make no sense for a role. Only these are trimmed from a person's own pages. */
+const NOT_FOR_ROLE: Record<string, RegExp[]> = {
+  umpire: [/^\/admin\/(my-draft|player-pool|selection-appeals)$/],
+};
+
 export function limitMenuForRole(items: MenuItem[], role: string): MenuItem[] {
   const rules = LIMITS[role];
   if (!rules) return items;
@@ -60,7 +66,10 @@ export function limitMenuForRole(items: MenuItem[], role: string): MenuItem[] {
   const out: MenuItem[] = [];
   for (const it of items) {
     // A person's own pages (My ...) are never trimmed here.
-    if (it.section === "personal" || it.section === "participation") { out.push(it); continue; }
+    if (it.section === "personal" || it.section === "participation") {
+      if (!NOT_FOR_ROLE[role]?.some((re) => re.test(pathOf(it.href)))) out.push(it);
+      continue;
+    }
     if (hidden(it)) continue;
     const subs = it.subItems?.filter((s) => !hidden(s));
     out.push(subs && subs.length !== it.subItems?.length ? { ...it, subItems: subs } : it);
