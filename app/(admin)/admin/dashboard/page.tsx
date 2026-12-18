@@ -203,6 +203,14 @@ export default function DashboardPage() {
           <ClubAttention clubId={(user?.clubSlug || user?.clubId) as string} />
         )}
 
+        {isMember && (
+          <p className="text-sm font-semibold text-slate-600">
+            Something happen at training or a match?{" "}
+            <Link href="/admin/incidents" className="font-black text-[var(--brand-ink,#06054e)] underline">Report an incident</Link>
+            . Only you and your club&apos;s administrators can see it.
+          </p>
+        )}
+
         {error && (
           <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-5 flex items-center gap-3">
             <AlertCircle className="text-red-500 shrink-0" size={20} />

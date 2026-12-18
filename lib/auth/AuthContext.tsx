@@ -46,8 +46,8 @@ export interface User {
   family?: { hasChildren: boolean };
   /** Whether this person is an official / is paid (decides if My Duties and My Pay are offered). */
   officiating?: { isOfficial: boolean; paid: boolean };
-  /** What a plain member has to look at (decides if appointments, meetings, injuries and incidents are offered). */
-  menuFacts?: { appointments: boolean; meetings: boolean; injuries: boolean; incidents: boolean };
+  /** What a plain member has to look at (decides if appointments, meetings and injuries are offered). */
+  menuFacts?: { appointments: boolean; meetings: boolean; injuries: boolean };
   /** How many clubs and associations report to the association being worked in. */
   orgBelow?: { clubs: number; associations: number };
   associationId?: string | null;

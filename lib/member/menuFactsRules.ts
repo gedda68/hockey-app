@@ -7,8 +7,6 @@ export interface MenuFacts {
   meetings: boolean;
   /** An injury recorded for them or one of their children. */
   injuries: boolean;
-  /** An incident they reported. */
-  incidents: boolean;
 }
 
 /** Only these roles are trimmed: staff of a club or association always keep their working pages. */
@@ -21,6 +19,5 @@ export function hiddenFactHrefs(f: MenuFacts | undefined, role: string): string[
     ...(f.appointments ? [] : ["/admin/my-appointments"]),
     ...(f.meetings ? [] : ["/admin/my-meetings"]),
     ...(f.injuries ? [] : ["/admin/injuries"]),
-    ...(f.incidents ? [] : ["/admin/incidents"]),
   ];
 }
