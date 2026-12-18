@@ -1258,6 +1258,15 @@ export const menuConfig: MenuItem[] = [
     section: "participation",
   },
   {
+    label: "Club fixtures and results",
+    href: "/admin/club-fixtures",
+    icon: "🗓️",
+    description: "Every team's coming matches and recent scores",
+    color: "from-indigo-500 to-indigo-600",
+    section: "competition",
+    allowedRoles: ["club-admin", "club-committee", "coach", "manager", "team-selector"],
+  },
+  {
     label: "Season Awards",
     href: "/admin/season-awards",
     icon: "🏆",

@@ -205,6 +205,7 @@ const ROUTE_RULES: RouteRule[] = [
   { pattern: /^\/admin\/role-appointments(\/|$)/, allowedRoles: ANY_ADMIN },
   { pattern: /^\/admin\/(meetings|disciplinary-register)(\/|$)/, allowedRoles: ANY_ADMIN },
   { pattern: /^\/admin\/role-holders(\/|$)/, allowedRoles: ANY_ADMIN },
+  { pattern: /^\/admin\/club-fixtures(\/|$)/, allowedRoles: ["super-admin", "club-admin", "club-committee", "coach", "manager", "team-selector"] },
   { pattern: /^\/admin\/social(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "media-marketing"] },
   { pattern: /^\/admin\/announcements(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "media-marketing"] },
   { pattern: /^\/admin\/deliveries(\/|$)/, allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "registrar"] },
