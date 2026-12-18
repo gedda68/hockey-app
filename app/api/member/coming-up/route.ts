@@ -1,7 +1,7 @@
 /**
  * GET /api/member/coming-up
  * The signed-in member's next two weeks: matches they play, coach or manage, umpiring appointments, training,
- * events, nomination deadlines, and unread notifications. Scoped to the session, plus the matches of the signed-in
+ * meetings called for their club or association, events, nomination deadlines, and unread notifications. Scoped to the session, plus the matches of the signed-in
  * member's own children (parent or guardian), labelled with the child's first name. Nothing for anyone else.
  */
 
@@ -11,6 +11,8 @@ import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { gatherCandidates } from "@/lib/notifications/engine";
 import { assemble, matchItem, rolesOnTeam, type ComingUpItem } from "@/lib/comingUp/build";
+import { audienceRefs } from "@/lib/meetings/server";
+import { invitedMeetings } from "@/lib/meetings/audience";
 import { childrenOf } from "@/lib/access/guardians";
 import { umpireIdKeysFromRegister } from "@/lib/member/umpireSelfService";
 
@@ -105,6 +107,16 @@ export async function GET() {
         const declined = slot?.allocationStatus === "declined";
         if (declined) continue;
         items.push({ id: `umpire:${f.fixtureId}`, kind: "umpire", title: "Umpiring", detail: [f.round ? `Round ${f.round}` : "", f.venueName ?? "", slot?.allocationStatus === "offered" ? "Awaiting your reply" : ""].filter(Boolean).join(" · "), at: String(f.scheduledStart), link: "/admin/my-duties", tag: slot?.umpireType ? String(slot.umpireType) : "Umpire" });
+      }
+    }
+
+    // Meetings called for my club or association (AGMs, special meetings): each one is something to attend.
+    if (member) {
+      const refs = await audienceRefs(db, member as never, session);
+      for (const m of await invitedMeetings(db, refs)) {
+        const at = String(m.meetingAt);
+        if (Date.parse(at) < now.getTime() || Date.parse(at) > until.getTime()) continue;
+        items.push({ id: `meeting:${m.meetingId}`, kind: "event", title: String(m.title), detail: String(m.location ?? ""), at, link: `/admin/my-meetings?meetingId=${encodeURIComponent(m.meetingId)}`, tag: "Meeting" });
       }
     }
 

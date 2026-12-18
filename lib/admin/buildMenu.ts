@@ -259,6 +259,7 @@ function resolvedFinancialsHref(user: User): string {
  *   3. Prepend a contextual "My Club" / "My Association" item.
  */
 import { hiddenOfficiatingHrefs } from "@/lib/member/officialStatus";
+import { hiddenFactHrefs } from "@/lib/member/menuFactsRules";
 
 export function buildMenuForUser(user: User | null): MenuItem[] {
   if (!user) return [];
@@ -280,6 +281,9 @@ export function buildMenuForUser(user: User | null): MenuItem[] {
   // Officials' pages are for people on an official register (or paid for a service); unknown = leave them visible.
   const hidden = hiddenOfficiatingHrefs(user.officiating);
   if (hidden.length) items = items.filter((i) => !hidden.includes(i.href));
+  // A plain member only sees appointments, meetings, injuries and incidents when there is something in them.
+  const noFacts = hiddenFactHrefs(user.menuFacts, role);
+  if (noFacts.length) items = items.filter((i) => !noFacts.includes(i.href));
 
   // ── 2. Replace generic Fees / selection policy hrefs with scope-specific ones
   const fees = resolvedFeesItem(role, clubRef, assocId);
