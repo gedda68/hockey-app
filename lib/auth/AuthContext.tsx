@@ -115,7 +115,8 @@ interface AuthContextType {
   isLoading: boolean;
   setUser: (user: User | null) => void;
   refreshUser: () => Promise<void>;
-  switchPersona: (personaKey: string) => Promise<void>;
+  /** Resolves true when the browser is being moved to another organisation's address (nothing more should run here). */
+  switchPersona: (personaKey: string) => Promise<boolean>;
   /** Signs out and returns to the top-level site (to "home") or its sign-in page (to "login"). */
   logout: (to?: "home" | "login", reason?: string) => Promise<void>;
   hasPermission: (permission: string) => boolean;
@@ -301,8 +302,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sessionJwt?: string;
       };
       // A profile on another tenant host: carry the session there and land on its dashboard.
-      if (syncBrowserToPortalSubdomain(data.portalSubdomain, data.sessionJwt)) return;
+      if (syncBrowserToPortalSubdomain(data.portalSubdomain, data.sessionJwt)) return true;
       await refreshUser();
+      return false;
     },
     [refreshUser],
   );

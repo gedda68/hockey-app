@@ -40,8 +40,9 @@ export default function AdminPersonaSwitcher() {
     if (hasUnsavedEdits() && !window.confirm("You have changes on this page that haven't been saved. Switching will lose them. Switch anyway?")) return;
     setPending(true);
     try {
-      await switchPersona(personaKey);
+      const moving = await switchPersona(personaKey);
       clearUnsaved();
+      if (moving) return;
       toast.success("Switched");
       setOpen(false);
       router.refresh();
