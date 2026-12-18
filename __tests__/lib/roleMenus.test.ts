@@ -100,3 +100,25 @@ describe("home page gallery and league setup", () => {
     expect(buildMenuForUser(user("media-marketing")).some((i) => i.label === "League setup")).toBe(false);
   });
 });
+
+describe("the club directory", () => {
+  const sess = (role: string) => ({ role, scopedRoles: [{ role, scopeType: "global" as const }] }) as never;
+  it("a club's own people are not offered the club directory and cannot open it", () => {
+    for (const r of ["club-admin", "club-committee", "registrar", "coach", "manager"]) {
+      const m = buildMenuForUser(user(r, false));
+      expect(m.some((i) => i.label === "Clubs"), r).toBe(false);
+      expect(has(m, /^\/admin\/clubs$/), r).toBe(false);
+      expect(evaluateAdminRouteAccess("/admin/clubs", sess(r)), r).not.toBe("allow");
+      expect(evaluateAdminRouteAccess("/admin/clubs/selection-policy", sess(r)), r).not.toBe("allow");
+    }
+  });
+  it("they keep their own club's selection policy", () => {
+    const m = buildMenuForUser(user("club-admin", false));
+    expect(m.some((i) => i.label === "Team selection policy" && /\/admin\/clubs\/[^/]+\/selection-policy$/.test(i.href))).toBe(true);
+  });
+  it("the association and above keep the directory", () => {
+    for (const r of ["association-admin", "assoc-committee", "super-admin"]) {
+      expect(evaluateAdminRouteAccess("/admin/clubs", sess(r)), r).toBe("allow");
+    }
+  });
+});
