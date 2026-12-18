@@ -14,9 +14,9 @@ describe("financial and registered", () => {
   it("finds who is not, counting a current registration as enough", async () => {
     const rows: Record<string, Record<string, unknown>[]> = {
       members: [{ memberId: "a", membership: { status: "Active" } }, { memberId: "b", membership: { status: "Inactive" } }, { memberId: "c", membership: { status: "Inactive" } }],
-      registrations: [{ memberId: "c" }],
+      "club-registrations": [{ memberId: "c" }],
     };
-    const db = { collection: (n: string) => ({ find: () => ({ toArray: async () => rows[n] ?? [] }) }) } as unknown as Db;
+    const db = { collection: (n: string) => ({ find: () => ({ limit: () => ({ toArray: async () => rows[n] ?? [] }), toArray: async () => rows[n] ?? [] }) }) } as unknown as Db;
     expect(await notFinancial(db, ["a", "b", "c", "d", "a"])).toEqual(["b", "d"]);
     expect(await notFinancial(db, [])).toEqual([]);
   });

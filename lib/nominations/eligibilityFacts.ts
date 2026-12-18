@@ -2,6 +2,7 @@
 // lib/nominations/eligibilityFacts.ts
 // Loads the facts evaluateEligibility needs from the database.
 
+import { findActiveRegistrations, seasonKeys } from "@/lib/registrations/activeRegistrations";
 import type { Db } from "mongodb";
 import type { NominationWindow } from "@/types/nominations";
 import type { CredentialLike } from "@/lib/credentials/rules";
@@ -23,10 +24,8 @@ export async function loadEligibilityFacts(db: Db, win: NominationWindow, nomine
 
   let financial: boolean | null = null;
   if (win.requiresFinancialMembership) {
-    const reg = await db.collection("registrations").findOne({
-      [idField]: nomineeId, status: { $in: ["active", "financial"] }, seasonYear: win.seasonYear,
-    });
-    financial = !!reg;
+    const reg = await findActiveRegistrations(db, { [idField]: nomineeId, seasonYear: { $in: seasonKeys(win.seasonYear) } }, { memberId: 1 }, 1);
+    financial = reg.length > 0;
     if (!financial && nomineeType === "member") {
       financial = !!(await db.collection("members").findOne({
         memberId: nomineeId, "membership.status": { $in: ["financial", "active"] }, "membership.seasonYear": win.seasonYear,

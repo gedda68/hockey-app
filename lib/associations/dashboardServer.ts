@@ -1,4 +1,5 @@
 // lib/associations/dashboardServer.ts — gathers the facts for an association's dashboard (the association and everything below it).
+import { countActiveRegistered, seasonKeys } from "@/lib/registrations/activeRegistrations";
 import type { Db } from "mongodb";
 import { clubRefsUnder, descendantAssociationIds } from "@/lib/surveys/audience";
 import { MEETINGS } from "@/lib/meetings/server";
@@ -51,7 +52,7 @@ export async function loadAssocFacts(db: Db, associationId: string, now: Date = 
 
   const openDisputes = (await db.collection("result_disputes").find({ associationId: { $in: under }, status: "open" }, { projection: { createdAt: 1 } }).limit(500).toArray()) as Doc[];
   const oldest = openDisputes.reduce((m, d) => Math.max(m, Math.floor((now.getTime() - Date.parse(String(d.createdAt))) / DAY)), 0);
-  const regCount = (y: string) => db.collection("registrations").countDocuments({ ...clubFilter, status: { $in: ["active", "financial"] }, seasonYear: { $in: [y, Number(y)] } });
+  const regCount = (y: string) => countActiveRegistered(db, { ...clubFilter, seasonYear: { $in: seasonKeys(y) } });
   const [registrationsNow, registrationsLastSeason] = await Promise.all([regCount(year), regCount(String(Number(year) - 1))]);
   const invoices = await loadOrgMoney(db, { type: "association", id: associationId }, now);
   return {

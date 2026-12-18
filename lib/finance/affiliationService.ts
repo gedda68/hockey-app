@@ -1,4 +1,5 @@
 // lib/finance/affiliationService.ts — raises, settles and reminds about yearly affiliation invoices (association to club).
+import { findActiveRegistrations, seasonKeys } from "@/lib/registrations/activeRegistrations";
 import type { Db } from "mongodb";
 import { randomUUID } from "crypto";
 import { INVOICES_COL } from "@/lib/finance/fines";
@@ -86,7 +87,7 @@ export async function generateAssociationAffiliationInvoices(db: Db, o: { associ
     const childId = String(child.associationId ?? ""); if (!childId) continue;
     if (await db.collection(INVOICES_COL).findOne({ kind: "affiliation", issuerAssociationId: o.associationId, billedAssociationId: childId, year: o.year })) { skipped.push(childId); continue; }
     const refs = await clubRefsUnder(db, descendantAssociationIds(all as never, childId));
-    const regs = refs.length ? ((await db.collection("registrations").find({ clubId: { $in: refs }, seasonYear: { $in: [o.year, String(o.year)] }, status: { $in: ["active", "financial", "Active", "Financial"] } }, { projection: { memberId: 1, roleIds: 1, roleId: 1, status: 1 } }).limit(100000).toArray()) as Doc[]) : [];
+    const regs = refs.length ? (await findActiveRegistrations(db, { clubId: { $in: refs }, seasonYear: { $in: seasonKeys(o.year) } }) as Doc[]) : [];
     const ids = [...new Set(regs.map((r) => String(r.memberId ?? "")).filter(Boolean))];
     const people = ids.length ? ((await db.collection("members").find({ memberId: { $in: ids } }, { projection: { memberId: 1, personalInfo: 1 } }).toArray()) as Doc[]) : [];
     const counts = playerCounts(regs, new Map(people.map((m) => [String(m.memberId), (m.personalInfo as Doc | undefined)?.dateOfBirth])), ageDateFor(o.year));
