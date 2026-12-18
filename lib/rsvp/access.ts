@@ -33,3 +33,19 @@ export async function manageableTeams(session: SessionData, db: Db): Promise<{ t
   const rows = await db.collection("teams").find({ $or: or, status: { $ne: "archived" } }, { projection: { teamId: 1, clubId: 1, name: 1, displayName: 1 } }).limit(500).toArray();
   return rows.map((t) => ({ teamId: String(t.teamId), clubId: String(t.clubId ?? ""), name: String(t.displayName || t.name || t.teamId) }));
 }
+
+/**
+ * A club team selector can LOOK at who is available for any team in their club (to pick squads) but cannot ask,
+ * remind, close or delete. Returns that club's teams, or none for anyone else.
+ */
+export async function selectorViewTeams(session: SessionData, db: Db): Promise<{ teamId: string; clubId: string; name: string }[]> {
+  if (session.role !== "team-selector" || !session.clubId) return [];
+  const rows = await db.collection("teams").find({ clubId: session.clubId, status: { $ne: "archived" } }, { projection: { teamId: 1, clubId: 1, name: 1, displayName: 1 } }).limit(200).toArray();
+  return rows.map((t) => ({ teamId: String(t.teamId), clubId: String(t.clubId ?? ""), name: String(t.displayName || t.name || t.teamId) }));
+}
+
+/** Whether this person may look at a team's availability answers (managers, plus a selector in the team's club). */
+export async function canViewTeam(session: SessionData, teamId: string, db: Db): Promise<boolean> {
+  if (await canManageTeam(session, teamId, db)) return true;
+  return (await selectorViewTeams(session, db)).some((t) => t.teamId === teamId);
+}

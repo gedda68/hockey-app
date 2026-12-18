@@ -185,3 +185,9 @@ describe("My Club only where the page opens", () => {
     }
   });
 });
+
+describe("selector availability", () => {
+  it("team selectors are offered Squad availability", () => {
+    expect(buildMenuForUser(user("team-selector", false)).some((i) => i.label === "Squad availability")).toBe(true);
+  });
+});

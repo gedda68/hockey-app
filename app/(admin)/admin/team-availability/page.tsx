@@ -20,6 +20,7 @@ export default function TeamAvailabilityPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [opts, setOpts] = useState<{ teams: Team[]; fixtures: Fixture[]; today: string } | null>(null);
   const [error, setError] = useState("");
+  const [readOnly, setReadOnly] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ teamId: "", fixtureId: "", title: "", matchDate: "", time: "", venue: "", squadSize: "", note: "" });
@@ -29,7 +30,7 @@ export default function TeamAvailabilityPage() {
       const [a, b] = await Promise.all([fetch("/api/admin/rsvp", { credentials: "include" }), fetch("/api/admin/rsvp/options", { credentials: "include" })]);
       const da = await a.json().catch(() => ({})), db = await b.json().catch(() => ({}));
       if (!a.ok) throw new Error(da.error || "Couldn't load");
-      setRows(da.requests ?? []); setOpts(db);
+      setRows(da.requests ?? []); setOpts(db); setReadOnly(!!da.readOnly);
       if (db.teams?.length === 1) setF((x) => ({ ...x, teamId: db.teams[0].teamId }));
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't load"); setRows([]); }
   }, []);
@@ -59,8 +60,8 @@ export default function TeamAvailabilityPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
-      <PageHeader eyebrow="Teams" title="Squad availability" subtitle="Ask your squad who can play. One tap to answer, and anyone who hasn't gets a reminder."
-        aside={opts && <button type="button" onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-2 rounded-xl bg-white/95 px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)] shadow"><Plus size={16} /> Ask the squad</button>} />
+      <PageHeader eyebrow="Teams" title="Squad availability" subtitle={readOnly ? "Who can play each match. You can look at the answers; coaches and managers send the requests." : "Ask your squad who can play. One tap to answer, and anyone who hasn't gets a reminder."}
+        aside={opts && !readOnly && <button type="button" onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-2 rounded-xl bg-white/95 px-4 py-2 text-sm font-black text-[var(--brand-ink,#06054e)] shadow"><Plus size={16} /> Ask the squad</button>} />
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
 
       {open && opts && (
