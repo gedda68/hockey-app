@@ -5,7 +5,8 @@
 ## `GET` /api/admin/club-fixtures
 
 > GET /api/admin/club-fixtures[?clubId=]
-> A club's upcoming fixtures (next 60 days) and results (last 30 days) for all its teams, read-only.
+> A club's upcoming fixtures (next 60 days), results (last 30 days) and the published ladders of the competitions its
+> teams are in, for all its teams, read-only.
 > Club staff see their own club; anyone else needs access to the club they ask for.
 
 | | |

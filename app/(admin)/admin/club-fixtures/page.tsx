@@ -5,13 +5,13 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
-import type { ClubFixtureRow } from "@/lib/clubFixtures";
+import type { ClubFixtureRow, ClubLadderRow } from "@/lib/clubFixtures";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
 const TONE = { Won: "bg-emerald-100 text-emerald-800", Lost: "bg-red-100 text-red-800", Drawn: "bg-slate-200 text-slate-700" } as const;
 
 export default function ClubFixturesPage() {
-  const [data, setData] = useState<{ upcoming: ClubFixtureRow[]; results: ClubFixtureRow[] } | null>(null);
+  const [data, setData] = useState<{ upcoming: ClubFixtureRow[]; results: ClubFixtureRow[]; ladders: { seasonCompetitionId: string; name: string; rows: ClubLadderRow[] }[] } | null>(null);
   const [error, setError] = useState("");
   const [team, setTeam] = useState("");
 
@@ -22,8 +22,8 @@ export default function ClubFixturesPage() {
         const r = await fetch("/api/admin/club-fixtures", { credentials: "include" });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.error || "Couldn't load");
-        if (live) setData(d);
-      } catch (e) { if (live) { setError(e instanceof Error ? e.message : "Couldn't load"); setData({ upcoming: [], results: [] }); } }
+        if (live) setData({ ladders: [], ...d });
+      } catch (e) { if (live) { setError(e instanceof Error ? e.message : "Couldn't load"); setData({ upcoming: [], results: [], ladders: [] }); } }
     })();
     return () => { live = false; };
   }, []);
@@ -33,7 +33,7 @@ export default function ClubFixturesPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
-      <PageHeader eyebrow="Competition" title="Club fixtures and results" subtitle="Every team's coming matches and recent scores. Read-only: the association sets the draw." />
+      <PageHeader eyebrow="Competition" title="Club fixtures and results" subtitle="Every team's coming matches, recent scores and ladders. Read-only: the association sets the draw." />
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
       {data === null ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div> : (
         <>
@@ -74,6 +74,33 @@ export default function ClubFixturesPage() {
               </ul>
             )}
           </section>
+          {data.ladders.length > 0 && (
+            <section aria-label="Ladders" className="space-y-3">
+              <h2 className="text-sm font-black uppercase text-slate-500">Ladders</h2>
+              {data.ladders.map((l) => (
+                <div key={l.seasonCompetitionId} className="overflow-x-auto rounded-2xl border-2 border-slate-100 bg-white">
+                  <p className="border-b border-slate-100 px-4 py-3 font-black text-slate-800">{l.name}</p>
+                  <table className="w-full text-left text-sm">
+                    <caption className="sr-only">{l.name} ladder</caption>
+                    <thead><tr className="text-xs font-black uppercase text-slate-500">
+                      <th scope="col" className="px-4 py-2">#</th><th scope="col" className="py-2">Team</th>
+                      {["P", "W", "D", "L", "GD", "Pts"].map((h) => <th key={h} scope="col" className="px-2 py-2 text-right">{h}</th>)}
+                    </tr></thead>
+                    <tbody>
+                      {l.rows.map((r) => (
+                        <tr key={`${r.pos}-${r.team}`} className={r.mine ? "bg-teal-50 font-black text-slate-900" : "text-slate-700"}>
+                          <td className="px-4 py-2">{r.pos}</td>
+                          <td className="py-2">{r.team}{r.mine ? <span className="ml-2 rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-black uppercase text-white">Us</span> : null}{r.level ? <span className="ml-2 text-[10px] font-semibold text-amber-700">level</span> : null}</td>
+                          <td className="px-2 py-2 text-right">{r.p}</td><td className="px-2 py-2 text-right">{r.w}</td><td className="px-2 py-2 text-right">{r.d}</td><td className="px-2 py-2 text-right">{r.l}</td>
+                          <td className="px-2 py-2 text-right">{r.gd}</td><td className="px-2 py-2 text-right font-black">{r.pts}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </section>
+          )}
         </>
       )}
     </div>
