@@ -32051,7 +32051,7 @@
           "member"
         ],
         "summary": "/api/member/coming-up",
-        "description": "GET /api/member/coming-up\nThe signed-in member's next two weeks: matches they play, coach or manage, umpiring appointments, training,\nmeetings called for their club or association, events, nomination deadlines, and unread notifications. Scoped to the session, plus the matches of the signed-in\nmember's own children (parent or guardian), labelled with the child's first name. Nothing for anyone else.",
+        "description": "GET /api/member/coming-up\nThe signed-in member's next two weeks: matches they play, coach or manage, last week's results, umpiring appointments, training,\nmeetings called for their club or association, events, nomination deadlines, and unread notifications. Scoped to the session, plus the matches of the signed-in\nmember's own children (parent or guardian), labelled with the child's first name. Nothing for anyone else.",
         "security": [
           {
             "sessionCookie": []

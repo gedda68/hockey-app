@@ -2,7 +2,7 @@
 // What's coming up for a member: matches (playing, coaching, managing), umpiring, training, events, nomination
 // deadlines and unread notifications, as one list ordered by when it happens. Pure: the API loads the data.
 
-export type ComingUpKind = "match" | "umpire" | "training" | "event" | "nomination" | "notification";
+export type ComingUpKind = "match" | "umpire" | "training" | "event" | "nomination" | "notification" | "result";
 
 export interface ComingUpItem {
   id: string;
@@ -62,16 +62,39 @@ export function matchItem(f: { fixtureId: string; homeTeamId?: string; awayTeamI
 }
 
 /** Upcoming first, past dropped, de-duplicated, capped. Notifications keep their own place at the end. */
-export function assemble(items: ComingUpItem[], now: Date, limit = 30): { upcoming: ComingUpItem[]; notifications: ComingUpItem[] } {
+/** A finished match as a line like "U12 2–1 Brothers", tagged Won, Lost or Drawn for the team the person follows. */
+export function resultItem(
+  f: { fixtureId: string; homeTeamId?: string; awayTeamId?: string; scheduledStart?: string | null; round?: number; result?: { homeScore?: number | null; awayScore?: number | null } | null },
+  myTeamIds: Set<string>, names: Map<string, string>, who = "",
+): ComingUpItem | null {
+  const h = f.result?.homeScore, a = f.result?.awayScore;
+  if (!f.scheduledStart || typeof h !== "number" || typeof a !== "number") return null;
+  const home = String(f.homeTeamId ?? ""), away = String(f.awayTeamId ?? "");
+  const mineHome = myTeamIds.has(home);
+  if (!mineHome && !myTeamIds.has(away)) return null;
+  const mine = mineHome ? h : a, theirs = mineHome ? a : h;
+  return {
+    id: `result:${f.fixtureId}:${mineHome ? home : away}:${who}`,
+    kind: "result",
+    title: `${who ? `${who}: ` : ""}${names.get(home) || "Home"} ${h}–${a} ${names.get(away) || "Away"}`,
+    detail: f.round ? `Round ${f.round}` : "",
+    at: f.scheduledStart,
+    link: "/admin/dashboard",
+    tag: mine > theirs ? "Won" : mine < theirs ? "Lost" : "Drawn",
+  };
+}
+
+export function assemble(items: ComingUpItem[], now: Date, limit = 30): { upcoming: ComingUpItem[]; notifications: ComingUpItem[]; recent: ComingUpItem[] } {
   const seen = new Set<string>();
   const keep = (i: ComingUpItem) => (seen.has(i.id) ? false : (seen.add(i.id), true));
   const upcoming = items
-    .filter((i) => i.kind !== "notification" && Date.parse(i.at) >= now.getTime() - 3600_000)
+    .filter((i) => i.kind !== "notification" && i.kind !== "result" && Date.parse(i.at) >= now.getTime() - 3600_000)
     .filter(keep)
     .sort((a, b) => a.at.localeCompare(b.at))
     .slice(0, limit);
   const notifications = items.filter((i) => i.kind === "notification").filter(keep).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
-  return { upcoming, notifications };
+  const recent = items.filter((i) => i.kind === "result").filter(keep).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
+  return { upcoming, notifications, recent };
 }
 
 /** Which day group an item falls in, in Brisbane time: Today, Tomorrow or the weekday and date. */

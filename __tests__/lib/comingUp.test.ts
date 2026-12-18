@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assemble, dayLabel, matchItem, rolesOnTeam, roleTag, type ComingUpItem } from "@/lib/comingUp/build";
+import { assemble, dayLabel, matchItem, resultItem, rolesOnTeam, roleTag, type ComingUpItem } from "@/lib/comingUp/build";
 
 const NOW = new Date("2026-11-18T00:00:00Z"); // 10am Brisbane
 const team = { teamId: "t1", roster: [{ memberId: "M1", roleId: "role-player", status: "active" }, { memberId: "M2", roleId: "coach", status: "active" }, { memberId: "M3", roleId: "team-manager", status: "inactive" }] };
@@ -50,5 +50,29 @@ describe("assemble and dayLabel", () => {
     expect(dayLabel("2026-11-18T05:00:00Z", NOW)).toBe("Today");
     expect(dayLabel("2026-11-19T05:00:00Z", NOW)).toBe("Tomorrow");
     expect(dayLabel("2026-11-25T05:00:00Z", NOW)).toMatch(/Wednesday/);
+  });
+});
+
+describe("results", () => {
+  const names = new Map([["t1", "U12"], ["t2", "Brothers"]]);
+  const fx = (h: number | null, a: number | null) => ({ fixtureId: "f1", homeTeamId: "t1", awayTeamId: "t2", scheduledStart: "2026-12-12T01:00:00.000Z", round: 5, result: { homeScore: h, awayScore: a } });
+  it("tags a win, loss and draw from the followed team's side", () => {
+    expect(resultItem(fx(2, 1), new Set(["t1"]), names)?.tag).toBe("Won");
+    expect(resultItem(fx(2, 1), new Set(["t2"]), names)?.tag).toBe("Lost");
+    expect(resultItem(fx(1, 1), new Set(["t1"]), names)?.tag).toBe("Drawn");
+    expect(resultItem(fx(2, 1), new Set(["t1"]), names)?.title).toBe("U12 2–1 Brothers");
+  });
+  it("puts a child's name in front, and skips matches without a score or for other teams", () => {
+    expect(resultItem(fx(0, 3), new Set(["t1"]), names, "Sam")?.title).toBe("Sam: U12 0–3 Brothers");
+    expect(resultItem(fx(null, null), new Set(["t1"]), names)).toBeNull();
+    expect(resultItem(fx(1, 0), new Set(["t9"]), names)).toBeNull();
+  });
+  it("keeps results out of upcoming and returns them newest first", () => {
+    const now = new Date("2026-12-14T00:00:00.000Z");
+    const a = resultItem(fx(2, 1), new Set(["t1"]), names)!;
+    const b = { ...a, id: "other", at: "2026-12-13T01:00:00.000Z" };
+    const r = assemble([a, b], now);
+    expect(r.upcoming).toEqual([]);
+    expect(r.recent.map((x) => x.id)).toEqual(["other", a.id]);
   });
 });

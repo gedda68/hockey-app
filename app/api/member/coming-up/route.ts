@@ -1,6 +1,6 @@
 /**
  * GET /api/member/coming-up
- * The signed-in member's next two weeks: matches they play, coach or manage, umpiring appointments, training,
+ * The signed-in member's next two weeks: matches they play, coach or manage, last week's results, umpiring appointments, training,
  * meetings called for their club or association, events, nomination deadlines, and unread notifications. Scoped to the session, plus the matches of the signed-in
  * member's own children (parent or guardian), labelled with the child's first name. Nothing for anyone else.
  */
@@ -10,13 +10,29 @@ import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { gatherCandidates } from "@/lib/notifications/engine";
-import { assemble, matchItem, rolesOnTeam, type ComingUpItem } from "@/lib/comingUp/build";
+import { assemble, matchItem, resultItem, rolesOnTeam, type ComingUpItem } from "@/lib/comingUp/build";
 import { audienceRefs } from "@/lib/meetings/server";
 import { invitedMeetings } from "@/lib/meetings/audience";
 import { childrenOf } from "@/lib/access/guardians";
 import { umpireIdKeysFromRegister } from "@/lib/member/umpireSelfService";
 
 const DAY = 86400000;
+
+/** Finished matches from the last 7 days for these teams, as "result" lines (who = a child's first name, or empty). */
+async function addResults(db: Awaited<ReturnType<typeof getDatabase>>, items: ComingUpItem[], teamIds: Set<string>, now: Date, who: string) {
+  if (!teamIds.size) return;
+  const since = new Date(now.getTime() - 7 * DAY).toISOString();
+  const done = (await db.collection("league_fixtures").find(
+    { $and: [{ $or: [{ homeTeamId: { $in: [...teamIds] } }, { awayTeamId: { $in: [...teamIds] } }] }, { $or: [{ status: "completed" }, { resultStatus: "approved" }] }], scheduledStart: { $gte: since, $lte: now.toISOString() }, "result.homeScore": { $type: "number" }, "result.awayScore": { $type: "number" } },
+    { projection: { fixtureId: 1, homeTeamId: 1, awayTeamId: 1, scheduledStart: 1, round: 1, result: 1 } },
+  ).limit(30).toArray()) as unknown as Parameters<typeof resultItem>[0][];
+  if (!done.length) return;
+  const ids = new Set<string>();
+  for (const f of done) { if (f.homeTeamId) ids.add(String(f.homeTeamId)); if (f.awayTeamId) ids.add(String(f.awayTeamId)); }
+  const named = await db.collection("teams").find({ teamId: { $in: [...ids] } }, { projection: { teamId: 1, name: 1, displayName: 1 } }).toArray();
+  const names = new Map(named.map((t) => [String(t.teamId), String(t.displayName || t.name || "")]));
+  for (const f of done) { const it = resultItem(f, teamIds, names, who); if (it) items.push(it); }
+}
 
 export async function GET() {
   try {
@@ -53,6 +69,7 @@ export async function GET() {
         const it = matchItem(f, myTeamIds, names, rolesByTeam.get(mine) ?? []);
         if (it) items.push(it);
       }
+      await addResults(db, items, myTeamIds, now, "");
       const clubIds = [...new Set(teams.map((t) => String(t.clubId ?? "")).filter(Boolean))];
       const sessions = clubIds.length
         ? await db.collection("training_sessions").find({ clubId: { $in: clubIds }, status: { $ne: "cancelled" }, startAt: { $gte: now.toISOString(), $lte: until.toISOString() }, $or: [{ teamId: null }, { teamId: { $in: [...myTeamIds] } }] }, { projection: { sessionId: 1, title: 1, startAt: 1, location: 1, teamId: 1 } }).limit(40).toArray()
@@ -90,6 +107,7 @@ export async function GET() {
             const it = matchItem(f, mine, names, ["Playing"]);
             if (it) items.push({ ...it, id: `kid:${k.memberId}:${it.id}`, title: `${first}: ${it.title}`, tag: "Child playing" });
           }
+          await addResults(db, items, mine, now, first);
         }
       }
     }
@@ -133,8 +151,8 @@ export async function GET() {
       items.push({ id: `note:${n.notificationId}`, kind: "notification", title: String(n.title), detail: String(n.message ?? ""), at: String(n.eventAt ?? n.createdAt ?? now.toISOString()), link: String(n.link || "/admin/notifications") });
     }
 
-    const { upcoming, notifications } = assemble(items, now);
-    return NextResponse.json({ upcoming, notifications, unread: unreadDocs.length });
+    const { upcoming, notifications, recent } = assemble(items, now);
+    return NextResponse.json({ upcoming, notifications, recent, unread: unreadDocs.length });
   } catch (e) {
     console.error("coming-up GET error:", e);
     return NextResponse.json({ error: "Failed to load" }, { status: 500 });

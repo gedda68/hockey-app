@@ -213,7 +213,7 @@
 ## `GET` /api/member/coming-up
 
 > GET /api/member/coming-up
-> The signed-in member's next two weeks: matches they play, coach or manage, umpiring appointments, training,
+> The signed-in member's next two weeks: matches they play, coach or manage, last week's results, umpiring appointments, training,
 > meetings called for their club or association, events, nomination deadlines, and unread notifications. Scoped to the session, plus the matches of the signed-in
 > member's own children (parent or guardian), labelled with the child's first name. Nothing for anyone else.
 
