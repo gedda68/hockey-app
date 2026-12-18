@@ -11,11 +11,11 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { dayLabel, type ComingUpItem, type ComingUpKind } from "@/lib/comingUp/build";
 
 const ICON: Record<ComingUpKind, typeof Trophy> = {
-  match: Trophy, umpire: Megaphone, training: ClipboardList, event: CalendarDays, nomination: Flag, notification: Bell,
+  match: Trophy, umpire: Megaphone, training: ClipboardList, event: CalendarDays, nomination: Flag, notification: Bell, result: Trophy,
 };
 const TONE: Record<ComingUpKind, string> = {
   match: "bg-indigo-100 text-indigo-700", umpire: "bg-amber-100 text-amber-700", training: "bg-teal-100 text-teal-700",
-  event: "bg-sky-100 text-sky-700", nomination: "bg-rose-100 text-rose-700", notification: "bg-slate-200 text-slate-700",
+  event: "bg-sky-100 text-sky-700", nomination: "bg-rose-100 text-rose-700", notification: "bg-slate-200 text-slate-700", result: "bg-emerald-100 text-emerald-700",
 };
 const time = (at: string) => new Date(at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" });
 
@@ -39,7 +39,7 @@ function Row({ i, showTime }: { i: ComingUpItem; showTime: boolean }) {
 
 export default function ComingUpPanel() {
   const { user } = useAuth();
-  const [data, setData] = useState<{ upcoming: ComingUpItem[]; notifications: ComingUpItem[]; unread: number } | null>(null);
+  const [data, setData] = useState<{ upcoming: ComingUpItem[]; notifications: ComingUpItem[]; recent?: ComingUpItem[]; unread: number } | null>(null);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
@@ -92,6 +92,12 @@ export default function ComingUpPanel() {
                 <ul className="space-y-1">{g.items.map((i) => <Row key={i.id} i={i} showTime />)}</ul>
               </section>
             ))}
+            {data && (data.recent?.length ?? 0) > 0 && (
+              <section>
+                <h3 className="mb-1 text-[11px] font-black uppercase text-slate-500">Last week&apos;s results</h3>
+                <ul className="space-y-1">{data.recent!.map((r) => <Row key={r.id} i={r} showTime={false} />)}</ul>
+              </section>
+            )}
           </>
         )}
       </div>
