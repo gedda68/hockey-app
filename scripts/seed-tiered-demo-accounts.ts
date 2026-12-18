@@ -14,6 +14,7 @@
  *   • teams         One 2026 demo team in that club, for team-scoped roles.
  *   • users         demo-ha, demo-hq, demo-bha, demo-gha, demo-rha: every role valid for
  *                   their association (BHA also gets club + team roles).
+ *                   demo-club: club admin ONLY, at the demo club (single-role view).
  *                   demo-all: every role across all five, for the persona switcher.
  *                   Roles come from buildFullTestRoleGrants (lib/auth/testRoleGrants.ts).
  *
@@ -183,6 +184,7 @@ type AccountSeed = {
   associationIds: string[];
   homeAssociationId: string;
   withClubAndTeam: boolean;
+  singleRole?: string;
 };
 
 const ACCOUNTS: AccountSeed[] = [
@@ -194,6 +196,15 @@ const ACCOUNTS: AccountSeed[] = [
     homeAssociationId: a.associationId,
     withClubAndTeam: a.associationId === BHA,
   })),
+  {
+    username: "demo-club",
+    firstName: "Demo",
+    lastName: "Club Admin",
+    associationIds: [BHA],
+    homeAssociationId: BHA,
+    withClubAndTeam: true,
+    singleRole: "club-admin",
+  },
   {
     username: "demo-all",
     firstName: "Demo",
@@ -213,7 +224,11 @@ async function ensureAccounts(db: Db, club: { id: string; name: string }, teamId
   const grantedAt = new Date().toISOString();
 
   for (const acc of ACCOUNTS) {
-    const roles = buildFullTestRoleGrants({
+    // Single-role login: club admin at the demo club only, so a walkthrough
+    // shows exactly what a real club admin sees (no union of other roles).
+    const roles = acc.singleRole
+      ? [{ role: acc.singleRole, scopeType: "club", scopeId: club.id, grantedAt, active: true, grantedBy: "seed-tiered-demo" }]
+      : buildFullTestRoleGrants({
       grantedAt,
       associationIds: acc.associationIds,
       clubId: acc.withClubAndTeam ? club.id : null,
@@ -228,7 +243,7 @@ async function ensureAccounts(db: Db, club: { id: string; name: string }, teamId
       {
         $set: {
           roles,
-          role: "association-admin",
+          role: acc.singleRole ?? "association-admin",
           associationId: acc.homeAssociationId,
           clubId: acc.withClubAndTeam ? club.id : null,
           assignedTeams: acc.withClubAndTeam ? [teamId] : [],
