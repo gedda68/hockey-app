@@ -29,6 +29,7 @@
     "possible:duplicates": "tsx scripts/possible-duplicates.ts",
     "move:team": "tsx scripts/move-team.ts",
     "backfill:registrations": "tsx scripts/backfill-registrations.ts",
+    "check:affiliation-invoices": "tsx scripts/check-affiliation-invoices.ts",
     "backfill:matrix-holdings": "tsx scripts/backfill-matrix-holdings.ts",
     "link:users": "tsx scripts/link-users-to-members.ts",
     "migrate:member-audit": "tsx scripts/migrate-member-audit-log.ts",
