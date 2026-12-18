@@ -174,3 +174,14 @@ describe("club team selector menu", () => {
     for (const l of ["My Club", "Bulk Import", "Incidents"]) expect(m.some((i) => i.label === l), l).toBe(false);
   });
 });
+
+describe("My Club only where the page opens", () => {
+  it("is hidden for roles that cannot open the club edit page, kept for those that can", () => {
+    for (const r of ["coach", "manager", "team-selector", "volunteer", "umpire", "technical-official"]) {
+      expect(buildMenuForUser(user(r, false)).some((i) => i.label === "My Club"), r).toBe(false);
+    }
+    for (const r of ["club-admin", "club-committee", "registrar"]) {
+      expect(buildMenuForUser(user(r, false)).some((i) => i.label === "My Club"), r).toBe(true);
+    }
+  });
+});

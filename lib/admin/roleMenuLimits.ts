@@ -19,6 +19,9 @@ const SELECTION = [/^\/admin\/(representative|selection-panel|selection-events)$
 /** Calls for nominations. */
 const NOMINATION_CALLS = [/^\/admin\/(nominations|nomination-windows|exemptions)$/];
 
+/** The club's own edit page, offered as "My Club". */
+const MY_CLUB = /^\/admin\/clubs\/[^/]+\/edit$/;
+
 const LIMITS: Record<string, RegExp[]> = {
   // Media and marketing: news, events, gallery and communications. Not the competition, selection or money.
   "media-marketing": [...MONEY, ...COMPETITION_RUNNING, ...OFFICIAL_PAY, ...SELECTION, ...NOMINATION_CALLS,
@@ -39,11 +42,14 @@ const LIMITS: Record<string, RegExp[]> = {
   registrar: [/^\/admin\/(disciplinary-register|privacy-incidents|training)$/, /^\/admin\/clubs\/[^/]+\/selection-policy$/, /^\/admin\/configuration\/club$/],
   // Club team selector: selection and squads. No club edit page (it is denied), no bulk import (every tab is closed
   // to them) and no child-safety incidents; injuries stay because selectors need to know who is unavailable.
-  "team-selector": [/^\/admin\/clubs\/[^/]+\/edit$/, /^\/admin\/(bulk-import|incidents)$/],
+  "team-selector": [MY_CLUB, /^\/admin\/(bulk-import|incidents)$/],
   // Officials and volunteers: no training sessions, which are a team's.
-  umpire: [/^\/admin\/training$/],
-  "technical-official": [/^\/admin\/training$/],
-  volunteer: [/^\/admin\/training$/],
+  // None of these may open the club's edit page, so My Club would only lead to "access denied".
+  umpire: [MY_CLUB, /^\/admin\/training$/],
+  "technical-official": [MY_CLUB, /^\/admin\/training$/],
+  volunteer: [MY_CLUB, /^\/admin\/training$/],
+  coach: [MY_CLUB],
+  manager: [MY_CLUB],
 };
 
 /** Roles an item must be hidden for: the one the person is acting as. */
