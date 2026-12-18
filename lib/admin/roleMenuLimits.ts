@@ -37,6 +37,9 @@ const LIMITS: Record<string, RegExp[]> = {
   // Club registrar: also the club's treasurer in small clubs, so the books stay; not the registers of discipline and breaches,
   // team selection policy and training (coaches and selectors), or the club's branding and website.
   registrar: [/^\/admin\/(disciplinary-register|privacy-incidents|training)$/, /^\/admin\/clubs\/[^/]+\/selection-policy$/, /^\/admin\/configuration\/club$/],
+  // Club team selector: selection and squads. No club edit page (it is denied), no bulk import (every tab is closed
+  // to them) and no child-safety incidents; injuries stay because selectors need to know who is unavailable.
+  "team-selector": [/^\/admin\/clubs\/[^/]+\/edit$/, /^\/admin\/(bulk-import|incidents)$/],
   // Officials and volunteers: no training sessions, which are a team's.
   umpire: [/^\/admin\/training$/],
   "technical-official": [/^\/admin\/training$/],
