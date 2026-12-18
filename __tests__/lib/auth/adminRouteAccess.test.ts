@@ -241,13 +241,13 @@ describe("evaluateAdminRouteAccess", () => {
     ).toBe("deny");
   });
 
-  it("allows club-admin to clubs selection-policy hub", () => {
+  it("keeps club-admin out of the all-clubs selection-policy hub (own club page only)", () => {
     expect(
       evaluateAdminRouteAccess(
         "/admin/clubs/selection-policy",
         session({ role: "club-admin", clubId: "chc" }),
       ),
-    ).toBe("allow");
+    ).toBe("deny");
   });
 });
 

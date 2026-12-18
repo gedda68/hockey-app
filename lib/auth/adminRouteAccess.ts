@@ -224,9 +224,10 @@ const ROUTE_RULES: RouteRule[] = [
     allowedRoles: SELECTION_POLICY_ROLES,
     scopeCheck: true,
   },
+  // The all-clubs selection policy page is for the association; a club's people use their own club's page below.
   {
     pattern: /^\/admin\/clubs\/selection-policy(\/|$)/,
-    allowedRoles: SELECTION_POLICY_ROLES,
+    allowedRoles: ["super-admin", "association-admin", ...ASSOC_OVERSIGHT],
   },
   {
     pattern: /^\/admin\/clubs\/[^/]+\/selection-policy(\/|$)/,
@@ -257,6 +258,9 @@ const ROUTE_RULES: RouteRule[] = [
     allowedRoles: [...CLUB_MANAGEMENT, "coach", "manager", "team-selector"],
     scopeCheck: true,
   },
+
+  /** The club directory itself is for the association and above; a club's people never see other clubs. */
+  { pattern: /^\/admin\/clubs\/?$/, allowedRoles: ["super-admin", "association-admin", ...ASSOC_OVERSIGHT], scopeCheck: true },
 
   /** Read-only oversight: association staff may open the lists and detail pages (a club's page is its form, shown locked), never create pages. */
   {

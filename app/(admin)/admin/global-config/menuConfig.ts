@@ -108,6 +108,8 @@ const SETTINGS_ROLES = [
 ];
 
 /** Roles that can see club directory and open club profile / edit (scoped in UI + API). */
+/** The club directory is for the association and above. A club's own people never see other clubs; their own club
+ *  is "My Club", and its selection policy is "Team selection policy" (both scoped to their own club). */
 const CLUBS_ROLES = [
   "super-admin",
   "association-admin",
@@ -116,9 +118,6 @@ const CLUBS_ROLES = [
   "assoc-selector",
   "assoc-registrar",
   "assoc-competition",
-  "club-admin",
-  "club-committee",
-  "registrar",
 ];
 
 /** Who sees the Associations sidebar block (matches admin route access for /admin/associations). */
@@ -611,7 +610,7 @@ export const menuConfig: MenuItem[] = [
         href: "/admin/clubs/selection-policy",
         icon: "📜",
         description: "Club-level overrides on parent association rules",
-        allowedRoles: SELECTION_POLICY_ROLES,
+        allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-coach", "assoc-selector", "assoc-registrar", "assoc-competition"],
       },
       // Future: /admin/clubs/profiles, /admin/clubs/stats
     ],
