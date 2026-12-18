@@ -191,3 +191,16 @@ describe("selector availability", () => {
     expect(buildMenuForUser(user("team-selector", false)).some((i) => i.label === "Squad availability")).toBe(true);
   });
 });
+
+describe("umpire menu", () => {
+  it("has match reports and no playing-only pages", () => {
+    const m = buildMenuForUser(user("umpire", false));
+    expect(m.some((i) => i.label === "Match reports" && i.href === "/my-umpiring")).toBe(true);
+    for (const l of ["Player Draft", "Player pool", "Selection Appeals"]) expect(m.some((i) => i.label === l), l).toBe(false);
+    expect(buildMenuForUser(user("coach", false)).some((i) => i.label === "Match reports")).toBe(false);
+  });
+  it("can open the match reports page", () => {
+    const s = { role: "umpire", scopedRoles: [{ role: "umpire", scopeType: "club" as const, scopeId: "x" }], clubId: "x" } as never;
+    expect(evaluateAdminRouteAccess("/my-umpiring", s)).toBe("allow");
+  });
+});

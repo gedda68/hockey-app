@@ -1128,6 +1128,15 @@ export const menuConfig: MenuItem[] = [
     section: "participation",
   },
   {
+    label: "Match reports",
+    href: "/my-umpiring",
+    icon: "📝",
+    description: "Write your match reports and read the feedback from your mentors",
+    color: "from-emerald-400 to-emerald-500",
+    section: "participation",
+    allowedRoles: ["umpire", "technical-official"],
+  },
+  {
     label: "My Pay",
     href: "/admin/my-pay",
     icon: "💵",
