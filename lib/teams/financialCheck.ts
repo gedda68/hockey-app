@@ -1,5 +1,6 @@
 // lib/teams/financialCheck.ts — who is a financial, registered member this season. A person counts if they hold an active/financial
 // registration for the season, or their membership record is active/financial (and, when it names a season, that season is this one or later).
+import { findActiveRegistrations, seasonKeys } from "@/lib/registrations/activeRegistrations";
 import type { Db } from "mongodb";
 
 const OK = ["active", "financial", "Active", "Financial"];
@@ -19,7 +20,7 @@ export async function notFinancial(db: Db, memberIds: string[], now: Date = new 
   const year = now.getFullYear();
   const [members, regs] = await Promise.all([
     db.collection("members").find({ memberId: { $in: ids } }, { projection: { memberId: 1, membership: 1 } }).toArray(),
-    db.collection("registrations").find({ memberId: { $in: ids }, status: { $in: ["active", "financial"] }, seasonYear: { $in: [year, String(year)] } }, { projection: { memberId: 1 } }).toArray(),
+    findActiveRegistrations(db, { memberId: { $in: ids }, seasonYear: { $in: seasonKeys(year) } }, { memberId: 1 }),
   ]);
   const registered = new Set(regs.map((r) => String(r.memberId)));
   const byId = new Map(members.map((m) => [String(m.memberId), m]));
