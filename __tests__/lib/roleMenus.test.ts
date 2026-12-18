@@ -166,3 +166,11 @@ describe("club registrar limits", () => {
     for (const l of ["Members", "Club Registrations", "Books, budget and GST", "Fee Config", "Lists"]) expect(m.some((i) => i.label === l), l).toBe(true);
   });
 });
+
+describe("club team selector menu", () => {
+  it("keeps selection pages and injuries, drops My Club edit, Bulk Import and Incidents", () => {
+    const m = buildMenuForUser(user("team-selector", false));
+    for (const l of ["Squads", "Match rosters", "Team selection policy", "Injuries"]) expect(m.some((i) => i.label === l), l).toBe(true);
+    for (const l of ["My Club", "Bulk Import", "Incidents"]) expect(m.some((i) => i.label === l), l).toBe(false);
+  });
+});
