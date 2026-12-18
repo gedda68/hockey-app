@@ -884,7 +884,7 @@ export const menuConfig: MenuItem[] = [
     description: "Write messages for your members, club, association or everyone",
     color: "from-fuchsia-500 to-fuchsia-600",
     section: "content",
-    allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"],
+    allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "media-marketing"],
   },
   {
     label: "Surveys",
@@ -923,7 +923,7 @@ export const menuConfig: MenuItem[] = [
     description: "Post to your Facebook page: nominations, announcements, news",
     color: "from-blue-500 to-blue-600",
     section: "content",
-    allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"],
+    allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "media-marketing"],
   },
   {
     label: "Club health",
@@ -1174,7 +1174,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🤝",
     description: "How often each sponsor's logo was shown and clicked, with a report to send them",
     color: "from-emerald-500 to-emerald-600",
-    section: "directory",
+    section: "content",
     allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"],
   },
   {
@@ -1183,7 +1183,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🔒",
     description: "Optionally close a season to registrations, results and fee changes, on your own date",
     color: "from-slate-500 to-slate-600",
-    section: "directory",
+    section: "competition",
     allowedRoles: ["super-admin", "association-admin", "club-admin"],
   },
   {
@@ -1192,7 +1192,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🛟",
     description: "What people reported as broken or wrong, with the page they were on",
     color: "from-rose-500 to-rose-600",
-    section: "directory",
+    section: "platform",
     allowedRoles: ["super-admin", "association-admin", "club-admin"],
   },
   {
@@ -1201,8 +1201,8 @@ export const menuConfig: MenuItem[] = [
     icon: "📅",
     description: "Who is booked, for which dates and where, and how much of the deal has been delivered",
     color: "from-emerald-500 to-emerald-600",
-    section: "directory",
-    allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"],
+    section: "content",
+    allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "media-marketing"],
   },
   {
     label: "Match votes",
@@ -1228,7 +1228,7 @@ export const menuConfig: MenuItem[] = [
     icon: "🏆",
     description: "Set up end-of-season awards, open nominations, choose and announce the winners",
     color: "from-amber-500 to-orange-500",
-    section: "directory",
+    section: "competition",
     allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"],
   },
   {

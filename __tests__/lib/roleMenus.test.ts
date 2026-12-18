@@ -122,3 +122,21 @@ describe("the club directory", () => {
     }
   });
 });
+
+describe("club menu groups and media-marketing", () => {
+  const sectionOf = (m: { label: string; section?: string }[], l: string) => m.find((i) => i.label === l)?.section;
+  it("the People & clubs group holds only people pages for a club", () => {
+    const m = buildMenuForUser(user("club-admin", false));
+    const dir = m.filter((i) => i.section === "directory").map((i) => i.label).sort();
+    expect(dir).toEqual(["Club Registrations", "Members", "Volunteer shifts"].sort());
+    expect(sectionOf(m, "Sponsor bookings")).toBe("content");
+    expect(sectionOf(m, "Year-end lock")).toBe("competition");
+  });
+  it("media-marketing can use announcements, social pages and sponsor bookings", () => {
+    const m = buildMenuForUser(user("media-marketing", false));
+    for (const l of ["Announcements", "Social pages", "Sponsor bookings"]) expect(m.some((i) => i.label === l), l).toBe(true);
+    const s = { role: "media-marketing", scopedRoles: [{ role: "media-marketing", scopeType: "association" as const, scopeId: "bha" }], associationId: "bha" } as never;
+    expect(evaluateAdminRouteAccess("/admin/social", s)).toBe("allow");
+    expect(evaluateAdminRouteAccess("/admin/announcements", s)).toBe("allow");
+  });
+});

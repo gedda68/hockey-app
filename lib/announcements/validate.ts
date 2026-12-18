@@ -54,5 +54,6 @@ export function legacyAudiences(role: string | undefined): Audience[] {
   if (role === "super-admin") return ["global", "association", "club"];
   if (role === "association-admin") return ["association", "club"];
   if (role === "club-admin" || role === "club-committee") return ["club"];
+  if (role === "media-marketing") return ["association", "club"];
   return [];
 }
