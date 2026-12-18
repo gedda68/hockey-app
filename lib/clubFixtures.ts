@@ -2,6 +2,7 @@
 
 export interface FixtureDoc {
   fixtureId: string;
+  seasonCompetitionId?: string;
   homeTeamId?: string;
   awayTeamId?: string;
   scheduledStart?: string | null;
@@ -45,4 +46,15 @@ export function clubFixtureRows(f: FixtureDoc, clubTeams: Set<string>, names: Ma
     });
   }
   return out;
+}
+
+export interface LadderRowIn { pos: number; teamId: string; teamName: string | null; p: number; w: number; d: number; l: number; gd: number; pts: number; level?: boolean }
+export interface ClubLadderRow { pos: number; team: string; p: number; w: number; d: number; l: number; gd: number; pts: number; mine: boolean; level: boolean }
+
+/** A ladder as the club page shows it: ranked, with the club's own teams marked. */
+export function clubLadderRows(rows: LadderRowIn[], clubTeams: Set<string>): ClubLadderRow[] {
+  return [...rows]
+    .sort((a, b) => a.pos - b.pos)
+    .slice(0, 40)
+    .map((r) => ({ pos: r.pos, team: r.teamName || r.teamId, p: r.p, w: r.w, d: r.d, l: r.l, gd: r.gd, pts: r.pts, mine: clubTeams.has(r.teamId), level: !!r.level }));
 }

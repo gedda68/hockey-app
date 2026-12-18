@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clubFixtureRows } from "@/lib/clubFixtures";
+import { clubFixtureRows, clubLadderRows } from "@/lib/clubFixtures";
 import { buildMenuForUser } from "@/lib/admin/buildMenu";
 import { evaluateAdminRouteAccess } from "@/lib/auth/adminRouteAccess";
 
@@ -34,5 +34,14 @@ describe("club fixtures page access", () => {
     for (const r of ["umpire", "parent", "member"]) expect(buildMenuForUser(user(r)).some((i) => i.href === "/admin/club-fixtures"), r).toBe(false);
     expect(evaluateAdminRouteAccess("/admin/club-fixtures", user("umpire"))).not.toBe("allow");
     expect(evaluateAdminRouteAccess("/admin/club-fixtures", user("coach"))).toBe("allow");
+  });
+});
+
+describe("clubLadderRows", () => {
+  const row = (pos: number, teamId: string, pts: number) => ({ pos, teamId, teamName: teamId === "t1" ? "U12" : null, p: 5, w: 3, d: 1, l: 1, gd: 4, pts });
+  it("ranks the ladder and marks the club's own teams", () => {
+    const out = clubLadderRows([row(2, "t1", 10), row(1, "t9", 13)], new Set(["t1"]));
+    expect(out.map((r) => r.team)).toEqual(["t9", "U12"]);
+    expect(out.map((r) => r.mine)).toEqual([false, true]);
   });
 });
