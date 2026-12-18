@@ -34,6 +34,7 @@ export interface MenuItem {
   subItems?: MenuItem[];
 }
 
+import { HOME_GALLERY_ROLES } from "@/lib/auth/mediaContentRoles";
 import { insightMenuItems } from "@/lib/insights/groups";
 import { canOpenAdminPath } from "@/lib/auth/adminRouteAccess";
 
@@ -257,7 +258,6 @@ export const menuConfig: MenuItem[] = [
       "assoc-committee",
       "assoc-registrar",
       "assoc-competition",
-      "media-marketing",
     ],
   },
   {
@@ -873,7 +873,7 @@ export const menuConfig: MenuItem[] = [
     description: "Photos for the public home page carousel",
     color: "from-violet-500 to-indigo-600",
     section: "content",
-    allowedRoles: SETTINGS_ROLES,
+    allowedRoles: HOME_GALLERY_ROLES,
   },
 
   // ── Reports & Analytics ──────────────────────────────────────────────────────
@@ -1406,7 +1406,7 @@ export const menuConfig: MenuItem[] = [
     subItems: [
       { label: "Branding", href: "/admin/configuration/go/branding", icon: "🎨", description: "Colours, logo and name", allowedRoles: CONFIG_ROLES },
       { label: "Website", href: "/admin/configuration/go/website", icon: "🌐", description: "Header, menu names, pages and sponsors", allowedRoles: ["super-admin", "association-admin", "assoc-committee", "club-admin", "club-committee"] },
-      { label: "Home page gallery", href: "/admin/settings/home-gallery", icon: "🖼️", description: "Pictures on the public home page", allowedRoles: CONFIG_ROLES },
+      { label: "Home page gallery", href: "/admin/settings/home-gallery", icon: "🖼️", description: "Pictures on the public home page", allowedRoles: HOME_GALLERY_ROLES },
     ],
   },
   {
