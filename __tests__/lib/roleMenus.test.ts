@@ -158,3 +158,11 @@ describe("club committee limits", () => {
     expect(decideArea(null, "club-committee", "members", "E").allowed).toBe(true);
   });
 });
+
+describe("club registrar limits", () => {
+  it("has no selection policy, training or club config, but keeps registrations and the books", () => {
+    const m = buildMenuForUser(user("registrar", false));
+    for (const l of ["Team selection policy", "Training", "Club Config"]) expect(m.some((i) => i.label === l), l).toBe(false);
+    for (const l of ["Members", "Club Registrations", "Books, budget and GST", "Fee Config", "Lists"]) expect(m.some((i) => i.label === l), l).toBe(true);
+  });
+});

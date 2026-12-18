@@ -34,8 +34,9 @@ const LIMITS: Record<string, RegExp[]> = {
   "assoc-committee": [/^\/admin\/(bulk-import)$/, /^\/admin\/configuration\/(club|fees)$/],
   // Association competition coordinator: fixtures, draws and results; no money, selection or people admin.
   "assoc-competition": [...MONEY, ...SELECTION, ...NOMINATION_CALLS, /^\/admin\/(bulk-import|credentials|credential-settings)$/, /\/(umpire-payments|tournament-official-costs)$/],
-  // Club registrar: also the club's treasurer in small clubs, so the books stay; not the registers of discipline and breaches.
-  registrar: [/^\/admin\/(disciplinary-register|privacy-incidents)$/],
+  // Club registrar: also the club's treasurer in small clubs, so the books stay; not the registers of discipline and breaches,
+  // team selection policy and training (coaches and selectors), or the club's branding and website.
+  registrar: [/^\/admin\/(disciplinary-register|privacy-incidents|training)$/, /^\/admin\/clubs\/[^/]+\/selection-policy$/, /^\/admin\/configuration\/club$/],
   // Officials and volunteers: no training sessions, which are a team's.
   umpire: [/^\/admin\/training$/],
   "technical-official": [/^\/admin\/training$/],
