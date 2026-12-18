@@ -41,7 +41,8 @@ export default function AdminHeader() {
     if (active) { setShowDropdown(false); return; }
     setSwitching(true);
     try {
-      await switchPersona(key);
+      // Moving to another organisation's address: the browser is already leaving, so do nothing more here.
+      if (await switchPersona(key)) return;
       setShowDropdown(false);
       toast.success("Switched profile");
       router.push("/admin");
