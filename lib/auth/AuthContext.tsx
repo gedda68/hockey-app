@@ -46,6 +46,8 @@ export interface User {
   family?: { hasChildren: boolean };
   /** Whether this person is an official / is paid (decides if My Duties and My Pay are offered). */
   officiating?: { isOfficial: boolean; paid: boolean };
+  /** What a plain member has to look at (decides if appointments, meetings, injuries and incidents are offered). */
+  menuFacts?: { appointments: boolean; meetings: boolean; injuries: boolean; incidents: boolean };
   /** How many clubs and associations report to the association being worked in. */
   orgBelow?: { clubs: number; associations: number };
   associationId?: string | null;
@@ -96,6 +98,7 @@ function mapMePayload(raw: Record<string, unknown>): User {
     activePersonaKey: (raw.activePersonaKey as string) || undefined,
     family: raw.family && typeof (raw.family as { hasChildren?: unknown }).hasChildren === "boolean" ? { hasChildren: (raw.family as { hasChildren: boolean }).hasChildren } : undefined,
     officiating: raw.officiating && typeof (raw.officiating as { isOfficial?: unknown }).isOfficial === "boolean" ? { isOfficial: (raw.officiating as { isOfficial: boolean }).isOfficial, paid: (raw.officiating as { paid?: unknown }).paid === true } : undefined,
+    menuFacts: raw.menuFacts && typeof (raw.menuFacts as { meetings?: unknown }).meetings === "boolean" ? (raw.menuFacts as NonNullable<User["menuFacts"]>) : undefined,
     access: (raw.access as AccessPayload | null) ?? null,
     orgBelow: raw.orgBelow && typeof (raw.orgBelow as { clubs?: unknown }).clubs === "number" ? (raw.orgBelow as { clubs: number; associations: number }) : undefined,
     associationId: (raw.associationId as string) ?? null,

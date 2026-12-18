@@ -19,6 +19,8 @@ import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { accountStateForSession } from "@/lib/auth/accountGate";
 import { canSignIn } from "@/lib/auth/accountRules";
 import { childrenOf } from "@/lib/access/guardians";
+import { menuFacts } from "@/lib/member/menuFacts";
+import type { MenuFacts } from "@/lib/member/menuFactsRules";
 import { officiatingStatus, type OfficiatingStatus } from "@/lib/member/officialStatus";
 
 const PatchMeSchema = z.object({
@@ -67,6 +69,7 @@ export async function GET() {
     let lastPersonaKey: string | undefined;
     let family: { hasChildren: boolean } | undefined;
     let officiating: OfficiatingStatus | undefined;
+    let facts: MenuFacts | undefined;
     try {
       const db = await getDatabase();
       personas = await buildPersonaOptions(db, session);
@@ -77,6 +80,7 @@ export async function GET() {
         const me = await resolveSessionMemberId(db, session);
         family = { hasChildren: me ? (await childrenOf(db, me)).length > 0 : false };
         if (me) officiating = await officiatingStatus(db, me);
+        if (me) facts = await menuFacts(db, session, me);
       } catch { /* leave undefined: the pages stay visible */ }
       if (session.memberId && ObjectId.isValid(String(session.memberId))) {
         const m = await db.collection("members").findOne({ _id: new ObjectId(String(session.memberId)) }, { projection: { "preferences.lastPersonaKey": 1 } });
@@ -134,6 +138,7 @@ export async function GET() {
         lastPersonaKey,
         family,
         officiating,
+        menuFacts: facts,
         orgBelow,
         personas,
         access,
