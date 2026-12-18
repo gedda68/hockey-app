@@ -54,7 +54,6 @@ const BULK_IMPORT_PAGE_ROLES = [
   "assoc-registrar",
   "assoc-competition",
   "media-marketing",
-  "club-committee",
   "registrar",
   "team-selector",
 ];
@@ -361,6 +360,8 @@ const ROUTE_RULES: RouteRule[] = [
     scopeCheck: true,
   },
 
+  // Drop-down lists change what every form offers across the club, so the committee doesn't edit them.
+  { pattern: /^\/admin\/(configuration\/lists|categories)(\/|$)/, allowedRoles: ["super-admin", "association-admin", "assoc-committee", "club-admin", "registrar"] },
   { pattern: /^\/admin\/bulk-import(\/|$)/, allowedRoles: BULK_IMPORT_PAGE_ROLES },
 
   { pattern: /^\/admin(\/|$)/, allowedRoles: ANY_ADMIN },

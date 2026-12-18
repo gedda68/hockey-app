@@ -99,6 +99,8 @@ const REPORTING_ROLES = [
 ];
 
 /** Roles with access to org settings */
+/** Club committees can change branding and the website, but not the drop-down lists. */
+const LIST_ROLES = ["super-admin", "association-admin", "assoc-committee", "club-admin", "registrar"];
 const CONFIG_ROLES = ["super-admin", "association-admin", "assoc-committee", "club-admin", "club-committee", "registrar"];
 
 const SETTINGS_ROLES = [
@@ -984,7 +986,6 @@ export const menuConfig: MenuItem[] = [
       "assoc-registrar",
       "assoc-competition",
       "media-marketing",
-      "club-committee",
       "registrar",
       "team-selector",
     ],
@@ -1383,13 +1384,13 @@ export const menuConfig: MenuItem[] = [
     description: "Every drop-down list: gender, salutation, relationship, state, membership types and roles, insurers",
     color: "from-violet-500 to-violet-600",
     section: "platform",
-    allowedRoles: CONFIG_ROLES,
+    allowedRoles: LIST_ROLES,
     subItems: [
       ...["salutation:Salutation:🎩", "gender:Gender:👤", "relationship:Relationship:❤️", "state:State:📍", "membershipType:Membership type:🎫", "membershipStatus:Membership status:✅", "insurer:Insurance provider:🩺"].map((x) => {
         const [key, label, icon] = x.split(":");
-        return { label, href: `/admin/categories?list=${key}`, icon, description: `${label} options`, allowedRoles: CONFIG_ROLES };
+        return { label, href: `/admin/categories?list=${key}`, icon, description: `${label} options`, allowedRoles: LIST_ROLES };
       }),
-      { label: "Membership role", href: "/admin/configuration/roles", icon: "🏑", description: "Every role with its scope, access matrix and responsibilities", allowedRoles: CONFIG_ROLES },
+      { label: "Membership role", href: "/admin/configuration/roles", icon: "🏑", description: "Every role with its scope, access matrix and responsibilities", allowedRoles: LIST_ROLES },
       { label: "Committee positions", href: "/admin/settings/committee-positions", icon: "👔", description: "Committee role positions", allowedRoles: ["super-admin", "association-admin", "assoc-committee"] },
       { label: "Platform defaults", href: "/admin/categories?list=gender&clubId=platform", icon: "🌐", description: "The starting lists every club and association begins with (super administrator)", allowedRoles: ["super-admin"] },
     ],
