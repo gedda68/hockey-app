@@ -153,7 +153,7 @@ function defs(a: string): Def[] {
     { section: "content", href: "/admin/social", label: "Social pages", icon: "🔗" },
     { section: "content", href: "/admin/settings/home-gallery", label: "Home page gallery", icon: "🖼️" },
     { section: "content", href: x("/communications"), label: "Communications", icon: "✉️", extra: true },
-    { section: "content", href: "/admin/shop", label: "Shop and events", icon: "🛍️" },
+    { section: "content", href: "/admin/shop", label: "Shop and tickets", icon: "🛍️" },
     { section: "content", href: "/admin/deliveries", label: "Delivery log", icon: "📬" },
     { section: "content", href: "/admin/sponsor-report", label: "Sponsor reports", icon: "🤝" },
     { section: "content", href: "/admin/sponsor-bookings", label: "Sponsor bookings", icon: "📅" },

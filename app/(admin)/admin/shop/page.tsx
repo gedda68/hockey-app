@@ -293,7 +293,7 @@ function Shop() {
 export default function ShopAdminPage() {
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
-      <PageHeader eyebrow="Finance" title="Shop and events" subtitle="Merchandise and event tickets, with sizes, stock, member and non-member prices, and orders." />
+      <PageHeader eyebrow="Finance" title="Shop and tickets" subtitle="Merchandise and event tickets, with sizes, stock, member and non-member prices, and orders." />
       <div className="mx-auto max-w-5xl px-4 py-6"><Suspense fallback={null}><Shop /></Suspense></div>
     </div>
   );
