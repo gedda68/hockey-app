@@ -212,3 +212,13 @@ describe("parent menu", () => {
     for (const l of ["Training", "Player Draft", "Nominations"]) expect(m.some((i) => i.label === l), l).toBe(false);
   });
 });
+
+describe("club admin menu names", () => {
+  it("tells the awards setup page from the member awards page, and the shop from events", () => {
+    const l = buildMenuForUser(user("club-admin", false)).map((i) => i.label);
+    expect(l).toContain("Manage season awards");
+    expect(l).toContain("Season Awards");
+    expect(l).toContain("Shop and tickets");
+    expect(l).toContain("Events");
+  });
+});

@@ -655,7 +655,7 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: FINANCE_ROLES,
   },
   {
-    label: "Shop and events",
+    label: "Shop and tickets",
     href: "/admin/shop",
     areas: ["financeFees", "financeFeesLevies"],
     icon: "🛍️",
@@ -1233,7 +1233,7 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: ["super-admin", "association-admin", "assoc-committee", "assoc-competition"],
   },
   {
-    label: "Season awards (committee)",
+    label: "Manage season awards",
     href: "/admin/awards",
     icon: "🏆",
     description: "Set up end-of-season awards, open nominations, choose and announce the winners",
