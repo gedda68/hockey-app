@@ -53,7 +53,21 @@ export interface AreaDecision {
   allowed: boolean;
 }
 
+/**
+ * A club committee looks at the club's money but doesn't change it. This applies to committee members who don't
+ * hold a matrix role (matrix roles carry their own level), so the pages and APIs agree for everyone.
+ */
+const LEGACY_VIEW_ONLY: Record<string, LogicalArea[]> = { "club-committee": ["fees"] };
+
 export function decideArea(access: AccessLike | null | undefined, sessionRole: string | undefined, area: LogicalArea, need: AccessCode): AreaDecision {
+  const d = decideAreaByMatrix(access, sessionRole, area, need);
+  if (!d.enforced && sessionRole && LEGACY_VIEW_ONLY[sessionRole]?.includes(area)) {
+    return { enforced: true, code: "R", allowed: codeAtLeast("R", need) };
+  }
+  return d;
+}
+
+function decideAreaByMatrix(access: AccessLike | null | undefined, sessionRole: string | undefined, area: LogicalArea, need: AccessCode): AreaDecision {
   const free: AreaDecision = { enforced: false, code: "A", allowed: true };
   if (!access || sessionRole === "super-admin") return free;
   if (access.context.kind !== "org" || !access.context.orgType || access.roles.length === 0) return free;

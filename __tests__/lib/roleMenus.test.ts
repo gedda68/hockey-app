@@ -140,3 +140,21 @@ describe("club menu groups and media-marketing", () => {
     expect(evaluateAdminRouteAccess("/admin/announcements", s)).toBe("allow");
   });
 });
+
+describe("club committee limits", () => {
+  const sess = { role: "club-committee", clubId: "x", scopedRoles: [{ role: "club-committee", scopeType: "club" as const, scopeId: "x" }] } as never;
+  it("has no Bulk Import or Lists, and cannot open them", () => {
+    const m = buildMenuForUser(user("club-committee", false));
+    expect(m.some((i) => i.label === "Bulk Import" || i.label === "Lists")).toBe(false);
+    expect(evaluateAdminRouteAccess("/admin/bulk-import", sess)).not.toBe("allow");
+    expect(evaluateAdminRouteAccess("/admin/configuration/lists", sess)).not.toBe("allow");
+    expect(evaluateAdminRouteAccess("/admin/bulk-import", { role: "club-admin", clubId: "x", scopedRoles: [{ role: "club-admin", scopeType: "club", scopeId: "x" }] } as never)).toBe("allow");
+  });
+  it("can look at the club's fees but not change them", async () => {
+    const { decideArea } = await import("@/lib/access/areaAccess");
+    expect(decideArea(null, "club-committee", "fees", "R").allowed).toBe(true);
+    expect(decideArea(null, "club-committee", "fees", "E").allowed).toBe(false);
+    expect(decideArea(null, "club-admin", "fees", "E").allowed).toBe(true);
+    expect(decideArea(null, "club-committee", "members", "E").allowed).toBe(true);
+  });
+});
