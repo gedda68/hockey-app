@@ -50,6 +50,7 @@ const LIMITS: Record<string, RegExp[]> = {
   "technical-official": [MY_CLUB, /^\/admin\/training$/],
   volunteer: [MY_CLUB, /^\/admin\/training$/],
   coach: [MY_CLUB],
+  parent: [/^\/admin\/training$/],
   manager: [MY_CLUB],
 };
 
@@ -57,6 +58,8 @@ const LIMITS: Record<string, RegExp[]> = {
 /** Everyone-pages (Get involved) that make no sense for a role. Only these are trimmed from a person's own pages. */
 const NOT_FOR_ROLE: Record<string, RegExp[]> = {
   umpire: [/^\/admin\/(my-draft|player-pool|selection-appeals)$/],
+  // A parent acts for their children; officiating, committee and the player's own draft and nominations are not theirs.
+  parent: [/^\/admin\/(my-appointments|my-duties|my-pay|my-meetings|my-draft|nominate)$/],
 };
 
 export function limitMenuForRole(items: MenuItem[], role: string): MenuItem[] {

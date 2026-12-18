@@ -204,3 +204,11 @@ describe("umpire menu", () => {
     expect(evaluateAdminRouteAccess("/my-umpiring", s)).toBe("allow");
   });
 });
+
+describe("parent menu", () => {
+  it("keeps family pages, child-related pages and injuries; drops training, officiating and committee pages", () => {
+    const m = buildMenuForUser(user("parent", false));
+    for (const l of ["My Children", "Family Account", "My Availability", "Selection Appeals", "Transfers", "Injuries", "Incidents"]) expect(m.some((i) => i.label === l), l).toBe(true);
+    for (const l of ["Training", "My Appointments", "My Duties", "My Pay", "My Meetings", "Player Draft", "Nominations"]) expect(m.some((i) => i.label === l), l).toBe(false);
+  });
+});

@@ -1,7 +1,8 @@
 /**
  * GET /api/member/coming-up
  * The signed-in member's next two weeks: matches they play, coach or manage, umpiring appointments, training,
- * events, nomination deadlines, and unread notifications. Scoped to the session; nothing for other people.
+ * events, nomination deadlines, and unread notifications. Scoped to the session, plus the matches of the signed-in
+ * member's own children (parent or guardian), labelled with the child's first name. Nothing for anyone else.
  */
 
 import { NextResponse } from "next/server";
@@ -10,6 +11,7 @@ import { getSession } from "@/lib/auth/session";
 import { resolveSessionMemberId } from "@/lib/auth/sessionMember";
 import { gatherCandidates } from "@/lib/notifications/engine";
 import { assemble, matchItem, rolesOnTeam, type ComingUpItem } from "@/lib/comingUp/build";
+import { childrenOf } from "@/lib/access/guardians";
 import { umpireIdKeysFromRegister } from "@/lib/member/umpireSelfService";
 
 const DAY = 86400000;
@@ -55,6 +57,38 @@ export async function GET() {
         : [];
       for (const s of sessions as any[]) {
         items.push({ id: `training:${s.sessionId}`, kind: "training", title: String(s.title), detail: String(s.location ?? ""), at: String(s.startAt), link: "/admin/training", tag: "Training" });
+      }
+    }
+
+    // A parent or guardian also sees their children's matches, marked with the child's first name.
+    const kids = await childrenOf(db, me);
+    const kidIds = kids.map((k) => String(k.memberId));
+    if (kidIds.length) {
+      const kidTeams = (await db.collection("teams").find({ "roster.memberId": { $in: kidIds }, status: { $ne: "archived" } }, { projection: { teamId: 1, roster: 1 } }).limit(100).toArray()) as unknown as { teamId: unknown; roster?: { memberId?: unknown; status?: unknown; roleId?: unknown }[] }[];
+      const teamsOf = new Map<string, string[]>();
+      for (const t of kidTeams) for (const r of Array.isArray(t.roster) ? t.roster : []) {
+        const kid = String(r?.memberId ?? "");
+        if (kidIds.includes(kid) && (!r?.status || r.status === "active") && !/coach|manager/i.test(String(r?.roleId ?? ""))) teamsOf.set(kid, [...(teamsOf.get(kid) ?? []), String(t.teamId)]);
+      }
+      const allKidTeams = [...new Set([...teamsOf.values()].flat())];
+      if (allKidTeams.length) {
+        const kfx = (await db.collection("league_fixtures").find(
+          { $or: [{ homeTeamId: { $in: allKidTeams } }, { awayTeamId: { $in: allKidTeams } }], scheduledStart: { $gte: now.toISOString(), $lte: until.toISOString() } },
+          { projection: { fixtureId: 1, homeTeamId: 1, awayTeamId: 1, scheduledStart: 1, venueName: 1, round: 1 } },
+        ).limit(80).toArray()) as unknown as Parameters<typeof matchItem>[0][];
+        const ids = new Set<string>(allKidTeams);
+        for (const f of kfx) { if (f.homeTeamId) ids.add(String(f.homeTeamId)); if (f.awayTeamId) ids.add(String(f.awayTeamId)); }
+        const named = await db.collection("teams").find({ teamId: { $in: [...ids] } }, { projection: { teamId: 1, name: 1, displayName: 1 } }).toArray();
+        const names = new Map(named.map((t) => [String(t.teamId), String(t.displayName || t.name || "")]));
+        for (const k of kids) {
+          const mine = new Set(teamsOf.get(String(k.memberId)) ?? []);
+          if (!mine.size) continue;
+          const first = String(k.personalInfo?.firstName ?? "").trim() || "Your child";
+          for (const f of kfx) {
+            const it = matchItem(f, mine, names, ["Playing"]);
+            if (it) items.push({ ...it, id: `kid:${k.memberId}:${it.id}`, title: `${first}: ${it.title}`, tag: "Child playing" });
+          }
+        }
       }
     }
 
