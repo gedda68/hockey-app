@@ -1150,7 +1150,7 @@ export const menuConfig: MenuItem[] = [
     description: "Ask your squad who can play, with one-tap answers and automatic reminders",
     color: "from-emerald-500 to-emerald-600",
     section: "competition",
-    allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "coach", "manager"],
+    allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee", "coach", "manager", "team-selector"],
   },
   {
     label: "Volunteer shifts",

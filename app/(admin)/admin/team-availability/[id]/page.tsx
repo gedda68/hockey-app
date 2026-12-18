@@ -25,13 +25,14 @@ export default function RequestPage({ params }: { params: Promise<{ id: string }
   const [sum, setSum] = useState<RsvpSummary | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [readOnly, setReadOnly] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const r = await fetch(`/api/admin/rsvp/${encodeURIComponent(id)}`, { credentials: "include" });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "Couldn't load");
-      setReq(d.request); setSum(d.summary);
+      setReq(d.request); setSum(d.summary); setReadOnly(!!d.readOnly);
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't load"); }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
@@ -58,11 +59,11 @@ export default function RequestPage({ params }: { params: Promise<{ id: string }
           <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-slate-100 bg-white p-5">
             <p className="text-3xl font-black text-[var(--brand-ink,#06054e)]">{sum.counts.in}{req.squadSize ? <span className="text-lg text-slate-400"> / {req.squadSize}</span> : null} <span className="text-base font-bold text-slate-500">in</span></p>
             {sum.needed !== null && <p className={`text-sm font-black ${sum.needed ? "text-amber-700" : "text-emerald-700"}`}>{sum.needed ? `Need ${sum.needed} more` : "Squad is full"}</p>}
-            <div className="ml-auto flex flex-wrap gap-2">
+            {!readOnly && <div className="ml-auto flex flex-wrap gap-2">
               {req.status === "open" && <button disabled={busy || !req.canRemind || !sum.counts.noReply} onClick={() => act("remind", (d) => `Reminded ${d.reminded} ${d.reminded === 1 ? "person" : "people"}`)} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2 text-sm font-black text-white disabled:opacity-40">Remind {sum.counts.noReply + sum.counts.away ? `${sum.counts.noReply + sum.counts.away}` : ""} who haven't answered</button>}
               {req.status === "open" && <button disabled={busy} onClick={() => act("sync", (d) => d.added ? `Added ${d.added} new ${d.added === 1 ? "player" : "players"}` : "Everyone on the roster has been asked")} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-black text-slate-700">Ask new players</button>}
               {req.status === "open" ? <button disabled={busy} onClick={() => act("close", () => "Closed")} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-black text-slate-700">Close</button> : <button disabled={busy} onClick={() => act("reopen", () => "Reopened")} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-black text-slate-700">Reopen</button>}
-            </div>
+            </div>}
           </div>
           {sum.total === 0 && <p className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900">Nobody has been asked: this team has no players on its roster.</p>}
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">

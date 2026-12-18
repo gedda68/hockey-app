@@ -9,26 +9,27 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { areaGuard } from "@/lib/access/enforce";
-import { INVITES, REQUESTS, canManageTeam } from "@/lib/rsvp/access";
+import { INVITES, REQUESTS, canManageTeam, canViewTeam } from "@/lib/rsvp/access";
 import { summarise, matchStartMs, type SummaryRow } from "@/lib/rsvp/logic";
 import { createInvites, remindNow, sendFirstAsk } from "@/lib/rsvp/process";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-async function load(id: string) {
+async function load(id: string, viewOnly = false) {
   const session = await getSession();
   if (!session) return { ok: false, res: NextResponse.json({ error: "Authentication required" }, { status: 401 }) } as const;
   const db = await getDatabase();
   const req = await db.collection(REQUESTS).findOne({ requestId: id }, { projection: { _id: 0 } });
   if (!req) return { ok: false, res: NextResponse.json({ error: "Not found" }, { status: 404 }) } as const;
-  if (!(await canManageTeam(session, String(req.teamId), db))) return { ok: false, res: NextResponse.json({ error: "That isn't yours to manage" }, { status: 403 }) } as const;
+  if (!(await (viewOnly ? canViewTeam : canManageTeam)(session, String(req.teamId), db))) return { ok: false, res: NextResponse.json({ error: "That isn't yours to manage" }, { status: 403 }) } as const;
   return { ok: true, db, req, session } as const;
 }
 
 export async function GET(_r: NextRequest, { params }: Ctx): Promise<NextResponse> {
   try {
-    const l = await load((await params).id);
+    const l = await load((await params).id, true);
     if (!l.ok) return l.res;
+    const readOnly = !(await canManageTeam(l.session, String(l.req.teamId), l.db));
     const invites = await l.db.collection(INVITES).find({ requestId: String(l.req.requestId) }, { projection: { _id: 0, token: 0 } }).limit(500).toArray();
     const away = await l.db.collection("member_availability").find({ memberId: { $in: invites.map((i) => String(i.playerId)) }, kind: "unavailable", from: { $lte: String(l.req.matchDate) }, to: { $gte: String(l.req.matchDate) } }, { projection: { memberId: 1 } }).toArray();
     const rows = invites.map((i) => ({
@@ -36,7 +37,7 @@ export async function GET(_r: NextRequest, { params }: Ctx): Promise<NextRespons
       respondedAt: i.respondedAt as string | undefined, answeredByParent: !!i.parentView, remindersSent: Number(i.remindersSent ?? 0), status: String(i.status),
     }));
     const summary = summarise(rows, (l.req.squadSize as number | null) ?? null, new Set(away.map((a) => String(a.memberId))));
-    return NextResponse.json({ request: { ...l.req, canRemind: l.req.status === "open" && Date.now() < matchStartMs(l.req as never) }, summary });
+    return NextResponse.json({ readOnly, request: { ...l.req, canRemind: l.req.status === "open" && Date.now() < matchStartMs(l.req as never) }, summary });
   } catch (e) {
     console.error("rsvp get error:", e);
     return NextResponse.json({ error: "Failed to load" }, { status: 500 });
