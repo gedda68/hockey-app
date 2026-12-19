@@ -27,8 +27,8 @@ export default function Footer() {
 
   const navTitle = lightBg ? "text-slate-700" : "text-white";
   const linkClass = lightBg
-    ? "link link-hover text-slate-700 hover:text-slate-900"
-    : "link link-hover text-indigo-100/90 hover:text-white";
+    ? "rounded-full border border-slate-400/60 bg-white/60 px-4 py-1.5 text-sm font-bold text-slate-800 no-underline transition hover:bg-white hover:text-slate-900"
+    : "rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-sm font-bold text-white no-underline transition hover:bg-white/25";
   const borderColor = lightBg ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.18)";
   const stripHeading = lightBg ? "text-slate-500" : "text-white/80";
 
@@ -61,8 +61,8 @@ export default function Footer() {
               }
         }
       >
-        <nav>
-          <h6 className={`footer-title ${navTitle}`}>Explore</h6>
+        <nav className="flex flex-wrap content-start items-center gap-2">
+          <h6 className={`footer-title w-full ${navTitle}`}>Explore</h6>
           <Link href="/competitions" className={linkClass}>
             Competitions
           </Link>
@@ -79,8 +79,8 @@ export default function Footer() {
             Fantasy league
           </Link>
         </nav>
-        <nav>
-          <h6 className={`footer-title ${navTitle}`}>About</h6>
+        <nav className="flex flex-wrap content-start items-center gap-2">
+          <h6 className={`footer-title w-full ${navTitle}`}>About</h6>
           <Link href="/about" className={linkClass}>
             About
           </Link>
@@ -91,12 +91,12 @@ export default function Footer() {
             News
           </Link>
         </nav>
-        <nav>
-          <h6 className={`footer-title ${navTitle}`}>Members</h6>
-          <Link href="/login" className={`${linkClass} underline`}>
+        <nav className="flex flex-wrap content-start items-center gap-2">
+          <h6 className={`footer-title w-full ${navTitle}`}>Members</h6>
+          <Link href="/login" className={linkClass}>
             Portal login
           </Link>
-          <span className={`mt-2 block text-xs ${lightBg ? "text-slate-500" : "text-indigo-100/80"}`}>
+          <span className={`mt-2 block w-full text-xs ${lightBg ? "text-slate-500" : "text-indigo-100/80"}`}>
             Coach, umpire, and volunteer requests live under{" "}
             <strong className={lightBg ? "text-slate-700" : "text-white/90"}>My registrations</strong>{" "}
             after sign-in.
