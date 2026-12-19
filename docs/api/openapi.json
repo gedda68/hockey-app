@@ -4576,7 +4576,7 @@
           "admin-associations"
         ],
         "summary": "Association side: review team entries.",
-        "description": "Association side: review team entries.\n  GET   ?seasonCompetitionId=&status=   → entries for this association's competitions, with the club's name\n  PATCH { entryId, decision: \"approve\" | \"decline\" | \"waitlist\", note?, divisionId? }\n        Approving places the team in the division and invoices the club the entry fee. Declining or waitlisting needs a reason.",
+        "description": "Association side: review team entries.\n  GET   ?seasonCompetitionId=&status=   → entries for this association's competitions, with the club's name\n  PATCH { entryIds: string[], decision, note? } does the same for several entries at once (up to 100).\n  PATCH { entryId, decision: \"approve\" | \"decline\" | \"waitlist\", note?, divisionId? }\n        Approving places the team in the division and invoices the club the entry fee. Declining or waitlisting needs a reason.",
         "parameters": [
           {
             "name": "associationId",
@@ -4635,7 +4635,7 @@
           "admin-associations"
         ],
         "summary": "Association side: review team entries.",
-        "description": "Association side: review team entries.\n  GET   ?seasonCompetitionId=&status=   → entries for this association's competitions, with the club's name\n  PATCH { entryId, decision: \"approve\" | \"decline\" | \"waitlist\", note?, divisionId? }\n        Approving places the team in the division and invoices the club the entry fee. Declining or waitlisting needs a reason.",
+        "description": "Association side: review team entries.\n  GET   ?seasonCompetitionId=&status=   → entries for this association's competitions, with the club's name\n  PATCH { entryIds: string[], decision, note? } does the same for several entries at once (up to 100).\n  PATCH { entryId, decision: \"approve\" | \"decline\" | \"waitlist\", note?, divisionId? }\n        Approving places the team in the division and invoices the club the entry fee. Declining or waitlisting needs a reason.",
         "parameters": [
           {
             "name": "associationId",

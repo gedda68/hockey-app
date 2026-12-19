@@ -711,6 +711,7 @@
 
 > Association side: review team entries.
 >   GET   ?seasonCompetitionId=&status=   → entries for this association's competitions, with the club's name
+>   PATCH { entryIds: string[], decision, note? } does the same for several entries at once (up to 100).
 >   PATCH { entryId, decision: "approve" | "decline" | "waitlist", note?, divisionId? }
 >         Approving places the team in the division and invoices the club the entry fee. Declining or waitlisting needs a reason.
 

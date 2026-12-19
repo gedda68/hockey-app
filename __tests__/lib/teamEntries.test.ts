@@ -113,3 +113,15 @@ describe("withdrawEntry", () => {
     expect(b.ok).toBe(false);
   });
 });
+
+describe("bulk decisions", () => {
+  it("deciding several entries one by one keeps going past a failure", async () => {
+    const db = writableDb(world());
+    const a = await submitEntry(db as never, { clubId: "c1", seasonCompetitionId: "sc1", input, by: "u", now: NOW });
+    expect(a.ok).toBe(true);
+    const ids = [a.ok ? a.entryId : "", "missing"];
+    const out = [];
+    for (const entryId of ids) out.push(await decideEntry(db as never, { associationId: "bha", entryId, decision: "approve", by: "u", now: NOW }));
+    expect(out.map((r) => r.ok)).toEqual([true, false]);
+  });
+});

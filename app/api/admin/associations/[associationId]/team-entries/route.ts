@@ -1,6 +1,7 @@
 /**
  * Association side: review team entries.
  *   GET   ?seasonCompetitionId=&status=   → entries for this association's competitions, with the club's name
+ *   PATCH { entryIds: string[], decision, note? } does the same for several entries at once (up to 100).
  *   PATCH { entryId, decision: "approve" | "decline" | "waitlist", note?, divisionId? }
  *         Approving places the team in the division and invoices the club the entry fee. Declining or waitlisting needs a reason.
  */
@@ -52,7 +53,18 @@ async function PATCH_handler(request: NextRequest, { params }: Params): Promise<
     const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     const decision = String(b?.decision ?? "") as Decision;
     if (!["approve", "decline", "waitlist"].includes(decision)) return NextResponse.json({ error: "Choose approve, decline or waitlist" }, { status: 400 });
-    const r = await decideEntry(await getDatabase(), { associationId, entryId: String(b?.entryId ?? ""), decision, note: String(b?.note ?? ""), divisionId: b?.divisionId ? String(b.divisionId) : undefined, by: String(user.userId ?? "") });
+    const db = await getDatabase();
+    const ids = Array.isArray(b?.entryIds) ? (b.entryIds as unknown[]).map(String).slice(0, 100) : [];
+    if (ids.length) {
+      // Bulk: the same decision for each entry; one failure doesn't stop the rest.
+      const results: { entryId: string; ok: boolean; error?: string; invoiceId?: string | null }[] = [];
+      for (const entryId of ids) {
+        const one = await decideEntry(db, { associationId, entryId, decision, note: String(b?.note ?? ""), by: String(user.userId ?? "") });
+        results.push(one.ok ? { entryId, ok: true, invoiceId: one.invoiceId ?? null } : { entryId, ok: false, error: one.error });
+      }
+      return NextResponse.json({ results, done: results.filter((x) => x.ok).length, failed: results.filter((x) => !x.ok).length });
+    }
+    const r = await decideEntry(db, { associationId, entryId: String(b?.entryId ?? ""), decision, note: String(b?.note ?? ""), divisionId: b?.divisionId ? String(b.divisionId) : undefined, by: String(user.userId ?? "") });
     return r.ok ? NextResponse.json({ status: r.status, invoiceId: r.invoiceId ?? null }) : NextResponse.json({ error: r.error }, { status: r.status });
   } catch (e) {
     console.error("team-entries (association) PATCH error:", e);
