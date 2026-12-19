@@ -6,7 +6,7 @@ import { canPlayFantasy } from "@/lib/fantasy/squadOptIn";
 
 const LID = leagueIdFor("sc1");
 const adult = "1990-01-01";
-const member = (id: string, extra: Doc = {}, dob = adult): Doc => ({ memberId: id, personalInfo: { firstName: id, lastName: "X", dateOfBirth: dob }, privacy: { fantasyPlayer: true }, teamRegistrations: [{ teamId: "H", status: "active" }], ...extra });
+const member = (id: string, extra: Doc = {}, dob = adult, position = "Midfield"): Doc => ({ memberId: id, personalInfo: { firstName: id, lastName: "X", dateOfBirth: dob }, privacy: { fantasyPlayer: true }, teamRegistrations: [{ teamId: "H", status: "active", position }], ...extra });
 
 const world = (): Record<string, Doc[]> => ({
   fantasy_leagues: [{ leagueId: LID, seasonCompetitionId: "sc1", enabled: true, squad: { enabled: true, cap: 100 } }],
@@ -20,9 +20,9 @@ const world = (): Record<string, Doc[]> => ({
   match_vote_rounds: [{ fixtureId: "f1", teamId: "H", kind: "team", status: "closed", tally: [{ memberId: "p2", points: 5 }, { memberId: "p1", points: 3 }] }],
   teams: [{ teamId: "H", name: "Home" }, { teamId: "A", name: "Away" }],
   members: [
-    member("p1"), member("p2"), member("gk"), member("bench"),
+    member("p1", {}, adult, "Forward"), member("p2", {}, adult, "Defence"), member("gk", {}, adult, "Goalkeeper"), member("bench", {}, adult, "Defence"), member("nopos", {}, adult, ""),
     member("kid", {}, "2012-01-01"), member("prot", { privacy: { fantasyPlayer: true, protected: true } }), member("out", { privacy: {} }),
-    ...Array.from({ length: 8 }, (_, i) => member(`x${i}`)),
+    ...Array.from({ length: 8 }, (_, i) => member(`x${i}`, {}, adult, i < 4 ? "Midfield" : i < 6 ? "Forward" : "Defence")),
   ],
   fan_accounts: [{ fanId: "f", nickname: "Fan", status: "active" }],
 });
@@ -33,7 +33,7 @@ describe("squad game", () => {
     const pool = await playerPool(db as never, world().fantasy_leagues[0], undefined, new Date("2026-06-01"));
     const ids = pool.map((p) => p.memberId);
     expect(ids).toEqual(expect.arrayContaining(["p1", "p2", "gk"]));
-    for (const no of ["kid", "prot", "out"]) expect(ids).not.toContain(no);
+    for (const no of ["kid", "prot", "out", "nopos"]) expect(ids).not.toContain(no);
     expect(canPlayFantasy("2012-01-01")).toBe(false);
     expect(canPlayFantasy(adult, true)).toBe(false);
     expect(canPlayFantasy(undefined)).toBe(false);
@@ -52,14 +52,14 @@ describe("squad game", () => {
 
   it("saves a squad of 11 inside the cap and counts it for rounds that started after it was picked", async () => {
     const db = writableDb(world());
-    const ids = ["p1", "p2", "gk", "bench", ...Array.from({ length: 7 }, (_, i) => `x${i}`)];
+    const ids = ["gk", "p2", "bench", "x6", "x0", "x1", "x2", "x3", "p1", "x4", "x5"];
     const bad = await saveSquad(db as never, { fanId: "f", leagueId: LID, playerIds: ids.slice(0, 10), now: new Date("2026-04-01") });
     expect(bad.ok).toBe(false);
     const ok = await saveSquad(db as never, { fanId: "f", leagueId: LID, playerIds: ids, now: new Date("2026-04-01") });
     expect(ok.ok).toBe(true);
     const v = await squadView(db as never, LID, "f", new Date("2026-06-01"));
     expect(v?.mine?.playerIds).toHaveLength(11);
-    expect(v?.mine?.points).toBe(4 + 1 + 3);
+    expect(v?.mine?.points).toBe(4 + 1 + 3); // p1 4, p2 1, gk 3
     // a squad picked after round 1 began doesn't count for round 1
     const s = await scoreFixtures(db as never, world().fantasy_leagues[0]);
     expect(pointsFor([{ fanId: "f", playerIds: ids, cost: 77, at: "2026-05-02T00:00:00Z" }], s.rounds)).toBe(0);

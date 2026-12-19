@@ -70,20 +70,38 @@ export function playerPrice(totalPoints: number, games: number): number {
   return Math.min(15, Math.max(4, Math.round(5 + (totalPoints / games) * 1.5)));
 }
 
+export type Position = "goalkeeper" | "defender" | "midfielder" | "forward";
+export const POSITIONS: Position[] = ["goalkeeper", "defender", "midfielder", "forward"];
+export const POSITION_LABEL: Record<Position, string> = { goalkeeper: "Goalkeeper", defender: "Defenders", midfielder: "Midfielders", forward: "Strikers" };
+/** The squad shape: 1 goalkeeper, 3 defenders, 4 midfielders and 3 strikers. */
+export const FORMATION: Record<Position, number> = { goalkeeper: 1, defender: 3, midfielder: 4, forward: 3 };
+
+/** A free-text position ("Goalkeeper", "Defence", "Midfield", "Forward", "Striker"...) as one of the four lines, or null when unknown. */
+export function positionOf(raw: unknown): Position | null {
+  const t = String(raw ?? "").toLowerCase();
+  if (/goal|keeper|\bgk\b/.test(t)) return "goalkeeper";
+  if (/def|back|sweep/.test(t)) return "defender";
+  if (/mid|half/.test(t)) return "midfielder";
+  if (/forw|strik|attack|wing|front/.test(t)) return "forward";
+  return null;
+}
+
 export type SquadCheck = { ok: true; cost: number } | { ok: false; error: string };
 
-/** 11 different players from the pool, inside the cap. */
-export function checkSquad(ids: unknown, prices: Map<string, number>, cap: number): SquadCheck {
+/** 11 different players from the pool in the 1-3-4-3 shape, inside the cap. */
+export function checkSquad(ids: unknown, players: Map<string, { price: number; position: Position }>, cap: number): SquadCheck {
   if (!Array.isArray(ids)) return { ok: false, error: "Pick your players." };
   const list = ids.map((x) => String(x ?? ""));
   if (list.length !== SQUAD_SIZE) return { ok: false, error: `Pick exactly ${SQUAD_SIZE} players.` };
   if (new Set(list).size !== list.length) return { ok: false, error: "Each player can only be picked once." };
   let cost = 0;
+  const have: Record<Position, number> = { goalkeeper: 0, defender: 0, midfielder: 0, forward: 0 };
   for (const id of list) {
-    const p = prices.get(id);
-    if (p === undefined) return { ok: false, error: "One of those players isn't available to pick." };
-    cost += p;
+    const p = players.get(id);
+    if (!p) return { ok: false, error: "One of those players isn't available to pick." };
+    cost += p.price; have[p.position]++;
   }
+  for (const pos of POSITIONS) if (have[pos] !== FORMATION[pos]) return { ok: false, error: `You need ${FORMATION[pos]} ${FORMATION[pos] === 1 ? "goalkeeper" : POSITION_LABEL[pos].toLowerCase()}, and you have ${have[pos]}.` };
   if (cost > cap) return { ok: false, error: `That squad costs ${cost}, which is over the cap of ${cap}.` };
   return { ok: true, cost };
 }

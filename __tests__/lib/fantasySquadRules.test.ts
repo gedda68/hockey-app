@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestOnGroundPoints, checkSquad, eventPoints, gamePoints, goalsConceded, playerPrice } from "@/lib/fantasy/squadRules";
+import { bestOnGroundPoints, checkSquad, positionOf, eventPoints, gamePoints, goalsConceded, playerPrice } from "@/lib/fantasy/squadRules";
 
 const ev = (kind: string, memberId: string, teamId = "H", origin?: string) => ({ kind, memberId, teamId, origin });
 
@@ -30,14 +30,23 @@ describe("prices and squads", () => {
     expect(playerPrice(40, 5)).toBe(15);
     expect(playerPrice(-30, 3)).toBe(4);
   });
-  const prices = new Map(Array.from({ length: 14 }, (_, i) => [`p${i}`, 9] as [string, number]));
+  const shape = ["goalkeeper", "defender", "defender", "defender", "midfielder", "midfielder", "midfielder", "midfielder", "forward", "forward", "forward", "forward", "defender", "goalkeeper"] as const;
+  const prices = new Map(shape.map((position, i) => [`p${i}`, { price: 9, position }] as const));
   const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
-  it("needs 11 different available players inside the cap", () => {
-    expect(checkSquad(ids(11), prices, 100)).toEqual({ ok: true, cost: 99 });
+  const ok11 = [...ids(8), "p8", "p9", "p10"]; // 1 gk, 3 def, 4 mid, 3 fwd
+  it("needs 11 different available players in the 1-3-4-3 shape inside the cap", () => {
+    expect(checkSquad(ok11, prices, 100)).toEqual({ ok: true, cost: 99 });
     expect(checkSquad(ids(10), prices, 100).ok).toBe(false);
     expect(checkSquad([...ids(10), "p0"], prices, 100).ok).toBe(false);
     expect(checkSquad([...ids(10), "zz"], prices, 100).ok).toBe(false);
-    expect(checkSquad(ids(11), prices, 98).ok).toBe(false);
+    expect(checkSquad(ok11, prices, 98).ok).toBe(false);
     expect(checkSquad("x", prices, 100).ok).toBe(false);
+  });
+  it("says which line is wrong", () => {
+    expect(checkSquad(["p0", "p13", "p1", "p2", "p4", "p5", "p6", "p7", "p8", "p9", "p10"], prices, 100)).toEqual({ ok: false, error: "You need 1 goalkeeper, and you have 2." });
+    expect(checkSquad([...ids(7), "p8", "p9", "p10", "p11"], prices, 100)).toEqual({ ok: false, error: "You need 4 midfielders, and you have 3." });
+  });
+  it("reads positions from free text", () => {
+    expect(["Goalkeeper", "GK", "Defence", "Defender", "Fullback", "Midfield", "Midfielder", "Forward", "Striker", "Winger", "", undefined].map(positionOf)).toEqual(["goalkeeper", "goalkeeper", "defender", "defender", "defender", "midfielder", "midfielder", "forward", "forward", "forward", null, null]);
   });
 });
