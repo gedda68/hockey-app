@@ -122,7 +122,7 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
                 {edit.squad.enabled && (
                   <div className="max-w-xs"><label className={labelCls} htmlFor="fl-cap">Salary cap (50 to 300)</label><input id="fl-cap" type="number" min={50} max={300} className={inputCls} value={edit.squad.cap} onChange={(e) => setEdit({ ...edit, squad: { ...edit.squad, cap: Number(e.target.value) } })} /></div>
                 )}
-                <p className="text-xs font-semibold text-slate-500">Squads are 1 goalkeeper, 3 defenders, 4 midfielders and 3 strikers. Only adult players who switch it on in their own privacy settings and have a playing position recorded can be picked, and protected members never can. Prices start at 7 and move with form.</p>
+                <p className="text-xs font-semibold text-slate-500">Squads are 1 goalkeeper, 3 defenders, 4 midfielders and 3 strikers. Only adult players who switch it on in their own privacy settings can be picked (a player with no recorded position fills any line), at most 4 from one club in a squad, and protected members never can. Prices start at 7 and move with form.</p>
               </fieldset>
               <fieldset className="space-y-2">
                 <legend className={labelCls}>Sponsors shown on this league (up to 3, optional)</legend>

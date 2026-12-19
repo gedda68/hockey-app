@@ -88,20 +88,29 @@ export function positionOf(raw: unknown): Position | null {
 
 export type SquadCheck = { ok: true; cost: number } | { ok: false; error: string };
 
-/** 11 different players from the pool in the 1-3-4-3 shape, inside the cap. */
-export function checkSquad(ids: unknown, players: Map<string, { price: number; position: Position }>, cap: number): SquadCheck {
+export const MAX_PER_CLUB = 4;
+export interface PoolEntry { price: number; /** null when no position is recorded: the player is flexible and fills whichever line is short. */ position: Position | null; club: string }
+
+/** 11 different players in the 1-3-4-3 shape, at most 4 from one club, inside the cap. Players with no recorded position fill any line that is short. */
+export function checkSquad(ids: unknown, players: Map<string, PoolEntry>, cap: number): SquadCheck {
   if (!Array.isArray(ids)) return { ok: false, error: "Pick your players." };
   const list = ids.map((x) => String(x ?? ""));
   if (list.length !== SQUAD_SIZE) return { ok: false, error: `Pick exactly ${SQUAD_SIZE} players.` };
   if (new Set(list).size !== list.length) return { ok: false, error: "Each player can only be picked once." };
-  let cost = 0;
+  let cost = 0, flex = 0;
   const have: Record<Position, number> = { goalkeeper: 0, defender: 0, midfielder: 0, forward: 0 };
+  const clubs = new Map<string, number>();
   for (const id of list) {
     const p = players.get(id);
     if (!p) return { ok: false, error: "One of those players isn't available to pick." };
-    cost += p.price; have[p.position]++;
+    cost += p.price;
+    if (p.position) have[p.position]++; else flex++;
+    if (p.club) clubs.set(p.club, (clubs.get(p.club) ?? 0) + 1);
   }
-  for (const pos of POSITIONS) if (have[pos] !== FORMATION[pos]) return { ok: false, error: `You need ${FORMATION[pos]} ${FORMATION[pos] === 1 ? "goalkeeper" : POSITION_LABEL[pos].toLowerCase()}, and you have ${have[pos]}.` };
+  for (const pos of POSITIONS) if (have[pos] > FORMATION[pos]) return { ok: false, error: `You can only have ${FORMATION[pos]} ${FORMATION[pos] === 1 ? "goalkeeper" : POSITION_LABEL[pos].toLowerCase()}.` };
+  // whatever the positioned players leave short, the flexible players fill; 11 in total means it always adds up
+  if (POSITIONS.reduce((n, pos) => n + (FORMATION[pos] - have[pos]), 0) !== flex) return { ok: false, error: "That squad doesn't fit 1 goalkeeper, 3 defenders, 4 midfielders and 3 strikers." };
+  if ([...clubs.values()].some((n) => n > MAX_PER_CLUB)) return { ok: false, error: `You can pick at most ${MAX_PER_CLUB} players from one club.` };
   if (cost > cap) return { ok: false, error: `That squad costs ${cost}, which is over the cap of ${cap}.` };
   return { ok: true, cost };
 }

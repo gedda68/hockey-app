@@ -31,7 +31,9 @@ describe("prices and squads", () => {
     expect(playerPrice(-30, 3)).toBe(4);
   });
   const shape = ["goalkeeper", "defender", "defender", "defender", "midfielder", "midfielder", "midfielder", "midfielder", "forward", "forward", "forward", "forward", "defender", "goalkeeper"] as const;
-  const prices = new Map(shape.map((position, i) => [`p${i}`, { price: 9, position }] as const));
+  const prices = new Map<string, { price: number; position: (typeof shape)[number] | null; club: string }>(shape.map((position, i) => [`p${i}`, { price: 9, position, club: `c${i % 4}` }]));
+  prices.set("flex1", { price: 9, position: null, club: "c9" });
+  prices.set("flex2", { price: 9, position: null, club: "c9" });
   const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
   const ok11 = [...ids(8), "p8", "p9", "p10"]; // 1 gk, 3 def, 4 mid, 3 fwd
   it("needs 11 different available players in the 1-3-4-3 shape inside the cap", () => {
@@ -43,8 +45,18 @@ describe("prices and squads", () => {
     expect(checkSquad("x", prices, 100).ok).toBe(false);
   });
   it("says which line is wrong", () => {
-    expect(checkSquad(["p0", "p13", "p1", "p2", "p4", "p5", "p6", "p7", "p8", "p9", "p10"], prices, 100)).toEqual({ ok: false, error: "You need 1 goalkeeper, and you have 2." });
-    expect(checkSquad([...ids(7), "p8", "p9", "p10", "p11"], prices, 100)).toEqual({ ok: false, error: "You need 4 midfielders, and you have 3." });
+    expect(checkSquad(["p0", "p13", "p1", "p2", "p4", "p5", "p6", "p7", "p8", "p9", "p10"], prices, 100)).toEqual({ ok: false, error: "You can only have 1 goalkeeper." });
+    expect(checkSquad([...ids(7), "p8", "p9", "p10", "p11"], prices, 100)).toEqual({ ok: false, error: "You can only have 3 strikers." });
+  });
+  it("players with no position fill whichever line is short, and no more than 4 from one club", () => {
+    expect(checkSquad([...ids(7), "p8", "p9", "p10", "flex1"], prices, 100)).toEqual({ ok: true, cost: 99 }); // 3 mid + a flexible one
+    expect(checkSquad([...ids(6), "p8", "p9", "p10", "flex1", "flex2"], prices, 100).ok).toBe(true); // 2 mid + 2 flexible
+    expect(checkSquad([...ids(8), "p8", "p9", "flex1"], prices, 100).ok).toBe(true); // flexible fills the third striker
+    expect(checkSquad(["p0", "p1", "p2", "p3", "p4", "p5", "p6", "p8", "p9", "p10", "p11"], prices, 100).ok).toBe(false); // 4 strikers, 3 midfielders
+    const same = new Map(prices); for (const id of ok11) same.set(id, { ...same.get(id)!, club: "one" });
+    expect(checkSquad(ok11, same, 100)).toEqual({ ok: false, error: "You can pick at most 4 players from one club." });
+    const four = new Map(prices); ok11.slice(0, 4).forEach((id) => four.set(id, { ...four.get(id)!, club: "one" }));
+    expect(checkSquad(ok11, four, 100).ok).toBe(true);
   });
   it("reads positions from free text", () => {
     expect(["Goalkeeper", "GK", "Defence", "Defender", "Fullback", "Midfield", "Midfielder", "Forward", "Striker", "Winger", "", undefined].map(positionOf)).toEqual(["goalkeeper", "goalkeeper", "defender", "defender", "defender", "midfielder", "midfielder", "forward", "forward", "forward", null, null]);

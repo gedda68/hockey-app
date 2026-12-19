@@ -5,8 +5,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 type Position = "goalkeeper" | "defender" | "midfielder" | "forward";
+const MAX_PER_CLUB = 4;
 const SHAPE: [Position, string, number][] = [["goalkeeper", "Goalkeeper", 1], ["defender", "Defenders", 3], ["midfielder", "Midfielders", 4], ["forward", "Strikers", 3]];
-interface Player { memberId: string; name: string; team: string; price: number; points: number; games: number; position: Position }
+interface Player { memberId: string; name: string; team: string; price: number; points: number; games: number; position: Position | null; club: string }
 interface View { enabled: boolean; cap: number; size: number; pool: Player[]; mine: { playerIds: string[]; cost: number; points: number } | null }
 
 export default function LeagueSquad({ leagueId, signedIn, onSaved }: { leagueId: string; signedIn: boolean; onSaved: () => void }) {
@@ -33,8 +34,13 @@ export default function LeagueSquad({ leagueId, signedIn, onSaved }: { leagueId:
     setMsg("");
     setPick((cur) => {
       if (cur.includes(id)) return cur.filter((x) => x !== id);
-      const p = byId.get(id); const spot = SHAPE.find(([pos]) => pos === p?.position);
-      if (!p || !spot || cur.filter((x) => byId.get(x)?.position === p.position).length >= spot[2]) return cur;
+      const p = byId.get(id);
+      if (!p || cur.length >= v.size) return cur;
+      if (p.club && cur.filter((x) => byId.get(x)?.club === p.club).length >= MAX_PER_CLUB) { setMsg(`At most ${MAX_PER_CLUB} players from one club.`); return cur; }
+      if (p.position) {
+        const spot = SHAPE.find(([pos]) => pos === p.position)!;
+        if (cur.filter((x) => byId.get(x)?.position === p.position).length >= spot[2]) { setMsg(`You already have your ${spot[2]} ${spot[1].toLowerCase()}.`); return cur; }
+      }
       return [...cur, id];
     });
   };
@@ -48,7 +54,8 @@ export default function LeagueSquad({ leagueId, signedIn, onSaved }: { leagueId:
   };
   const over = cost > v.cap;
   const have = (pos: Position) => pick.filter((id) => byId.get(id)?.position === pos).length;
-  const shapeOk = SHAPE.every(([pos, , n]) => have(pos) === n);
+  const flex = pick.filter((id) => !byId.get(id)?.position).length;
+  const shapeOk = SHAPE.every(([pos, , n]) => have(pos) <= n) && SHAPE.reduce((n, [pos, , want]) => n + want - have(pos), 0) === flex;
 
   return (
     <section aria-label="Squad game" className="space-y-4 rounded-2xl border-2 border-slate-100 bg-white p-5">
@@ -56,10 +63,11 @@ export default function LeagueSquad({ leagueId, signedIn, onSaved }: { leagueId:
         <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">Pick your squad</h2>
         {v.mine && <p className="text-sm font-black text-emerald-700">Your squad has scored {v.mine.points} points</p>}
       </div>
-      <p className="text-sm font-semibold text-slate-600">Choose {v.size} players within the cap: 1 goalkeeper, 3 defenders, 4 midfielders and 3 strikers. They score 2 for a field goal, 1 for a corner, stroke or shootout goal, 3-2-1 for best on ground, a bonus for a keeper&apos;s clean sheet, and lose 1, 2 and 5 for green, yellow and red cards. These are adults who chose to take part.</p>
+      <p className="text-sm font-semibold text-slate-600">Choose {v.size} players within the cap: 1 goalkeeper, 3 defenders, 4 midfielders and 3 strikers, and no more than 4 players from one club. Players with no recorded position are in the pool too and fill whichever line you are short in. They score 2 for a field goal, 1 for a corner, stroke or shootout goal, 3-2-1 for best on ground, a bonus for a keeper&apos;s clean sheet, and lose 1, 2 and 5 for green, yellow and red cards. These are adults who chose to take part.</p>
       <p role="status" className={`text-sm font-black ${over ? "text-red-700" : "text-slate-800"}`}>{pick.length} of {v.size} picked · cost {cost} of {v.cap}{over ? " (over the cap)" : ""}</p>
       <ul aria-label="Squad shape" className="flex flex-wrap gap-2">
         {SHAPE.map(([pos, label, n]) => <li key={pos} className={`rounded-full px-3 py-1 text-xs font-black ${have(pos) === n ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>{label} {have(pos)}/{n}</li>)}
+        {flex > 0 && <li className="rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-800">Any position {flex}</li>}
       </ul>
       <input aria-label="Search players" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or team" className="w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-sm" />
       {v.pool.length === 0 ? <p className="text-sm font-semibold text-slate-600">No players are available yet. Players appear once they switch this on in their privacy settings.</p> : (
@@ -69,7 +77,7 @@ export default function LeagueSquad({ leagueId, signedIn, onSaved }: { leagueId:
             return (
               <li key={p.memberId}>
                 <button type="button" aria-pressed={on} onClick={() => toggle(p.memberId)} className={`flex w-full items-center justify-between gap-3 rounded-xl border-2 px-3 py-2 text-left text-sm ${on ? "border-emerald-600 bg-emerald-50" : "border-slate-200"}`}>
-                  <span className="min-w-0"><span className="block truncate font-black text-slate-800">{p.name}</span><span className="block truncate text-xs font-semibold text-slate-500">{SHAPE.find(([k]) => k === p.position)?.[1].replace(/s$/, "")} · {p.team} · {p.points} pts in {p.games} game{p.games === 1 ? "" : "s"}</span></span>
+                  <span className="min-w-0"><span className="block truncate font-black text-slate-800">{p.name}</span><span className="block truncate text-xs font-semibold text-slate-500">{p.position ? SHAPE.find(([k]) => k === p.position)?.[1].replace(/s$/, "") : "Any position"} · {p.team} · {p.points} pts in {p.games} game{p.games === 1 ? "" : "s"}</span></span>
                   <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-black text-slate-700">{p.price}</span>
                 </button>
               </li>
