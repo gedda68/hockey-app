@@ -51,7 +51,8 @@ const LIMITS: Record<string, RegExp[]> = {
   volunteer: [MY_CLUB, /^\/admin\/training$/],
   coach: [MY_CLUB],
   parent: [/^\/admin\/training$/],
-  manager: [MY_CLUB],
+  // Team manager: runs the team day to day. Selection policy is for selectors and coaches.
+  manager: [MY_CLUB, /^\/admin\/clubs\/[^/]+\/selection-policy$/],
 };
 
 /** Roles an item must be hidden for: the one the person is acting as. */
@@ -61,6 +62,8 @@ const NOT_FOR_ROLE: Record<string, RegExp[]> = {
   // A parent acts for their children; the player's own draft and nominations are not theirs. Appointments, meetings,
   // duties and pay appear only when the person has some (see menuFacts and officialStatus).
   parent: [/^\/admin\/(my-draft|nominate)$/],
+  // A manager does not play or select, so no draft, player pool or selection appeals.
+  manager: [/^\/admin\/(my-draft|player-pool|selection-appeals)$/],
 };
 
 export function limitMenuForRole(items: MenuItem[], role: string): MenuItem[] {

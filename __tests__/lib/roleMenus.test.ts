@@ -237,3 +237,11 @@ describe("team entries menu", () => {
     expect(m.some((i) => i.href === "/admin/associations/bha/entries")).toBe(true);
   });
 });
+
+describe("manager menu", () => {
+  it("keeps the team's day-to-day pages and drops selection and player pages", () => {
+    const m = buildMenuForUser(user("manager", false));
+    for (const re of [/^\/admin\/teams$/, /^\/admin\/training$/, /^\/admin\/squads$/, /^\/admin\/injuries$/, /^\/admin\/incidents$/, /^\/admin\/team-availability$/, /^\/admin\/club-fixtures$/]) expect(has(m, re), String(re)).toBe(true);
+    for (const re of [/selection-policy$/, /^\/admin\/my-draft$/, /^\/admin\/player-pool$/, /^\/admin\/selection-appeals$/]) expect(has(m, re), String(re)).toBe(false);
+  });
+});
