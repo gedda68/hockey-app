@@ -635,6 +635,65 @@ async function main() {
     console.log("\ntraining_outbox:");
     await idx(outbox, { createdAt: -1 }, {}, "newest first");
 
+    // ── Hot lookups added in the app review ──────────────────────────────────
+    // Each of these is filtered on in code but had no index. Existing (older) collections get plain indexes, so a stray
+    // duplicate can't make creating one fail; the newer fan and fantasy collections get unique ones where the code relies on it.
+    const hot: [string, Record<string, 1 | -1>, Record<string, unknown>, string][] = [
+      ["league_fixtures", { seasonCompetitionId: 1, published: 1, scheduledStart: 1 }, {}, "competition's published games in time order"],
+      ["league_fixtures", { fixtureId: 1 }, {}, "fixtureId"],
+      ["league_fixtures", { owningAssociationId: 1, status: 1 }, {}, "association + status"],
+      ["league_fixtures", { "umpires.umpireId": 1 }, {}, "umpire's games"],
+      ["fixture_lineups", { fixtureId: 1, teamId: 1 }, {}, "line-up for a game and team"],
+      ["season_competitions", { seasonCompetitionId: 1 }, {}, "seasonCompetitionId"],
+      ["season_competitions", { owningAssociationId: 1 }, {}, "owning association"],
+      ["teams", { seasonCompetitionId: 1 }, {}, "teams in a competition"],
+      ["members", { "teamRegistrations.teamId": 1, "privacy.fantasyPlayer": 1 }, {}, "fantasy pool: opted-in players on a team"],
+      ["payments", { memberId: 1 }, {}, "a member's payments"],
+      ["payments", { clubId: 1, status: 1 }, {}, "a club's payments by status"],
+      ["rep_tournaments", { tournamentId: 1 }, {}, "tournamentId"],
+      ["rep_tournaments", { season: 1 }, {}, "season"],
+      ["rep_tournament_fixtures", { tournamentId: 1 }, {}, "tournament's games"],
+      ["team_tournament_entries", { tournamentId: 1 }, {}, "tournament's entries"],
+      ["nomination_windows", { windowId: 1 }, {}, "windowId"],
+      ["nomination_windows", { scopeType: 1, scopeId: 1, category: 1 }, {}, "windows for an organisation"],
+      ["rep_nominations", { windowId: 1 }, {}, "window's nominations"],
+      ["rep_nominations", { memberId: 1 }, {}, "member's nominations"],
+      ["rep_nominations", { nominationId: 1 }, {}, "nominationId"],
+      ["selection_panels", { windowId: 1 }, {}, "window's panel"],
+      ["role_requests", { memberId: 1 }, {}, "member's role requests"],
+      ["role_requests", { requestId: 1 }, {}, "requestId"],
+      ["member_notifications", { memberId: 1, createdAt: -1 }, {}, "member's notifications, newest first"],
+      ["match_vote_rounds", { fixtureId: 1, teamId: 1 }, {}, "vote round for a game and team"],
+      ["match_vote_rounds", { seasonCompetitionId: 1, status: 1 }, {}, "competition's closed rounds"],
+      ["match_vote_rounds", { voterIds: 1, status: 1 }, {}, "rounds a person can vote in"],
+      ["match_votes", { roundId: 1, voterId: 1 }, {}, "one ballot per voter per round"],
+      ["competition_entry_windows", { seasonCompetitionId: 1 }, {}, "entry window per competition"],
+      ["competition_team_entries", { seasonCompetitionId: 1, status: 1 }, {}, "competition's entries by status"],
+      ["competition_team_entries", { clubId: 1 }, {}, "club's entries"],
+      ["competition_team_entries", { entryId: 1 }, {}, "entryId"],
+      ["cron_runs", { job: 1, startedAt: -1 }, {}, "latest runs of a job"],
+      ["fan_accounts", { fanId: 1 }, { unique: true }, "unique fanId"],
+      ["fan_accounts", { email: 1 }, { unique: true }, "unique email"],
+      ["fan_accounts", { nicknameKey: 1 }, { unique: true }, "unique nickname"],
+      ["fan_accounts", { verifyHash: 1 }, { sparse: true }, "email verification link"],
+      ["fantasy_leagues", { leagueId: 1 }, { unique: true }, "unique leagueId"],
+      ["fantasy_leagues", { associationId: 1 }, {}, "association's leagues"],
+      ["fantasy_joins", { leagueId: 1, fanId: 1 }, { unique: true }, "one join per fan per league"],
+      ["fantasy_joins", { fanId: 1 }, {}, "fan's leagues"],
+      ["fantasy_tips", { leagueId: 1, fanId: 1, fixtureId: 1 }, {}, "fan's tips in a league"],
+      ["fantasy_tips", { leagueId: 1, fixtureId: 1 }, {}, "tips for a game"],
+      ["fantasy_groups", { groupId: 1 }, { unique: true }, "unique groupId"],
+      ["fantasy_groups", { code: 1 }, { unique: true }, "unique invite code"],
+      ["fantasy_group_members", { groupId: 1, fanId: 1 }, { unique: true }, "one place per fan per group"],
+      ["fantasy_group_members", { fanId: 1, leagueId: 1 }, {}, "fan's groups"],
+      ["fantasy_reports", { leagueId: 1, targetFanId: 1 }, {}, "reports about a person"],
+      ["fantasy_reports", { reporterFanId: 1, status: 1 }, {}, "a reporter's open reports"],
+      ["fantasy_hidden", { leagueId: 1, fanId: 1 }, {}, "hidden from a league's boards"],
+      ["fantasy_squad_picks", { leagueId: 1, fanId: 1, at: 1 }, {}, "a fan's squads over time"],
+    ];
+    console.log("\nhot lookups:");
+    for (const [coll, key, options, label] of hot) await idx(db.collection(coll), key, options, `${coll}: ${label}`);
+
     console.log("\n🎉  Index setup complete.\n");
   } catch (err) {
     console.error("❌  Fatal error:", err);
