@@ -20,6 +20,12 @@ const GUARD =
 const PUBLIC_BY_DESIGN: Record<string, string> = {
   // Public site content: read-only, no personal data
   "config/global": "site-wide public settings",
+  "league/signup": "fantasy league: public sign-up for a fan account (rate-limited, same reply whether or not the email exists)",
+  "league/verify": "fantasy league: confirms an emailed one-time link",
+  "league/resend": "fantasy league: new confirmation link; same reply whether or not an account exists",
+  "league/login": "fantasy league: fan sign-in (rate-limited, locks after repeated failures)",
+  "league/logout": "fantasy league: clears the fan cookie",
+  "league/me": "fantasy league: the signed-in fan's own nickname, or delete their own account; checked with the fan session in the handler",
   "public/health": "uptime check: only says whether the database answers; no data, no secrets",
   "public/tenant": "portal branding lookup",
   "public/resolve-portal-host": "portal host to slug lookup",

@@ -15,6 +15,7 @@ const MUTATES = /^export\s+async\s+function\s+(POST|PUT|PATCH|DELETE)\b|^export\
 const EXEMPT: Record<string, string> = {
   "auth": "sign-in, sign-out and password flows (login attempts are rate-limited and logged separately)",
   "public": "anonymous submissions and counters; nothing is changed on behalf of a signed-in person",
+  "league": "fantasy league fan accounts and picks: a separate public sign-in, rate-limited, one person's own records",
   "webhooks": "payment provider callbacks, idempotent and logged by event id",
   "cron": "scheduled jobs, logged in their own run records",
   "test-level": "dev-only",
