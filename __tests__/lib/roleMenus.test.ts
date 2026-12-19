@@ -245,3 +245,16 @@ describe("manager menu", () => {
     for (const re of [/selection-policy$/, /^\/admin\/my-draft$/, /^\/admin\/player-pool$/, /^\/admin\/selection-appeals$/]) expect(has(m, re), String(re)).toBe(false);
   });
 });
+
+describe("association committee and registrar menus", () => {
+  it("committee oversees but does not run the competition, pay officials or coach", () => {
+    const m = buildMenuForUser(user("assoc-committee"));
+    for (const re of [/\/competition-panel$/, /\/division-teams$/, /\/entries$/, /\/fees$/, /^\/admin\/members$/, /^\/admin\/reports$/, /^\/admin\/meetings$/, /\/selection-policy$/]) expect(has(m, re), String(re)).toBe(true);
+    for (const re of [/\/draw-generator$/, /\/fixtures-console$/, /\/publishing$/, /\/season-rollover$/, /\/umpire-payments$/, /^\/admin\/draft$/, /^\/admin\/training$/, /^\/admin\/squads$/, /^\/admin\/scorer$/, /\/events$/, /\/website$/]) expect(has(m, re), String(re)).toBe(false);
+  });
+  it("registrar keeps people, fees, entries and the official registers", () => {
+    const m = buildMenuForUser(user("assoc-registrar"));
+    for (const re of [/\/entries$/, /\/fees$/, /^\/admin\/members$/, /^\/admin\/umpires$/, /\/official-register$/, /^\/admin\/team-tournaments$/]) expect(has(m, re), String(re)).toBe(true);
+    for (const re of [/^\/admin\/training$/, /^\/admin\/draft$/, /^\/admin\/competition-awards$/, /^\/admin\/ballots$/, /^\/admin\/shop$/, /\/events$/, /\/website$/]) expect(has(m, re), String(re)).toBe(false);
+  });
+});
