@@ -4,6 +4,7 @@
 
 import Link from "next/link";
 import LeagueBoards from "@/components/league/LeagueBoards";
+import LeagueSquad from "@/components/league/LeagueSquad";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 
 type Pick = "home" | "draw" | "away";
@@ -93,6 +94,8 @@ export default function LeaguePageOne({ params }: { params: Promise<{ leagueId: 
           <button type="button" onClick={leave} className="ml-auto text-xs font-black text-slate-500 underline">Leave league</button>
         </div>
       )}
+
+      <LeagueSquad leagueId={leagueId} signedIn={v.signedIn} onSaved={load} />
 
       <LeagueBoards leagueId={leagueId} joined={v.joined} signedIn={v.signedIn} onJoined={load} />
 

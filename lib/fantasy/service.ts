@@ -1,6 +1,7 @@
 // lib/fantasy/service.ts — fantasy leagues: an association switches one on for a season competition, fans join (as many
 // as they like) and tip the winner of each published game. Scoring happens when results are in and is safe to repeat.
 import type { Db } from "mongodb";
+import { cleanSquadSettings } from "@/lib/fantasy/squadRules";
 import { cleanRules, cleanSponsors, cleanTip, finalScore, scoreTip, tipsLocked, DEFAULT_RULES, type LeagueRules, type TipIn, type LeagueSponsor } from "@/lib/fantasy/rules";
 
 type Doc = Record<string, unknown>;
@@ -10,7 +11,7 @@ export const TIPS = "fantasy_tips";
 export const leagueIdFor = (seasonCompetitionId: string) => `fl-${seasonCompetitionId}`;
 const str = (v: unknown) => String(v ?? "");
 
-export interface LeagueSettings { enabled: boolean; name?: string; rules?: unknown; sponsors?: unknown }
+export interface LeagueSettings { enabled: boolean; name?: string; rules?: unknown; sponsors?: unknown; squad?: unknown }
 
 /** An association switches a league on or off for one of its season competitions, and sets the rules. */
 export async function setLeague(db: Db, o: { associationId: string; seasonCompetitionId: string; settings: LeagueSettings; by: string; now?: Date }): Promise<{ ok: true; leagueId: string } | { ok: false; error: string; status: number }> {
@@ -21,7 +22,7 @@ export async function setLeague(db: Db, o: { associationId: string; seasonCompet
   const name = str(o.settings.name).trim().slice(0, 80) || str(sc.name) || "Fantasy league";
   await db.collection(LEAGUES).updateOne(
     { leagueId },
-    { $set: { leagueId, seasonCompetitionId: o.seasonCompetitionId, associationId: o.associationId, name, competitionName: str(sc.name), enabled: o.settings.enabled === true, rules: cleanRules(o.settings.rules), ...(o.settings.sponsors !== undefined ? { sponsors: cleanSponsors(o.settings.sponsors) } : {}), updatedAt: now, updatedBy: o.by }, $setOnInsert: { createdAt: now } },
+    { $set: { leagueId, seasonCompetitionId: o.seasonCompetitionId, associationId: o.associationId, name, competitionName: str(sc.name), enabled: o.settings.enabled === true, rules: cleanRules(o.settings.rules), ...(o.settings.squad !== undefined ? { squad: cleanSquadSettings(o.settings.squad) } : {}), ...(o.settings.sponsors !== undefined ? { sponsors: cleanSponsors(o.settings.sponsors) } : {}), updatedAt: now, updatedBy: o.by }, $setOnInsert: { createdAt: now } },
     { upsert: true },
   );
   return { ok: true, leagueId };
@@ -53,12 +54,14 @@ export async function joinLeague(db: Db, fanId: string, leagueId: string, now = 
 export async function leaveLeague(db: Db, fanId: string, leagueId: string): Promise<void> {
   await db.collection(JOINS).deleteMany({ leagueId, fanId });
   await db.collection(TIPS).deleteMany({ leagueId, fanId });
+  await db.collection("fantasy_squad_picks").deleteMany({ leagueId, fanId });
 }
 
 /** Everything a fan's account holds in the league game, for deleting their account. */
 export async function removeFanFromLeagues(db: Db, fanId: string): Promise<void> {
   await db.collection(JOINS).deleteMany({ fanId });
   await db.collection(TIPS).deleteMany({ fanId });
+  await db.collection("fantasy_squad_picks").deleteMany({ fanId });
 }
 
 export interface RoundFixture { fixtureId: string; round: number | null; startsAt: string | null; venue: string; home: string; away: string; locked: boolean; final: { homeScore: number; awayScore: number } | null; tip: (TipIn & { points: number | null }) | null }

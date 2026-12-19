@@ -2180,7 +2180,7 @@
           "admin-associations"
         ],
         "summary": "Association side: the fantasy league.",
-        "description": "Association side: the fantasy league.\n  GET   → every season competition of this association with its league settings (if any) and how many fans have joined\n  POST  { seasonCompetitionId, enabled, name?, rules?, sponsors?: [{ name, logoUrl?, url? }] (up to 3, https only) }  → switch the league on or off, set its rules and sponsors",
+        "description": "Association side: the fantasy league.\n  GET   → every season competition of this association with its league settings (if any) and how many fans have joined\n  POST  { seasonCompetitionId, enabled, name?, rules?, squad?: { enabled, cap }, sponsors?: [{ name, logoUrl?, url? }] (up to 3, https only) }  → switch the league on or off, set its rules and sponsors",
         "parameters": [
           {
             "name": "associationId",
@@ -2223,7 +2223,7 @@
           "admin-associations"
         ],
         "summary": "Association side: the fantasy league.",
-        "description": "Association side: the fantasy league.\n  GET   → every season competition of this association with its league settings (if any) and how many fans have joined\n  POST  { seasonCompetitionId, enabled, name?, rules?, sponsors?: [{ name, logoUrl?, url? }] (up to 3, https only) }  → switch the league on or off, set its rules and sponsors",
+        "description": "Association side: the fantasy league.\n  GET   → every season competition of this association with its league settings (if any) and how many fans have joined\n  POST  { seasonCompetitionId, enabled, name?, rules?, squad?: { enabled, cap }, sponsors?: [{ name, logoUrl?, url? }] (up to 3, https only) }  → switch the league on or off, set its rules and sponsors",
         "parameters": [
           {
             "name": "associationId",
@@ -32165,6 +32165,107 @@
         }
       }
     },
+    "/api/league/leagues/{leagueId}/squad": {
+      "get": {
+        "tags": [
+          "league"
+        ],
+        "summary": "Fantasy squad game (11 adult players who opted in, inside a salary cap).",
+        "description": "Fantasy squad game (11 adult players who opted in, inside a salary cap).\n  GET → the player pool with salaries, the cap, and the signed-in fan's current squad\n  PUT { playerIds: [11 member ids] } → save a squad (the fan joins the league if they haven't); a round counts the squad as it stood when it began",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "league"
+        ],
+        "summary": "Fantasy squad game (11 adult players who opted in, inside a salary cap).",
+        "description": "Fantasy squad game (11 adult players who opted in, inside a salary cap).\n  GET → the player pool with salaries, the cap, and the signed-in fan's current squad\n  PUT { playerIds: [11 member ids] } → save a squad (the fan joins the league if they haven't); a round counts the squad as it stood when it began",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/leagues/{leagueId}/squad-board": {
+      "get": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ squad game leaderboard (nicknames and points only)",
+        "description": "GET /api/league/leagues/[leagueId]/squad-board → squad game leaderboard (nicknames and points only)",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/league/leagues/{leagueId}/tips": {
       "put": {
         "tags": [
@@ -33329,6 +33430,61 @@
         ],
         "summary": "GET/PUT /api/member/fan-preferences",
         "description": "GET/PUT /api/member/fan-preferences\nB3 — follow teams, favourite clubs, notification toggles, push subscription storage (via dedicated push routes).",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/member/fantasy-player": {
+      "get": {
+        "tags": [
+          "member"
+        ],
+        "summary": "/api/member/fantasy-player",
+        "description": "/api/member/fantasy-player\n  GET  your setting, and whether you can use it (adults only)\n  PUT  { listed: boolean } choose whether you can be picked in fantasy league squads",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "member"
+        ],
+        "summary": "/api/member/fantasy-player",
+        "description": "/api/member/fantasy-player\n  GET  your setting, and whether you can use it (adults only)\n  PUT  { listed: boolean } choose whether you can be picked in fantasy league squads",
         "security": [
           {
             "sessionCookie": []
