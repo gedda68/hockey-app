@@ -1,6 +1,6 @@
 # API: public
 
-39 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+40 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET` /api/public/associations/{associationId}
 
@@ -138,6 +138,16 @@
 |---|---|
 | Access | Public (no sign-in) |
 | Source | `app/api/public/figures/route.ts` |
+
+## `GET` /api/public/health
+
+> GET /api/public/health — a yes/no for uptime monitors: can the site reach its database? No details, no secrets.
+>   200 { ok: true }   503 { ok: false }
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Source | `app/api/public/health/route.ts` |
 
 ## `GET | POST` /api/public/integrity
 

@@ -20,6 +20,7 @@ const GUARD =
 const PUBLIC_BY_DESIGN: Record<string, string> = {
   // Public site content: read-only, no personal data
   "config/global": "site-wide public settings",
+  "public/health": "uptime check: only says whether the database answers; no data, no secrets",
   "public/tenant": "portal branding lookup",
   "public/resolve-portal-host": "portal host to slug lookup",
   "public/ladder": "published ladder with club logos for the portal frame",
