@@ -19,6 +19,7 @@ export default function LeagueBoards({ leagueId, joined, signedIn, onJoined }: {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState("");
+  const [reporting, setReporting] = useState<string | null>(null);
 
   const loadGroups = useCallback(async () => {
     if (!signedIn) return;
@@ -59,6 +60,12 @@ export default function LeagueBoards({ leagueId, joined, signedIn, onJoined }: {
     setTab(""); await loadGroups();
   };
 
+  const report = async (nickname: string, reason: string) => {
+    const r = await fetch(`${base}/report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nickname, reason }) });
+    const d = await r.json().catch(() => ({}));
+    setReporting(null); setMsg(r.ok ? d.message || "Thanks for letting us know." : d.error || "Couldn't send the report.");
+  };
+
   const current = groups.find((g) => g.groupId === tab);
   return (
     <section aria-label="Leaderboard" className="space-y-4 rounded-2xl border-2 border-slate-100 bg-white p-5">
@@ -76,12 +83,22 @@ export default function LeagueBoards({ leagueId, joined, signedIn, onJoined }: {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Leaderboard</caption>
-            <thead><tr className="text-xs font-black uppercase text-slate-500"><th className="py-2 pr-3">#</th><th className="py-2 pr-3">Nickname</th><th className="py-2 pr-3 text-right">Points</th><th className="py-2 pr-3 text-right">Correct</th><th className="py-2 text-right">Exact</th></tr></thead>
+            <thead><tr className="text-xs font-black uppercase text-slate-500"><th className="py-2 pr-3">#</th><th className="py-2 pr-3">Nickname</th><th className="py-2 pr-3 text-right">Points</th><th className="py-2 pr-3 text-right">Correct</th><th className="py-2 pr-3 text-right">Exact</th><th className="py-2"><span className="sr-only">Report</span></th></tr></thead>
             <tbody>
               {board.rows.map((r, i) => (
                 <tr key={`${r.rank}-${r.nickname}-${i}`} className={`border-t border-slate-100 ${r.fanId === "me" ? "bg-emerald-50 font-black" : ""}`}>
                   <td className="py-2 pr-3">{r.rank}</td><td className="py-2 pr-3">{r.nickname}{r.fanId === "me" ? " (you)" : ""}</td>
-                  <td className="py-2 pr-3 text-right">{r.points}</td><td className="py-2 pr-3 text-right">{r.correct}</td><td className="py-2 text-right">{r.exact}</td>
+                  <td className="py-2 pr-3 text-right">{r.points}</td><td className="py-2 pr-3 text-right">{r.correct}</td><td className="py-2 pr-3 text-right">{r.exact}</td>
+                  <td className="py-2 text-right">
+                    {signedIn && r.fanId !== "me" && (reporting === r.nickname ? (
+                      <span className="inline-flex flex-wrap justify-end gap-1">
+                        {[["offensive", "Offensive"], ["impersonation", "Pretending to be someone"], ["other", "Other"]].map(([k, label]) => (
+                          <button key={k} type="button" onClick={() => report(r.nickname, k)} className="rounded-full border border-slate-300 px-2 py-0.5 text-[11px] font-bold text-slate-700">{label}</button>
+                        ))}
+                        <button type="button" onClick={() => setReporting(null)} className="px-1 text-[11px] font-bold text-slate-500">Cancel</button>
+                      </span>
+                    ) : <button type="button" aria-label={`Report the nickname ${r.nickname}`} onClick={() => setReporting(r.nickname)} className="text-[11px] font-bold text-slate-400 underline">Report</button>)}
+                  </td>
                 </tr>
               ))}
             </tbody>

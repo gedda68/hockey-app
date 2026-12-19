@@ -1,6 +1,6 @@
 # API: league
 
-14 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+15 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `DELETE` /api/league/groups/{groupId}
 
@@ -77,6 +77,17 @@
 | Path parameters | `leagueId` |
 | Audit log | No |
 | Source | `app/api/league/leagues/[leagueId]/join/route.ts` |
+
+## `POST` /api/league/leagues/{leagueId}/report
+
+> POST /api/league/leagues/[leagueId]/report → { nickname, reason: offensive|impersonation|other } report a nickname seen on this league's board
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Path parameters | `leagueId` |
+| Audit log | No |
+| Source | `app/api/league/leagues/[leagueId]/report/route.ts` |
 
 ## `PUT` /api/league/leagues/{leagueId}/tips
 

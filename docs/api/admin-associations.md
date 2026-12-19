@@ -1,6 +1,6 @@
 # API: admin / associations
 
-61 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+62 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET | POST` /api/admin/associations
 
@@ -277,6 +277,21 @@
 | Path parameters | `associationId` |
 | Audit log | Yes, writes are recorded |
 | Source | `app/api/admin/associations/[associationId]/fantasy/route.ts` |
+
+## `GET | POST` /api/admin/associations/{associationId}/fantasy/reports
+
+> Association side: reported nicknames in this association's fantasy leagues.
+>   GET  → one row per reported person per league (reporters are never named)
+>   POST { reportId, action: "hide" | "unhide" | "dismiss" } → hide the person from this league's boards, put them back, or dismiss the reports
+
+| | |
+|---|---|
+| Access | Signed-in staff with the permission or area below |
+| Access-matrix area | `competitions GET`, `competitions POST` |
+| Scope check | association must be within the caller's reach |
+| Path parameters | `associationId` |
+| Audit log | Yes, writes are recorded |
+| Source | `app/api/admin/associations/[associationId]/fantasy/reports/route.ts` |
 
 ## `GET | PUT` /api/admin/associations/{associationId}/fees
 

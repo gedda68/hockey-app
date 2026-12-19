@@ -2,6 +2,7 @@
 import type { Db } from "mongodb";
 import { randomUUID } from "crypto";
 import { groupNameProblem, newGroupCode, normaliseCode, rankRows, type BoardRow, type RankedRow } from "@/lib/fantasy/board";
+import { hiddenFans } from "@/lib/fantasy/moderation";
 import { joinLeague, scoreLeague, JOINS, TIPS } from "@/lib/fantasy/service";
 
 type Doc = Record<string, unknown>;
@@ -19,7 +20,8 @@ export async function leaderboard(db: Db, leagueId: string, fanId: string | null
   await scoreLeague(db, leagueId);
   let fanIds: string[] | null = null;
   if (groupId) fanIds = ((await db.collection(GROUP_MEMBERS).find({ groupId }).limit(MAX_GROUP_MEMBERS + 1).toArray()) as Doc[]).map((m) => str(m.fanId));
-  const joins = ((await db.collection(JOINS).find({ leagueId }, { projection: { fanId: 1 } }).limit(100000).toArray()) as Doc[]).map((j) => str(j.fanId)).filter((id) => !fanIds || fanIds.includes(id));
+  const hidden = await hiddenFans(db, leagueId);
+  const joins = ((await db.collection(JOINS).find({ leagueId }, { projection: { fanId: 1 } }).limit(100000).toArray()) as Doc[]).map((j) => str(j.fanId)).filter((id) => (!fanIds || fanIds.includes(id)) && (!hidden.has(id) || id === fanId));
   if (!joins.length) return { rows: [], total: 0, me: null };
   const tips = (await db.collection(TIPS).find({ leagueId, fanId: { $in: joins } }, { projection: { fanId: 1, points: 1, correct: 1, exact: 1 } }).limit(500000).toArray()) as Doc[];
   const nicks = (await db.collection("fan_accounts").find({ fanId: { $in: joins }, status: "active" }, { projection: { fanId: 1, nickname: 1 } }).limit(100000).toArray()) as Doc[];

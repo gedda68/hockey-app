@@ -9,6 +9,7 @@ import { Loader2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 
 interface Rules { pointsWinner: number; pointsExactScore: number; lockMinutes: number }
+interface Report { reportId: string; league: string; nickname: string; reportedBy: number; reasons: string[]; status: string; hidden: boolean }
 interface Sponsor { name: string; logoUrl?: string; url?: string }
 interface Comp { seasonCompetitionId: string; name: string; league: { enabled: boolean; name: string; rules: Rules; sponsors?: Sponsor[] } | null; players: number }
 
@@ -23,6 +24,7 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
   const [error, setError] = useState("");
   const [edit, setEdit] = useState<{ id: string; name: string; label: string; rules: Rules; sponsors: Sponsor[] } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reports, setReports] = useState<Report[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -32,7 +34,18 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
       setComps(d.competitions ?? []);
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't load"); setComps([]); }
   }, [base]);
-  useEffect(() => { void load(); }, [load]);
+  const loadReports = useCallback(async () => {
+    const r = await fetch(`${base}/reports`, { credentials: "include" }).catch(() => null);
+    const d = r && r.ok ? await r.json().catch(() => ({})) : {};
+    setReports(Array.isArray(d.reports) ? d.reports : []);
+  }, [base]);
+  useEffect(() => { void load(); void loadReports(); }, [load, loadReports]);
+  const decide = async (reportId: string, action: "hide" | "unhide" | "dismiss") => {
+    const r = await fetch(`${base}/reports`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reportId, action }) });
+    if (!r.ok) { toast.error("Couldn't save that"); return; }
+    toast.success(action === "hide" ? "Hidden from the boards" : action === "unhide" ? "Back on the boards" : "Dismissed");
+    await loadReports();
+  };
 
   const save = async (enabled: boolean) => {
     if (!edit) return;
@@ -66,6 +79,31 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
                 </li>
               ))}
             </ul>
+          )}
+
+          {reports.length > 0 && (
+            <section aria-label="Reported nicknames" className="space-y-3 rounded-2xl border-2 border-amber-200 bg-white p-5">
+              <h2 className="font-black text-slate-800">Reported nicknames</h2>
+              <p className="text-xs font-semibold text-slate-500">Fans can report a nickname they see on a leaderboard. Hiding removes the person from your league&apos;s boards only. They keep their account and can still play. Reporters are never shown.</p>
+              <ul className="space-y-2">
+                {reports.map((r) => (
+                  <li key={r.reportId} className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-black text-slate-800">{r.nickname} <span className="text-xs font-semibold text-slate-500">in {r.league}</span></p>
+                      <p className="text-xs font-semibold text-slate-500">{r.reportedBy} report{r.reportedBy === 1 ? "" : "s"} · {r.reasons.join(", ")} · {r.hidden ? "hidden" : r.status}</p>
+                    </div>
+                    {r.hidden ? (
+                      <button type="button" onClick={() => decide(r.reportId, "unhide")} className="rounded-xl border-2 border-slate-200 px-3 py-1.5 text-sm font-black text-slate-700">Put back</button>
+                    ) : (
+                      <>
+                        <button type="button" onClick={() => decide(r.reportId, "hide")} className="rounded-xl bg-red-600 px-3 py-1.5 text-sm font-black text-white">Hide from boards</button>
+                        {r.status === "open" && <button type="button" onClick={() => decide(r.reportId, "dismiss")} className="rounded-xl border-2 border-slate-200 px-3 py-1.5 text-sm font-black text-slate-700">Dismiss</button>}
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           {edit && (
