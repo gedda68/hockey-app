@@ -6,8 +6,9 @@ import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { runChatRetention } from "@/lib/chat/retention";
+import { loggedCron } from "@/lib/health/cronLog";
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   const secret = String(process.env.CRON_SECRET ?? "").trim();
   if (!secret) return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
   const given = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? new URL(request.url).searchParams.get("secret");
@@ -21,3 +22,5 @@ export async function GET(request: NextRequest) {
   }
   return NextResponse.json({ ok: true, ...r });
 }
+
+export const GET = loggedCron("chat-retention", GET_handler);

@@ -7,6 +7,7 @@ import { getDatabase } from "@/lib/mongodb";
 import { sendWeeklyFanTipsEmail } from "@/lib/email/weeklyFanTipsDigest";
 import { logDelivery } from "@/lib/notifications/deliveryLog";
 import { memberPrimaryEmail, normalizeFanPreferences } from "@/lib/member/fanPreferences";
+import { loggedCron } from "@/lib/health/cronLog";
 
 function authorizeCron(request: NextRequest): boolean {
   const secret = String(process.env.CRON_SECRET ?? "").trim();
@@ -17,7 +18,7 @@ function authorizeCron(request: NextRequest): boolean {
   return bearer === secret || qp === secret;
 }
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   if (!authorizeCron(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -70,3 +71,5 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({ ok: true, scanned: rows.length, sent, skipped, failed });
 }
+
+export const GET = loggedCron("weekly-fan-tips", GET_handler);

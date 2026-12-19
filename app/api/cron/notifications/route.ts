@@ -23,6 +23,7 @@ import { refreshForMember } from "@/lib/notifications/engine";
 import { processDuePosts } from "@/lib/social/posts";
 import { pruneDeliveries } from "@/lib/notifications/deliveryLog";
 import { membersWithExtraChannelsFilter } from "@/lib/notifications/cronFilter";
+import { loggedCron } from "@/lib/health/cronLog";
 
 export const maxDuration = 60;
 
@@ -34,7 +35,7 @@ function authorized(request: NextRequest): boolean {
   return bearer === secret || request.nextUrl.searchParams.get("secret") === secret;
 }
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
+async function GET_handler(request: NextRequest): Promise<NextResponse> {
   if (!String(process.env.CRON_SECRET ?? "").trim()) return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -78,3 +79,5 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Job failed" }, { status: 500 });
   }
 }
+
+export const GET = loggedCron("notifications", GET_handler);

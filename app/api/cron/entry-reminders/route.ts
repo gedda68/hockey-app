@@ -4,8 +4,9 @@ import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { dbName } from "@/lib/dbName";
 import { sendEntryReminders } from "@/lib/teamEntryReminders";
+import { loggedCron } from "@/lib/health/cronLog";
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   const secret = String(process.env.CRON_SECRET ?? "").trim();
   if (!secret) return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
   const url = new URL(request.url);
@@ -15,3 +16,5 @@ export async function GET(request: NextRequest) {
   const r = await sendEntryReminders(db, new Date(), url.searchParams.get("dryRun") === "true");
   return NextResponse.json({ ok: true, ...r });
 }
+
+export const GET = loggedCron("entry-reminders", GET_handler);

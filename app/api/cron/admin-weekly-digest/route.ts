@@ -14,6 +14,7 @@ import { getDatabase } from "@/lib/mongodb";
 import { sendEmail, APP_URL } from "@/lib/email/client";
 import { coordinatorEmails } from "@/lib/officiating/coordinators";
 import { buildAdminDigestEmail, digestItems, loadDigestCounts } from "@/lib/admin/adminDigest";
+import { loggedCron } from "@/lib/health/cronLog";
 
 function authorized(request: NextRequest): boolean {
   const secret = String(process.env.CRON_SECRET ?? "").trim();
@@ -30,7 +31,7 @@ function weekOf(now: Date) {
   return { weekKey: d.toISOString().slice(0, 10), weekLabel: `Week of ${d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` };
 }
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   if (!String(process.env.CRON_SECRET ?? "").trim()) return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -65,3 +66,5 @@ export async function GET(request: NextRequest) {
   }
   return NextResponse.json({ ok: true, dryRun, weekKey, associations: out });
 }
+
+export const GET = loggedCron("admin-weekly-digest", GET_handler);

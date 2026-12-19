@@ -9,7 +9,7 @@
 
 | | |
 |---|---|
-| Access | Signed-in staff with the permission or area below |
+| Access | Cron secret (CRON_SECRET); Signed-in staff with the permission or area below |
 | Permissions | `system.settings` |
 | Source | `app/api/admin/system-health/route.ts` |
 
