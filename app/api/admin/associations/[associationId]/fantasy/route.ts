@@ -1,7 +1,7 @@
 /**
  * Association side: the fantasy league.
  *   GET   → every season competition of this association with its league settings (if any) and how many fans have joined
- *   POST  { seasonCompetitionId, enabled, name?, rules?: { pointsWinner, pointsExactScore, lockMinutes } }  → switch the league on or off and set its rules
+ *   POST  { seasonCompetitionId, enabled, name?, rules?, sponsors?: [{ name, logoUrl?, url? }] (up to 3, https only) }  → switch the league on or off, set its rules and sponsors
  */
 import { areaGuard } from "@/lib/access/enforce";
 import { auditedRoute } from "@/lib/audit/auditedRoute";
@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/mongodb";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { JOINS, LEAGUES, leagueIdFor, setLeague } from "@/lib/fantasy/service";
-import { cleanRules } from "@/lib/fantasy/rules";
+import { cleanRules, cleanSponsors } from "@/lib/fantasy/rules";
 
 type Params = { params: Promise<{ associationId: string }> };
 const PERMS = ["competitions.manage", "competitions.fixtures"] as const;
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest, { params }: Params): Promise<Nex
       competitions: comps.map((c) => {
         const id = String(c.seasonCompetitionId), lid = leagueIdFor(id);
         const l = leagues.find((x) => x.leagueId === lid);
-        return { seasonCompetitionId: id, name: String(c.name ?? id), league: l ? { enabled: l.enabled === true, name: String(l.name ?? ""), rules: cleanRules(l.rules) } : null, players: Number(counts.find((k) => k._id === lid)?.n ?? 0) };
+        return { seasonCompetitionId: id, name: String(c.name ?? id), league: l ? { enabled: l.enabled === true, name: String(l.name ?? ""), rules: cleanRules(l.rules), sponsors: cleanSponsors(l.sponsors) } : null, players: Number(counts.find((k) => k._id === lid)?.n ?? 0) };
       }),
     });
   } catch (e) {
@@ -55,7 +55,7 @@ async function POST_handler(request: NextRequest, { params }: Params): Promise<N
     const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     const seasonCompetitionId = String(b?.seasonCompetitionId ?? "");
     if (!seasonCompetitionId) return NextResponse.json({ error: "Choose a competition" }, { status: 400 });
-    const r = await setLeague(await getDatabase(), { associationId, seasonCompetitionId, settings: { enabled: b?.enabled === true, name: String(b?.name ?? ""), rules: b?.rules }, by: String(user.userId ?? "") });
+    const r = await setLeague(await getDatabase(), { associationId, seasonCompetitionId, settings: { enabled: b?.enabled === true, name: String(b?.name ?? ""), rules: b?.rules, sponsors: b?.sponsors }, by: String(user.userId ?? "") });
     return r.ok ? NextResponse.json({ ok: true, leagueId: r.leagueId }) : NextResponse.json({ error: r.error }, { status: r.status });
   } catch (e) {
     console.error("fantasy POST error:", e);

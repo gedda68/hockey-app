@@ -9,7 +9,7 @@ import { use, useCallback, useEffect, useMemo, useState } from "react";
 type Pick = "home" | "draw" | "away";
 interface Tip { pick: Pick; homeScore: number | null; awayScore: number | null; points: number | null }
 interface Fx { fixtureId: string; round: number | null; startsAt: string | null; venue: string; home: string; away: string; locked: boolean; final: { homeScore: number; awayScore: number } | null; tip: Tip | null }
-interface View { league: { leagueId: string; name: string; rules: { pointsWinner: number; pointsExactScore: number } }; joined: boolean; signedIn: boolean; fixtures: Fx[]; mine: { points: number; correct: number; tipped: number; scored: number } | null }
+interface View { league: { leagueId: string; name: string; rules: { pointsWinner: number; pointsExactScore: number }; sponsors?: { name: string; logoUrl?: string; url?: string }[] }; joined: boolean; signedIn: boolean; fixtures: Fx[]; mine: { points: number; correct: number; tipped: number; scored: number } | null }
 interface Draft { pick: Pick; home: string; away: string }
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Time to be confirmed");
@@ -69,6 +69,19 @@ export default function LeaguePageOne({ params }: { params: Promise<{ leagueId: 
         <h1 className="text-3xl font-black text-[var(--brand-ink,#06054e)]">{v.league.name}</h1>
         <p className="text-sm font-semibold text-slate-600">Tip the winner of each game: {v.league.rules.pointsWinner} points, plus {v.league.rules.pointsExactScore} for the exact score. Tips close when the game starts.</p>
       </header>
+
+      {(v.league.sponsors ?? []).length > 0 && (
+        <ul aria-label="League sponsors" className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-50 p-3">
+          <li className="text-xs font-black uppercase text-slate-500">Supported by</li>
+          {(v.league.sponsors ?? []).map((sp) => {
+            const inner = sp.logoUrl
+              // eslint-disable-next-line @next/next/no-img-element -- sponsor logo URL
+              ? <img src={sp.logoUrl} alt={sp.name} className="h-8 w-auto max-w-[8rem] object-contain" />
+              : <span className="text-sm font-black text-slate-700">{sp.name}</span>;
+            return <li key={sp.name}>{sp.url ? <a href={sp.url} target="_blank" rel="noopener noreferrer sponsored" title={sp.name}>{inner}</a> : inner}</li>;
+          })}
+        </ul>
+      )}
 
       {!v.signedIn ? (
         <p className="rounded-2xl bg-slate-50 p-5 text-sm font-semibold text-slate-700"><Link href="/league/login" className="font-black underline">Sign in</Link> or <Link href="/league/join" className="font-black underline">join free</Link> to tip.</p>

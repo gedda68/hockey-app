@@ -38,3 +38,18 @@ describe("fantasy tipping rules", () => {
     expect(finalScore({ status: "completed", result: null })).toBeNull();
   });
 });
+
+import { cleanSponsors } from "@/lib/fantasy/rules";
+describe("league sponsors", () => {
+  it("keeps up to three, https only, plain-text names", () => {
+    const s = cleanSponsors([
+      { name: "  <b>Acme</b> ", logoUrl: "https://x.com/l.png", url: "http://insecure.com" },
+      { name: "", url: "https://skip.com" },
+      { name: "Two", url: "javascript:alert(1)" }, { name: "Three" }, { name: "Four" },
+    ]);
+    expect(s.map((x) => x.name)).toEqual(["bAcme/b", "Two", "Three"]);
+    expect(s[0]).toEqual({ name: "bAcme/b", logoUrl: "https://x.com/l.png" });
+    expect(s[1].url).toBeUndefined();
+    expect(cleanSponsors("nope")).toEqual([]);
+  });
+});

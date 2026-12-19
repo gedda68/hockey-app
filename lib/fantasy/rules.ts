@@ -63,3 +63,22 @@ export function finalScore(f: FixtureLike): { homeScore: number; awayScore: numb
   if (typeof r.homeScore !== "number" || typeof r.awayScore !== "number") return null;
   return { homeScore: r.homeScore, awayScore: r.awayScore };
 }
+
+export interface LeagueSponsor { name: string; logoUrl?: string; url?: string }
+const httpsUrl = (v: unknown): string | undefined => {
+  try { const u = new URL(String(v ?? "").trim()); return u.protocol === "https:" && u.username === "" && u.password === "" ? u.toString() : undefined; } catch { return undefined; }
+};
+/** Up to three sponsors a league can show. Names are plain text; logo and link must be https. */
+export function cleanSponsors(v: unknown): LeagueSponsor[] {
+  if (!Array.isArray(v)) return [];
+  const out: LeagueSponsor[] = [];
+  for (const raw of v) {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const name = String(r.name ?? "").replace(/[<>]/g, "").trim().slice(0, 60);
+    if (!name) continue;
+    const logoUrl = httpsUrl(r.logoUrl), url = httpsUrl(r.url);
+    out.push({ name, ...(logoUrl ? { logoUrl } : {}), ...(url ? { url } : {}) });
+    if (out.length === 3) break;
+  }
+  return out;
+}
