@@ -279,3 +279,12 @@ describe("club branding page", () => {
     for (const r of ["coach", "manager", "registrar", "team-selector", "volunteer"]) expect(evaluateAdminRouteAccess("/admin/clubs/x/branding", as(r)), r).not.toBe("allow");
   });
 });
+
+describe("system health page", () => {
+  it("is for the super administrator only", () => {
+    const as = (role: string) => ({ role, associationId: "bha", clubId: "x", scopedRoles: [{ role, scopeType: "association", scopeId: "bha" }] }) as never;
+    expect(evaluateAdminRouteAccess("/admin/system-health", as("super-admin"))).toBe("allow");
+    for (const r of ["association-admin", "club-admin"]) expect(evaluateAdminRouteAccess("/admin/system-health", as(r)), r).not.toBe("allow");
+    expect(buildMenuForUser(user("club-admin", false)).some((i) => i.href === "/admin/system-health")).toBe(false);
+  });
+});

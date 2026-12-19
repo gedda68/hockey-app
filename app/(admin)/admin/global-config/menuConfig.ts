@@ -739,6 +739,15 @@ export const menuConfig: MenuItem[] = [
     allowedRoles: ["super-admin", "association-admin", "club-admin", "registrar"],
   },
   {
+    label: "System health",
+    href: "/admin/system-health",
+    icon: "🩺",
+    description: "Whether the live site is set up properly: database, email, files, daily jobs and keys",
+    color: "from-slate-600 to-slate-700",
+    section: "platform",
+    allowedRoles: ["super-admin"],
+  },
+  {
     label: "Privacy Requests",
     href: "/admin/privacy-requests",
     icon: "🔐",

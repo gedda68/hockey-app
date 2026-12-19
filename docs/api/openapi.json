@@ -24429,6 +24429,37 @@
         }
       }
     },
+    "/api/admin/system-health": {
+      "get": {
+        "tags": [
+          "admin-system-health"
+        ],
+        "summary": "is the live site set up properly? Super administrators only.",
+        "description": "GET /api/admin/system-health — is the live site set up properly? Super administrators only.\nReturns the database check and what is and isn't configured. It says whether each setting is present, never its value.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permissions": [
+          "system.settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/team-entries": {
       "get": {
         "tags": [
@@ -36773,6 +36804,30 @@
         ],
         "summary": "The season totals this club or association has chosen to show publicly. Counts only; small numbers are held back.",
         "description": "The season totals this club or association has chosen to show publicly. Counts only; small numbers are held back.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/public/health": {
+      "get": {
+        "tags": [
+          "public"
+        ],
+        "summary": "a yes/no for uptime monitors: can the site reach its database? No details, no secrets.",
+        "description": "GET /api/public/health — a yes/no for uptime monitors: can the site reach its database? No details, no secrets.\n  200 { ok: true }   503 { ok: false }",
         "security": [],
         "responses": {
           "200": {
