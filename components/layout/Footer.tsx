@@ -75,6 +75,9 @@ export default function Footer() {
           <Link href="/play" className={linkClass}>
             Get involved
           </Link>
+          <Link href="/league" className={linkClass}>
+            Fantasy league
+          </Link>
         </nav>
         <nav>
           <h6 className={`footer-title ${navTitle}`}>About</h6>

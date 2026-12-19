@@ -1,7 +1,7 @@
 // lib/fantasy/service.ts — fantasy leagues: an association switches one on for a season competition, fans join (as many
 // as they like) and tip the winner of each published game. Scoring happens when results are in and is safe to repeat.
 import type { Db } from "mongodb";
-import { cleanRules, cleanTip, finalScore, scoreTip, tipsLocked, DEFAULT_RULES, type LeagueRules, type TipIn } from "@/lib/fantasy/rules";
+import { cleanRules, cleanSponsors, cleanTip, finalScore, scoreTip, tipsLocked, DEFAULT_RULES, type LeagueRules, type TipIn, type LeagueSponsor } from "@/lib/fantasy/rules";
 
 type Doc = Record<string, unknown>;
 export const LEAGUES = "fantasy_leagues";
@@ -10,7 +10,7 @@ export const TIPS = "fantasy_tips";
 export const leagueIdFor = (seasonCompetitionId: string) => `fl-${seasonCompetitionId}`;
 const str = (v: unknown) => String(v ?? "");
 
-export interface LeagueSettings { enabled: boolean; name?: string; rules?: unknown }
+export interface LeagueSettings { enabled: boolean; name?: string; rules?: unknown; sponsors?: unknown }
 
 /** An association switches a league on or off for one of its season competitions, and sets the rules. */
 export async function setLeague(db: Db, o: { associationId: string; seasonCompetitionId: string; settings: LeagueSettings; by: string; now?: Date }): Promise<{ ok: true; leagueId: string } | { ok: false; error: string; status: number }> {
@@ -21,7 +21,7 @@ export async function setLeague(db: Db, o: { associationId: string; seasonCompet
   const name = str(o.settings.name).trim().slice(0, 80) || str(sc.name) || "Fantasy league";
   await db.collection(LEAGUES).updateOne(
     { leagueId },
-    { $set: { leagueId, seasonCompetitionId: o.seasonCompetitionId, associationId: o.associationId, name, competitionName: str(sc.name), enabled: o.settings.enabled === true, rules: cleanRules(o.settings.rules), updatedAt: now, updatedBy: o.by }, $setOnInsert: { createdAt: now } },
+    { $set: { leagueId, seasonCompetitionId: o.seasonCompetitionId, associationId: o.associationId, name, competitionName: str(sc.name), enabled: o.settings.enabled === true, rules: cleanRules(o.settings.rules), ...(o.settings.sponsors !== undefined ? { sponsors: cleanSponsors(o.settings.sponsors) } : {}), updatedAt: now, updatedBy: o.by }, $setOnInsert: { createdAt: now } },
     { upsert: true },
   );
   return { ok: true, leagueId };
@@ -88,7 +88,7 @@ export async function scoreLeague(db: Db, leagueId: string, now = new Date()): P
   return changed;
 }
 
-export interface LeagueView { league: { leagueId: string; name: string; rules: LeagueRules }; joined: boolean; fixtures: RoundFixture[]; mine: { points: number; correct: number; tipped: number; scored: number } | null }
+export interface LeagueView { league: { leagueId: string; name: string; rules: LeagueRules; sponsors: LeagueSponsor[] }; joined: boolean; fixtures: RoundFixture[]; mine: { points: number; correct: number; tipped: number; scored: number } | null }
 
 export async function leagueView(db: Db, leagueId: string, fanId: string | null, now = new Date()): Promise<LeagueView | null> {
   const league = (await db.collection(LEAGUES).findOne({ leagueId, enabled: true })) as Doc | null;
@@ -112,7 +112,7 @@ export async function leagueView(db: Db, leagueId: string, fanId: string | null,
   });
   const scored = tips.filter((t) => typeof t.points === "number");
   return {
-    league: { leagueId, name: str(league.name), rules }, joined, fixtures: rows,
+    league: { leagueId, name: str(league.name), rules, sponsors: cleanSponsors(league.sponsors) }, joined, fixtures: rows,
     mine: fanId && joined ? { points: scored.reduce((n, t) => n + Number(t.points), 0), correct: scored.filter((t) => t.correct === true).length, tipped: tips.length, scored: scored.length } : null,
   };
 }

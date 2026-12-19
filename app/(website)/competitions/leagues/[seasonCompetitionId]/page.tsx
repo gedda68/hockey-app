@@ -3,7 +3,7 @@ import ShareButton from "@/components/shared/ShareButton";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Award, BarChart3, CalendarDays, LayoutGrid, ListOrdered, Printer, type LucideIcon } from "lucide-react";
+import { Award, BarChart3, CalendarDays, LayoutGrid, ListOrdered, Printer, Trophy, type LucideIcon } from "lucide-react";
 import LeagueSwitcher from "@/components/competitions/LeagueSwitcher";
 import {
   getPublicLeagueById,
@@ -12,6 +12,8 @@ import {
 import { getPublicAssociationById } from "@/lib/public/publicAssociation";
 import { associationPortalHomeUrl } from "@/lib/tenant/subdomainUrls";
 
+import { getDatabase } from "@/lib/mongodb";
+import { leagueIdFor } from "@/lib/fantasy/service";
 import PageBanner from "@/components/clubs/PageBanner";
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,7 @@ export default async function LeagueHubPage({ params }: Props) {
   const switcher = all.map((l) => ({ id: l.seasonCompetitionId, season: l.season, name: l.competitionName ?? l.competitionId }));
   const assoc = await getPublicAssociationById(league.owningAssociationId);
 
+  const tipping = await (await getDatabase()).collection("fantasy_leagues").findOne({ leagueId: leagueIdFor(seasonCompetitionId), enabled: true }, { projection: { _id: 1 } }).catch(() => null);
   const q = `seasonCompetitionId=${encodeURIComponent(seasonCompetitionId)}`;
 
   return (
@@ -71,6 +74,7 @@ export default async function LeagueHubPage({ params }: Props) {
             />
             <HubCard href={`/competitions/awards?${q}`} icon={Award} title="Awards" subtitle="Player of the match & season honours" />
             <HubCard href={`/competitions/print/${encodeURIComponent(seasonCompetitionId)}`} icon={Printer} title="Print draw and ladder" subtitle="A paper copy, or save as PDF" />
+            {tipping && <HubCard href={`/league/${encodeURIComponent(leagueIdFor(seasonCompetitionId))}`} icon={Trophy} title="Fantasy league" subtitle="Tip the winners, climb the board. Free to play" />}
             <HubCard href="/competitions" icon={LayoutGrid} title="Match Centre" subtitle="All competition tools" />
           </div>
 

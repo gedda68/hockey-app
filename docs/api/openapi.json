@@ -2180,7 +2180,7 @@
           "admin-associations"
         ],
         "summary": "Association side: the fantasy league.",
-        "description": "Association side: the fantasy league.\n  GET   → every season competition of this association with its league settings (if any) and how many fans have joined\n  POST  { seasonCompetitionId, enabled, name?, rules?: { pointsWinner, pointsExactScore, lockMinutes } }  → switch the league on or off and set its rules",
+        "description": "Association side: the fantasy league.\n  GET   → every season competition of this association with its league settings (if any) and how many fans have joined\n  POST  { seasonCompetitionId, enabled, name?, rules?, sponsors?: [{ name, logoUrl?, url? }] (up to 3, https only) }  → switch the league on or off, set its rules and sponsors",
         "parameters": [
           {
             "name": "associationId",
@@ -2223,7 +2223,7 @@
           "admin-associations"
         ],
         "summary": "Association side: the fantasy league.",
-        "description": "Association side: the fantasy league.\n  GET   → every season competition of this association with its league settings (if any) and how many fans have joined\n  POST  { seasonCompetitionId, enabled, name?, rules?: { pointsWinner, pointsExactScore, lockMinutes } }  → switch the league on or off and set its rules",
+        "description": "Association side: the fantasy league.\n  GET   → every season competition of this association with its league settings (if any) and how many fans have joined\n  POST  { seasonCompetitionId, enabled, name?, rules?, sponsors?: [{ name, logoUrl?, url? }] (up to 3, https only) }  → switch the league on or off, set its rules and sponsors",
         "parameters": [
           {
             "name": "associationId",

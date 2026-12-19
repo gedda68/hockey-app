@@ -9,7 +9,8 @@ import { Loader2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 
 interface Rules { pointsWinner: number; pointsExactScore: number; lockMinutes: number }
-interface Comp { seasonCompetitionId: string; name: string; league: { enabled: boolean; name: string; rules: Rules } | null; players: number }
+interface Sponsor { name: string; logoUrl?: string; url?: string }
+interface Comp { seasonCompetitionId: string; name: string; league: { enabled: boolean; name: string; rules: Rules; sponsors?: Sponsor[] } | null; players: number }
 
 const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
 const labelCls = "mb-1 block text-xs font-black uppercase tracking-wide text-slate-500";
@@ -20,7 +21,7 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
   const base = `/api/admin/associations/${encodeURIComponent(associationId)}/fantasy`;
   const [comps, setComps] = useState<Comp[] | null>(null);
   const [error, setError] = useState("");
-  const [edit, setEdit] = useState<{ id: string; name: string; label: string; rules: Rules } | null>(null);
+  const [edit, setEdit] = useState<{ id: string; name: string; label: string; rules: Rules; sponsors: Sponsor[] } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -37,13 +38,14 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
     if (!edit) return;
     setBusy(true);
     try {
-      const r = await fetch(base, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasonCompetitionId: edit.id, enabled, name: edit.label, rules: edit.rules }) });
+      const r = await fetch(base, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasonCompetitionId: edit.id, enabled, name: edit.label, rules: edit.rules, sponsors: edit.sponsors.filter((x) => x.name.trim()) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "Couldn't save");
       toast.success(enabled ? "The fantasy league is on" : "The fantasy league is off");
       setEdit(null); await load();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); } finally { setBusy(false); }
   };
+  const setSponsor = (i: number, patch: Partial<Sponsor>) => setEdit((e) => { if (!e) return e; const sp = [...e.sponsors]; sp[i] = { ...(sp[i] ?? { name: "" }), ...patch }; return { ...e, sponsors: sp }; });
   const num = (k: keyof Rules, v: string) => setEdit((e) => (e ? { ...e, rules: { ...e.rules, [k]: Number(v) } } : e));
 
   return (
@@ -60,7 +62,7 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
                     <p className="font-black text-slate-800">{c.name}</p>
                     <p className="text-xs font-semibold text-slate-500">{c.league?.enabled ? `On · ${c.players} fan${c.players === 1 ? "" : "s"} joined · ${c.league.rules.pointsWinner} points for the winner, +${c.league.rules.pointsExactScore} for the exact score` : "Off"}</p>
                   </div>
-                  <button type="button" onClick={() => setEdit({ id: c.seasonCompetitionId, name: c.name, label: c.league?.name ?? "", rules: c.league?.rules ?? DEFAULTS })} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-black text-slate-700">{c.league?.enabled ? "Change" : "Switch on"}</button>
+                  <button type="button" onClick={() => setEdit({ id: c.seasonCompetitionId, name: c.name, label: c.league?.name ?? "", rules: c.league?.rules ?? DEFAULTS, sponsors: c.league?.sponsors ?? [] })} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-black text-slate-700">{c.league?.enabled ? "Change" : "Switch on"}</button>
                 </li>
               ))}
             </ul>
@@ -75,6 +77,16 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
                 <div><label className={labelCls} htmlFor="fl-x">Bonus for the exact score</label><input id="fl-x" type="number" min={0} max={20} className={inputCls} value={edit.rules.pointsExactScore} onChange={(e) => num("pointsExactScore", e.target.value)} /></div>
                 <div><label className={labelCls} htmlFor="fl-l">Tips close (minutes before start)</label><input id="fl-l" type="number" min={0} max={1440} className={inputCls} value={edit.rules.lockMinutes} onChange={(e) => num("lockMinutes", e.target.value)} /></div>
               </div>
+              <fieldset className="space-y-2">
+                <legend className={labelCls}>Sponsors shown on this league (up to 3, optional)</legend>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="grid gap-2 sm:grid-cols-3">
+                    <input aria-label={`Sponsor ${i + 1} name`} className={inputCls} maxLength={60} placeholder="Sponsor name" value={edit.sponsors[i]?.name ?? ""} onChange={(e) => setSponsor(i, { name: e.target.value })} />
+                    <input aria-label={`Sponsor ${i + 1} logo address`} className={inputCls} placeholder="Logo address (https://…)" value={edit.sponsors[i]?.logoUrl ?? ""} onChange={(e) => setSponsor(i, { logoUrl: e.target.value })} />
+                    <input aria-label={`Sponsor ${i + 1} website`} className={inputCls} placeholder="Website (https://…)" value={edit.sponsors[i]?.url ?? ""} onChange={(e) => setSponsor(i, { url: e.target.value })} />
+                  </div>
+                ))}
+              </fieldset>
               <p className="text-xs font-semibold text-slate-500">Only published games with two known teams can be tipped. Points are added when a result is approved. The league is free to play; there are no entry fees or cash prizes.</p>
               <div className="flex gap-2">
                 <button type="button" disabled={busy} onClick={() => save(true)} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">Save and switch on</button>

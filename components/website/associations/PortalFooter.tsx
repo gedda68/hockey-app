@@ -78,7 +78,8 @@ export function PortalFooterBar({ clubs, members = [], related, partners, associ
             })}
           </ul>
         )}
-        <div className="flex shrink-0 items-center gap-3 text-[11px] font-semibold text-white/70">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-white/70">
+          <Link href="/league" className="text-[10px] font-bold underline">Fantasy league</Link>
           <Link href="/login" className="rounded-full bg-[var(--brand-accent)] px-2.5 py-0.5 text-[10px] font-black uppercase text-[var(--brand-ink)]">Portal login</Link>
           <span>© {new Date().getFullYear()} {name}</span>
         </div>
