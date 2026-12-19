@@ -19,6 +19,7 @@ export const CRON_JOBS: Record<string, { label: string; everyHours: number }> = 
   "fine-reminders": { label: "Fine reminders", everyHours: 24 },
   "affiliation-reminders": { label: "Affiliation reminders", everyHours: 24 },
   "entry-reminders": { label: "Team entry closing reminders", everyHours: 24 },
+  "weekly-fan-tips": { label: "Weekly fan tips email", everyHours: 24 * 7 },
 };
 
 export interface CronRunRow { job: string; lastRunAt?: string; lastOk?: boolean; lastStatus?: number; lastError?: string; lastDurationMs?: number }
