@@ -1,6 +1,6 @@
 # API: cron
 
-16 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+17 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET` /api/cron/admin-handover-reminders
 
@@ -63,6 +63,17 @@
 | Access | Cron secret (CRON_SECRET) |
 | Query parameters | `secret` |
 | Source | `app/api/cron/chat-retention/route.ts` |
+
+## `GET` /api/cron/entry-reminders
+
+> GET /api/cron/entry-reminders — reminds clubs with no team entered that entries close in 7 days and 1 day.
+> Auth: Bearer CRON_SECRET (Vercel sends this) or ?secret=. ?dryRun=true lists what would be sent.
+
+| | |
+|---|---|
+| Access | Cron secret (CRON_SECRET) |
+| Query parameters | `secret`, `dryRun` |
+| Source | `app/api/cron/entry-reminders/route.ts` |
 
 ## `GET` /api/cron/events-complete
 
