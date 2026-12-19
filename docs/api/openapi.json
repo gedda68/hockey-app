@@ -2085,6 +2085,95 @@
         }
       }
     },
+    "/api/admin/associations/{associationId}/entry-windows": {
+      "get": {
+        "tags": [
+          "admin-associations"
+        ],
+        "summary": "Association side: open or close team entries for a season competition.",
+        "description": "Association side: open or close team entries for a season competition.\n  GET   → every season competition of this association with its entry window (if any) and how many entries it has\n  POST  { seasonCompetitionId, opensAt?, closesAt?, entryFeeCents, note?, status: \"open\" | \"closed\" }  → set the window",
+        "parameters": [
+          {
+            "name": "associationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "competitions GET",
+          "competitions POST"
+        ],
+        "x-scopes": [
+          "association"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-associations"
+        ],
+        "summary": "Association side: open or close team entries for a season competition.",
+        "description": "Association side: open or close team entries for a season competition.\n  GET   → every season competition of this association with its entry window (if any) and how many entries it has\n  POST  { seasonCompetitionId, opensAt?, closesAt?, entryFeeCents, note?, status: \"open\" | \"closed\" }  → set the window",
+        "parameters": [
+          {
+            "name": "associationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "competitions GET",
+          "competitions POST"
+        ],
+        "x-scopes": [
+          "association"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/associations/{associationId}/fees": {
       "get": {
         "tags": [
@@ -4460,6 +4549,111 @@
         ],
         "x-areas": [
           "settings PATCH"
+        ],
+        "x-scopes": [
+          "association"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/admin/associations/{associationId}/team-entries": {
+      "get": {
+        "tags": [
+          "admin-associations"
+        ],
+        "summary": "Association side: review team entries.",
+        "description": "Association side: review team entries.\n  GET   ?seasonCompetitionId=&status=   → entries for this association's competitions, with the club's name\n  PATCH { entryId, decision: \"approve\" | \"decline\" | \"waitlist\", note?, divisionId? }\n        Approving places the team in the division and invoices the club the entry fee. Declining or waitlisting needs a reason.",
+        "parameters": [
+          {
+            "name": "associationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "seasonCompetitionId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "competitions GET",
+          "competitions PATCH"
+        ],
+        "x-scopes": [
+          "association"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "admin-associations"
+        ],
+        "summary": "Association side: review team entries.",
+        "description": "Association side: review team entries.\n  GET   ?seasonCompetitionId=&status=   → entries for this association's competitions, with the club's name\n  PATCH { entryId, decision: \"approve\" | \"decline\" | \"waitlist\", note?, divisionId? }\n        Approving places the team in the division and invoices the club the entry fee. Declining or waitlisting needs a reason.",
+        "parameters": [
+          {
+            "name": "associationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "competitions GET",
+          "competitions PATCH"
         ],
         "x-scopes": [
           "association"
@@ -24217,6 +24411,122 @@
         ],
         "x-areas": [
           "incidents PATCH"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/admin/team-entries": {
+      "get": {
+        "tags": [
+          "admin-team-entries"
+        ],
+        "summary": "Club side of team entries.",
+        "description": "Club side of team entries.\n  GET    → competitions open for entry to this club, the club's teams, and the club's entries with their status\n  POST   { seasonCompetitionId, teamId, divisionId, grade?, venue?, preferredTimes?, unavailableDates?, contactName,\n           contactEmail?, contactPhone?, feeAcknowledged: true }\n  DELETE ?entryId=   → take an entry back, until the association has approved it\nClub admin and committee only; the association decides each entry.",
+        "parameters": [
+          {
+            "name": "entryId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "teams GET",
+          "teams POST",
+          "teams DELETE"
+        ],
+        "x-scopes": [
+          "club"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-team-entries"
+        ],
+        "summary": "Club side of team entries.",
+        "description": "Club side of team entries.\n  GET    → competitions open for entry to this club, the club's teams, and the club's entries with their status\n  POST   { seasonCompetitionId, teamId, divisionId, grade?, venue?, preferredTimes?, unavailableDates?, contactName,\n           contactEmail?, contactPhone?, feeAcknowledged: true }\n  DELETE ?entryId=   → take an entry back, until the association has approved it\nClub admin and committee only; the association decides each entry.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "teams GET",
+          "teams POST",
+          "teams DELETE"
+        ],
+        "x-scopes": [
+          "club"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-team-entries"
+        ],
+        "summary": "Club side of team entries.",
+        "description": "Club side of team entries.\n  GET    → competitions open for entry to this club, the club's teams, and the club's entries with their status\n  POST   { seasonCompetitionId, teamId, divisionId, grade?, venue?, preferredTimes?, unavailableDates?, contactName,\n           contactEmail?, contactPhone?, feeAcknowledged: true }\n  DELETE ?entryId=   → take an entry back, until the association has approved it\nClub admin and committee only; the association decides each entry.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "teams GET",
+          "teams POST",
+          "teams DELETE"
+        ],
+        "x-scopes": [
+          "club"
         ],
         "x-audited": true,
         "responses": {

@@ -1,6 +1,6 @@
 # API: admin / associations
 
-58 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+60 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET | POST` /api/admin/associations
 
@@ -247,6 +247,21 @@
 | Path parameters | `associationId` |
 | Audit log | Yes, writes are recorded |
 | Source | `app/api/admin/associations/[associationId]/duplicates/undo/route.ts` |
+
+## `GET | POST` /api/admin/associations/{associationId}/entry-windows
+
+> Association side: open or close team entries for a season competition.
+>   GET   → every season competition of this association with its entry window (if any) and how many entries it has
+>   POST  { seasonCompetitionId, opensAt?, closesAt?, entryFeeCents, note?, status: "open" | "closed" }  → set the window
+
+| | |
+|---|---|
+| Access | Signed-in staff with the permission or area below |
+| Access-matrix area | `competitions GET`, `competitions POST` |
+| Scope check | association must be within the caller's reach |
+| Path parameters | `associationId` |
+| Audit log | Yes, writes are recorded |
+| Source | `app/api/admin/associations/[associationId]/entry-windows/route.ts` |
 
 ## `GET | PUT` /api/admin/associations/{associationId}/fees
 
@@ -691,6 +706,23 @@
 | Path parameters | `associationId` |
 | Audit log | Yes, writes are recorded |
 | Source | `app/api/admin/associations/[associationId]/status/route.ts` |
+
+## `GET | PATCH` /api/admin/associations/{associationId}/team-entries
+
+> Association side: review team entries.
+>   GET   ?seasonCompetitionId=&status=   → entries for this association's competitions, with the club's name
+>   PATCH { entryId, decision: "approve" | "decline" | "waitlist", note?, divisionId? }
+>         Approving places the team in the division and invoices the club the entry fee. Declining or waitlisting needs a reason.
+
+| | |
+|---|---|
+| Access | Signed-in staff with the permission or area below |
+| Access-matrix area | `competitions GET`, `competitions PATCH` |
+| Scope check | association must be within the caller's reach |
+| Path parameters | `associationId` |
+| Query parameters | `seasonCompetitionId`, `status` |
+| Audit log | Yes, writes are recorded |
+| Source | `app/api/admin/associations/[associationId]/team-entries/route.ts` |
 
 ## `PATCH` /api/admin/associations/{associationId}/teams/{teamId}/league-context
 
