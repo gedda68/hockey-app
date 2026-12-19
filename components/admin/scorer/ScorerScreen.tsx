@@ -15,6 +15,7 @@ import {
   applyOps, clockLabel, clockMinute, clockNextPeriod, clockSetMinute, clockStart, clockStop, enqueueUndo, newClock, newEventId, QUICK_LABEL,
   scoreFromEvents, type QuickKind, type ScorerClock, type ScorerEvent, type ScorerOp,
 } from "@/lib/scoring/scorerRules";
+import { loadMatchCache, saveMatchCache } from "@/lib/scoring/offlineCtx";
 import { earnsBonusAttempt, pendingBonusAttempts, bonusSummary } from "@/lib/competitions/bonusGoal";
 import { CARD_DURATIONS, hasDuration, isCard, isTeamEvent } from "@/lib/competitions/eventKinds";
 import { CARD_REASON_SUGGESTIONS } from "@/lib/competitions/cardReasons";
@@ -106,6 +107,8 @@ function ScorerMatch({ base, ctxUrl, eventUrl, storeKey, backHref, backLabel = "
   const [late, setLate] = useState(search.get("late") === "1");
   const lastWhen = useRef({ period: 1 });
   const [error, setError] = useState<string | null>(null);
+  // No signal: the last match details are shown and changes wait on this phone.
+  const [offline, setOffline] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const sending = useRef(false);
 
@@ -121,13 +124,23 @@ function ScorerMatch({ base, ctxUrl, eventUrl, storeKey, backHref, backLabel = "
 
   const loadServer = useCallback(async () => {
     const r = await fetch(ctxUrl, { credentials: "include" }).catch(() => null);
-    if (!r) return;
+    if (!r) {
+      // No signal. Open from the last details this tab loaded, if there are any.
+      setOffline(true);
+      const c = loadMatchCache<Ctx & { matchEvents?: ScorerEvent[] }>(typeof sessionStorage === "undefined" ? null : sessionStorage, storeKey);
+      if (c) { setCtx((cur) => cur ?? c.value); setSaved((cur) => (cur.length ? cur : ((c.value.matchEvents ?? []) as ScorerEvent[]))); }
+      return;
+    }
+    setOffline(false);
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { setError(j.error || "Couldn't open this match."); return; }
     setCtx(j as Ctx);
     setSaved((j.matchEvents ?? []) as ScorerEvent[]);
+    saveMatchCache(typeof sessionStorage === "undefined" ? null : sessionStorage, storeKey, j);
     setError(null);
-  }, [ctxUrl]);
+  }, [ctxUrl, storeKey]);
+  // The service worker keeps the scorer screen itself (not match data) so it can reopen with no signal.
+  useEffect(() => { try { void navigator.serviceWorker?.register("/sw.js", { scope: "/" }); } catch { /* not supported */ } }, []);
   useEffect(() => { loadServer(); const t = setInterval(loadServer, 20000); return () => clearInterval(t); }, [loadServer]);
 
   // Send waiting changes in order. A network problem keeps them; a refusal drops that one and says why.
@@ -260,6 +273,8 @@ function ScorerMatch({ base, ctxUrl, eventUrl, storeKey, backHref, backLabel = "
           onChanged={loadServer}
         />
       )}
+
+      {offline && <p role="status" className="rounded-xl bg-slate-800 p-3 text-sm font-bold text-white">No signal. Keep scoring: everything is kept on this phone and sent when you are back online.</p>}
 
       {/* Waiting to send */}
       {queue.length > 0 && <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{queue.length} change{queue.length === 1 ? "" : "s"} waiting to send. They are safe on this phone and will go when there is signal.</p>}
