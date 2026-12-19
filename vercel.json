@@ -73,6 +73,10 @@
     {
       "path": "/api/cron/affiliation-reminders",
       "schedule": "50 23 * * *"
+    },
+    {
+      "path": "/api/cron/entry-reminders",
+      "schedule": "55 22 * * *"
     }
   ]
 }

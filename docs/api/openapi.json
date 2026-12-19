@@ -30650,6 +30650,52 @@
         }
       }
     },
+    "/api/cron/entry-reminders": {
+      "get": {
+        "tags": [
+          "cron"
+        ],
+        "summary": "reminds clubs with no team entered that entries close in 7 days and 1 day.",
+        "description": "GET /api/cron/entry-reminders — reminds clubs with no team entered that entries close in 7 days and 1 day.\nAuth: Bearer CRON_SECRET (Vercel sends this) or ?secret=. ?dryRun=true lists what would be sent.",
+        "parameters": [
+          {
+            "name": "secret",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cronSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/cron/events-complete": {
       "get": {
         "tags": [
