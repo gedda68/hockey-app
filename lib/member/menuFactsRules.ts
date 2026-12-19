@@ -10,7 +10,7 @@ export interface MenuFacts {
 }
 
 /** Only these roles are trimmed: staff of a club or association always keep their working pages. */
-export const PLAIN_ROLES = ["member", "player", "parent", "volunteer"];
+export const PLAIN_ROLES = ["member", "player", "parent", "volunteer", "technical-official"];
 
 /** Menu items to hide for a plain member with nothing in them. Unknown facts leave everything visible. */
 export function hiddenFactHrefs(f: MenuFacts | undefined, role: string): string[] {

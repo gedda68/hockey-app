@@ -33,3 +33,11 @@ describe("volunteer menu", () => {
     expect(labels(buildMenuForUser(user("volunteer", { ...none, injuries: true })))).toContain("Injuries");
   });
 });
+
+describe("technical official menu", () => {
+  it("keeps the scorer, match reports and incidents; hides injuries and player-only pages", () => {
+    const l = labels(buildMenuForUser(user("technical-official", none)));
+    for (const x of ["Injuries", "Player Draft", "Player pool", "Selection Appeals"]) expect(l, x).not.toContain(x);
+    for (const x of ["Live scorer", "Match reports", "Incidents"]) expect(l, x).toContain(x);
+  });
+});
