@@ -32,9 +32,13 @@ const LIMITS: Record<string, RegExp[]> = {
   // Association selector: selection; not the money, publishing, roll-over or official pay.
   "assoc-selector": [...MONEY, ...OFFICIAL_PAY, /\/(publishing|season-rollover|venues|venue-calendar)$/, /^\/admin\/(bulk-import)$/],
   // Association registrar: registrations, members and fees; not selection, running the competition or official pay.
-  "assoc-registrar": [...SELECTION, ...COMPETITION_RUNNING, ...OFFICIAL_PAY, /\/(match-reports|mentor-reports|officiating-report)$/, /^\/admin\/(squad-availability|team-availability|selection-appeals)$/],
+  // Also not coaching (training, draft), awards, ballots, or content (events, shop, website).
+  "assoc-registrar": [...SELECTION, ...COMPETITION_RUNNING, ...OFFICIAL_PAY, /\/(match-reports|mentor-reports|officiating-report)$/, /^\/admin\/(squad-availability|team-availability|selection-appeals)$/,
+    /^\/admin\/(draft|training|competition-awards|ballots|shop)$/, /\/(events|website)$/],
   // Association committee: governance, so no bulk loading, branding or fee set-up from the menu.
-  "assoc-committee": [/^\/admin\/(bulk-import)$/, /^\/admin\/configuration\/(club|fees)$/],
+  // It oversees; it does not run the competition, pay officials, select teams, coach or run the website.
+  "assoc-committee": [/^\/admin\/(bulk-import)$/, /^\/admin\/configuration\/(club|fees)$/, ...COMPETITION_RUNNING, ...OFFICIAL_PAY,
+    /^\/admin\/(draft|training|squads|scorer|selection-panel|selection-events)$/, /\/(events|website)$/],
   // Association competition coordinator: fixtures, draws and results; no money, selection or people admin.
   "assoc-competition": [...MONEY, ...SELECTION, ...NOMINATION_CALLS, /^\/admin\/(bulk-import|credentials|credential-settings)$/, /\/(umpire-payments|tournament-official-costs)$/],
   // Club registrar: also the club's treasurer in small clubs, so the books stay; not the registers of discipline and breaches,
