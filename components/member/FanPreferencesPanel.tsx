@@ -380,8 +380,7 @@ export default function FanPreferencesPanel() {
           <span>
             <span className="block text-sm font-black">Weekly tips email</span>
             <span className="mt-1 block text-xs text-white/60">
-              Ops can call <code className="text-white/50">GET /api/cron/weekly-fan-tips</code> with{" "}
-              <code className="text-white/50">CRON_SECRET</code> (Bearer or ?secret=).
+              A short email each Friday with tips for following your teams. Turn it off here any time.
             </span>
           </span>
         </label>
