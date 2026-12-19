@@ -280,6 +280,8 @@ const ROUTE_RULES: RouteRule[] = [
     scopeCheck: true,
   },
 
+  /** A club's own branding page: the same people who may change its website. The save is checked again by the API (club.edit). */
+  { pattern: /^\/admin\/clubs\/[^/]+\/branding\/?$/, allowedRoles: ["super-admin", "association-admin", "club-admin", "club-committee"], scopeCheck: true },
   /** Club directory + club profile edit — club management roles, not only club-admin. */
   { pattern: /^\/admin\/clubs(\/|$)/, allowedRoles: CLUB_MANAGEMENT, scopeCheck: true },
   { pattern: /^\/admin\/fees(\/|$)/, allowedRoles: FINANCE_ROLES, scopeCheck: true },

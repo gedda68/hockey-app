@@ -17,7 +17,7 @@ export default function GoPage() {
     const c = club ? encodeURIComponent(club) : "";
     const a = assoc ? encodeURIComponent(assoc) : "";
     const to =
-      target === "branding" ? (c ? `/admin/clubs/${c}/edit` : a ? `/admin/associations/${a}/colors` : "/admin/clubs") :
+      target === "branding" ? (c ? `/admin/clubs/${c}/branding` : a ? `/admin/associations/${a}/colors` : "/admin/clubs") :
       target === "website" ? (c ? `/admin/clubs/${c}/website` : a ? `/admin/associations/${a}/website` : "/admin/clubs") :
       target === "fee-schedule" ? (c ? `/admin/clubs/${c}/fees` : a ? `/admin/associations/${a}/fees` : "/admin/associations/fees") :
       "/admin/configuration";
