@@ -258,3 +258,16 @@ describe("association committee and registrar menus", () => {
     for (const re of [/^\/admin\/training$/, /^\/admin\/draft$/, /^\/admin\/competition-awards$/, /^\/admin\/ballots$/, /^\/admin\/shop$/, /\/events$/, /\/website$/]) expect(has(m, re), String(re)).toBe(false);
   });
 });
+
+describe("association coordinator, selector and coach menus", () => {
+  it("coordinator has no people lists; selector and coach have no events or website pages", () => {
+    const c = buildMenuForUser(user("assoc-competition"));
+    for (const re of [/\/draw-generator$/, /\/fixtures-console$/, /\/publishing$/]) expect(has(c, re), String(re)).toBe(true);
+    for (const re of [/^\/admin\/members$/, /^\/admin\/players$/, /^\/admin\/coaches$/]) expect(has(c, re), String(re)).toBe(false);
+    for (const r of ["assoc-selector", "assoc-coach"]) {
+      const m = buildMenuForUser(user(r));
+      expect(has(m, /\/draw-generator$/), r).toBe(true);
+      for (const re of [/\/events$/, /\/website$/]) expect(has(m, re), `${r} ${re}`).toBe(false);
+    }
+  });
+});

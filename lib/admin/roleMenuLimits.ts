@@ -28,9 +28,9 @@ const LIMITS: Record<string, RegExp[]> = {
     /^\/admin\/(umpires|technical-officials|credentials|credential-settings|competition-awards|competition-votes|match-votes|teams|training|injuries|incidents|integrity-cases|squads|draft)$/, /\/(official-register|technical-register|officiating-report|match-reports|mentor-reports|competition-panel|competitions|division-teams)$/,
     /^\/admin\/(bulk-import)$/],
   // Association coach: selection and coaching; not the money, publishing, roll-over or official pay.
-  "assoc-coach": [...MONEY, ...OFFICIAL_PAY, ...NOMINATION_CALLS, /\/(publishing|season-rollover|venues|venue-calendar)$/, /^\/admin\/(bulk-import)$/],
+  "assoc-coach": [...MONEY, ...OFFICIAL_PAY, ...NOMINATION_CALLS, /\/(publishing|season-rollover|venues|venue-calendar|events|website)$/, /^\/admin\/(bulk-import)$/],
   // Association selector: selection; not the money, publishing, roll-over or official pay.
-  "assoc-selector": [...MONEY, ...OFFICIAL_PAY, /\/(publishing|season-rollover|venues|venue-calendar)$/, /^\/admin\/(bulk-import)$/],
+  "assoc-selector": [...MONEY, ...OFFICIAL_PAY, /\/(publishing|season-rollover|venues|venue-calendar|events|website)$/, /^\/admin\/(bulk-import)$/],
   // Association registrar: registrations, members and fees; not selection, running the competition or official pay.
   // Also not coaching (training, draft), awards, ballots, or content (events, shop, website).
   "assoc-registrar": [...SELECTION, ...COMPETITION_RUNNING, ...OFFICIAL_PAY, /\/(match-reports|mentor-reports|officiating-report)$/, /^\/admin\/(squad-availability|team-availability|selection-appeals)$/,
@@ -40,7 +40,7 @@ const LIMITS: Record<string, RegExp[]> = {
   "assoc-committee": [/^\/admin\/(bulk-import)$/, /^\/admin\/configuration\/(club|fees)$/, ...COMPETITION_RUNNING, ...OFFICIAL_PAY,
     /^\/admin\/(draft|training|squads|scorer|selection-panel|selection-events)$/, /\/(events|website)$/],
   // Association competition coordinator: fixtures, draws and results; no money, selection or people admin.
-  "assoc-competition": [...MONEY, ...SELECTION, ...NOMINATION_CALLS, /^\/admin\/(bulk-import|credentials|credential-settings)$/, /\/(umpire-payments|tournament-official-costs)$/],
+  "assoc-competition": [...MONEY, ...SELECTION, ...NOMINATION_CALLS, /^\/admin\/(bulk-import|credentials|credential-settings|members|players|coaches)$/, /\/(umpire-payments|tournament-official-costs)$/],
   // Club registrar: also the club's treasurer in small clubs, so the books stay; not the registers of discipline and breaches,
   // team selection policy and training (coaches and selectors), or the club's branding and website.
   registrar: [/^\/admin\/(disciplinary-register|privacy-incidents|training)$/, /^\/admin\/clubs\/[^/]+\/selection-policy$/, /^\/admin\/configuration\/club$/],
