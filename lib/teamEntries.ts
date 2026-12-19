@@ -140,3 +140,19 @@ export async function withdrawEntry(db: Db, o: { clubId: string; entryId: string
   const e = await db.collection(ENTRIES).findOne({ entryId: o.entryId, clubId: o.clubId });
   return e ? { ok: false, error: "This entry is already approved; ask the association to remove it", status: 409 } : { ok: false, error: "Entry not found", status: 404 };
 }
+
+/** Place in the queue for each waitlisted entry: 1 is first, counted within the same competition and division, by when it was waitlisted. */
+export function waitlistPositions(all: Record<string, unknown>[]): Map<string, number> {
+  const out = new Map<string, number>();
+  const groups = new Map<string, Record<string, unknown>[]>();
+  for (const e of all) {
+    if (e.status !== "waitlisted") continue;
+    const k = `${String(e.seasonCompetitionId)}|${String(e.divisionId)}`;
+    groups.set(k, [...(groups.get(k) ?? []), e]);
+  }
+  for (const g of groups.values()) {
+    g.sort((a, b) => String(a.decidedAt ?? a.submittedAt ?? "").localeCompare(String(b.decidedAt ?? b.submittedAt ?? "")));
+    g.forEach((e, i) => out.set(String(e.entryId), i + 1));
+  }
+  return out;
+}

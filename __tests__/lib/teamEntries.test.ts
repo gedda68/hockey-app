@@ -125,3 +125,16 @@ describe("bulk decisions", () => {
     expect(out.map((r) => r.ok)).toEqual([true, false]);
   });
 });
+
+describe("waitlist position", () => {
+  it("counts per competition and division, earliest waitlisted first", async () => {
+    const { waitlistPositions } = await import("@/lib/teamEntries");
+    const p = waitlistPositions([
+      { entryId: "a", seasonCompetitionId: "s", divisionId: "d1", status: "waitlisted", decidedAt: "2027-02-02" },
+      { entryId: "b", seasonCompetitionId: "s", divisionId: "d1", status: "waitlisted", decidedAt: "2027-02-01" },
+      { entryId: "c", seasonCompetitionId: "s", divisionId: "d2", status: "waitlisted", decidedAt: "2027-02-03" },
+      { entryId: "d", seasonCompetitionId: "s", divisionId: "d1", status: "approved", decidedAt: "2027-02-01" },
+    ]);
+    expect([p.get("b"), p.get("a"), p.get("c"), p.get("d")]).toEqual([1, 2, 1, undefined]);
+  });
+});

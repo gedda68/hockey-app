@@ -9,7 +9,7 @@ import { Loader2 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 
 interface Open { seasonCompetitionId: string; name: string; closesAt: string | null; entryFeeCents: number; note: string; divisions: { divisionId: string; name: string }[] }
-interface Entry { entryId: string; seasonCompetitionId: string; teamName: string; divisionId: string; status: string; feeCents: number; decisionNote?: string; submittedAt: string }
+interface Entry { entryId: string; seasonCompetitionId: string; teamName: string; divisionId: string; status: string; waitlistPosition?: number | null; feeCents: number; decisionNote?: string; submittedAt: string }
 interface Data { open: Open[]; teams: { teamId: string; name: string }[]; entries: Entry[] }
 
 const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
@@ -119,7 +119,7 @@ export default function TeamEntriesPage() {
                       <p className="font-black text-slate-800">{e.teamName} <span className="font-semibold text-slate-500">in {nameOf(e.seasonCompetitionId)}</span></p>
                       <p className="text-xs font-semibold text-slate-500">{money(e.feeCents)}{e.decisionNote ? ` · ${e.decisionNote}` : ""}</p>
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-black capitalize ${TONE[e.status] ?? "bg-slate-100 text-slate-700"}`}>{e.status}</span>
+                    <span className={`rounded-full px-3 py-1 text-xs font-black capitalize ${TONE[e.status] ?? "bg-slate-100 text-slate-700"}`}>{e.status === "waitlisted" && e.waitlistPosition ? `waitlisted: ${e.waitlistPosition}${["th","st","nd","rd"][(e.waitlistPosition % 100 > 10 && e.waitlistPosition % 100 < 14) ? 0 : Math.min(e.waitlistPosition % 10, 4) % 4]} in line` : e.status}</span>
                     {["submitted", "waitlisted", "declined"].includes(e.status) && <button type="button" onClick={() => withdraw(e.entryId)} className="rounded-xl border-2 border-slate-200 px-3 py-1.5 text-xs font-black text-slate-700">Withdraw</button>}
                   </li>
                 ))}
