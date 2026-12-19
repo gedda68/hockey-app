@@ -13,7 +13,7 @@ import { getDatabase } from "@/lib/mongodb";
 import { getSession } from "@/lib/auth/session";
 import { requireAnyPermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { clubAssociationId } from "@/lib/rosters/associationRosterDivisions";
-import { ENTRIES, WINDOWS, cleanEntry, submitEntry, windowOpen, withdrawEntry } from "@/lib/teamEntries";
+import { ENTRIES, WINDOWS, cleanEntry, submitEntry, waitlistPositions, windowOpen, withdrawEntry } from "@/lib/teamEntries";
 
 const PERMS = ["team.edit", "team.create"] as const;
 
@@ -46,7 +46,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       return { seasonCompetitionId: String(w.seasonCompetitionId), name: String(sc?.name ?? w.seasonCompetitionId), closesAt: w.closesAt ?? null, entryFeeCents: Number(w.entryFeeCents ?? 0), note: String(w.note ?? ""), divisions };
     });
     const entries = await db.collection(ENTRIES).find({ clubId: c.clubId }, { projection: { _id: 0 } }).sort({ submittedAt: -1 }).limit(200).toArray();
-    return NextResponse.json({ open, teams: teams.map((t) => ({ teamId: String(t.teamId), name: String(t.displayName || t.name || t.teamId) })), entries });
+    // A club only learns its own place in the queue, never who else is on it.
+    const scIds = [...new Set(entries.filter((e) => e.status === "waitlisted").map((e) => String(e.seasonCompetitionId)))];
+    const queue = scIds.length ? await db.collection(ENTRIES).find({ seasonCompetitionId: { $in: scIds }, status: "waitlisted" }, { projection: { entryId: 1, seasonCompetitionId: 1, divisionId: 1, status: 1, decidedAt: 1, submittedAt: 1 } }).limit(1000).toArray() : [];
+    const place = waitlistPositions(queue);
+    return NextResponse.json({ open, teams: teams.map((t) => ({ teamId: String(t.teamId), name: String(t.displayName || t.name || t.teamId) })), entries: entries.map((e) => (e.status === "waitlisted" ? { ...e, waitlistPosition: place.get(String(e.entryId)) ?? null } : e)) });
   } catch (e) {
     console.error("team-entries GET error:", e);
     return NextResponse.json({ error: "Failed to load" }, { status: 500 });
