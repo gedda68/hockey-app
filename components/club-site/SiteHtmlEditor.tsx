@@ -3,6 +3,7 @@
 // Rich-text editor for club website pages: headings, bold/italic/underline, lists, alignment, colour, links, tables,
 // images (uploaded) and documents (uploaded, inserted as download links). The server sanitises whatever is saved.
 
+import { askText } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { mapHtml } from "@/lib/public/mapEmbed";
@@ -151,14 +152,14 @@ export default function SiteHtmlEditor({ value, onChange, imageCategory, minHeig
     dlg.el.replaceWith(document.createTextNode(dlg.el.textContent ?? ""));
     emit(); setDlg(null);
   };
-  const video = () => {
-    const url = window.prompt("Video address: a YouTube or Vimeo link, or a direct https link to an .mp4/.webm file");
+  const video = async () => {
+    const url = (await askText("Video address: a YouTube or Vimeo link, or a direct https link to an .mp4/.webm file"));
     if (!url) return;
     const html = videoHtml(url);
     if (html) exec("insertHTML", html); else toast.error("Use an https YouTube or Vimeo link, or a direct .mp4/.webm link");
   };
-  const map = () => {
-    const a = window.prompt("Address or place name (e.g. Commercial Hockey Club, Brisbane), or paste a Google Maps link / embed code");
+  const map = async () => {
+    const a = (await askText("Address or place name (e.g. Commercial Hockey Club, Brisbane), or paste a Google Maps link / embed code"));
     if (!a) return;
     const html = mapHtml(a);
     if (html) exec("insertHTML", html); else toast.error("Type an address or place name, or paste a Google Maps link");

@@ -2,6 +2,7 @@
 
 // Volunteer roster: create canteen, scoring and ground set-up shifts, see who's on, fill gaps.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2 } from "lucide-react";
@@ -141,7 +142,7 @@ export default function VolunteerShiftsPage() {
                       <p className="text-xs font-semibold text-slate-500">{[s.location, s.notes].filter(Boolean).join(" · ")}</p>
                     </div>
                     <span className={`rounded-full px-3 py-1 text-xs font-black ${s.full ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{s.filled} / {s.slots}{s.needCover ? ` · ${s.needCover} need cover` : ""}</span>
-                    <button type="button" title="Cancel this shift" onClick={() => window.confirm("Cancel this shift? Its volunteers will no longer be on it.") && act(() => call(`/api/admin/volunteer-shifts/${s.shiftId}`, "DELETE"), "Shift cancelled")} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={16} /></button>
+                    <button type="button" title="Cancel this shift" onClick={async () => (await askConfirm("Cancel this shift? Its volunteers will no longer be on it.")) && act(() => call(`/api/admin/volunteer-shifts/${s.shiftId}`, "DELETE"), "Shift cancelled")} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={16} /></button>
                   </div>
                   {s.people.length > 0 && (
                     <ul className="flex flex-wrap gap-2">

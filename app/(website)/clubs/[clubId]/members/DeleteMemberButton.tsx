@@ -1,5 +1,6 @@
 "use client"; // This allows the onClick handler
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -18,7 +19,7 @@ export default function DeleteMemberButton({
   const router = useRouter();
 
   const handleDelete = async () => {
-    if (confirm(`Are you sure you want to delete ${memberName}?`)) {
+    if ((await askConfirm(`Are you sure you want to delete ${memberName}?`))) {
       try {
         const res = await fetch(`/api/clubs/${clubId}/members/${memberId}`, {
           method: "DELETE",

@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import { Plus, Trash2, Save, RefreshCw, ArrowUp, ArrowDown } from "lucide-react";
 import { toast } from "sonner";
@@ -84,18 +85,18 @@ export default function FeeCategoriesClient() {
     }
   };
 
-  const removeCategory = (category: string) => {
-    if (confirm(`Remove category "${category}"?`)) {
+  const removeCategory = async (category: string) => {
+    if ((await askConfirm(`Remove category "${category}"?`))) {
       setCategories(categories.filter(c => c !== category));
       toast.success("Category removed");
     }
   };
 
-  const resetToDefaults = () => {
+  const resetToDefaults = async () => {
     if (
-      confirm(
+      (await askConfirm(
         "Reset to default categories? This will replace all current categories."
-      )
+      ))
     ) {
       setCategories(DEFAULT_CATEGORIES);
       toast.success("Reset to default categories");

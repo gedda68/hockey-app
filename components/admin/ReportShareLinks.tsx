@@ -1,6 +1,7 @@
 "use client";
 
 // Private view-only links to saved reports: make one with an expiry, copy or email it, switch it off.
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SHAREABLE } from "@/lib/insights/shareKinds";
@@ -40,7 +41,7 @@ export default function ReportShareLinks({ base, snaps }: { base: string; snaps:
     finally { setBusy(false); }
   }
   async function revoke(id: string) {
-    if (!window.confirm("Switch this link off? Anyone who has it will no longer be able to open the report.")) return;
+    if (!(await askConfirm("Switch this link off? Anyone who has it will no longer be able to open the report."))) return;
     const r = await fetch(`${base}/share?shareId=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" });
     if (r.ok) { toast.success("Link switched off"); if (fresh) setFresh(null); await load(); } else toast.error("Couldn't switch it off");
   }

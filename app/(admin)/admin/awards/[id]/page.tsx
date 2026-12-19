@@ -2,6 +2,7 @@
 
 // One season's awards: open nominations, read who was nominated and why, choose winners, announce.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { use, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -24,7 +25,7 @@ export default function AwardProgramPage({ params }: { params: Promise<{ id: str
   useEffect(() => { void load(); }, [load]);
 
   const patch = async (body: Record<string, unknown>, ok: string, confirmText?: string) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await askConfirm(confirmText))) return;
     setBusy(true);
     try {
       const r = await fetch(`/api/admin/award-programs/${id}`, { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

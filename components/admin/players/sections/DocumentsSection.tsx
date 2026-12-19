@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import { useState } from "react";
 import { BaseSectionProps, PlayerDocument } from "@/types/player.types";
@@ -124,8 +125,8 @@ export default function DocumentsSection({
     onChange("documents", [...documents, newDoc]);
   };
 
-  const removeDocument = (id: string) => {
-    if (confirm("Are you sure you want to remove this document?")) {
+  const removeDocument = async (id: string) => {
+    if ((await askConfirm("Are you sure you want to remove this document?"))) {
       onChange(
         "documents",
         documents.filter((d) => d.id !== id),
@@ -198,8 +199,8 @@ export default function DocumentsSection({
     input.click();
   };
 
-  const deleteFile = (docId: string) => {
-    if (confirm("Delete this file? You can upload a new one.")) {
+  const deleteFile = async (docId: string) => {
+    if ((await askConfirm("Delete this file? You can upload a new one."))) {
       updateDocument(docId, {
         url: "",
         name: "",

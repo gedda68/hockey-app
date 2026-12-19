@@ -3,6 +3,7 @@
 // Competition vote leaderboard: each team's own 3-2-1 votes plus the umpires' and officials' votes, added up for every
 // player in the competition. The top of the table is the player of the season.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -35,7 +36,7 @@ export default function CompetitionVotesPage() {
   useEffect(() => { void load(); }, [load]);
 
   const post = async (body: Record<string, unknown>, ok: string, confirmText?: string) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await askConfirm(confirmText))) return;
     setBusy(true);
     try {
       const r = await fetch("/api/admin/competition-votes", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasonCompetitionId: id, ...body }) });

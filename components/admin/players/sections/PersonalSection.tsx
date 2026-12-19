@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import FormField from "../shared/FormField";
@@ -579,8 +580,8 @@ export default function PersonalSection({
   };
 
   // Unlink from member
-  const handleUnlink = () => {
-    if (confirm("Are you sure you want to unlink from the member record?")) {
+  const handleUnlink = async () => {
+    if ((await askConfirm("Are you sure you want to unlink from the member record?"))) {
       onChange("linkedMemberId", null);
       setLinkedMemberId(null);
       setAutoFillComplete(false);

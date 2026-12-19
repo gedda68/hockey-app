@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -96,7 +97,7 @@ export function AssociationCoaClient({ associationId }: { associationId: string 
   }
 
   async function deactivateAccount(accountId: string) {
-    if (!window.confirm("Deactivate this account? It stops being used for new entries.")) return;
+    if (!(await askConfirm("Deactivate this account? It stops being used for new entries."))) return;
     try {
       const res = await fetch(
         `/api/admin/associations/${encodeURIComponent(associationId)}/finance/accounts/${encodeURIComponent(accountId)}`,
@@ -142,7 +143,7 @@ export function AssociationCoaClient({ associationId }: { associationId: string 
   }
 
   async function deactivateCostCentre(costCentreId: string) {
-    if (!window.confirm("Deactivate this cost centre? It stops being used for new entries.")) return;
+    if (!(await askConfirm("Deactivate this cost centre? It stops being used for new entries."))) return;
     try {
       const res = await fetch(
         `/api/admin/associations/${encodeURIComponent(associationId)}/finance/cost-centres/${encodeURIComponent(costCentreId)}`,

@@ -3,6 +3,7 @@
 // app/admin/tournaments/page.tsx
 // Representative Tournament / Competition management
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import { addId, parseIds, removeId } from "@/lib/tournaments/idList";
 import PointsSystemEditor from "@/components/admin/PointsSystemEditor";
@@ -1911,7 +1912,7 @@ export default function TournamentsPage() {
   }, [fetchTournaments]);
 
   async function handleDelete(tournament: Tournament) {
-    if (!confirm(`Delete "${tournament.title}"?`)) return;
+    if (!(await askConfirm(`Delete "${tournament.title}"?`))) return;
     const res = await fetch(
       `/api/admin/tournaments/${tournament._id ?? tournament.tournamentId}`,
       { method: "DELETE" },

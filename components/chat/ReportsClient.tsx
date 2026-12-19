@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -46,7 +47,7 @@ export default function ReportsClient() {
           {r.reason && <p className="mt-2 text-sm text-slate-700">Reason given: {r.reason}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => act(r.reportId, "remove")} className="min-h-11 rounded-xl bg-slate-900 px-3 text-sm font-black text-white">Remove message</button>
-            <button type="button" onClick={() => { if (confirm("Remove this message and take the sender out of the chat?")) void act(r.reportId, "remove-person"); }} className="min-h-11 rounded-xl border border-red-200 px-3 text-sm font-black text-red-700">Remove message and person</button>
+            <button type="button" onClick={async () => { if ((await askConfirm("Remove this message and take the sender out of the chat?"))) void act(r.reportId, "remove-person"); }} className="min-h-11 rounded-xl border border-red-200 px-3 text-sm font-black text-red-700">Remove message and person</button>
             <button type="button" onClick={() => act(r.reportId, "dismiss")} className="min-h-11 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700">Dismiss</button>
           </div>
         </article>

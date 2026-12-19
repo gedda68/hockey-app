@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -126,9 +127,9 @@ export default function TeamDetailView({
     if (!team) return;
 
     if (
-      !confirm(
+      !(await askConfirm(
         `Are you sure you want to delete ${team.name}? This action cannot be undone.`
-      )
+      ))
     ) {
       return;
     }

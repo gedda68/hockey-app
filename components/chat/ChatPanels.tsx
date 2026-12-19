@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -115,7 +116,7 @@ export function MembersPanel({ groupId, name, onClose, onLeft }: { groupId: stri
               <button type="button" className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold" onClick={async () => { if (await call(`${base}/members/${encodeURIComponent(m.memberId)}`, "PATCH", { role: m.role === "moderator" ? "member" : "moderator" })) load(); }}>{m.role === "moderator" ? "Remove admin" : "Make admin"}</button>
             )}
             {canManage && !m.mine && (
-              <button type="button" className="rounded-lg border border-red-200 px-2 py-1 text-xs font-bold text-red-700" onClick={async () => { if (confirm(`Remove ${m.name} from this chat?`) && await call(`${base}/members/${encodeURIComponent(m.memberId)}`, "DELETE", undefined, "Removed")) load(); }}>Remove</button>
+              <button type="button" className="rounded-lg border border-red-200 px-2 py-1 text-xs font-bold text-red-700" onClick={async () => { if ((await askConfirm(`Remove ${m.name} from this chat?`)) && await call(`${base}/members/${encodeURIComponent(m.memberId)}`, "DELETE", undefined, "Removed")) load(); }}>Remove</button>
             )}
           </li>
         ))}
@@ -137,7 +138,7 @@ export function MembersPanel({ groupId, name, onClose, onLeft }: { groupId: stri
           )}
         </div>
       )}
-      <button type="button" className={`${btn} mt-3 w-full border border-red-200 text-red-700`} onClick={async () => { const me = data.members.find((m) => m.mine); if (me && confirm("Leave this chat?") && await call(`${base}/members/${encodeURIComponent(me.memberId)}`, "DELETE", undefined, "You left the chat")) onLeft(); }}>Leave chat</button>
+      <button type="button" className={`${btn} mt-3 w-full border border-red-200 text-red-700`} onClick={async () => { const me = data.members.find((m) => m.mine); if (me && (await askConfirm("Leave this chat?")) && await call(`${base}/members/${encodeURIComponent(me.memberId)}`, "DELETE", undefined, "You left the chat")) onLeft(); }}>Leave chat</button>
     </div>
   );
 }

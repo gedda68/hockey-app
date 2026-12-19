@@ -3,6 +3,7 @@
 // Run team entries for the association's competitions: open or close entries with a closing date and entry fee, then
 // approve, decline or waitlist each club's entry. Approving places the team in its division and invoices the club.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { use, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -66,7 +67,7 @@ export default function EntriesPage({ params }: { params: Promise<{ associationI
   const bulk = async (decision: "approve" | "decline" | "waitlist") => {
     if (!picked.length) return;
     if (decision !== "approve" && !(reason.bulk ?? "").trim()) { toast.error("Add a reason first"); return; }
-    if (!window.confirm(`${decision === "approve" ? "Approve" : decision === "decline" ? "Decline" : "Waitlist"} ${picked.length} entries?${decision === "approve" ? " Each team is placed and its club invoiced." : ""}`)) return;
+    if (!(await askConfirm(`${decision === "approve" ? "Approve" : decision === "decline" ? "Decline" : "Waitlist"} ${picked.length} entries?${decision === "approve" ? " Each team is placed and its club invoiced." : ""}`))) return;
     setBusy("bulk");
     try {
       const r = await call(`${base}/team-entries`, { method: "PATCH", body: JSON.stringify({ entryIds: picked, decision, note: reason.bulk ?? "" }) });

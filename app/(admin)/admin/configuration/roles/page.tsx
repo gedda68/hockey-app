@@ -3,6 +3,7 @@
 // Roles & access: the club's (or association's) own roles matrix. Starts from the standard list; change what each
 // role can see and do, add roles of your own, or retire ones you don't use. Appointments, terms and approvals use this.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -180,7 +181,7 @@ function Roles() {
                           {r.changedAreas.length > 0 && !r.custom && <button className="mr-2 text-slate-600 underline" onClick={() => send({ action: "reset", roleKey: r.key }, "Back to the standard access")}>Reset</button>}
                           {r.retired ? <button className="text-emerald-700 underline" onClick={() => send({ action: "restore", roleKey: r.key }, "Role restored")}>Restore</button>
                             : <button className="text-red-700 underline" onClick={() => send({ action: "retire", roleKey: r.key }, "Role retired")}>Retire</button>}
-                          {r.custom && <button className="ml-2 text-red-700 underline" onClick={() => { if (confirm(`Delete ${r.name}? Only do this if nobody holds it.`)) void send({ action: "remove", roleKey: r.key }, "Role deleted"); }}>Delete</button>}
+                          {r.custom && <button className="ml-2 text-red-700 underline" onClick={async () => { if ((await askConfirm(`Delete ${r.name}? Only do this if nobody holds it.`))) void send({ action: "remove", roleKey: r.key }, "Role deleted"); }}>Delete</button>}
                         </td>
                       </tr>
                     ))}

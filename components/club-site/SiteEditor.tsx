@@ -4,6 +4,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ExternalLink, ImagePlus, Plus, Trash2 } from "lucide-react";
@@ -99,7 +100,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
   const links = config.links ?? [];
   const setLinks = (next: MenuLink[]) => setConfig((c) => ({ ...c, links: next }));
   const removePage = async (p: PageRow) => {
-    if (!data || !window.confirm(p.kind === "custom" ? `Delete “${p.title}”? Its menu item goes too.` : "Remove your text and go back to the standard content?")) return;
+    if (!data || !(await askConfirm(p.kind === "custom" ? `Delete “${p.title}”? Its menu item goes too.` : "Remove your text and go back to the standard content?"))) return;
     const res = await fetch(`/api/admin/club-site/pages/${encodeURIComponent(p.pageId)}?clubId=${encodeURIComponent(data.club.id)}&ownerType=${ownerType}`, { method: "DELETE" });
     if (res.ok) { toast.success("Removed"); setEditing(null); await load(); } else toast.error("Couldn’t remove it");
   };
@@ -290,7 +291,7 @@ export default function SiteEditor({ ownerType, id, backHref, siteUrl }: { owner
                 <label className="text-xs font-bold text-slate-600">Button name<input className={`${input} mt-1 w-56`} value={editing.sections[sec].label} maxLength={MAX_LABEL} onChange={(e) => setEditing({ ...editing, sections: editing.sections.map((s, i) => (i === sec ? { ...s, label: e.target.value } : s)) })} /></label>
                 <button type="button" disabled={sec === 0} className="rounded-lg px-3 py-2 text-xs font-bold ring-1 ring-slate-300 disabled:opacity-40" onClick={() => { const a = [...editing.sections]; [a[sec - 1], a[sec]] = [a[sec], a[sec - 1]]; setEditing({ ...editing, sections: a }); setSec(sec - 1); }}>← Move left</button>
                 <button type="button" disabled={sec === editing.sections.length - 1} className="rounded-lg px-3 py-2 text-xs font-bold ring-1 ring-slate-300 disabled:opacity-40" onClick={() => { const a = [...editing.sections]; [a[sec + 1], a[sec]] = [a[sec], a[sec + 1]]; setEditing({ ...editing, sections: a }); setSec(sec + 1); }}>Move right →</button>
-                <button type="button" className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50" onClick={() => { if (window.confirm(`Remove the “${editing.sections[sec].label}” button and its content?`)) { setEditing({ ...editing, sections: editing.sections.filter((_, i) => i !== sec) }); setSec(-1); } }}><Trash2 size={13} /> Remove button</button>
+                <button type="button" className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50" onClick={async () => { if ((await askConfirm(`Remove the “${editing.sections[sec].label}” button and its content?`))) { setEditing({ ...editing, sections: editing.sections.filter((_, i) => i !== sec) }); setSec(-1); } }}><Trash2 size={13} /> Remove button</button>
               </div>
             )}
           </div>

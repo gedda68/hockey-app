@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -145,7 +146,7 @@ export default function ClubsList() {
     const msg = next
       ? `Reactivate ${club.name}? It will appear in the association again.`
       : `Deactivate ${club.name}? Its history is kept, but it will no longer appear in the association's clubs, menus or pickers.`;
-    if (!window.confirm(msg)) return;
+    if (!(await askConfirm(msg))) return;
     const res = await fetch(`/api/admin/clubs/${encodeURIComponent(club.slug || club.id)}/status`, {
       method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active: next }),
     });

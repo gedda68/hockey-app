@@ -1,6 +1,7 @@
 // Which technical roles a competition or tournament needs, who has been appointed from the pool of participating associations, and who is keen.
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -73,7 +74,7 @@ export default function TechnicalPositionsPanel({ seasonCompetitionId, canEdit =
             <p className="text-sm font-black text-slate-800">{label(p.roleKey)} <span className="text-xs font-semibold text-slate-500">{p.filled} of {p.required} filled</span></p>
             {d.appointments.filter((a) => a.roleKey === p.roleKey && a.status !== "declined").map((a) => (
               <p key={a.appointmentId} className="flex items-center gap-2 text-xs font-semibold text-slate-600">{a.displayName} · {a.status}
-                {canEdit && <button disabled={busy} className="text-red-600" onClick={() => { if (window.confirm(`Remove ${a.displayName} as ${label(p.roleKey)}?`)) void send({ method: "DELETE" }, `${base}?appointmentId=${encodeURIComponent(a.appointmentId)}`, "Removed"); }}>Remove</button>}
+                {canEdit && <button disabled={busy} className="text-red-600" onClick={async () => { if ((await askConfirm(`Remove ${a.displayName} as ${label(p.roleKey)}?`))) void send({ method: "DELETE" }, `${base}?appointmentId=${encodeURIComponent(a.appointmentId)}`, "Removed"); }}>Remove</button>}
               </p>
             ))}
             {keen.length > 0 && <p className="text-xs font-semibold text-teal-700">Keen: {keen.map((k) => k.name).join(", ")}</p>}

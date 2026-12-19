@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import { Plus, Edit, Trash2, Eye, EyeOff } from "lucide-react";
 import { NewsItem } from "@/types/news";
@@ -55,7 +56,7 @@ export default function AdminNewsPage() {
   }, []);
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this news item?")) return;
+    if (!(await askConfirm("Are you sure you want to delete this news item?"))) return;
 
     try {
       const res = await fetch(`/api/admin/news/${id}`, {

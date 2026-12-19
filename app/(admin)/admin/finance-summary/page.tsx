@@ -2,6 +2,7 @@
 
 // Treasurer's summary: what's billed, collected and owed; who owes; payment plans; family discounts and terms.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -122,7 +123,7 @@ export default function FinanceSummaryPage() {
                     <div className="space-y-3">
                       <p className="text-sm font-medium text-slate-600">Asked for {p.proposal.count} {FREQUENCY_LABELS[p.proposal.frequency].toLowerCase()} instalments.{p.proposal.note ? ` "${p.proposal.note}"` : ""}</p>
                       <PlanForm defaults={p.proposal} today={data.today} label="Approve plan" onSubmit={(v) => run(() => call("/api/admin/fee-plans", "POST", { action: "approve", planId: p.planId, ...v }), "Plan approved")} />
-                      <button type="button" onClick={() => window.confirm("Decline this request?") && run(() => call("/api/admin/fee-plans", "POST", { action: "decline", planId: p.planId }), "Declined")} className="text-xs font-black text-red-700 underline">Decline</button>
+                      <button type="button" onClick={async () => (await askConfirm("Decline this request?")) && run(() => call("/api/admin/fee-plans", "POST", { action: "decline", planId: p.planId }), "Declined")} className="text-xs font-black text-red-700 underline">Decline</button>
                     </div>
                   )}
                   {p.instalments.length > 0 && (
@@ -146,7 +147,7 @@ export default function FinanceSummaryPage() {
                     <div className="flex flex-wrap items-center gap-3">
                       <label className="text-xs font-black uppercase text-slate-500">Received by</label>
                       <select className="rounded-lg border-2 border-slate-200 px-2 py-1 text-xs font-bold" value={method} onChange={(e) => setMethod(e.target.value)}>{["bank transfer", "cash", "card", "cheque", "other"].map((m) => <option key={m}>{m}</option>)}</select>
-                      <button type="button" onClick={() => window.confirm("Cancel this plan? What has been paid stays recorded, and the rest goes back to normal fees.") && run(() => call("/api/admin/fee-plans", "POST", { action: "cancel", planId: p.planId }), "Plan cancelled")} className="ml-auto text-xs font-black text-red-700 underline">Cancel plan</button>
+                      <button type="button" onClick={async () => (await askConfirm("Cancel this plan? What has been paid stays recorded, and the rest goes back to normal fees.")) && run(() => call("/api/admin/fee-plans", "POST", { action: "cancel", planId: p.planId }), "Plan cancelled")} className="ml-auto text-xs font-black text-red-700 underline">Cancel plan</button>
                     </div>
                   )}
                 </div>
@@ -172,7 +173,7 @@ export default function FinanceSummaryPage() {
                   {disc.discounts.length === 0 ? <p className="text-sm font-semibold text-slate-600">No unpaid fees qualify for a family discount right now.</p> : (
                     <>
                       <ul className="space-y-1 text-sm font-semibold text-slate-700">{disc.discounts.map((d) => <li key={d.memberId}>{d.name}: {money(d.discountCents)} off ({d.percent}%, family member {d.rank})</li>)}</ul>
-                      <button type="button" onClick={() => window.confirm(`Take ${money(disc.discounts.reduce((s, d) => s + d.discountCents, 0))} off ${disc.discounts.length} unpaid fees? Members will see a "Family discount" line.`) && run(async () => { await call("/api/admin/family-discounts", "POST", { apply: true }); setDisc(null); }, "Discounts applied")} className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-black text-white">Apply {disc.discounts.length} discounts</button>
+                      <button type="button" onClick={async () => (await askConfirm(`Take ${money(disc.discounts.reduce((s, d) => s + d.discountCents, 0))} off ${disc.discounts.length} unpaid fees? Members will see a "Family discount" line.`)) && run(async () => { await call("/api/admin/family-discounts", "POST", { apply: true }); setDisc(null); }, "Discounts applied")} className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-black text-white">Apply {disc.discounts.length} discounts</button>
                     </>
                   )}
                 </div>

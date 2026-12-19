@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -316,7 +317,7 @@ export default function MembersList({ clubId }: MembersListProps) {
   }, [searchQuery, members, configItems, statusFilter]);
 
   const handleDelete = async (memberId: string) => {
-    if (!confirm("Are you sure you want to delete this member?")) {
+    if (!(await askConfirm("Are you sure you want to delete this member?"))) {
       return;
     }
 

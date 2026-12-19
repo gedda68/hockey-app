@@ -4,6 +4,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState } from "react";
 import { toast } from "sonner";
 import { HeartPulse, Plus, Pencil, Trash2, Loader2, Lock } from "lucide-react";
@@ -41,7 +42,7 @@ export default function MedicalConditionsCard({ items, locked, onChanged }: { it
   };
 
   const remove = async (id: string) => {
-    if (!window.confirm("Remove this medical item?")) return;
+    if (!(await askConfirm("Remove this medical item?"))) return;
     setSaving(true);
     try {
       const r = await fetch(`/api/member/my-profile/medical-items?id=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" });

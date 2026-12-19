@@ -1,6 +1,7 @@
 "use client";
 // Player draft, association side: rules, window, ranking, order and lottery, running the draft, trades, late arrivals, contracts.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { use, useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 
@@ -198,7 +199,7 @@ export default function DraftPage({ params }: { params: Promise<{ associationId:
               {(d.contracts as Doc[]).map((c) => (
                 <li key={c.contractId} className="flex flex-wrap items-center gap-2 py-1.5">
                   <span className="font-bold">{c.name}</span><span className="text-slate-600">{c.clubName} · {c.seasonsPlayed.length} of {c.seasonsRequired} seasons played</span>
-                  <button className={ghost} onClick={() => window.confirm("Release this player? They go back into the next draft.") && act({ action: "release", contractId: c.contractId }, "Released. They'll be in the next draft.")}>Release</button>
+                  <button className={ghost} onClick={async () => (await askConfirm("Release this player? They go back into the next draft.")) && act({ action: "release", contractId: c.contractId }, "Released. They'll be in the next draft.")}>Release</button>
                 </li>))}
             </ul>
           </section>)}

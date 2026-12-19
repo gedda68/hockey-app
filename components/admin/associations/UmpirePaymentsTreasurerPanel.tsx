@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Plus, Trash2, RefreshCw, Download } from "lucide-react";
@@ -396,7 +397,7 @@ export default function UmpirePaymentsTreasurerPanel({
         const dry = await post(false);
         if (!dry.changes.length) { toast.success("Every pending line already matches the officials' current levels"); return; }
         const net = dry.changes.reduce((s, c) => s + c.toCents - c.fromCents, 0) / 100;
-        if (!window.confirm(`Re-price ${dry.changes.length} pending line(s) to the officials' current levels? Net change: ${net >= 0 ? "+" : "-"}$${Math.abs(net).toFixed(2)}. Approved, paid and hand-edited lines are not touched.`)) return;
+        if (!(await askConfirm(`Re-price ${dry.changes.length} pending line(s) to the officials' current levels? Net change: ${net >= 0 ? "+" : "-"}$${Math.abs(net).toFixed(2)}. Approved, paid and hand-edited lines are not touched.`))) return;
         await post(true);
         toast.success(`${dry.changes.length} line(s) re-priced`);
         await loadLines();
@@ -406,8 +407,8 @@ export default function UmpirePaymentsTreasurerPanel({
     });
   }
 
-  function deletePendingLine(paymentLineId: string) {
-    if (!window.confirm("Delete this pending payment line? This can't be undone.")) return;
+  async function deletePendingLine(paymentLineId: string) {
+    if (!(await askConfirm("Delete this pending payment line? This can't be undone."))) return;
     startTransition(async () => {
       const res = await fetch(
         `${base}/umpire-payment-lines?paymentLineId=${encodeURIComponent(paymentLineId)}`,

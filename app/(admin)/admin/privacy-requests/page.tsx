@@ -4,6 +4,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -155,7 +156,7 @@ export default function PrivacyRequestsPage() {
                       </>
                     )}
                     {detail.identityVerified && detail.type === "erasure" && detail.status === "in_progress" && <button className={`${btn} bg-amber-100 text-amber-900`} onClick={() => act(r.requestId, "prepare_erasure")}>Prepare erasure for a second administrator</button>}
-                    {detail.type === "erasure" && detail.status === "awaiting_approval" && canApprove && <button className={`${btn} bg-red-100 text-red-800`} onClick={() => { if (confirm("This permanently erases or de-identifies the person's information. Continue?")) act(r.requestId, "approve_erasure", { note: f.apnote }); }}>Approve and erase</button>}
+                    {detail.type === "erasure" && detail.status === "awaiting_approval" && canApprove && <button className={`${btn} bg-red-100 text-red-800`} onClick={async () => { if ((await askConfirm("This permanently erases or de-identifies the person's information. Continue?"))) act(r.requestId, "approve_erasure", { note: f.apnote }); }}>Approve and erase</button>}
                     {detail.identityVerified && detail.type !== "erasure" && (
                       <div className="flex flex-wrap items-end gap-2">
                         <input className={`${input} max-w-md`} placeholder="What was done" value={f.done ?? ""} onChange={(e) => set("done", e.target.value)} />

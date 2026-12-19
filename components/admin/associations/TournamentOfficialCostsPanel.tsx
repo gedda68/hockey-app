@@ -1,6 +1,7 @@
 // What this association pays for its own officials at tournaments: edit the claims, approve, mark paid, and choose how the cost is covered.
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -78,7 +79,7 @@ export default function TournamentOfficialCostsPanel({ associationId }: { associ
                         {l.status === "paid" ? <span className="font-black text-teal-700">Paid</span> : (
                           <>
                             {l.status === "pending" && <button disabled={busy} className="mr-2 font-black text-teal-700 underline" onClick={() => void call("PATCH", { payId: l.payId, action: "approve" }, "Approved")}>Approve</button>}
-                            <button disabled={busy} className="font-black text-teal-700 underline" onClick={() => { if (window.confirm(`Mark ${l.displayName} paid, ${money(l.totalCents)}? This records an expense in your books.`)) void call("PATCH", { payId: l.payId, action: "paid" }, "Marked paid and recorded"); }}>Mark paid</button>
+                            <button disabled={busy} className="font-black text-teal-700 underline" onClick={async () => { if ((await askConfirm(`Mark ${l.displayName} paid, ${money(l.totalCents)}? This records an expense in your books.`))) void call("PATCH", { payId: l.payId, action: "paid" }, "Marked paid and recorded"); }}>Mark paid</button>
                           </>
                         )}
                       </td>

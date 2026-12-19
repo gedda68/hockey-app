@@ -2,6 +2,7 @@
 // app/admin/fees/page.tsx
 // Representative Fee Management — bulk view, record payments, send reminders
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect, useCallback } from "react";
 import {
   DollarSign,
@@ -439,7 +440,7 @@ export default function FeesPage() {
   }
 
   async function quickWaive(fee: EnrichedFeeRecord) {
-    if (!confirm(`Waive $${fee.amount.toFixed(2)} for ${fee.playerName}?`)) return;
+    if (!(await askConfirm(`Waive $${fee.amount.toFixed(2)} for ${fee.playerName}?`))) return;
     try {
       await patchFee(fee.memberId, fee.feeId, { status: "waived" });
       fetchFees();
@@ -479,7 +480,7 @@ export default function FeesPage() {
   async function bulkMarkPaid() {
     const targets = filteredFees.filter((f) => selected.has(selKey(f)));
     if (targets.length === 0) return;
-    if (!confirm(`Mark ${targets.length} fee(s) as paid (Cash)?`)) return;
+    if (!(await askConfirm(`Mark ${targets.length} fee(s) as paid (Cash)?`))) return;
     const today = new Date().toISOString().split("T")[0];
     await Promise.all(targets.map((f) => patchFee(f.memberId, f.feeId, { status: "paid", paymentMethod: "cash", paidDate: today })));
     fetchFees();

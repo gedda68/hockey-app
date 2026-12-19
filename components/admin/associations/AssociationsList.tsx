@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect, useCallback } from "react";
 import {
   Building2,
@@ -185,11 +186,11 @@ export default function AssociationsList() {
     const send = (cascade: boolean) => fetch(`/api/admin/associations/${assoc.associationId}/status`, {
       method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active: next, cascade }),
     });
-    if (!window.confirm(next ? `Reactivate ${assoc.name}?` : `Deactivate ${assoc.name}? Its history is kept, but it will no longer appear on the site.`)) return;
+    if (!(await askConfirm(next ? `Reactivate ${assoc.name}?` : `Deactivate ${assoc.name}? Its history is kept, but it will no longer appear on the site.`))) return;
     let res = await send(false);
     let data = (await res.json().catch(() => ({}))) as { error?: string; activeAssociations?: number; activeClubs?: number };
     if (res.status === 409) {
-      if (!window.confirm(`${assoc.name} still has ${data.activeClubs ?? 0} active club(s) and ${data.activeAssociations ?? 0} active child association(s). Deactivate those as well?`)) return;
+      if (!(await askConfirm(`${assoc.name} still has ${data.activeClubs ?? 0} active club(s) and ${data.activeAssociations ?? 0} active child association(s). Deactivate those as well?`))) return;
       res = await send(true);
       data = (await res.json().catch(() => ({}))) as typeof data;
     }

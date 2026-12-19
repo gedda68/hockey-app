@@ -13,6 +13,7 @@
  *   5. Members see their itemised portion on their My Fees dashboard.
  */
 
+import { askText } from "@/lib/ui/dialogs";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { toast } from "sonner";
@@ -383,7 +384,7 @@ function EntryDetailPanel({
         const err = await res.json().catch(() => ({}));
         if (err.code === "reason_required") {
           // After the player list is due, a change needs a reasonable reason.
-          const reason = window.prompt("The player list was due. Why are the players changing?");
+          const reason = (await askText("The player list was due. Why are the players changing?"));
           if (!reason?.trim()) throw new Error("A reason is needed to change players now.");
           res = await send(reason.trim());
           if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Save failed");

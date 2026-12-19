@@ -4,6 +4,7 @@
 
 "use client";
 
+import { askText } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 import { ATTENDANCE, KINDS, KIND_LABEL, type Attendance, type SelEvent, type Summary } from "@/lib/selection/events";
@@ -95,7 +96,7 @@ export default function SelectionEventsPage() {
                       <p className="text-xs font-semibold text-slate-500">{when(ev.startsAt)}{ev.venue ? ` · ${ev.venue}` : ""}{ev.status === "cancelled" ? " · CANCELLED" : ""}</p>
                     </div>
                     {data.canManage && ev.status !== "cancelled" && (
-                      <button className="text-xs font-black uppercase text-red-700" onClick={() => { const r = prompt("Why is it cancelled? Nominees are told."); if (r) send(`/api/admin/selection-events/${ev.eventId}`, "PATCH", { action: "cancel", reason: r }, "Cancelled. Nominees have been told."); }}>Cancel session</button>
+                      <button className="text-xs font-black uppercase text-red-700" onClick={async () => { const r = (await askText("Why is it cancelled? Nominees are told.")); if (r) send(`/api/admin/selection-events/${ev.eventId}`, "PATCH", { action: "cancel", reason: r }, "Cancelled. Nominees have been told."); }}>Cancel session</button>
                     )}
                   </div>
                   {ev.status !== "cancelled" && started && (
@@ -109,8 +110,13 @@ export default function SelectionEventsPage() {
                           </select>
                         </div>
                       ))}
-                      <button className={btn} onClick={() => {
-                        const list = data.nominees.map((n) => ({ nominationId: n.nominationId, status: current(ev, n.nominationId), note: current(ev, n.nominationId) === "excused" && !data.covered[`${ev.eventId}:${n.nominationId}`] ? prompt(`Why is ${n.name} excused? (at least 10 characters)`) ?? "" : undefined })).filter((m) => m.status);
+                      <button className={btn} onClick={async () => {
+                        const list: { nominationId: string; status: string; note: string | undefined }[] = [];
+                        for (const n of data.nominees) {
+                          const status = current(ev, n.nominationId);
+                          if (!status) continue;
+                          list.push({ nominationId: n.nominationId, status, note: status === "excused" && !data.covered[`${ev.eventId}:${n.nominationId}`] ? (await askText(`Why is ${n.name} excused? (at least 10 characters)`)) ?? "" : undefined });
+                        }
                         if (list.length) send(`/api/admin/selection-events/${ev.eventId}`, "PATCH", { action: "attendance", marks: list }, "Attendance saved.");
                       }}>Save attendance</button>
                     </div>

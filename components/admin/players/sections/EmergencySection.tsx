@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import {
@@ -375,11 +376,11 @@ export default function EmergencySection({
     );
   };
 
-  const unlinkContact = (contactId: string) => {
+  const unlinkContact = async (contactId: string) => {
     if (
-      confirm(
+      (await askConfirm(
         "Unlink this contact from the member record? (This will not clear the contact details)",
-      )
+      ))
     ) {
       updateEmergencyContact(contactId, "linkedMemberId", "");
       console.log("🔓 Unlinked contact from member");
@@ -492,11 +493,11 @@ export default function EmergencySection({
     );
   };
 
-  const unlinkGuardian = (guardianId: string) => {
+  const unlinkGuardian = async (guardianId: string) => {
     if (
-      confirm(
+      (await askConfirm(
         "Unlink this guardian from the member record? (This will not clear the guardian details)",
-      )
+      ))
     ) {
       updateGuardian(guardianId, "linkedMemberId", "");
       console.log("🔓 Unlinked guardian from member");

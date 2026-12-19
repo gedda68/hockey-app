@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import ShareButton from "@/components/shared/ShareButton";
 import { motion, AnimatePresence } from "motion/react";
 import { sanitizeHtml } from "@/lib/utils/sanitize";
@@ -115,8 +116,8 @@ export default function EventModal({
                     {/* DELETE BUTTON */}
                     {onDelete && (
                       <button
-                        onClick={() => {
-                          if (confirm(`Delete "${event.name}"?`)) {
+                        onClick={async () => {
+                          if ((await askConfirm(`Delete "${event.name}"?`))) {
                             onDelete(event);
                             onClose();
                           }

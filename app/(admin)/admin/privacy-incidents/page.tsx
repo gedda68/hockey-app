@@ -4,6 +4,7 @@
 
 "use client";
 
+import { askText } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 import { DATA_TYPES, JURISDICTIONS, JURISDICTION_LABEL, KINDS, KIND_LABEL } from "@/lib/privacy/breach";
@@ -139,8 +140,8 @@ export default function PrivacyIncidentsPage() {
                       )}
                       {r.status === "assessed_notify" && (
                         <>
-                          {!r.regulator && <button className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`} onClick={() => { const a = prompt("Which authority was told? (OAIC, ICO…)"); if (a) act(r.incidentId, "record_regulator", { authority: a }); }}>Record regulator told</button>}
-                          {!r.individuals && <button className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`} onClick={() => { const m = prompt("How were people told? (email, letter…)"); const c = m ? prompt("How many people?") : null; if (m && c) act(r.incidentId, "record_individuals", { method: m, count: Number(c) }); }}>Record people told</button>}
+                          {!r.regulator && <button className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`} onClick={async () => { const a = (await askText("Which authority was told? (OAIC, ICO…)")); if (a) act(r.incidentId, "record_regulator", { authority: a }); }}>Record regulator told</button>}
+                          {!r.individuals && <button className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`} onClick={async () => { const m = (await askText("How were people told? (email, letter…)")); const c = m ? (await askText("How many people?")) : null; if (m && c) act(r.incidentId, "record_individuals", { method: m, count: Number(c) }); }}>Record people told</button>}
                           <button className={`${btn} bg-emerald-100 text-emerald-800`} onClick={() => act(r.incidentId, "close", { lessons: f.text })}>Close with lessons</button>
                         </>
                       )}

@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import {
   Plus,
@@ -90,18 +91,18 @@ export default function CommitteePositionsClient() {
     }
   };
 
-  const removePosition = (position: string) => {
-    if (confirm(`Remove position "${position}"?`)) {
+  const removePosition = async (position: string) => {
+    if ((await askConfirm(`Remove position "${position}"?`))) {
       setPositions(positions.filter((p) => p !== position));
       toast.success("Position removed");
     }
   };
 
-  const resetToDefaults = () => {
+  const resetToDefaults = async () => {
     if (
-      confirm(
+      (await askConfirm(
         "Reset to default positions? This will replace all current positions."
-      )
+      ))
     ) {
       setPositions(DEFAULT_POSITIONS);
       toast.success("Reset to default positions");

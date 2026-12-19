@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm, askText } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -44,10 +45,10 @@ export default function AffiliationFees({ associationId }: { associationId: stri
     }, "Fees saved");
     setBusy("");
   };
-  const generate = async () => { if (!window.confirm(`Raise the ${year} affiliation invoice for every club under you that doesn’t have one? Each club is told by email and in the app.`)) return; setBusy("gen"); await post("/generate", { year }, "Invoices raised"); setBusy(""); };
-  const generateAssoc = async () => { if (!window.confirm(`Raise the ${year} affiliation invoice for every association directly below you that doesn’t have one? It is worked out on registered players only, and each association is told by email and in the app.`)) return; setBusy("genA"); await post("/generate", { year, target: "associations" }, "Invoices raised"); setBusy(""); };
+  const generate = async () => { if (!(await askConfirm(`Raise the ${year} affiliation invoice for every club under you that doesn’t have one? Each club is told by email and in the app.`))) return; setBusy("gen"); await post("/generate", { year }, "Invoices raised"); setBusy(""); };
+  const generateAssoc = async () => { if (!(await askConfirm(`Raise the ${year} affiliation invoice for every association directly below you that doesn’t have one? It is worked out on registered players only, and each association is told by email and in the app.`))) return; setBusy("genA"); await post("/generate", { year, target: "associations" }, "Invoices raised"); setBusy(""); };
   const settle = async (i: Invoice, action: "paid" | "waived") => {
-    const note = action === "waived" ? window.prompt("Reason for waiving this fee") ?? "" : "";
+    const note = action === "waived" ? (await askText("Reason for waiving this fee")) ?? "" : "";
     if (action === "waived" && !note.trim()) return;
     setBusy(i.invoiceId); await post("/settle", { invoiceId: i.invoiceId, action, note }, action === "paid" ? "Marked paid" : "Waived"); setBusy("");
   };

@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -179,9 +180,9 @@ export default function EventsAdminClient({
 
   // ── Delete flow ─────────────────────────────────────────────────────────────
   const handleDelete = useCallback(async (event: Event) => {
-    const confirmed = window.confirm(
+    const confirmed = (await askConfirm(
       `Delete "${event.name}"? This action cannot be undone.`
-    );
+    ));
     if (!confirmed) return;
 
     try {

@@ -2,6 +2,7 @@
 
 // Books: profit and loss against budget, GST/BAS figures, manual income and expenses, and the Xero export.
 
+import { askConfirm, askText } from "@/lib/ui/dialogs";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -86,7 +87,7 @@ function Books() {
     catch (err) { toast.error(err instanceof Error ? err.message : "Couldn't add"); } finally { setBusy(false); }
   }
   async function voidEntry(id: string) {
-    if (!window.confirm("Void this entry? It stays on record but drops out of the reports.")) return;
+    if (!(await askConfirm("Void this entry? It stays on record but drops out of the reports."))) return;
     try { await call(`${base}/entries?entryId=${encodeURIComponent(id)}`, "DELETE"); toast.success("Voided"); await load(); } catch (err) { toast.error(err instanceof Error ? err.message : "Couldn't void"); }
   }
   async function saveBudget() {
@@ -184,7 +185,7 @@ function Books() {
             <tbody>{waiting.map((p) => <tr key={p.paymentId} className="border-t border-slate-100"><td className="py-1.5 font-semibold">{p.description}</td><td>{p.method}</td><td className="font-mono text-xs">{p.reference}</td><td className="text-right">{money(p.amountCents)}</td><td className="text-right"><button type="button" className="text-xs font-black uppercase text-emerald-700 underline" onClick={() => payAction(p.paymentId, "paid")}>Money received</button></td></tr>)}</tbody></table>}</div>
         <div className={card}><h2 className="mb-2 text-sm font-black uppercase tracking-wide text-slate-700">Recent payments</h2>
           <table className="w-full text-sm"><thead><tr className="text-left text-xs font-black uppercase text-slate-500"><th scope="col">Payment</th><th scope="col">Paid by</th><th scope="col">Status</th><th scope="col" className="text-right">Amount</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
-            <tbody>{recent.map((p) => <tr key={p.paymentId} className="border-t border-slate-100"><td className="py-1.5 font-semibold">{p.description}</td><td>{p.method}</td><td>{p.status.replace("_", " ")}{p.refundedCents ? ` (${money(p.refundedCents)} back)` : ""}</td><td className="text-right">{money(p.amountCents)}</td><td className="text-right">{p.status !== "refunded" && <button type="button" className="text-xs font-black uppercase text-red-700 underline" onClick={() => { const v = window.prompt("Refund how many dollars? Leave empty to refund everything left. Card and PayPal go back automatically; for cash, PayID or transfer you pay the person back yourself.", ""); if (v === null) return; const n = v.trim() === "" ? undefined : Math.round(Number(v) * 100); if (n !== undefined && !(n > 0)) { toast.error("Enter an amount"); return; } void payAction(p.paymentId, "refund", n === undefined ? {} : { amountCents: n }); }}>Refund</button>}</td></tr>)}
+            <tbody>{recent.map((p) => <tr key={p.paymentId} className="border-t border-slate-100"><td className="py-1.5 font-semibold">{p.description}</td><td>{p.method}</td><td>{p.status.replace("_", " ")}{p.refundedCents ? ` (${money(p.refundedCents)} back)` : ""}</td><td className="text-right">{money(p.amountCents)}</td><td className="text-right">{p.status !== "refunded" && <button type="button" className="text-xs font-black uppercase text-red-700 underline" onClick={async () => { const v = (await askText("Refund how many dollars? Leave empty to refund everything left. Card and PayPal go back automatically; for cash, PayID or transfer you pay the person back yourself.", "")); if (v === null) return; const n = v.trim() === "" ? undefined : Math.round(Number(v) * 100); if (n !== undefined && !(n > 0)) { toast.error("Enter an amount"); return; } void payAction(p.paymentId, "refund", n === undefined ? {} : { amountCents: n }); }}>Refund</button>}</td></tr>)}
               {recent.length === 0 && <tr><td colSpan={5} className="py-3 text-center font-semibold text-slate-500">No payments yet.</td></tr>}</tbody></table></div>
       </>}
 

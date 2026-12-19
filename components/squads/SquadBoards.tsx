@@ -5,6 +5,7 @@
 // Every card also has a "Move to" menu, so the boards work with a keyboard and on a phone.
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useEffect, useMemo, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { MAX_KEEPERS, MAX_TEAM, MIN_FINAL, current, type Pool } from "@/lib/squads/rules";
@@ -95,7 +96,7 @@ export function TrainingBoardView({ pool, onSaved }: { pool: Pool; onSaved: (p: 
   const onDragEnd = (e: DragEndEvent) => { if (e.over) move(String(e.active.id), String(e.over.id)); };
 
   const save = async (name: boolean) => {
-    if (name && !window.confirm("Name these teams? The players and reserves will be told.")) return;
+    if (name && !(await askConfirm("Name these teams? The players and reserves will be told."))) return;
     setBusy(true); setMsg(null);
     const { ok, d } = await call(`/api/admin/squad-pools/${pool.poolId}`, "PATCH", { action: "week", weekOf: week, teams: toPayload(board), name, maxTeam: maxTeam || undefined, maxReserves: maxRes || undefined });
     setBusy(false);

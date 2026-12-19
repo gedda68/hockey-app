@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Plus, Edit, Trash2, Save, X, Users } from "lucide-react";
@@ -115,7 +116,7 @@ export default function ConfigRelationshipsPage() {
   };
 
   const handleDelete = async (relationshipId: string, name: string) => {
-    if (!confirm(`Delete "${name}"?`)) return;
+    if (!(await askConfirm(`Delete "${name}"?`))) return;
 
     try {
       const res = await fetch(

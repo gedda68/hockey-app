@@ -4,6 +4,7 @@
  * Epic V1 — Association venue directory + pitches (CRUD via admin APIs).
  */
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -200,7 +201,7 @@ export default function AssociationVenuesClient({
   };
 
   const deleteVenue = async (v: VenueRow) => {
-    if (!confirm(`Delete venue “${v.name}”? This cannot be undone.`)) return;
+    if (!(await askConfirm(`Delete venue “${v.name}”? This cannot be undone.`))) return;
     try {
       const res = await fetch(
         `/api/admin/associations/${encodeURIComponent(associationId)}/venues/${encodeURIComponent(v.venueId)}`,

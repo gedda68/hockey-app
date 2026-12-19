@@ -1,6 +1,7 @@
 // app/(admin)/admin/members/page.tsx
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -132,7 +133,7 @@ export default function MembersPage() {
   };
 
   const handleDelete = async (memberId: string) => {
-    if (!confirm("Deactivate this member? Their record will be retained.")) return;
+    if (!(await askConfirm("Deactivate this member? Their record will be retained."))) return;
     setDeleting(memberId);
     try {
       await fetch(`/api/admin/members/${encodeURIComponent(memberId)}`, { method: "DELETE" });

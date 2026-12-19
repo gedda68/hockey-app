@@ -2,6 +2,7 @@
 // Finals: create every finals game up front with placeholder teams, then confirm each fill as results come in.
 // What fills a place is worked out from the ladder and results; nothing changes until an administrator confirms.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { use, useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 
@@ -110,7 +111,7 @@ export default function FinalsPage({ params }: { params: Promise<{ associationId
                 <p className="font-black text-slate-900">{g.homeLabel} <span className="font-semibold text-slate-400">v</span> {g.awayLabel}</p>
               </div>
             ))}
-            {!data.games.some((g) => g.result) && <button className="text-xs font-black uppercase text-red-700" onClick={() => { if (confirm("Remove all finals games? Nothing has been played.")) post({ action: "remove" }, "Finals removed."); }}>Remove finals games</button>}
+            {!data.games.some((g) => g.result) && <button className="text-xs font-black uppercase text-red-700" onClick={async () => { if ((await askConfirm("Remove all finals games? Nothing has been played."))) post({ action: "remove" }, "Finals removed."); }}>Remove finals games</button>}
           </>
         )}
       </div>

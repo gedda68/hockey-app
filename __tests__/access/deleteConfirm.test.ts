@@ -22,7 +22,7 @@ describe("delete confirmation", () => {
     const files = [...walk(join(ROOT, "app")), ...walk(join(ROOT, "components"))];
     const bad = files
       .map((f) => ({ r: f.slice(ROOT.length + 1).replace(/\\/g, "/"), s: readFileSync(f, "utf8") }))
-      .filter(({ r, s }) => /method:\s*["']DELETE["']/.test(s) && !/confirm\(|prompt\(|ConfirmDialog|useConfirm/.test(s) && !Object.keys(EXEMPT).some((k) => r.startsWith(k)))
+      .filter(({ r, s }) => /method:\s*["']DELETE["']/.test(s) && !/confirm\(|prompt\(|askConfirm\(|askText\(|ConfirmDialog|useConfirm/.test(s) && !Object.keys(EXEMPT).some((k) => r.startsWith(k)))
       .map((x) => x.r);
     expect(bad).toEqual([]);
   });

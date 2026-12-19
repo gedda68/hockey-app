@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Plus, Search, Edit2, Trash2, X } from "lucide-react";
@@ -152,7 +153,7 @@ export default function SalutationsPage() {
   };
 
   const handleDelete = async (salutationId: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+    if (!(await askConfirm(`Are you sure you want to delete "${name}"?`))) return;
 
     try {
       const res = await fetch(

@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Plus, Edit, Trash2, Save, X, UserCog } from "lucide-react";
@@ -156,7 +157,7 @@ export default function ConfigRolesPage() {
   };
 
   const handleDelete = async (roleId: string, name: string) => {
-    if (!confirm(`Delete "${name}"?`)) return;
+    if (!(await askConfirm(`Delete "${name}"?`))) return;
 
     try {
       const res = await fetch(`/api/admin/config/roles?id=${roleId}`, {

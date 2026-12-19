@@ -1,6 +1,7 @@
 // Technical roles still to fill in competitions/tournaments the person's association takes part in, plus their own technical appointments.
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Hand, ClipboardList } from "lucide-react";
@@ -25,7 +26,7 @@ export default function OpenTechnical() {
 
   const key = (p: Open) => `${p.seasonCompetitionId}|${p.roleKey}`;
   const toggle = async (p: Open) => {
-    if (p.interested && !window.confirm("Withdraw your offer to do this role?")) return;
+    if (p.interested && !(await askConfirm("Withdraw your offer to do this role?"))) return;
     setBusy(key(p));
     try {
       const r = p.interested
@@ -39,7 +40,7 @@ export default function OpenTechnical() {
   };
 
   const reply = async (a: Appt, allocationStatus: "accepted" | "declined") => {
-    if (allocationStatus === "declined" && !window.confirm("Decline this appointment?")) return;
+    if (allocationStatus === "declined" && !(await askConfirm("Decline this appointment?"))) return;
     setBusy(a.appointmentId);
     try {
       const r = await fetch("/api/member/my-technical-appointments", { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appointmentId: a.appointmentId, allocationStatus }) });

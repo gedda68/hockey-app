@@ -3,6 +3,7 @@
 // shadow), nominations, stats and history. Styled in the member's club colours.
 // Used by /admin/my-registration (the member) and /admin/registrations/[memberId] (limited admin view).
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
@@ -262,7 +263,7 @@ function FeeLines({ season, regs, editable, levels, busy, onChange }: {
                   <span className="flex items-center gap-3">
                     <b>{$(f.amount)}</b>
                     {can && <button className="text-blue-700 hover:underline" onClick={() => setEdit({ itemId: f.itemId, name: f.name, amount: String(f.amount) })}>Edit</button>}
-                    {can && <button disabled={busy} className="text-red-600 hover:underline" onClick={() => { if (confirm(`Remove "${f.name}"?`)) void onChange({ season, action: "remove", levelKind: lv.kind, levelId: lv.id, itemId: f.itemId }); }}>Remove</button>}
+                    {can && <button disabled={busy} className="text-red-600 hover:underline" onClick={async () => { if ((await askConfirm(`Remove "${f.name}"?`))) void onChange({ season, action: "remove", levelKind: lv.kind, levelId: lv.id, itemId: f.itemId }); }}>Remove</button>}
                   </span>
                 </>
               )}

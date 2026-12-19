@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useMemo } from "react";
 import {
   ChevronLeft,
@@ -146,9 +147,9 @@ function EventRow({
           )}
           {permissions.canDelete && onDeleteEvent && (
             <button
-              onClick={(e) => {
+              onClick={async (e) => {
                 e.stopPropagation();
-                if (confirm(`Delete "${event.name}"?`)) {
+                if ((await askConfirm(`Delete "${event.name}"?`))) {
                   onDeleteEvent(event);
                 }
               }}

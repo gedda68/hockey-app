@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Plus, Trash2, RefreshCw } from "lucide-react";
@@ -199,8 +200,8 @@ export default function OfficialRegisterClient({
     });
   }
 
-  function removeRow(officialRecordId: string) {
-    if (!confirm("Remove this official from the register?")) return;
+  async function removeRow(officialRecordId: string) {
+    if (!(await askConfirm("Remove this official from the register?"))) return;
     startTransition(async () => {
       const res = await fetch(`${base}/${officialRecordId}`, { method: "DELETE" });
       if (!res.ok) {

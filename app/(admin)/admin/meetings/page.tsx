@@ -3,6 +3,7 @@
 // Meetings: call an AGM or special meeting, send the notice, take nominations, run the eligibility check,
 // publish candidates and declare results. Positions elected become role invitations with a term end.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import PageHeader from "@/components/admin/PageHeader";
@@ -251,7 +252,7 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
       const valid = noms.filter((n) => n.positionId === p.positionId && n.valid);
       return { positionId: p.positionId, method: ids.length === 0 ? "vacant" : valid.length > 1 ? "ballot" : "unopposed", electedIds: ids };
     });
-    if (!confirm("Declare these results? Each person elected is invited to their role. This can't be undone.")) return;
+    if (!(await askConfirm("Declare these results? Each person elected is invited to their role. This can't be undone."))) return;
     const r = await send(`${base}/results`, "POST", { results });
     const d = await r.json();
     if (r.ok) { toast.success(`Results declared.${d.vacant ? ` ${d.vacant} position(s) need filling at a special meeting.` : ""}${d.needMembership ? ` ${d.needMembership} elected ${d.needMembership === 1 ? "person needs" : "people need"} to join the club first.` : ""}`); load(); } else toast.error(d.error ?? "Failed");
@@ -275,7 +276,7 @@ function Detail({ id, onBack, roles, purposes }: { id: string; onBack: () => voi
           {noticed && !m.resultsDeclaredAt && <button className="rounded-lg border px-4 py-2" onClick={() => act("run-check", {}, "Eligibility check run. Ineligible nominees are told privately.")}>Run eligibility check</button>}
           {noticed && !m.candidatesPublishedAt && <button className="rounded-lg border px-4 py-2" onClick={() => act("publish-candidates", {}, "Candidate list published")}>Publish candidate list</button>}
           {!closed && !m.resultsDeclaredAt && <button className="rounded-lg border px-4 py-2" onClick={() => setEditing(true)}>Edit meeting</button>}
-          {!closed && <button className="rounded-lg border border-red-300 px-4 py-2 text-red-700" onClick={() => confirm("Cancel this meeting?") && act("cancel", {}, "Meeting cancelled")}>Cancel meeting</button>}
+          {!closed && <button className="rounded-lg border border-red-300 px-4 py-2 text-red-700" onClick={async () => (await askConfirm("Cancel this meeting?")) && act("cancel", {}, "Meeting cancelled")}>Cancel meeting</button>}
         </div>
       </div>
 

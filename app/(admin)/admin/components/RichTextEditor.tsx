@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askText } from "@/lib/ui/dialogs";
 import { useRef, useEffect } from "react";
 
 interface RichTextEditorProps {
@@ -164,8 +165,8 @@ export default function RichTextEditor({
           {/* Link */}
           <button
             type="button"
-            onClick={() => {
-              const url = prompt("Enter URL:");
+            onClick={async () => {
+              const url = (await askText("Enter URL:"));
               if (url) execCommand("createLink", url);
             }}
             className="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 text-sm"
