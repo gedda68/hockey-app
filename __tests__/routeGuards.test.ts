@@ -33,6 +33,7 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   "league/leagues/[leagueId]/groups": "fantasy league: the fan's own private groups; checks the fan session in the handler",
   "league/groups/join": "fantasy league: join a private group by invite code; fan session and rate limit in the handler",
   "league/groups/[groupId]": "fantasy league: leave a private group; checks the fan session in the handler",
+  "league/leagues/[leagueId]/report": "fantasy league: a fan reports a nickname; fan session and rate limit in the handler, same reply whether or not the nickname exists",
   "league/me": "fantasy league: the signed-in fan's own nickname, or delete their own account; checked with the fan session in the handler",
   "public/health": "uptime check: only says whether the database answers; no data, no secrets",
   "public/tenant": "portal branding lookup",

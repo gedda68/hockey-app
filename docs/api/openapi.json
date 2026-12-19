@@ -2263,6 +2263,95 @@
         }
       }
     },
+    "/api/admin/associations/{associationId}/fantasy/reports": {
+      "get": {
+        "tags": [
+          "admin-associations"
+        ],
+        "summary": "Association side: reported nicknames in this association's fantasy leagues.",
+        "description": "Association side: reported nicknames in this association's fantasy leagues.\n  GET  → one row per reported person per league (reporters are never named)\n  POST { reportId, action: \"hide\" | \"unhide\" | \"dismiss\" } → hide the person from this league's boards, put them back, or dismiss the reports",
+        "parameters": [
+          {
+            "name": "associationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "competitions GET",
+          "competitions POST"
+        ],
+        "x-scopes": [
+          "association"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-associations"
+        ],
+        "summary": "Association side: reported nicknames in this association's fantasy leagues.",
+        "description": "Association side: reported nicknames in this association's fantasy leagues.\n  GET  → one row per reported person per league (reporters are never named)\n  POST { reportId, action: \"hide\" | \"unhide\" | \"dismiss\" } → hide the person from this league's boards, put them back, or dismiss the reports",
+        "parameters": [
+          {
+            "name": "associationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "competitions GET",
+          "competitions POST"
+        ],
+        "x-scopes": [
+          "association"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/associations/{associationId}/fees": {
       "get": {
         "tags": [
@@ -32013,6 +32102,41 @@
         ],
         "summary": "→ join this league (a fan can join as many as they like)",
         "description": "POST   /api/league/leagues/[leagueId]/join → join this league (a fan can join as many as they like)\nDELETE /api/league/leagues/[leagueId]/join → leave it, and remove their tips in it",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/leagues/{leagueId}/report": {
+      "post": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ { nickname, reason: offensive|impersonation|other } report a nickname seen on this league's board",
+        "description": "POST /api/league/leagues/[leagueId]/report → { nickname, reason: offensive|impersonation|other } report a nickname seen on this league's board",
         "parameters": [
           {
             "name": "leagueId",
