@@ -34,6 +34,7 @@ export default function EntriesPage({ params }: { params: Promise<{ associationI
   const [filter, setFilter] = useState("submitted");
   const [reason, setReason] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -62,6 +63,18 @@ export default function EntriesPage({ params }: { params: Promise<{ associationI
     } catch (err) { toast.error(err instanceof Error ? err.message : "Failed"); } finally { setBusy(""); }
   };
 
+  const bulk = async (decision: "approve" | "decline" | "waitlist") => {
+    if (!picked.length) return;
+    if (decision !== "approve" && !(reason.bulk ?? "").trim()) { toast.error("Add a reason first"); return; }
+    if (!window.confirm(`${decision === "approve" ? "Approve" : decision === "decline" ? "Decline" : "Waitlist"} ${picked.length} entries?${decision === "approve" ? " Each team is placed and its club invoiced." : ""}`)) return;
+    setBusy("bulk");
+    try {
+      const r = await call(`${base}/team-entries`, { method: "PATCH", body: JSON.stringify({ entryIds: picked, decision, note: reason.bulk ?? "" }) });
+      toast.success(`${r.done} done${r.failed ? `, ${r.failed} couldn't be changed` : ""}`);
+      setPicked([]); await load();
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Failed"); } finally { setBusy(""); }
+  };
+  const pending = (e: Entry) => ["submitted", "waitlisted"].includes(e.status);
   const nameOf = (id: string) => comps?.find((c) => c.seasonCompetitionId === id)?.name ?? id;
   const shown = entries.filter((e) => !filter || e.status === filter);
 
@@ -112,11 +125,24 @@ export default function EntriesPage({ params }: { params: Promise<{ associationI
                 <option value="submitted">To review</option><option value="waitlisted">Waitlisted</option><option value="approved">Approved</option><option value="declined">Declined</option><option value="">All</option>
               </select>
             </div>
+            {shown.some(pending) && (
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50 p-3">
+                <label className="flex items-center gap-2 text-sm font-black text-slate-700">
+                  <input type="checkbox" checked={picked.length > 0 && shown.filter(pending).every((e) => picked.includes(e.entryId))} onChange={(ev) => setPicked(ev.target.checked ? shown.filter(pending).map((e) => e.entryId) : [])} /> Select all
+                </label>
+                <span className="text-xs font-semibold text-slate-500">{picked.length} selected</span>
+                <input aria-label="Reason for selected entries" className={`${inputCls} max-w-xs`} placeholder="Reason (to decline or waitlist)" value={reason.bulk ?? ""} onChange={(ev) => setReason({ ...reason, bulk: ev.target.value })} />
+                <button type="button" disabled={!picked.length || busy === "bulk"} onClick={() => bulk("approve")} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-black text-white disabled:opacity-40">Approve selected</button>
+                <button type="button" disabled={!picked.length || busy === "bulk"} onClick={() => bulk("waitlist")} className="rounded-xl border-2 border-amber-300 px-4 py-2 text-sm font-black text-amber-800 disabled:opacity-40">Waitlist selected</button>
+                <button type="button" disabled={!picked.length || busy === "bulk"} onClick={() => bulk("decline")} className="rounded-xl border-2 border-red-300 px-4 py-2 text-sm font-black text-red-800 disabled:opacity-40">Decline selected</button>
+              </div>
+            )}
             {shown.length === 0 ? <p className="rounded-2xl bg-slate-50 p-5 text-sm font-semibold text-slate-600">Nothing here.</p> : (
               <ul className="space-y-2">
                 {shown.map((e) => (
                   <li key={e.entryId} className="space-y-3 rounded-2xl border-2 border-slate-100 bg-white p-4">
                     <div className="flex flex-wrap items-start gap-3">
+                      {pending(e) && <input type="checkbox" aria-label={`Select ${e.teamName}`} className="mt-1" checked={picked.includes(e.entryId)} onChange={(ev) => setPicked(ev.target.checked ? [...picked, e.entryId] : picked.filter((x) => x !== e.entryId))} />}
                       <div className="min-w-0 flex-1">
                         <p className="font-black text-slate-800">{e.clubName}: {e.teamName}</p>
                         <p className="text-xs font-semibold text-slate-500">{nameOf(e.seasonCompetitionId)} · Division {e.divisionId}{e.grade ? ` · ${e.grade}` : ""}{e.venue ? ` · ${e.venue}` : ""}{e.preferredTimes ? ` · ${e.preferredTimes}` : ""}</p>
