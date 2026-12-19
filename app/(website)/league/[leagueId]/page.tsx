@@ -3,6 +3,7 @@
 // One league: join it, tip each game, and see your points. Tips close at the start of each game.
 
 import Link from "next/link";
+import LeagueBoards from "@/components/league/LeagueBoards";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 
 type Pick = "home" | "draw" | "away";
@@ -79,6 +80,8 @@ export default function LeaguePageOne({ params }: { params: Promise<{ leagueId: 
           <button type="button" onClick={leave} className="ml-auto text-xs font-black text-slate-500 underline">Leave league</button>
         </div>
       )}
+
+      <LeagueBoards leagueId={leagueId} joined={v.joined} signedIn={v.signedIn} onJoined={load} />
 
       {rounds.length === 0 ? <p className="rounded-2xl bg-slate-50 p-5 text-sm font-semibold text-slate-600">No games are published yet.</p> : rounds.map(([name, games]) => (
         <section key={name} aria-label={name} className="space-y-2">

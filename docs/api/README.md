@@ -1,6 +1,6 @@
 # API reference
 
-The app exposes 608 route files under `/api`. This reference is generated from them by `npm run docs:api`, and a test fails if it is out of date, so it always matches the code. The same information as an OpenAPI 3 file is in [openapi.json](openapi.json).
+The app exposes 612 route files under `/api`. This reference is generated from them by `npm run docs:api`, and a test fails if it is out of date, so it always matches the code. The same information as an OpenAPI 3 file is in [openapi.json](openapi.json).
 
 ## How the API works
 
@@ -134,7 +134,7 @@ The app exposes 608 route files under `/api`. This reference is generated from t
 | [files](files.md) | 1 |
 | [fixtures](fixtures.md) | 1 |
 | [ingest](ingest.md) | 1 |
-| [league](league.md) | 10 |
+| [league](league.md) | 14 |
 | [member](member.md) | 89 |
 | [news](news.md) | 1 |
 | [nominations](nominations.md) | 2 |

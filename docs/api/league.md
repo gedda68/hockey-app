@@ -1,6 +1,27 @@
 # API: league
 
-10 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+14 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+
+## `DELETE` /api/league/groups/{groupId}
+
+> DELETE /api/league/groups/[groupId] → leave a private group (the owner leaving closes it for everyone)
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Path parameters | `groupId` |
+| Audit log | No |
+| Source | `app/api/league/groups/[groupId]/route.ts` |
+
+## `POST` /api/league/groups/join
+
+> POST /api/league/groups/join → { code } join a private group with its invite code (also joins its league)
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Audit log | No |
+| Source | `app/api/league/groups/join/route.ts` |
 
 ## `GET` /api/league/leagues
 
@@ -20,6 +41,30 @@
 | Access | Public (no sign-in) |
 | Path parameters | `leagueId` |
 | Source | `app/api/league/leagues/[leagueId]/route.ts` |
+
+## `GET` /api/league/leagues/{leagueId}/board
+
+> GET /api/league/leagues/[leagueId]/board[?group=<groupId>] → leaderboard (nicknames and points only).
+> A league board is public; a private group's board is for its members.
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Path parameters | `leagueId` |
+| Query parameters | `group` |
+| Source | `app/api/league/leagues/[leagueId]/board/route.ts` |
+
+## `GET | POST` /api/league/leagues/{leagueId}/groups
+
+> GET  /api/league/leagues/[leagueId]/groups → the signed-in fan's private groups in this league
+> POST /api/league/leagues/[leagueId]/groups → { name } start a private group (the fan joins the league too); returns an invite code
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Path parameters | `leagueId` |
+| Audit log | No |
+| Source | `app/api/league/leagues/[leagueId]/groups/route.ts` |
 
 ## `POST | DELETE` /api/league/leagues/{leagueId}/join
 

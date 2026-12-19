@@ -47,6 +47,7 @@ export function writableDb(t: Record<string, Doc[]>) {
     return {
       find: (q: Doc = {}) => cur(rows.filter((d) => matches(d, q))),
       findOne: async (q: Doc) => rows.find((d) => matches(d, q)) ?? null,
+      countDocuments: async (q: Doc = {}) => rows.filter((d) => matches(d, q)).length,
       insertOne: async (d: Doc) => { rows.push(structuredClone(d)); },
       createIndex: async () => "ok",
       deleteMany: async (q: Doc) => { let n = 0; for (let i = rows.length - 1; i >= 0; i--) if (matches(rows[i], q)) { rows.splice(i, 1); n++; } return { deletedCount: n }; },
