@@ -22,6 +22,7 @@ import { sendEmail } from "@/lib/email/client";
 import { buildWeeklyDigestEmail, type WeeklyDigestMatch } from "@/lib/email/templates/weeklyDigest";
 import { publicNewsMongoFilterForAssociationHub } from "@/lib/portal/newsScope";
 import { queryActiveNews } from "@/lib/data/publicNews";
+import { loggedCron } from "@/lib/health/cronLog";
 
 function authorizeCron(request: NextRequest): boolean {
   const secret = String(process.env.CRON_SECRET ?? "").trim();
@@ -149,7 +150,7 @@ async function loadDigestFixtures(
   };
 }
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   if (!authorizeCron(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -321,3 +322,4 @@ export async function GET(request: NextRequest) {
   });
 }
 
+export const GET = loggedCron("weekly-digest", GET_handler);

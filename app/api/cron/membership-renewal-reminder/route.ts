@@ -56,6 +56,7 @@ import { v4 as uuidv4 } from "uuid";
 import { getDatabase } from "@/lib/mongodb";
 import { sendEmail } from "@/lib/email/client";
 import { buildMemberRenewalReminderEmail } from "@/lib/email/templates/memberRenewalReminder";
+import { loggedCron } from "@/lib/health/cronLog";
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
@@ -81,7 +82,7 @@ interface CronResult {
 
 // ── Handler ───────────────────────────────────────────────────────────────────
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   // ── Auth ───────────────────────────────────────────────────────────────────
   const cronSecret = String(process.env.CRON_SECRET ?? "").trim();
   if (!cronSecret) {
@@ -271,3 +272,5 @@ export async function GET(request: NextRequest) {
     results,
   });
 }
+
+export const GET = loggedCron("membership-renewal-reminder", GET_handler);

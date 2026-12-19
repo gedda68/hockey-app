@@ -8,10 +8,11 @@ import { dbName } from "@/lib/dbName";
 import clientPromise from "@/lib/mongodb";
 import { ASSOC_ONLY, buildReport, KIND_LABEL, KINDS, SNAPSHOTS, type Kind, type ReportParams } from "@/lib/insights/server";
 import { MIN_SQUAD_DEFAULT } from "@/lib/insights/league";
+import { loggedCron } from "@/lib/health/cronLog";
 
 const PER_RUN = 120;
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   const secret = String(process.env.CRON_SECRET ?? "").trim();
   if (!secret) return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
   const given = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? new URL(request.url).searchParams.get("secret");
@@ -51,3 +52,5 @@ export async function GET(request: NextRequest) {
   }
   return NextResponse.json({ month, organisationsProcessed: orgsDone, saved, failed, remaining: Math.max(0, orgs.length - orgsDone) });
 }
+
+export const GET = loggedCron("archive-reports", GET_handler);

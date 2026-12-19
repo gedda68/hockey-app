@@ -15,6 +15,7 @@ import { buildReport, KIND_LABEL, parseKind, SNAPSHOTS, type ReportParams } from
 import { MIN_SQUAD_DEFAULT } from "@/lib/insights/league";
 import { hashToken, newToken, SHARES } from "@/lib/insights/share";
 import { brisbaneDay, isDue, reportEmail, type Frequency } from "@/lib/insights/schedule";
+import { loggedCron } from "@/lib/health/cronLog";
 
 function authorized(request: NextRequest): boolean {
   const secret = String(process.env.CRON_SECRET ?? "").trim();
@@ -26,7 +27,7 @@ function authorized(request: NextRequest): boolean {
 
 type Sched = { scheduleId: string; scopeType: "club" | "association"; scopeId: string; kind: string; frequency: Frequency; recipients: string[]; linkDays: number; createdAt: string; lastRunKey?: string; active?: boolean };
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   if (!String(process.env.CRON_SECRET ?? "").trim()) return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -77,3 +78,5 @@ export async function GET(request: NextRequest) {
   }
   return NextResponse.json({ ok: true, dryRun, today: day, ...out });
 }
+
+export const GET = loggedCron("scheduled-report-emails", GET_handler);

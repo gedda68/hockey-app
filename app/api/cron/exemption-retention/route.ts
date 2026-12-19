@@ -8,8 +8,9 @@ import clientPromise from "@/lib/mongodb";
 import { logPlatformAudit } from "@/lib/audit/platformAuditLog";
 import { attentionEmail, runPrivacyMaintenance } from "@/lib/privacy/maintenance";
 import { APP_URL, sendEmail } from "@/lib/email/client";
+import { loggedCron } from "@/lib/health/cronLog";
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   const secret = String(process.env.CRON_SECRET ?? "").trim();
   if (!secret) return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
   const given = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? new URL(request.url).searchParams.get("secret");
@@ -43,3 +44,5 @@ export async function GET(request: NextRequest) {
   if (officer && mail) await sendEmail({ to: officer, subject: mail.subject, html: `<pre style="font-family:inherit">${mail.text.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))}</pre>`, text: mail.text }).catch(() => undefined);
   return NextResponse.json({ purged: due.length, purgedCredentialFiles: dueCreds.length, privacy: privacy.result });
 }
+
+export const GET = loggedCron("exemption-retention", GET_handler);

@@ -24438,7 +24438,7 @@
         "description": "GET /api/admin/system-health — is the live site set up properly? Super administrators only.\nReturns the database check and what is and isn't configured. It says whether each setting is present, never its value.",
         "security": [
           {
-            "sessionCookie": []
+            "cronSecret": []
           }
         ],
         "x-permissions": [

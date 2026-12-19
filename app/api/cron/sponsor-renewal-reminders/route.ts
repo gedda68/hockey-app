@@ -15,6 +15,7 @@ import { PARTNER_STRIP_CLICK_COLLECTION, utcDayString } from "@/lib/analytics/pa
 import { deliveryDetail, type Booking } from "@/lib/sponsors/bookings";
 import { adminEmailsForScope, adminRenewalEmail, dueWindow, sponsorRenewalEmail } from "@/lib/sponsors/renewal";
 import type { DailyRow } from "@/lib/sponsors/report";
+import { loggedCron } from "@/lib/health/cronLog";
 
 function authorized(request: NextRequest): boolean {
   const secret = String(process.env.CRON_SECRET ?? "").trim();
@@ -26,7 +27,7 @@ function authorized(request: NextRequest): boolean {
 
 type Stored = Booking & { scopeType: "club" | "association"; scopeId: string };
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   if (!String(process.env.CRON_SECRET ?? "").trim()) return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -76,3 +77,5 @@ export async function GET(request: NextRequest) {
   }
   return NextResponse.json({ ok: true, dryRun, today, ...out });
 }
+
+export const GET = loggedCron("sponsor-renewal-reminders", GET_handler);

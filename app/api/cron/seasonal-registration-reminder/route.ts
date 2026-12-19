@@ -81,6 +81,7 @@ import {
   upcomingSeasonYearFor,
   currentSeasonYearFor,
 } from "@/lib/cron/seasonHelpers";
+import { loggedCron } from "@/lib/health/cronLog";
 
 // ── Auth helper ───────────────────────────────────────────────────────────────
 
@@ -106,7 +107,7 @@ const SEASONAL_ROLES: UserRole[] = (
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
-export async function GET(request: NextRequest) {
+async function GET_handler(request: NextRequest) {
   // ── Auth ────────────────────────────────────────────────────────────────────
   if (!authorizeCron(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -426,3 +427,5 @@ export async function GET(request: NextRequest) {
     totals,
   });
 }
+
+export const GET = loggedCron("seasonal-registration-reminder", GET_handler);
