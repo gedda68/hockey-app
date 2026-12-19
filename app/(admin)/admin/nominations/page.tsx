@@ -3,6 +3,7 @@
 // app/admin/nominations/page.tsx
 // Representative Nominations — nominate club members for rep age groups
 
+import { toast } from "sonner";
 import { describeSharing, sharingOf } from "@/lib/sharing/reach";
 import { ageGroupOptions, seasonOptions } from "@/lib/nominations/options";
 import { useState, useEffect, useCallback } from "react";
@@ -586,7 +587,7 @@ export default function NominationsPage() {
         });
       } else {
         const err = await res.json();
-        alert(err.error ?? "Nomination failed");
+        toast.error(err.error ?? "Nomination failed");
       }
     } finally {
       setNominating((prev) => {
@@ -621,7 +622,7 @@ export default function NominationsPage() {
       body: JSON.stringify(body),
     });
     if (res.ok) fetchNominations();
-    else alert((await res.json().catch(() => null))?.error ?? "Failed to update status");
+    else toast.error((await res.json().catch(() => null))?.error ?? "Failed to update status");
   }
 
   // ── Nomination fee: record payment, waive, or mark a refund as paid ──────
@@ -642,14 +643,14 @@ export default function NominationsPage() {
       body: JSON.stringify({ action, ...extra }),
     });
     if (res.ok) fetchNominations();
-    else alert((await res.json().catch(() => null))?.error ?? "Failed to update the fee");
+    else toast.error((await res.json().catch(() => null))?.error ?? "Failed to update the fee");
   }
 
   // ── Confirm reject with notes ────────────────────────────────────────────
   async function handleConfirmReject() {
     if (!rejectTarget) return;
     const notes = rejectNotes.trim();
-    if (!notes) { alert("Please enter a reason for rejection."); return; }
+    if (!notes) { toast.error("Please enter a reason for rejection."); return; }
     const res = await fetch(`/api/admin/nominations/${rejectTarget._id ?? rejectTarget.nominationId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -660,7 +661,7 @@ export default function NominationsPage() {
       setRejectNotes("");
       fetchNominations();
     } else {
-      alert("Failed to reject nomination");
+      toast.error("Failed to reject nomination");
     }
   }
 
@@ -672,7 +673,7 @@ export default function NominationsPage() {
       body: JSON.stringify({ isShadow: !nom.isShadow }),
     });
     if (res.ok) fetchNominations();
-    else alert("Failed to update shadow status");
+    else toast.error("Failed to update shadow status");
   }
 
   // ── Withdraw accepted/shadow player from squad ──────────────────────────
@@ -693,7 +694,7 @@ export default function NominationsPage() {
     if (res.ok) {
       setWithdrawTarget(null);
       fetchNominations();
-    } else alert("Failed to withdraw player");
+    } else toast.error("Failed to withdraw player");
   }
 
   // ── Move player up/down in squad order ──────────────────────────────────
@@ -766,7 +767,7 @@ export default function NominationsPage() {
         };
       });
     } else {
-      alert("Failed to remove nomination");
+      toast.error("Failed to remove nomination");
     }
   }
 

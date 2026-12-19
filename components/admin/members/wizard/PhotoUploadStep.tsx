@@ -1,6 +1,7 @@
 // components/admin/members/wizard/PhotoUploadStep.tsx
 "use client";
 
+import { toast } from "sonner";
 import { useState, useRef } from "react";
 import {
   Upload,
@@ -33,13 +34,13 @@ export default function PhotoUploadStep({
 
     // Validate file type
     if (!file.type.startsWith("image/")) {
-      alert("Please select an image file");
+      toast.error("Please select an image file");
       return;
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert("File size must be less than 5MB");
+      toast.error("File size must be less than 5MB");
       return;
     }
 
@@ -74,7 +75,7 @@ export default function PhotoUploadStep({
       onChange(uploadedUrl);
     } catch (error) {
       console.error("Upload error:", error);
-      alert("Failed to upload photo. Please try again.");
+      toast.error("Failed to upload photo. Please try again.");
       setPreviewUrl(photoUrl || "");
     } finally {
       setIsUploading(false);

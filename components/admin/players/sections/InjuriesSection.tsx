@@ -4,6 +4,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState } from "react";
 import { BaseSectionProps, InjuryRecord, InjuryDocument } from "@/types/player.types";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -334,7 +335,7 @@ export default function InjuriesSection({ formData, onChange }: BaseSectionProps
         ),
       });
     } catch (err) {
-      alert(`Upload failed: ${getErrorMessage(err)}`);
+      toast.error(`Upload failed: ${getErrorMessage(err)}`);
     } finally {
       setUploading((prev) => ({ ...prev, [docId]: false }));
     }

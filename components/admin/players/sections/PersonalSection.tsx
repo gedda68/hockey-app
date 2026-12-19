@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import FormField from "../shared/FormField";
 import {
@@ -514,7 +515,7 @@ export default function PersonalSection({
               await autoFillFromMember(member);
 
               // ✨ UPDATED - Alert message mentions gender
-              alert(
+              toast.success(
                 `✅ EXACT MATCH FOUND!\n\n` +
                   `Auto-linked to: ${member.displayName}\n` +
                   `Member ID: ${member.memberId}\n` +
@@ -569,7 +570,7 @@ export default function PersonalSection({
       .filter(Boolean)
       .join(", ");
 
-    alert(
+    toast.success(
       `✅ Linked to member: ${member.displayName}\n` +
         `Member ID: ${member.memberId}\n` +
         `Club: ${member.clubName}\n\n` +

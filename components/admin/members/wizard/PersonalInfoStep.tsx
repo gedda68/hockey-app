@@ -1,6 +1,7 @@
 // components/admin/members/wizard/PersonalInfoStep.tsx
 "use client";
 
+import { toast } from "sonner";
 import { useClubLists } from "@/components/registration/ClubListsContext";
 import TypeaheadSelect, { type TypeaheadOption } from "@/components/ui/TypeaheadSelect";
 import { DEFAULT_RELATIONSHIPS, activeOrDefault, buildOptions as buildRelOptions } from "@/lib/members/configOptions";
@@ -175,12 +176,12 @@ export default function PersonalInfoStep({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("Please select an image file");
+      toast.error("Please select an image file");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      alert("File size must be less than 5MB");
+      toast.error("File size must be less than 5MB");
       return;
     }
 
@@ -202,7 +203,7 @@ export default function PersonalInfoStep({
       onChange({ ...data, photoUrl: responseData.url });
     } catch (error) {
       console.error("Upload error:", error);
-      alert("Failed to upload photo");
+      toast.error("Failed to upload photo");
     } finally {
       setIsUploadingPhoto(false);
     }
@@ -220,7 +221,7 @@ export default function PersonalInfoStep({
       data.displayName ||
       `${data.firstName || ""} ${data.lastName || ""}`.trim();
     if (!displayName) {
-      alert("Please enter a name first");
+      toast.error("Please enter a name first");
       return;
     }
 

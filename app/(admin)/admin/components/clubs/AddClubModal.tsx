@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import ThemePreview from "@/components/admin/ThemePreview";
 import { useState } from "react";
 import {
@@ -73,7 +74,7 @@ export default function AddClubModal({ onClose, onSubmit }: AddClubModalProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!club.name) {
-      alert("Please enter a club name");
+      toast.error("Please enter a club name");
       return;
     }
     onSubmit(club);
@@ -128,9 +129,9 @@ export default function AddClubModal({ onClose, onSubmit }: AddClubModalProps) {
         committee: [...(club.committee || []), ...newMembers],
       });
       setBulkCommitteeText("");
-      alert(`✅ Added ${newMembers.length} committee member(s)`);
+      toast.success(`✅ Added ${newMembers.length} committee member(s)`);
     } else {
-      alert(
+      toast.error(
         "No valid committee members found. Use format: Name, Position, Email, Phone"
       );
     }

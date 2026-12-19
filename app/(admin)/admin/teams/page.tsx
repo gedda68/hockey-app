@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   DndContext,
@@ -171,10 +172,10 @@ export default function ClubTeamsPage() {
       } catch {
         message = response.statusText || message;
       }
-      alert(message);
+      toast(message);
     } catch (error) {
       console.error("Error creating roster:", error);
-      alert("Failed to create roster");
+      toast.error("Failed to create roster");
     }
   };
 
@@ -208,10 +209,10 @@ export default function ClubTeamsPage() {
       } catch {
         message = response.statusText || message;
       }
-      alert(message);
+      toast(message);
     } catch (error) {
       console.error("Error adding team:", error);
-      alert("Failed to add team");
+      toast.error("Failed to add team");
     }
   };
 
@@ -264,7 +265,7 @@ export default function ClubTeamsPage() {
       setActiveRoster(null);
       setActiveTeamIndex(null);
     } else {
-      alert(
+      toast.error(
         `${entries.length - failures.length} of ${entries.length} added.\n` +
           failures.join("\n"),
       );
@@ -402,12 +403,12 @@ export default function ClubTeamsPage() {
       if (!response.ok) {
         const error = await response.json();
         console.error("❌ Save failed:", error);
-        alert(`Failed to save changes: ${error.details || error.error}`);
+        toast.error(`Failed to save changes: ${error.details || error.error}`);
         await fetchRosters();
       }
     } catch (error) {
       console.error("❌ Error updating roster:", error);
-      alert("Failed to save changes. Please try again.");
+      toast.error("Failed to save changes. Please try again.");
       await fetchRosters();
     }
   }

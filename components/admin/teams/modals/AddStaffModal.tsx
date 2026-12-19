@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import type { TeamStaffRoleCode } from "@/lib/db/schemas/teamRosterStaff.schema";
 
@@ -217,7 +218,7 @@ export default function AddStaffModal({
     e.preventDefault();
 
     if (!role || !selectedMemberId || !selectedMember) {
-      alert("Role and Member are required");
+      toast.error("Role and Member are required");
       return;
     }
 

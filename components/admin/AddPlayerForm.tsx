@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import React, { useState, useEffect } from "react";
 import {
   UserPlus,
@@ -76,9 +77,9 @@ export default function AddPlayerForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
-      if (res.ok) alert("Record Saved Successfully!");
+      if (res.ok) toast.success("Record Saved Successfully!");
     } catch (err) {
-      alert("Error saving record");
+      toast.error("Error saving record");
     }
   };
 

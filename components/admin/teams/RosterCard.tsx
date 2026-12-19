@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { uniquePlayers } from "@/lib/rosters/uniquePlayers";
 import { useState, type ReactNode } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
@@ -353,7 +354,7 @@ export default function RosterCard({
       }
     } catch (error) {
       console.error("Error updating leadership:", error);
-      alert("Failed to update leadership");
+      toast.error("Failed to update leadership");
     }
   };
 
@@ -378,11 +379,11 @@ export default function RosterCard({
         setEditingPlayer(null);
         refreshData();
       } else {
-        alert("Failed to update player");
+        toast.error("Failed to update player");
       }
     } catch (error) {
       console.error("Error updating player:", error);
-      alert("Failed to update player");
+      toast.error("Failed to update player");
     }
   };
 
@@ -405,7 +406,7 @@ export default function RosterCard({
       }
     } catch (error) {
       console.error("Error removing player:", error);
-      alert("Failed to remove player");
+      toast.error("Failed to remove player");
     }
   };
 
@@ -434,11 +435,11 @@ export default function RosterCard({
       } else {
         const error = await response.json();
         console.error("Save failed:", error);
-        alert(`Failed to save staff: ${error.details || error.error}`);
+        toast.error(`Failed to save staff: ${error.details || error.error}`);
       }
     } catch (error) {
       console.error("Error saving staff:", error);
-      alert("Failed to save staff member");
+      toast.error("Failed to save staff member");
     }
   };
 
@@ -459,7 +460,7 @@ export default function RosterCard({
       }
     } catch (error) {
       console.error("Error deleting staff:", error);
-      alert("Failed to delete staff member");
+      toast.error("Failed to delete staff member");
     }
   };
 

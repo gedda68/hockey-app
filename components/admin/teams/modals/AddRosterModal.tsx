@@ -2,6 +2,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect, useMemo } from "react";
 
 interface Club {
@@ -173,20 +174,20 @@ export default function AddRosterModal({
 
     const selectedClub = clubs.find((c) => c.clubId === clubId);
     if (!clubId || !selectedClub) {
-      alert("Select a club");
+      toast.error("Select a club");
       return;
     }
 
     if (catalogActive) {
       if (!catalogPickKey) {
-        alert("Select a division offering from the association list");
+        toast.error("Select a division offering from the association list");
         return;
       }
       const slot = availableCatalogSlots.find(
         (s) => tripleKey(s.category, s.division, s.gender) === catalogPickKey,
       );
       if (!slot) {
-        alert("That division is not available (you may already have a roster there).");
+        toast.error("That division is not available (you may already have a roster there).");
         return;
       }
       onSubmit({
@@ -199,7 +200,7 @@ export default function AddRosterModal({
     }
 
     if (!category || !division || !gender) {
-      alert("Please fill in all required fields");
+      toast.error("Please fill in all required fields");
       return;
     }
 

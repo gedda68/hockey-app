@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Plus, Search, Edit2, Trash2, X } from "lucide-react";
 import Link from "next/link";
@@ -142,11 +143,11 @@ export default function SalutationsPage() {
         handleCloseModal();
       } else {
         const error = await res.json();
-        alert(error.error || "Failed to save salutation");
+        toast.error(error.error || "Failed to save salutation");
       }
     } catch (error) {
       console.error("Error saving salutation:", error);
-      alert("Failed to save salutation");
+      toast.error("Failed to save salutation");
     }
   };
 
@@ -163,11 +164,11 @@ export default function SalutationsPage() {
         await fetchSalutations();
       } else {
         const error = await res.json();
-        alert(error.error || "Failed to delete salutation");
+        toast.error(error.error || "Failed to delete salutation");
       }
     } catch (error) {
       console.error("Error deleting salutation:", error);
-      alert("Failed to delete salutation");
+      toast.error("Failed to delete salutation");
     }
   };
 
