@@ -31746,6 +31746,66 @@
         }
       }
     },
+    "/api/league/groups/{groupId}": {
+      "delete": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ leave a private group (the owner leaving closes it for everyone)",
+        "description": "DELETE /api/league/groups/[groupId] → leave a private group (the owner leaving closes it for everyone)",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/groups/join": {
+      "post": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ { code } join a private group with its invite code (also joins its league)",
+        "description": "POST /api/league/groups/join → { code } join a private group with its invite code (also joins its league)",
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/league/leagues": {
       "get": {
         "tags": [
@@ -31788,6 +31848,115 @@
           }
         ],
         "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/leagues/{leagueId}/board": {
+      "get": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ leaderboard (nicknames and points only).",
+        "description": "GET /api/league/leagues/[leagueId]/board[?group=<groupId>] → leaderboard (nicknames and points only).\nA league board is public; a private group's board is for its members.",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/leagues/{leagueId}/groups": {
+      "get": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ the signed-in fan's private groups in this league",
+        "description": "GET  /api/league/leagues/[leagueId]/groups → the signed-in fan's private groups in this league\nPOST /api/league/leagues/[leagueId]/groups → { name } start a private group (the fan joins the league too); returns an invite code",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ the signed-in fan's private groups in this league",
+        "description": "GET  /api/league/leagues/[leagueId]/groups → the signed-in fan's private groups in this league\nPOST /api/league/leagues/[leagueId]/groups → { name } start a private group (the fan joins the league too); returns an invite code",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "x-audited": false,
         "responses": {
           "200": {
             "description": "OK"
