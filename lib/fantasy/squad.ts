@@ -58,7 +58,7 @@ export async function scoreFixtures(db: Db, league: Doc): Promise<Scored> {
   return { rounds: [...byRound.entries()].map(([k, points]) => ({ key: k, lockAt: lock.get(k) ?? "", points })), totals };
 }
 
-export interface PoolPlayer { memberId: string; name: string; team: string; price: number; points: number; games: number; position: Position }
+export interface PoolPlayer { memberId: string; name: string; team: string; price: number; points: number; games: number; position: Position | null; club: string }
 
 /** Adults who opted in and are registered to a team in this competition, with their salary from form. */
 export async function playerPool(db: Db, league: Doc, scored?: Scored, on = new Date()): Promise<PoolPlayer[]> {
@@ -66,7 +66,7 @@ export async function playerPool(db: Db, league: Doc, scored?: Scored, on = new 
   const teamIds = [...new Set(fixtures.flatMap((f) => [f.homeTeamId, f.awayTeamId]).filter((t) => !isPlaceholder(t)).map(str))];
   if (!teamIds.length) return [];
   const members = (await db.collection("members").find({ "privacy.fantasyPlayer": true, "teamRegistrations.teamId": { $in: teamIds } }, { projection: { memberId: 1, personalInfo: 1, privacy: 1, teamRegistrations: 1, "playerInfo.primaryPosition": 1 } }).limit(3000).toArray()) as Doc[];
-  const teams = (await db.collection("teams").find({ teamId: { $in: teamIds } }, { projection: { teamId: 1, name: 1, displayName: 1 } }).toArray()) as Doc[];
+  const teams = (await db.collection("teams").find({ teamId: { $in: teamIds } }, { projection: { teamId: 1, name: 1, displayName: 1, clubId: 1 } }).toArray()) as Doc[];
   const sc = scored ?? (await scoreFixtures(db, league));
   const out: PoolPlayer[] = [];
   for (const m of members) {
@@ -78,8 +78,7 @@ export async function playerPool(db: Db, league: Doc, scored?: Scored, on = new 
     const t = teams.find((x) => x.teamId === reg.teamId);
     const tot = sc.totals.get(str(m.memberId)) ?? { points: 0, games: 0 };
     const position = positionOf(reg.position) ?? positionOf(((m.playerInfo ?? {}) as Doc).primaryPosition);
-    if (!position) continue; // the squad shape needs a position, so players without one can't be picked
-    out.push({ memberId: str(m.memberId), name: memberPublicName(m, "Player"), team: str(t?.displayName || t?.name) || "Team", price: playerPrice(tot.points, tot.games), points: tot.points, games: tot.games, position });
+    out.push({ memberId: str(m.memberId), name: memberPublicName(m, "Player"), team: str(t?.displayName || t?.name) || "Team", price: playerPrice(tot.points, tot.games), points: tot.points, games: tot.games, position, club: str(reg.clubId || t?.clubId) });
   }
   return out.sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
 }
@@ -94,7 +93,7 @@ export async function saveSquad(db: Db, o: { fanId: string; leagueId: string; pl
   const j = await joinLeague(db, o.fanId, o.leagueId, o.now);
   if (!j.ok) return { ok: false, error: j.error ?? "That league isn't open.", status: j.status ?? 404 };
   const pool = await playerPool(db, league, undefined, o.now);
-  const c = checkSquad(o.playerIds, new Map(pool.map((p) => [p.memberId, { price: p.price, position: p.position }])), set.cap);
+  const c = checkSquad(o.playerIds, new Map(pool.map((p) => [p.memberId, { price: p.price, position: p.position, club: p.club }])), set.cap);
   if (!c.ok) return { ok: false, error: c.error, status: 400 };
   await db.collection(PICKS).insertOne({ pickId: `sp-${randomUUID()}`, leagueId: o.leagueId, fanId: o.fanId, playerIds: (o.playerIds as unknown[]).map(str), cost: c.cost, at: (o.now ?? new Date()).toISOString() });
   return { ok: true, cost: c.cost, cap: set.cap };

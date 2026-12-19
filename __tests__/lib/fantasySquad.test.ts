@@ -33,7 +33,8 @@ describe("squad game", () => {
     const pool = await playerPool(db as never, world().fantasy_leagues[0], undefined, new Date("2026-06-01"));
     const ids = pool.map((p) => p.memberId);
     expect(ids).toEqual(expect.arrayContaining(["p1", "p2", "gk"]));
-    for (const no of ["kid", "prot", "out", "nopos"]) expect(ids).not.toContain(no);
+    expect(ids).toContain("nopos"); // no recorded position: in the pool, fills any line
+    for (const no of ["kid", "prot", "out"]) expect(ids).not.toContain(no);
     expect(canPlayFantasy("2012-01-01")).toBe(false);
     expect(canPlayFantasy(adult, true)).toBe(false);
     expect(canPlayFantasy(undefined)).toBe(false);
