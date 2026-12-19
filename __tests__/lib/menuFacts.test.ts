@@ -24,3 +24,12 @@ describe("menu facts", () => {
     expect(labels(buildMenuForUser(user("coach", none)))).toContain("Injuries");
   });
 });
+
+describe("volunteer menu", () => {
+  it("hides injuries and player-only pages, keeps the live scorer and incidents", () => {
+    const l = labels(buildMenuForUser(user("volunteer", none)));
+    for (const x of ["Injuries", "Player Draft", "Player pool", "Selection Appeals"]) expect(l, x).not.toContain(x);
+    for (const x of ["Live scorer", "Incidents", "My Shifts"]) expect(l, x).toContain(x);
+    expect(labels(buildMenuForUser(user("volunteer", { ...none, injuries: true })))).toContain("Injuries");
+  });
+});

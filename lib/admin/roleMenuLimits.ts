@@ -64,6 +64,8 @@ const NOT_FOR_ROLE: Record<string, RegExp[]> = {
   parent: [/^\/admin\/(my-draft|nominate)$/],
   // A manager does not play or select, so no draft, player pool or selection appeals.
   manager: [/^\/admin\/(my-draft|player-pool|selection-appeals)$/],
+  // A volunteer helps on the day; draft, player pool and selection appeals are for players.
+  volunteer: [/^\/admin\/(my-draft|player-pool|selection-appeals)$/],
 };
 
 export function limitMenuForRole(items: MenuItem[], role: string): MenuItem[] {
