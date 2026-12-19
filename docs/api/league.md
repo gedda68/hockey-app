@@ -1,6 +1,6 @@
 # API: league
 
-15 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+17 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `DELETE` /api/league/groups/{groupId}
 
@@ -88,6 +88,29 @@
 | Path parameters | `leagueId` |
 | Audit log | No |
 | Source | `app/api/league/leagues/[leagueId]/report/route.ts` |
+
+## `GET | PUT` /api/league/leagues/{leagueId}/squad
+
+> Fantasy squad game (11 adult players who opted in, inside a salary cap).
+>   GET → the player pool with salaries, the cap, and the signed-in fan's current squad
+>   PUT { playerIds: [11 member ids] } → save a squad (the fan joins the league if they haven't); a round counts the squad as it stood when it began
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Path parameters | `leagueId` |
+| Audit log | No |
+| Source | `app/api/league/leagues/[leagueId]/squad/route.ts` |
+
+## `GET` /api/league/leagues/{leagueId}/squad-board
+
+> GET /api/league/leagues/[leagueId]/squad-board → squad game leaderboard (nicknames and points only)
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Path parameters | `leagueId` |
+| Source | `app/api/league/leagues/[leagueId]/squad-board/route.ts` |
 
 ## `PUT` /api/league/leagues/{leagueId}/tips
 

@@ -10,8 +10,9 @@ import PageHeader from "@/components/admin/PageHeader";
 
 interface Rules { pointsWinner: number; pointsExactScore: number; lockMinutes: number }
 interface Report { reportId: string; league: string; nickname: string; reportedBy: number; reasons: string[]; status: string; hidden: boolean }
+interface Squad { enabled: boolean; cap: number }
 interface Sponsor { name: string; logoUrl?: string; url?: string }
-interface Comp { seasonCompetitionId: string; name: string; league: { enabled: boolean; name: string; rules: Rules; sponsors?: Sponsor[] } | null; players: number }
+interface Comp { seasonCompetitionId: string; name: string; league: { enabled: boolean; name: string; rules: Rules; sponsors?: Sponsor[]; squad?: Squad } | null; players: number }
 
 const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
 const labelCls = "mb-1 block text-xs font-black uppercase tracking-wide text-slate-500";
@@ -22,7 +23,7 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
   const base = `/api/admin/associations/${encodeURIComponent(associationId)}/fantasy`;
   const [comps, setComps] = useState<Comp[] | null>(null);
   const [error, setError] = useState("");
-  const [edit, setEdit] = useState<{ id: string; name: string; label: string; rules: Rules; sponsors: Sponsor[] } | null>(null);
+  const [edit, setEdit] = useState<{ id: string; name: string; label: string; rules: Rules; sponsors: Sponsor[]; squad: Squad } | null>(null);
   const [busy, setBusy] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
 
@@ -51,7 +52,7 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
     if (!edit) return;
     setBusy(true);
     try {
-      const r = await fetch(base, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasonCompetitionId: edit.id, enabled, name: edit.label, rules: edit.rules, sponsors: edit.sponsors.filter((x) => x.name.trim()) }) });
+      const r = await fetch(base, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasonCompetitionId: edit.id, enabled, name: edit.label, rules: edit.rules, squad: edit.squad, sponsors: edit.sponsors.filter((x) => x.name.trim()) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "Couldn't save");
       toast.success(enabled ? "The fantasy league is on" : "The fantasy league is off");
@@ -75,7 +76,7 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
                     <p className="font-black text-slate-800">{c.name}</p>
                     <p className="text-xs font-semibold text-slate-500">{c.league?.enabled ? `On · ${c.players} fan${c.players === 1 ? "" : "s"} joined · ${c.league.rules.pointsWinner} points for the winner, +${c.league.rules.pointsExactScore} for the exact score` : "Off"}</p>
                   </div>
-                  <button type="button" onClick={() => setEdit({ id: c.seasonCompetitionId, name: c.name, label: c.league?.name ?? "", rules: c.league?.rules ?? DEFAULTS, sponsors: c.league?.sponsors ?? [] })} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-black text-slate-700">{c.league?.enabled ? "Change" : "Switch on"}</button>
+                  <button type="button" onClick={() => setEdit({ id: c.seasonCompetitionId, name: c.name, label: c.league?.name ?? "", rules: c.league?.rules ?? DEFAULTS, sponsors: c.league?.sponsors ?? [], squad: c.league?.squad ?? { enabled: false, cap: 100 } })} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-black text-slate-700">{c.league?.enabled ? "Change" : "Switch on"}</button>
                 </li>
               ))}
             </ul>
@@ -115,6 +116,14 @@ export default function FantasyAdminPage({ params }: { params: Promise<{ associa
                 <div><label className={labelCls} htmlFor="fl-x">Bonus for the exact score</label><input id="fl-x" type="number" min={0} max={20} className={inputCls} value={edit.rules.pointsExactScore} onChange={(e) => num("pointsExactScore", e.target.value)} /></div>
                 <div><label className={labelCls} htmlFor="fl-l">Tips close (minutes before start)</label><input id="fl-l" type="number" min={0} max={1440} className={inputCls} value={edit.rules.lockMinutes} onChange={(e) => num("lockMinutes", e.target.value)} /></div>
               </div>
+              <fieldset className="space-y-2">
+                <legend className={labelCls}>Squad game</legend>
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-700"><input type="checkbox" className="h-5 w-5" checked={edit.squad.enabled} onChange={(e) => setEdit({ ...edit, squad: { ...edit.squad, enabled: e.target.checked } })} /> Let fans pick a squad of 11 players within a salary cap</label>
+                {edit.squad.enabled && (
+                  <div className="max-w-xs"><label className={labelCls} htmlFor="fl-cap">Salary cap (50 to 300)</label><input id="fl-cap" type="number" min={50} max={300} className={inputCls} value={edit.squad.cap} onChange={(e) => setEdit({ ...edit, squad: { ...edit.squad, cap: Number(e.target.value) } })} /></div>
+                )}
+                <p className="text-xs font-semibold text-slate-500">Only adult players who switch it on in their own privacy settings can be picked, and protected members never can. Prices start at 7 and move with form.</p>
+              </fieldset>
               <fieldset className="space-y-2">
                 <legend className={labelCls}>Sponsors shown on this league (up to 3, optional)</legend>
                 {[0, 1, 2].map((i) => (

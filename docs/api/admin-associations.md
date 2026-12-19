@@ -267,7 +267,7 @@
 
 > Association side: the fantasy league.
 >   GET   → every season competition of this association with its league settings (if any) and how many fans have joined
->   POST  { seasonCompetitionId, enabled, name?, rules?, sponsors?: [{ name, logoUrl?, url? }] (up to 3, https only) }  → switch the league on or off, set its rules and sponsors
+>   POST  { seasonCompetitionId, enabled, name?, rules?, squad?: { enabled, cap }, sponsors?: [{ name, logoUrl?, url? }] (up to 3, https only) }  → switch the league on or off, set its rules and sponsors
 
 | | |
 |---|---|

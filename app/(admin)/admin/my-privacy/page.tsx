@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 import ChildConsentPanel from "@/components/privacy/ChildConsentPanel";
 import SearchListingPanel from "@/components/privacy/SearchListingPanel";
+import FantasyPlayerPanel from "@/components/privacy/FantasyPlayerPanel";
 import PhotoVisibilityPanel from "@/components/privacy/PhotoVisibilityPanel";
 import ProtectionPanel from "@/components/privacy/ProtectionPanel";
 import { TYPE_HELP, TYPE_LABEL, type RequestType } from "@/lib/privacy/rules";
@@ -102,6 +103,7 @@ export default function MyPrivacyPage() {
       </section>
 
       <SearchListingPanel />
+      <FantasyPlayerPanel />
       <PhotoVisibilityPanel />
       <ProtectionPanel />
       <ChildConsentPanel />

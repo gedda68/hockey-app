@@ -1,6 +1,6 @@
 # API: member
 
-89 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+90 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
 
 ## `GET | POST` /api/member/awards
 
@@ -257,6 +257,18 @@
 | Access | Signed-in member (own data) |
 | Audit log | Yes, writes are recorded |
 | Source | `app/api/member/fan-preferences/route.ts` |
+
+## `GET | PUT` /api/member/fantasy-player
+
+> /api/member/fantasy-player
+>   GET  your setting, and whether you can use it (adults only)
+>   PUT  { listed: boolean } choose whether you can be picked in fantasy league squads
+
+| | |
+|---|---|
+| Access | Signed-in member (own data) |
+| Audit log | Yes, writes are recorded |
+| Source | `app/api/member/fantasy-player/route.ts` |
 
 ## `GET | POST` /api/member/fee-plans
 

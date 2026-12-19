@@ -19,6 +19,7 @@ export default function LeagueBoards({ leagueId, joined, signedIn, onJoined }: {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState("");
+  const [kind, setKind] = useState<"tips" | "squad">("tips");
   const [reporting, setReporting] = useState<string | null>(null);
 
   const loadGroups = useCallback(async () => {
@@ -32,12 +33,12 @@ export default function LeagueBoards({ leagueId, joined, signedIn, onJoined }: {
   useEffect(() => {
     let live = true;
     void (async () => {
-      const r = await fetch(`${base}/board${tab ? `?group=${encodeURIComponent(tab)}` : ""}`, { cache: "no-store" }).catch(() => null);
+      const r = await fetch(kind === "squad" ? `${base}/squad-board` : `${base}/board${tab ? `?group=${encodeURIComponent(tab)}` : ""}`, { cache: "no-store" }).catch(() => null);
       const d = r && r.ok ? await r.json().catch(() => null) : null;
       if (live) setBoard(d);
     })();
     return () => { live = false; };
-  }, [base, tab, joined, groups.length]);
+  }, [base, tab, joined, groups.length, kind]);
 
   const create = async () => {
     setMsg("");
@@ -70,7 +71,12 @@ export default function LeagueBoards({ leagueId, joined, signedIn, onJoined }: {
   return (
     <section aria-label="Leaderboard" className="space-y-4 rounded-2xl border-2 border-slate-100 bg-white p-5">
       <h2 className="text-lg font-black text-[var(--brand-ink,#06054e)]">Leaderboard</h2>
-      <div role="tablist" aria-label="Boards" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Game" className="flex gap-2">
+        {([["tips", "Tipping"], ["squad", "Squad game"]] as const).map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setTab(""); }} className={`${btn} border-2 ${kind === k ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-200 text-slate-700"}`}>{label}</button>
+        ))}
+      </div>
+      <div role="tablist" aria-label="Boards" hidden={kind === "squad"} className="flex flex-wrap gap-2">
         {[{ groupId: "", name: "Everyone" } as Group, ...groups].map((g) => (
           <button key={g.groupId || "all"} type="button" role="tab" aria-selected={tab === g.groupId} onClick={() => setTab(g.groupId)}
             className={`${btn} border-2 ${tab === g.groupId ? "border-[var(--brand-frame,#06054e)] bg-[var(--brand-frame,#06054e)] text-white" : "border-slate-200 text-slate-700"}`}>{g.name}</button>
@@ -83,12 +89,12 @@ export default function LeagueBoards({ leagueId, joined, signedIn, onJoined }: {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Leaderboard</caption>
-            <thead><tr className="text-xs font-black uppercase text-slate-500"><th className="py-2 pr-3">#</th><th className="py-2 pr-3">Nickname</th><th className="py-2 pr-3 text-right">Points</th><th className="py-2 pr-3 text-right">Correct</th><th className="py-2 pr-3 text-right">Exact</th><th className="py-2"><span className="sr-only">Report</span></th></tr></thead>
+            <thead><tr className="text-xs font-black uppercase text-slate-500"><th className="py-2 pr-3">#</th><th className="py-2 pr-3">Nickname</th><th className="py-2 pr-3 text-right">Points</th>{kind === "tips" && <><th className="py-2 pr-3 text-right">Correct</th><th className="py-2 pr-3 text-right">Exact</th></>}<th className="py-2"><span className="sr-only">Report</span></th></tr></thead>
             <tbody>
               {board.rows.map((r, i) => (
                 <tr key={`${r.rank}-${r.nickname}-${i}`} className={`border-t border-slate-100 ${r.fanId === "me" ? "bg-emerald-50 font-black" : ""}`}>
                   <td className="py-2 pr-3">{r.rank}</td><td className="py-2 pr-3">{r.nickname}{r.fanId === "me" ? " (you)" : ""}</td>
-                  <td className="py-2 pr-3 text-right">{r.points}</td><td className="py-2 pr-3 text-right">{r.correct}</td><td className="py-2 pr-3 text-right">{r.exact}</td>
+                  <td className="py-2 pr-3 text-right">{r.points}</td>{kind === "tips" && <><td className="py-2 pr-3 text-right">{r.correct}</td><td className="py-2 pr-3 text-right">{r.exact}</td></>}
                   <td className="py-2 text-right">
                     {signedIn && r.fanId !== "me" && (reporting === r.nickname ? (
                       <span className="inline-flex flex-wrap justify-end gap-1">
