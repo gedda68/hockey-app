@@ -222,3 +222,18 @@ describe("club admin menu names", () => {
     expect(l).toContain("Events");
   });
 });
+
+describe("team entries menu", () => {
+  it("club admin and committee can enter teams; coaches cannot", () => {
+    for (const r of ["club-admin", "club-committee"]) {
+      expect(buildMenuForUser(user(r, false)).some((i) => i.href === "/admin/team-entries"), r).toBe(true);
+      expect(evaluateAdminRouteAccess("/admin/team-entries", { role: r, clubId: "x", scopedRoles: [{ role: r, scopeType: "club", scopeId: "x" }] } as never), r).toBe("allow");
+    }
+    expect(buildMenuForUser(user("coach", false)).some((i) => i.href === "/admin/team-entries")).toBe(false);
+    expect(evaluateAdminRouteAccess("/admin/team-entries", { role: "coach", clubId: "x", scopedRoles: [{ role: "coach", scopeType: "club", scopeId: "x" }] } as never)).not.toBe("allow");
+  });
+  it("the association's menu has Team entries", () => {
+    const m = buildMenuForUser({ role: "association-admin", associationId: "bha", scopedRoles: [{ role: "association-admin", scopeType: "association", scopeId: "bha" }] } as never);
+    expect(m.some((i) => i.href === "/admin/associations/bha/entries")).toBe(true);
+  });
+});

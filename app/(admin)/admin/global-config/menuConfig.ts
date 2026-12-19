@@ -1258,6 +1258,15 @@ export const menuConfig: MenuItem[] = [
     section: "participation",
   },
   {
+    label: "Team entries",
+    href: "/admin/team-entries",
+    icon: "📝",
+    description: "Enter your teams in your association's competitions",
+    color: "from-indigo-500 to-indigo-600",
+    section: "competition",
+    allowedRoles: ["club-admin", "club-committee"],
+  },
+  {
     label: "Club fixtures and results",
     href: "/admin/club-fixtures",
     icon: "🗓️",
