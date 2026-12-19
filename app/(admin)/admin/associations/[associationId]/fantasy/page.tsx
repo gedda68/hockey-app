@@ -1,0 +1,90 @@
+"use client";
+
+// The association's side of the fantasy league: switch tipping on for a season competition and set the points.
+// Anyone can join a league that is on, free, and only nicknames are ever shown.
+
+import { use, useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
+
+interface Rules { pointsWinner: number; pointsExactScore: number; lockMinutes: number }
+interface Comp { seasonCompetitionId: string; name: string; league: { enabled: boolean; name: string; rules: Rules } | null; players: number }
+
+const inputCls = "w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-teal-400";
+const labelCls = "mb-1 block text-xs font-black uppercase tracking-wide text-slate-500";
+const DEFAULTS: Rules = { pointsWinner: 3, pointsExactScore: 2, lockMinutes: 0 };
+
+export default function FantasyAdminPage({ params }: { params: Promise<{ associationId: string }> }) {
+  const { associationId } = use(params);
+  const base = `/api/admin/associations/${encodeURIComponent(associationId)}/fantasy`;
+  const [comps, setComps] = useState<Comp[] | null>(null);
+  const [error, setError] = useState("");
+  const [edit, setEdit] = useState<{ id: string; name: string; label: string; rules: Rules } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(base, { credentials: "include" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "Couldn't load");
+      setComps(d.competitions ?? []);
+    } catch (e) { setError(e instanceof Error ? e.message : "Couldn't load"); setComps([]); }
+  }, [base]);
+  useEffect(() => { void load(); }, [load]);
+
+  const save = async (enabled: boolean) => {
+    if (!edit) return;
+    setBusy(true);
+    try {
+      const r = await fetch(base, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasonCompetitionId: edit.id, enabled, name: edit.label, rules: edit.rules }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "Couldn't save");
+      toast.success(enabled ? "The fantasy league is on" : "The fantasy league is off");
+      setEdit(null); await load();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); } finally { setBusy(false); }
+  };
+  const num = (k: keyof Rules, v: string) => setEdit((e) => (e ? { ...e, rules: { ...e.rules, [k]: Number(v) } } : e));
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
+      <PageHeader eyebrow="Competition" title="Fantasy league" subtitle="Switch on free tipping for a competition. Fans tip the winner of each published game and climb a leaderboard. Only nicknames are ever shown." />
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
+      {comps === null ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div> : (
+        <>
+          {comps.length === 0 ? <p className="rounded-2xl bg-slate-50 p-5 text-sm font-semibold text-slate-600">No season competitions yet. Set one up first.</p> : (
+            <ul className="space-y-2">
+              {comps.map((c) => (
+                <li key={c.seasonCompetitionId} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-slate-100 bg-white p-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-black text-slate-800">{c.name}</p>
+                    <p className="text-xs font-semibold text-slate-500">{c.league?.enabled ? `On · ${c.players} fan${c.players === 1 ? "" : "s"} joined · ${c.league.rules.pointsWinner} points for the winner, +${c.league.rules.pointsExactScore} for the exact score` : "Off"}</p>
+                  </div>
+                  <button type="button" onClick={() => setEdit({ id: c.seasonCompetitionId, name: c.name, label: c.league?.name ?? "", rules: c.league?.rules ?? DEFAULTS })} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-black text-slate-700">{c.league?.enabled ? "Change" : "Switch on"}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {edit && (
+            <section aria-label="League settings" className="space-y-4 rounded-2xl border-2 border-teal-200 bg-white p-5">
+              <h2 className="font-black text-slate-800">{edit.name}</h2>
+              <div><label className={labelCls} htmlFor="fl-name">League name (optional)</label><input id="fl-name" className={inputCls} maxLength={80} placeholder={edit.name} value={edit.label} onChange={(e) => setEdit({ ...edit, label: e.target.value })} /></div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div><label className={labelCls} htmlFor="fl-w">Points for the winner</label><input id="fl-w" type="number" min={0} max={20} className={inputCls} value={edit.rules.pointsWinner} onChange={(e) => num("pointsWinner", e.target.value)} /></div>
+                <div><label className={labelCls} htmlFor="fl-x">Bonus for the exact score</label><input id="fl-x" type="number" min={0} max={20} className={inputCls} value={edit.rules.pointsExactScore} onChange={(e) => num("pointsExactScore", e.target.value)} /></div>
+                <div><label className={labelCls} htmlFor="fl-l">Tips close (minutes before start)</label><input id="fl-l" type="number" min={0} max={1440} className={inputCls} value={edit.rules.lockMinutes} onChange={(e) => num("lockMinutes", e.target.value)} /></div>
+              </div>
+              <p className="text-xs font-semibold text-slate-500">Only published games with two known teams can be tipped. Points are added when a result is approved. The league is free to play; there are no entry fees or cash prizes.</p>
+              <div className="flex gap-2">
+                <button type="button" disabled={busy} onClick={() => save(true)} className="rounded-xl bg-[var(--brand-frame,#06054e)] px-5 py-2.5 text-sm font-black text-white disabled:opacity-50">Save and switch on</button>
+                <button type="button" disabled={busy} onClick={() => save(false)} className="rounded-xl border-2 border-slate-200 px-5 py-2.5 text-sm font-black text-slate-700">Save and switch off</button>
+                <button type="button" onClick={() => setEdit(null)} className="px-3 text-sm font-black text-slate-500">Cancel</button>
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

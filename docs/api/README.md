@@ -1,6 +1,6 @@
 # API reference
 
-The app exposes 603 route files under `/api`. This reference is generated from them by `npm run docs:api`, and a test fails if it is out of date, so it always matches the code. The same information as an OpenAPI 3 file is in [openapi.json](openapi.json).
+The app exposes 608 route files under `/api`. This reference is generated from them by `npm run docs:api`, and a test fails if it is out of date, so it always matches the code. The same information as an OpenAPI 3 file is in [openapi.json](openapi.json).
 
 ## How the API works
 
@@ -21,7 +21,7 @@ The app exposes 603 route files under `/api`. This reference is generated from t
 | [admin / analytics](admin-analytics.md) | 1 |
 | [admin / announcements](admin-announcements.md) | 5 |
 | [admin / association / registrations](admin-association-registrations.md) | 2 |
-| [admin / associations](admin-associations.md) | 60 |
+| [admin / associations](admin-associations.md) | 61 |
 | [admin / audit](admin-audit.md) | 1 |
 | [admin / award / programs](admin-award-programs.md) | 2 |
 | [admin / award / settings](admin-award-settings.md) | 1 |
@@ -134,7 +134,7 @@ The app exposes 603 route files under `/api`. This reference is generated from t
 | [files](files.md) | 1 |
 | [fixtures](fixtures.md) | 1 |
 | [ingest](ingest.md) | 1 |
-| [league](league.md) | 6 |
+| [league](league.md) | 10 |
 | [member](member.md) | 89 |
 | [news](news.md) | 1 |
 | [nominations](nominations.md) | 2 |
