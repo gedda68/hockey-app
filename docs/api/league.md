@@ -1,6 +1,49 @@
 # API: league
 
-6 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+10 endpoints. Generated from the route files by `npm run docs:api`; don't edit by hand. See [the overview](README.md) for how access and errors work.
+
+## `GET` /api/league/leagues
+
+> GET /api/league/leagues — the fantasy leagues that are open (switched on by an association), and which ones the signed-in fan has joined.
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Source | `app/api/league/leagues/route.ts` |
+
+## `GET` /api/league/leagues/{leagueId}
+
+> GET /api/league/leagues/[leagueId] — the league's games to tip, with the signed-in fan's own tips and points. Scores finished games first.
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Path parameters | `leagueId` |
+| Source | `app/api/league/leagues/[leagueId]/route.ts` |
+
+## `POST | DELETE` /api/league/leagues/{leagueId}/join
+
+> POST   /api/league/leagues/[leagueId]/join → join this league (a fan can join as many as they like)
+> DELETE /api/league/leagues/[leagueId]/join → leave it, and remove their tips in it
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Path parameters | `leagueId` |
+| Audit log | No |
+| Source | `app/api/league/leagues/[leagueId]/join/route.ts` |
+
+## `PUT` /api/league/leagues/{leagueId}/tips
+
+> PUT /api/league/leagues/[leagueId]/tips { tips: [{ fixtureId, pick: "home"|"draw"|"away", homeScore?, awayScore? }] }
+> Saves the signed-in fan's tips (up to 60 at once). A closed or unknown game is reported and skipped; the rest are saved.
+
+| | |
+|---|---|
+| Access | Public (no sign-in) |
+| Path parameters | `leagueId` |
+| Audit log | No |
+| Source | `app/api/league/leagues/[leagueId]/tips/route.ts` |
 
 ## `POST` /api/league/login
 

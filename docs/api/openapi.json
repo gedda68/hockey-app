@@ -2174,6 +2174,95 @@
         }
       }
     },
+    "/api/admin/associations/{associationId}/fantasy": {
+      "get": {
+        "tags": [
+          "admin-associations"
+        ],
+        "summary": "Association side: the fantasy league.",
+        "description": "Association side: the fantasy league.\n  GET   → every season competition of this association with its league settings (if any) and how many fans have joined\n  POST  { seasonCompetitionId, enabled, name?, rules?: { pointsWinner, pointsExactScore, lockMinutes } }  → switch the league on or off and set its rules",
+        "parameters": [
+          {
+            "name": "associationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "competitions GET",
+          "competitions POST"
+        ],
+        "x-scopes": [
+          "association"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-associations"
+        ],
+        "summary": "Association side: the fantasy league.",
+        "description": "Association side: the fantasy league.\n  GET   → every season competition of this association with its league settings (if any) and how many fans have joined\n  POST  { seasonCompetitionId, enabled, name?, rules?: { pointsWinner, pointsExactScore, lockMinutes } }  → switch the league on or off and set its rules",
+        "parameters": [
+          {
+            "name": "associationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-areas": [
+          "competitions GET",
+          "competitions POST"
+        ],
+        "x-scopes": [
+          "association"
+        ],
+        "x-audited": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/admin/associations/{associationId}/fees": {
       "get": {
         "tags": [
@@ -31641,6 +31730,167 @@
         "x-body-schemas": [
           "IngestSchema"
         ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/leagues": {
+      "get": {
+        "tags": [
+          "league"
+        ],
+        "summary": "the fantasy leagues that are open (switched on by an association), and which ones the signed-in fan has joined.",
+        "description": "GET /api/league/leagues — the fantasy leagues that are open (switched on by an association), and which ones the signed-in fan has joined.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/leagues/{leagueId}": {
+      "get": {
+        "tags": [
+          "league"
+        ],
+        "summary": "the league's games to tip, with the signed-in fan's own tips and points. Scores finished games first.",
+        "description": "GET /api/league/leagues/[leagueId] — the league's games to tip, with the signed-in fan's own tips and points. Scores finished games first.",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/leagues/{leagueId}/join": {
+      "post": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ join this league (a fan can join as many as they like)",
+        "description": "POST   /api/league/leagues/[leagueId]/join → join this league (a fan can join as many as they like)\nDELETE /api/league/leagues/[leagueId]/join → leave it, and remove their tips in it",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ join this league (a fan can join as many as they like)",
+        "description": "POST   /api/league/leagues/[leagueId]/join → join this league (a fan can join as many as they like)\nDELETE /api/league/leagues/[leagueId]/join → leave it, and remove their tips in it",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/leagues/{leagueId}/tips": {
+      "put": {
+        "tags": [
+          "league"
+        ],
+        "summary": "{ tips: [{ fixtureId, pick: \"home\"|\"draw\"|\"away\", homeScore?, awayScore? }] }",
+        "description": "PUT /api/league/leagues/[leagueId]/tips { tips: [{ fixtureId, pick: \"home\"|\"draw\"|\"away\", homeScore?, awayScore? }] }\nSaves the signed-in fan's tips (up to 60 at once). A closed or unknown game is reported and skipped; the rest are saved.",
+        "parameters": [
+          {
+            "name": "leagueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "x-audited": false,
         "responses": {
           "200": {
             "description": "OK"

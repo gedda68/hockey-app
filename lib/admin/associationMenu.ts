@@ -58,6 +58,7 @@ function defs(a: string): Def[] {
     { section: "a_competition", href: "/admin/scorer", label: "Live scorer", icon: "⏱️", description: "Score a match from your phone" },
     { section: "a_competition", href: x("/division-teams"), label: "Divisions & teams", icon: "👥", extra: true },
     { section: "a_competition", href: x("/entries"), label: "Team entries", icon: "📝", description: "Open entries and approve clubs' teams", extra: true },
+    { section: "a_competition", href: x("/fantasy"), label: "Fantasy league", icon: "🎯", description: "Switch on tipping for a competition and set the points", extra: true },
     { section: "a_competition", href: x("/finals"), label: "Finals", icon: "🏅", extra: true },
     { section: "a_competition", href: x("/venues"), label: "Venues & pitches", icon: "🏟️", extra: true },
     { section: "a_competition", href: x("/venue-calendar"), label: "Pitch calendar", icon: "🗓️", extra: true },

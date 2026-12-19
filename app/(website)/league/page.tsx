@@ -6,13 +6,19 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MIN_AGE } from "@/lib/fan/rules";
 
+interface LeagueRow { leagueId: string; name: string; competition: string; association: string; players: number; joined: boolean }
+
 export default function LeaguePage() {
   const [fan, setFan] = useState<{ nickname: string } | null | undefined>(undefined);
+  const [leagues, setLeagues] = useState<LeagueRow[] | null>(null);
   useEffect(() => {
     void (async () => {
       const r = await fetch("/api/league/me", { cache: "no-store" }).catch(() => null);
       const d = r ? await r.json().catch(() => ({})) : {};
       setFan(d.fan ?? null);
+      const l = await fetch("/api/league/leagues", { cache: "no-store" }).catch(() => null);
+      const ld = l ? await l.json().catch(() => ({})) : {};
+      setLeagues(ld.leagues ?? []);
     })();
   }, []);
 
@@ -29,7 +35,7 @@ export default function LeaguePage() {
       {fan === undefined ? null : fan ? (
         <section aria-label="Your league account" className="space-y-3 rounded-2xl border-2 border-slate-100 bg-white p-6">
           <p className="text-lg font-black text-slate-800">Welcome back, {fan.nickname}.</p>
-          <p className="text-sm font-semibold text-slate-600">Tipping opens soon. We&apos;ll show every competition that has a league switched on right here.</p>
+          <p className="text-sm font-semibold text-slate-600">Join as many leagues as you like. Your tips and points are kept for each one.</p>
           <button type="button" onClick={signOut} className="rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-black text-slate-700">Sign out</button>
         </section>
       ) : (
@@ -41,6 +47,27 @@ export default function LeaguePage() {
           <p className="text-xs font-semibold text-slate-500">You need to be {MIN_AGE} or older. We keep only your email, a nickname and a password. No real name, no date of birth.</p>
         </section>
       )}
+
+      <section aria-label="Leagues" className="space-y-3">
+        <h2 className="text-sm font-black uppercase text-slate-500">Leagues</h2>
+        {leagues === null ? null : leagues.length === 0 ? (
+          <p className="rounded-2xl bg-slate-50 p-5 text-sm font-semibold text-slate-600">No leagues are open yet. Associations switch them on for their competitions, so check back soon.</p>
+        ) : (
+          <ul className="space-y-2">
+            {leagues.map((l) => (
+              <li key={l.leagueId}>
+                <Link href={`/league/${encodeURIComponent(l.leagueId)}`} className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-slate-100 bg-white p-4 hover:border-teal-300">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-black text-slate-800">{l.name}</span>
+                    <span className="block text-xs font-semibold text-slate-500">{l.association} · {l.players} {l.players === 1 ? "player" : "players"}</span>
+                  </span>
+                  <span className={`rounded-full px-3 py-1 text-xs font-black ${l.joined ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>{l.joined ? "Joined" : "Open"}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section aria-label="How it works" className="grid gap-4 sm:grid-cols-3">
         {[

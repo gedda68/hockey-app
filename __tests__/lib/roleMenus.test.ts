@@ -288,3 +288,11 @@ describe("system health page", () => {
     expect(buildMenuForUser(user("club-admin", false)).some((i) => i.href === "/admin/system-health")).toBe(false);
   });
 });
+
+describe("fantasy league admin page", () => {
+  it("is in the association menu and opens for association staff who run the competition", () => {
+    const as = (role: string) => ({ role, associationId: "bha", scopedRoles: [{ role, scopeType: "association", scopeId: "bha" }] }) as never;
+    expect(buildMenuForUser(as("association-admin")).some((i) => i.href === "/admin/associations/bha/fantasy")).toBe(true);
+    expect(evaluateAdminRouteAccess("/admin/associations/bha/fantasy", as("association-admin"))).toBe("allow");
+  });
+});
