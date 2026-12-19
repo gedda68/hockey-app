@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2, Loader2 } from "lucide-react";
@@ -25,7 +26,7 @@ export default function AssociationViewClient({
   const { toasts, dismiss, success, error: toastError } = useToast();
 
   const handleDelete = async () => {
-    if (!window.confirm("Delete this association? This can't be undone.")) return;
+    if (!(await askConfirm("Delete this association? This can't be undone."))) return;
     setIsDeleting(true);
     try {
       const res = await fetch(`/api/admin/associations/${associationId}`, {

@@ -4,6 +4,7 @@
 // and member and player counts through the years. Every report can be downloaded, saved to the archive, or put
 // in a board-pack workbook for the AGM.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { groupTabs, INSIGHT_GROUPS } from "@/lib/insights/groups";
 import ReportShareLinks from "@/components/admin/ReportShareLinks";
 import ReportSchedules from "@/components/admin/ReportSchedules";
@@ -929,7 +930,7 @@ function Insights() {
   async function openSnap(s: Snap) { try { const j = await call(`${base}/archive/${s.snapshotId}`); setOpen({ snap: s, data: j.snapshot.data }); } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't open"); } }
 
   async function lock(clear = false) {
-    if (!window.confirm(clear ? "Clear the starting point for this season?" : "Set this season as the starting point?")) return;
+    if (!(await askConfirm(clear ? "Clear the starting point for this season?" : "Set this season as the starting point?"))) return;
     setBusy(true);
     try { await call(`${base}/targets`, clear ? "DELETE" : "PUT", clear ? undefined : { season: String(year) }); toast.success(clear ? "Starting point cleared" : `Season ${year} is now the starting point`); await load(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }

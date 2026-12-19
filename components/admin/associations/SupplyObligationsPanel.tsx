@@ -1,6 +1,7 @@
 // What each participating association must supply (accredited umpires and technical officials), who is short, and the penalties.
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -99,7 +100,7 @@ export default function SupplyObligationsPanel({ seasonCompetitionId, canEdit = 
           <input className={`${field} w-full`} placeholder="Reason for the decision" value={dform.reason} onChange={(e) => setDform({ ...dform, reason: e.target.value })} />
           <div className="flex gap-2">
             <button disabled={busy} className="rounded-lg bg-teal-600 px-3 py-1 text-xs font-black text-white disabled:opacity-60" onClick={async () => {
-              if (dform.outcome !== "no_further_action" && !window.confirm("Record this decision? Suspensions, fines and points take effect straight away.")) return;
+              if (dform.outcome !== "no_further_action" && !(await askConfirm("Record this decision? Suspensions, fines and points take effect straight away."))) return;
               if (await send("PATCH", { penaltyId: dform.penaltyId, outcome: dform.outcome, reason: dform.reason, attendees: dform.attendees, meetingAt: dform.meetingAt ? new Date(dform.meetingAt).toISOString() : undefined, teamId: dform.teamId, unit: dform.unit, length: Number(dform.length), goalsConceded: dform.goals === "" ? undefined : Number(dform.goals), fineCents: Math.round(Number(dform.dollars) * 100), points: Number(dform.points) }, "Decision recorded")) setDform(null);
             }}>Record</button>
             <button className="text-xs font-bold text-slate-500" onClick={() => setDform(null)}>Cancel</button>

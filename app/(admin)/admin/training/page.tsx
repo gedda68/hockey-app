@@ -2,6 +2,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Plus, Trash2 } from "lucide-react";
@@ -75,7 +76,7 @@ export default function TrainingPage() {
   };
 
   const remove = async (s: Session) => {
-    if (!window.confirm("Delete this training session? This can't be undone.")) return;
+    if (!(await askConfirm("Delete this training session? This can't be undone."))) return;
     try { await api(`/api/records/training/${s.sessionId}`, { method: "DELETE" }); toast.success("Deleted"); await load(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   };

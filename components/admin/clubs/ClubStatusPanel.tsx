@@ -1,6 +1,7 @@
 "use client";
 // Shows whether a club is active and lets an administrator deactivate or reactivate it. History is always kept.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Power, PauseCircle, CheckCircle2 } from "lucide-react";
@@ -22,7 +23,7 @@ export default function ClubStatusPanel({ clubRef, name, active: initial, deacti
     const msg = next
       ? `Reactivate ${name}? It will appear in its association again.`
       : `Deactivate ${name}? Its history is kept, but it will no longer appear in the association's clubs, menus or pickers.`;
-    if (!window.confirm(msg)) return;
+    if (!(await askConfirm(msg))) return;
     setBusy(true);
     try {
       const res = await fetch(`/api/admin/clubs/${encodeURIComponent(clubRef)}/status`, {

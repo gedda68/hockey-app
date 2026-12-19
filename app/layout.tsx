@@ -10,6 +10,7 @@ import SignInNotice from "@/components/auth/SignInNotice";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import { PublicTenantProvider } from "@/lib/contexts/PublicTenantContext";
 import { Toaster } from "sonner";
+import DialogHost from "@/components/ui/DialogHost";
 import ConditionalPublicHeader from "@/components/layout/ConditionalPublicHeader";
 import ConditionalBodyPadding from "@/components/layout/ConditionalBodyPadding";
 import ConditionalClubBanner from "@/components/layout/ConditionalClubBanner";
@@ -150,6 +151,8 @@ export default async function RootLayout({
             {/* Body content — public pages get top padding for fixed header; admin routes handle their own top spacing */}
             <ConditionalBodyPadding>{children}</ConditionalBodyPadding>
           </PublicTenantProvider>
+
+          <DialogHost />
 
           {/* Toast Notifications */}
           <Toaster

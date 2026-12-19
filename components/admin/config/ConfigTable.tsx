@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import { useState } from "react";
 import { Plus, Edit, Trash2, Save, X, LucideIcon } from "lucide-react";
@@ -172,7 +173,7 @@ export default function ConfigTable({
   };
 
   const handleDeleteClick = async (id: string, name: string) => {
-    if (!confirm(`Delete "${name}"?`)) return;
+    if (!(await askConfirm(`Delete "${name}"?`))) return;
 
     try {
       await onDelete(id, name);

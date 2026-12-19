@@ -1,6 +1,7 @@
 // The association's register of technical officials, with the roles each person holds, and the role list itself.
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
@@ -59,7 +60,7 @@ export default function TechnicalRegisterPanel({ associationId }: { associationI
   };
 
   const remove = async (e: Entry) => {
-    if (!window.confirm(`Take ${e.displayName} off the technical officials register?`)) return;
+    if (!(await askConfirm(`Take ${e.displayName} off the technical officials register?`))) return;
     const r = await fetch(`${base}?registerId=${encodeURIComponent(e.registerId)}`, { method: "DELETE", credentials: "include" });
     if (r.ok) { toast.success("Removed"); await load(); } else toast.error("Could not remove");
   };

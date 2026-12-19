@@ -2,6 +2,7 @@
 // Season rollover: preview what next season would look like (competitions, teams, fees), then apply it. Member
 // renewals use the existing renewal step, shown here as a second part.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { use, useEffect, useMemo, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 
@@ -127,7 +128,7 @@ export default function SeasonRolloverPage({ params }: { params: Promise<{ assoc
                 {sum.fees.every((f) => !f.add.length) && <p className="font-semibold text-slate-500">Nothing new to add.</p>}
               </div>
             )}
-            {!sum.applied && <button className={btn} disabled={busy} onClick={() => { if (confirm("Create the next season's draft competitions, teams and fees?")) run(true); }}>Apply</button>}
+            {!sum.applied && <button className={btn} disabled={busy} onClick={async () => { if ((await askConfirm("Create the next season's draft competitions, teams and fees?"))) run(true); }}>Apply</button>}
           </div>
         )}
 
@@ -135,7 +136,7 @@ export default function SeasonRolloverPage({ params }: { params: Promise<{ assoc
           <p className="font-black text-slate-900">2. Member renewals</p>
           <p className="text-sm font-semibold text-slate-600">Ends last season&apos;s seasonal roles and queues renewal requests for {from ? Number(from) + 1 : "next season"}, with fees. Safe to preview first.</p>
           <div className="flex gap-2"><button className={btn} disabled={busy || !from} onClick={() => renew(true)}>Preview renewals</button>
-            <button className={btn} disabled={busy || !ren?.dryRun} onClick={() => { if (confirm("Queue renewals and end last season's roles?")) renew(false); }}>Run renewals</button></div>
+            <button className={btn} disabled={busy || !ren?.dryRun} onClick={async () => { if ((await askConfirm("Queue renewals and end last season's roles?"))) renew(false); }}>Run renewals</button></div>
           {ren && <p className="text-sm font-bold text-slate-700">{ren.dryRun ? "Would end" : "Ended"} {ren.deactivatedAssignments} roles and {ren.dryRun ? "queue" : "queued"} {ren.createdRoleRequests} renewals ({ren.skippedExistingRoleRequests} already queued){ren.errors.length ? `, ${ren.errors.length} problems` : ""}.</p>}
         </div>
 
@@ -143,7 +144,7 @@ export default function SeasonRolloverPage({ params }: { params: Promise<{ assoc
           <p className="font-black text-slate-900">3. Age moves</p>
           <p className="text-sm font-semibold text-slate-600">Once next season&apos;s teams exist, works out which age team each player belongs in for {from ? Number(from) + 1 : "next season"} (age is the season year minus birth year) and adds them to it. Nobody is removed from last season&apos;s teams. Preview first.</p>
           <div className="flex gap-2"><button className={btn} disabled={busy || !from} onClick={() => ageRun(false)}>Preview age moves</button>
-            <button className={btn} disabled={busy || !age || age.applied || !!age.notReady || !age.players.some((p) => p.toTeam)} onClick={() => { if (confirm("Add these players to next season's teams?")) ageRun(true); }}>Add players to teams</button></div>
+            <button className={btn} disabled={busy || !age || age.applied || !!age.notReady || !age.players.some((p) => p.toTeam)} onClick={async () => { if ((await askConfirm("Add these players to next season's teams?"))) ageRun(true); }}>Add players to teams</button></div>
           {age?.notReady && <p className="text-sm font-bold text-amber-700">{age.notReady}</p>}
           {age && !age.notReady && (
             <div className="space-y-2 text-sm">

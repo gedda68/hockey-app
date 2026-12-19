@@ -1,6 +1,7 @@
 // Matches that still need officials: put your hand up and the coordinator is told. Shows why a match isn't open to you.
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Hand, MapPin } from "lucide-react";
@@ -21,7 +22,7 @@ export default function OpenMatches() {
   useEffect(() => { void load(); }, [load]);
 
   const toggle = async (m: Open) => {
-    if (m.interested && !window.confirm("Withdraw your offer to do this match?")) return;
+    if (m.interested && !(await askConfirm("Withdraw your offer to do this match?"))) return;
     setBusy(m.fixtureId);
     try {
       const r = m.interested

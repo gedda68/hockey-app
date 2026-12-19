@@ -3,6 +3,7 @@
 
 // Shop admin: merchandise and event products (sizes/tickets with stock, price tiers, order windows, pickup/postage) and orders.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -142,7 +143,7 @@ function Shop() {
       {tab === "products" && !form && <>
         <div className="flex gap-2"><button className="rounded-xl bg-[var(--brand-frame,#06054e)] px-4 py-2.5 text-sm font-black text-white" onClick={() => { setEditing(null); setForm(blank("merch")); }}>Add merchandise</button><button className="rounded-xl border-2 border-[var(--brand-ink,#06054e)] px-4 py-2.5 text-sm font-black text-[var(--brand-ink,#06054e)]" onClick={() => { setEditing(null); setForm(blank("event")); }}>Add an event</button></div>
         {products.map((p) => <div key={p.productId} className={card}>
-          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-base font-black">{p.name} <span className="text-xs font-bold uppercase text-slate-400">{p.kind === "event" ? "event" : "merchandise"}{p.active ? "" : ", off"}</span></h2><div className="flex gap-3 text-xs font-black uppercase"><button className="underline" onClick={() => edit(p)}>Edit</button>{p.active && <button className="text-red-700 underline" onClick={async () => { if (window.confirm("Switch this off? Existing orders are kept.")) { await call(`${base}/products?productId=${encodeURIComponent(p.productId)}`, "DELETE"); await load(); } }}>Switch off</button>}</div></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-base font-black">{p.name} <span className="text-xs font-bold uppercase text-slate-400">{p.kind === "event" ? "event" : "merchandise"}{p.active ? "" : ", off"}</span></h2><div className="flex gap-3 text-xs font-black uppercase"><button className="underline" onClick={() => edit(p)}>Edit</button>{p.active && <button className="text-red-700 underline" onClick={async () => { if ((await askConfirm("Switch this off? Existing orders are kept."))) { await call(`${base}/products?productId=${encodeURIComponent(p.productId)}`, "DELETE"); await load(); } }}>Switch off</button>}</div></div>
           <p className="mt-1 text-sm font-semibold text-slate-600">{p.variants.map((v) => `${v.label}${v.sold !== null ? ` (${v.sold} sold, ${v.remaining} left)` : ""}`).join(", ")}</p>
           <p className="text-sm font-semibold text-slate-500">{p.tiers.map((t) => `${t.label} ${money(t.cents)}`).join(", ")}</p>
         </div>)}
@@ -248,8 +249,8 @@ function Shop() {
           <div className="mt-2 flex flex-wrap gap-3 text-xs font-black uppercase">
             {o.status === "awaiting_payment" && (["cash", "bank transfer", "card"] as const).map((m) => <button key={m} className="underline" onClick={() => act(o.orderId, "paid", m)}>Paid ({m})</button>)}
             {(o.status === "awaiting_payment" || o.status === "paid") && <button className="underline" onClick={() => act(o.orderId, "fulfilled")}>{o.status === "awaiting_payment" ? "Collected and paid" : "Collected / checked in"}</button>}
-            {o.status === "awaiting_payment" && <button className="text-red-700 underline" onClick={() => { if (window.confirm("Cancel this order and return the stock?")) void act(o.orderId, "cancelled"); }}>Cancel</button>}
-            {(o.status === "paid" || o.status === "fulfilled") && <button className="text-red-700 underline" onClick={() => { if (window.confirm("Refund this order in full? Card and PayPal payments go back to the buyer automatically. For cash, PayID or transfer you must pay them back yourself.")) void act(o.orderId, "refunded"); }}>Refund</button>}
+            {o.status === "awaiting_payment" && <button className="text-red-700 underline" onClick={async () => { if ((await askConfirm("Cancel this order and return the stock?"))) void act(o.orderId, "cancelled"); }}>Cancel</button>}
+            {(o.status === "paid" || o.status === "fulfilled") && <button className="text-red-700 underline" onClick={async () => { if ((await askConfirm("Refund this order in full? Card and PayPal payments go back to the buyer automatically. For cash, PayID or transfer you must pay them back yourself."))) void act(o.orderId, "refunded"); }}>Refund</button>}
           </div>
         </div>)}
         {orders.length === 0 && <p className="text-sm font-semibold text-slate-500">No orders yet.</p>}

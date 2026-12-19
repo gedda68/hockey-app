@@ -2,6 +2,7 @@
 
 // A survey's results: how many answered, each question's answers, and a download.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -76,7 +77,7 @@ export default function SurveyResultsPage({ params }: { params: Promise<{ id: st
   useEffect(() => { void load(); }, [load]);
 
   const close = async () => {
-    if (!window.confirm("Close this survey now? People will no longer be able to answer.")) return;
+    if (!(await askConfirm("Close this survey now? People will no longer be able to answer."))) return;
     setBusy(true);
     try {
       const r = await fetch(`/api/admin/surveys/${encodeURIComponent(id)}/close`, { method: "POST", credentials: "include" });

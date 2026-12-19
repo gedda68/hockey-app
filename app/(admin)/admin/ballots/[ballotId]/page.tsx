@@ -10,6 +10,7 @@
  * - Admins see live vote counts and a "Close Ballot" button.
  */
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect, useCallback, use } from "react";
 import {
   Vote,
@@ -291,7 +292,7 @@ export default function BallotPage({ params }: { params: Promise<{ ballotId: str
   }
 
   async function handleClose() {
-    if (!confirm("Close this ballot now and tally votes?")) return;
+    if (!(await askConfirm("Close this ballot now and tally votes?"))) return;
     setClosing(true);
     try {
       const res = await fetch(`/api/admin/ballots/${ballotId}/close`, {

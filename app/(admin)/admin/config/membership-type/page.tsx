@@ -1,6 +1,7 @@
 // app/(admin)/admin/config/membership-types/page.tsx
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import { CreditCard } from "lucide-react";
 import ConfigTable, { ConfigItem } from "@/components/admin/config/ConfigTable";
@@ -66,7 +67,7 @@ export default function MembershipTypesConfigPage() {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!window.confirm(`Delete "${name}"? This can't be undone.`)) return;
+    if (!(await askConfirm(`Delete "${name}"? This can't be undone.`))) return;
     console.log("🗑️ Deleting membership type ID:", id);
 
     const res = await fetch(`/api/admin/config/membership-type?id=${id}`, {

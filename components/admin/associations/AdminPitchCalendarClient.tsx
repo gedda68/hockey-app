@@ -4,6 +4,7 @@
  * Epic V3 — admin: training / private blocks on the public pitch week calendar.
  */
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -154,7 +155,7 @@ export default function AdminPitchCalendarClient({
   };
 
   const removeEntry = async (entryId: string) => {
-    if (!confirm("Delete this calendar block?")) return;
+    if (!(await askConfirm("Delete this calendar block?"))) return;
     setBusy(true);
     try {
       const res = await fetch(

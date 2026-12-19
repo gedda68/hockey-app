@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askText } from "@/lib/ui/dialogs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -257,7 +258,7 @@ function ScorerMatch({ base, ctxUrl, eventUrl, storeKey, backHref, backLabel = "
               <button onClick={() => setClock((c) => clockNextPeriod(c, Date.now()))} className="rounded-xl bg-white/15 px-4 py-3 text-sm font-bold">End period</button>
             </div>
           </div>
-          <button onClick={() => { const v = window.prompt("Set the minute of play (1 or more):", String(clockMinute(clock, Date.now()))); const n = Number(v); if (v && Number.isFinite(n) && n >= 1) setClock((c) => clockSetMinute(c, n, Date.now())); }} className="mt-2 text-xs font-semibold text-slate-300 underline">Fix the clock</button>
+          <button onClick={async () => { const v = (await askText("Set the minute of play (1 or more):", String(clockMinute(clock, Date.now())))); const n = Number(v); if (v && Number.isFinite(n) && n >= 1) setClock((c) => clockSetMinute(c, n, Date.now())); }} className="mt-2 text-xs font-semibold text-slate-300 underline">Fix the clock</button>
             <button onClick={() => setLate(true)} className="mt-1 block text-xs font-semibold text-slate-300 underline">Game already played? Enter events afterwards</button>
           </>
         )}

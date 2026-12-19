@@ -7,6 +7,7 @@
  * Accessible to any authenticated user regardless of role.
  */
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -576,7 +577,7 @@ export default function MyRegistrationsPage() {
   }
 
   const handleWithdraw = async (requestId: string) => {
-    if (!confirm("Withdraw this request? This cannot be undone.")) return;
+    if (!(await askConfirm("Withdraw this request? This cannot be undone."))) return;
     try {
       const res = await fetch(`/api/admin/role-requests/${requestId}`, {
         method: "PATCH",

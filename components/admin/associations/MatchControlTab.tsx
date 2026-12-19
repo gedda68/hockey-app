@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Search, X } from "lucide-react";
 import MatchShootoutPanel from "@/components/admin/associations/MatchShootoutPanel";
@@ -280,7 +281,7 @@ function MatchDrawer({ sc, fixture: f, teams, name, onClose, onChanged }: {
           <p className="text-xs text-slate-500">Cancels the match and clears its result so it no longer counts on the ladder.</p>
           <input value={voidReason} onChange={(e) => setVoidReason(e.target.value)} placeholder="Reason (required)" aria-label="Reason for voiding" className={inputCls} />
           <button disabled={busy || voidReason.trim().length < 3} className={`${btn} bg-red-600 text-white`}
-            onClick={() => { if (window.confirm("Void this match and clear its result?")) void run("Match voided", () => send(`${base}/control`, "POST", { action: "void", reason: voidReason })); }}>
+            onClick={async () => { if ((await askConfirm("Void this match and clear its result?"))) void run("Match voided", () => send(`${base}/control`, "POST", { action: "void", reason: voidReason })); }}>
             Void match</button>
         </Section>
       </div>

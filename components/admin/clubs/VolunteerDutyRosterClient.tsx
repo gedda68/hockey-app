@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -99,7 +100,7 @@ export default function VolunteerDutyRosterClient({ clubRef }: { clubRef: string
   };
 
   const deleteLead = async (leadId: string) => {
-    if (!window.confirm("Remove this lead from the roster?")) return;
+    if (!(await askConfirm("Remove this lead from the roster?"))) return;
     try {
       const res = await fetch(
         `/api/admin/clubs/${encodeURIComponent(clubRef)}/volunteer-duty-roster/${encodeURIComponent(leadId)}`,

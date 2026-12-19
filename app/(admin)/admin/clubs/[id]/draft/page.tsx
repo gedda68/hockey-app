@@ -1,6 +1,7 @@
 "use client";
 // Player draft, club side: the ranked pool, your picks, trades with other clubs, late-arrival offers and your contracted players.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { use, useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 
@@ -127,7 +128,7 @@ export default function ClubDraftPage({ params }: { params: Promise<{ id: string
           <ul className="mt-2 divide-y divide-slate-100 text-sm">
             {(d.contracts as Doc[]).map((c) => (
               <li key={c.contractId} className="flex flex-wrap items-center gap-2 py-1.5"><span className="font-bold">{c.name}</span><span className="text-slate-600">{c.seasonsPlayed.length} of {c.seasonsRequired} seasons played</span>
-                <button className={ghost} onClick={() => window.confirm("Release this player? They go back into the next draft.") && act({ action: "release", contractId: c.contractId }, "Released")}>Release</button></li>))}
+                <button className={ghost} onClick={async () => (await askConfirm("Release this player? They go back into the next draft.")) && act({ action: "release", contractId: c.contractId }, "Released")}>Release</button></li>))}
             {!(d.contracts as Doc[]).length && <li className="py-1.5 font-semibold text-slate-500">No contracted players yet.</li>}
           </ul>
         </section>

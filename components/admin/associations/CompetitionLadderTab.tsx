@@ -1,5 +1,6 @@
 "use client";
 
+import { askText } from "@/lib/ui/dialogs";
 import { useEffect, useState } from "react";
 import type { StandingsRow } from "@/lib/competitions/standings";
 import RepLadders, { type LadderBundleView } from "@/components/tournaments/RepLadders";
@@ -83,8 +84,8 @@ export default function CompetitionLadderTab({ seasonCompetitionId }: { seasonCo
                 <span><b className={a.points < 0 ? "text-red-600" : "text-emerald-700"}>{a.points > 0 ? "+" : ""}{a.points}</b>{" "}
                   <span className="font-semibold text-[var(--brand-ink,#06054e)]">{t?.teamName ?? a.teamId}</span>
                   <span className="text-slate-500"> — {a.reason}</span></span>
-                <button className="text-xs font-bold text-red-600 hover:underline" onClick={() => {
-                  const reason = window.prompt("Reason for removing this adjustment?");
+                <button className="text-xs font-bold text-red-600 hover:underline" onClick={async () => {
+                  const reason = (await askText("Reason for removing this adjustment?"));
                   if (reason && reason.trim().length >= 3) void callAdj("DELETE", { adjustmentId: a.adjustmentId, reason });
                 }}>Remove</button>
               </li>

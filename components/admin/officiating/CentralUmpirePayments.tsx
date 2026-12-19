@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { centsToDecimal } from "@/lib/officiating/centralPayments";
@@ -77,7 +78,7 @@ export default function CentralUmpirePayments() {
               <div className="flex gap-2">
                 <a href={`/api/admin/umpire-payments/central/batches?batchId=${encodeURIComponent(b.batchId)}&format=csv`} className="rounded-lg border-2 border-slate-200 px-3 py-1.5 text-xs font-black">Payment file (CSV)</a>
                 {b.status === "open" && <>
-                  <button disabled={busy} onClick={() => window.confirm(`Mark ${b.batchId} as paid? Every line in it becomes paid and is recorded as an expense for its association.`) && act(`/api/admin/umpire-payments/central/batches/${encodeURIComponent(b.batchId)}`, { method: "PATCH", body: JSON.stringify({ action: "mark-paid" }) }, "Batch marked paid")} className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-black text-white">Mark paid</button>
+                  <button disabled={busy} onClick={async () => (await askConfirm(`Mark ${b.batchId} as paid? Every line in it becomes paid and is recorded as an expense for its association.`)) && act(`/api/admin/umpire-payments/central/batches/${encodeURIComponent(b.batchId)}`, { method: "PATCH", body: JSON.stringify({ action: "mark-paid" }) }, "Batch marked paid")} className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-black text-white">Mark paid</button>
                   <button disabled={busy} onClick={() => act(`/api/admin/umpire-payments/central/batches/${encodeURIComponent(b.batchId)}`, { method: "PATCH", body: JSON.stringify({ action: "cancel" }) }, "Batch cancelled")} className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-black">Cancel</button>
                 </>}
               </div>

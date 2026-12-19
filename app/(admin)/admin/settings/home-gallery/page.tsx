@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { HOME_GALLERY_CATEGORY } from "@/lib/constants/homeGallery";
@@ -193,7 +194,7 @@ export default function HomeGalleryAdminPage() {
                   <div className="flex gap-1">
                     <button type="button" className={btn} disabled={ti === 0} onClick={() => edit((ts) => move(ts, ti, -1))} aria-label="Move tile earlier">↑</button>
                     <button type="button" className={btn} disabled={ti === tiles.length - 1} onClick={() => edit((ts) => move(ts, ti, 1))} aria-label="Move tile later">↓</button>
-                    <button type="button" className={`${btn} !text-red-700`} onClick={() => { if (window.confirm(`Remove the tile "${t.title}"? Its photos stay in your uploads.`)) edit((ts) => ts.filter((x) => x.id !== t.id)); }}>Remove tile</button>
+                    <button type="button" className={`${btn} !text-red-700`} onClick={async () => { if ((await askConfirm(`Remove the tile "${t.title}"? Its photos stay in your uploads.`))) edit((ts) => ts.filter((x) => x.id !== t.id)); }}>Remove tile</button>
                   </div>
                 </div>
 

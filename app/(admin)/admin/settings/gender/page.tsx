@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import { Plus, Edit, Trash2, Save, X, UserCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -115,7 +116,7 @@ export default function ConfigGenderPage() {
   };
 
   const handleDelete = async (genderId: string, name: string) => {
-    if (!confirm(`Delete "${name}"?`)) return;
+    if (!(await askConfirm(`Delete "${name}"?`))) return;
 
     try {
       const res = await fetch(`/api/admin/config/gender?id=${genderId}`, {

@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -25,7 +26,7 @@ export default function DuplicateMerge({ associationId }: { associationId: strin
     const survivorId = keep[c.key];
     if (!survivorId) return;
     const losers = c.members.filter((m) => m.memberId !== survivorId);
-    if (!window.confirm(`Merge ${losers.map((l) => l.name).join(" and ")} into the record you chose to keep? You can undo this for ${data?.undoDays ?? 30} days.`)) return;
+    if (!(await askConfirm(`Merge ${losers.map((l) => l.name).join(" and ")} into the record you chose to keep? You can undo this for ${data?.undoDays ?? 30} days.`))) return;
     setBusy(c.key);
     let failed = "";
     for (const l of losers) {

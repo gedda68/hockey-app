@@ -2,6 +2,7 @@
 
 // Calendar sync: a private link that puts matches and training into Google, Apple or Outlook calendar and keeps them up to date.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -21,7 +22,7 @@ export default function MyCalendarPage() {
   useEffect(() => { void load(); }, [load]);
 
   const act = async (p: Person, action: string, includes?: Inc, confirmText?: string) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await askConfirm(confirmText))) return;
     setBusy(p.memberId + action);
     try {
       const r = await fetch("/api/member/calendar", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, subjectId: p.memberId, includes }) });

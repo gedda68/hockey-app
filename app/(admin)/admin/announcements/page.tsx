@@ -2,6 +2,7 @@
 
 "use client";
 
+import { askConfirm, askText } from "@/lib/ui/dialogs";
 import { describeSharing } from "@/lib/sharing/reach";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -100,7 +101,7 @@ export default function AnnouncementsPage() {
   }, [form.level, defaults]);
   useEffect(() => { void (async () => { await loadTemplates(); })(); }, [loadTemplates]);
   const saveTemplate = async () => {
-    const name = window.prompt("Name this template");
+    const name = (await askText("Name this template"));
     if (!name) return;
     try {
       await api(`/api/admin/message-templates?${tplQuery}`, { method: "POST", body: JSON.stringify({ name, title: form.title, body: form.body, roles: target.roles, unfinancialOnly: target.unfinancialOnly }) });
@@ -127,7 +128,7 @@ export default function AnnouncementsPage() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   };
   const remove = async (a: Ann) => {
-    if (!window.confirm("Delete this announcement? This can't be undone.")) return;
+    if (!(await askConfirm("Delete this announcement? This can't be undone."))) return;
     try { await api(`/api/admin/announcements/${a.announcementId}`, { method: "DELETE" }); toast.success("Deleted"); await load(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   };

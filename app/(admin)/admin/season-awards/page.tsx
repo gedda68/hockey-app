@@ -2,6 +2,7 @@
 
 // End-of-season awards: nominate someone while nominations are open, and see the winners once they're announced.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -73,7 +74,7 @@ export default function SeasonAwardsPage() {
   useEffect(() => { void load(); }, [load]);
 
   const withdraw = async (nominationId: string) => {
-    if (!window.confirm("Withdraw this nomination?")) return;
+    if (!(await askConfirm("Withdraw this nomination?"))) return;
     const r = await fetch("/api/member/awards", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "withdraw", nominationId }) });
     if (!r.ok) toast.error((await r.json().catch(() => ({}))).error || "Failed");
     await load();

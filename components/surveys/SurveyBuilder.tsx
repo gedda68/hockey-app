@@ -3,6 +3,7 @@
 // components/surveys/SurveyBuilder.tsx
 // Create or edit a survey: what it's about, who it goes to, the questions, and how it is delivered.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -101,10 +102,10 @@ export default function SurveyBuilder({ surveyId }: { surveyId?: string }) {
     return opts.teams;
   }, [opts, s?.level, s?.scopeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const applyTemplate = (key: string) => {
+  const applyTemplate = async (key: string) => {
     const t = SURVEY_TEMPLATES.find((x) => x.key === key);
     if (!t || !s) return;
-    if (s.title && !window.confirm("Replace what you've written with this template?")) return;
+    if (s.title && !(await askConfirm("Replace what you've written with this template?"))) return;
     patch({ title: t.title, intro: t.intro, purpose: t.purpose, anonymous: t.anonymous, subject: { type: t.subjectType, label: "" }, questions: t.questions.map((q) => ({ ...q, options: q.options?.map((o) => ({ ...o })) })) });
   };
 
@@ -116,7 +117,7 @@ export default function SurveyBuilder({ surveyId }: { surveyId?: string }) {
       if (id) await api(`/api/admin/surveys/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(s) });
       else id = (await api("/api/admin/surveys", { method: "POST", body: JSON.stringify(s) })).survey.surveyId as string;
       if (publish && status === "draft") {
-        if (!window.confirm(`Send this survey to ${reach ? `${reach.people.toLocaleString()} people` : "the audience"}? Questions can't be changed once it's published.`)) { setBusy(false); if (!surveyId) router.replace(`/admin/surveys/${id}/edit`); return; }
+        if (!(await askConfirm(`Send this survey to ${reach ? `${reach.people.toLocaleString()} people` : "the audience"}? Questions can't be changed once it's published.`))) { setBusy(false); if (!surveyId) router.replace(`/admin/surveys/${id}/edit`); return; }
         const r = await api(`/api/admin/surveys/${encodeURIComponent(id!)}/publish`, { method: "POST" });
         toast.success(`${r.status === "open" ? "Published" : "Scheduled"} for ${r.invited.toLocaleString()} people${r.emailed ? `, ${r.emailed} emailed` : ""}`);
       } else toast.success("Saved");

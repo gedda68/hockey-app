@@ -1,6 +1,7 @@
 "use client";
 // Player draft, player and parent side: enter the draft, see your rank and pick, decline, ask for a hardship exemption.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 
@@ -69,7 +70,7 @@ export default function MyDraftPage() {
                         <textarea id={`h-${p.memberId}`} className="rounded-xl border-2 border-slate-200 p-2 text-sm" rows={2} value={reason[p.memberId] ?? ""} onChange={(e) => setReason({ ...reason, [p.memberId]: e.target.value })} />
                         <button className={ghost + " self-start"} onClick={() => act({ action: "hardship", memberId: p.memberId, reason: reason[p.memberId] }, "Request sent to the association")}>Send request</button></div>)}
                   </div>)}
-                {p.entry.canDecline && <button className={ghost} onClick={() => window.confirm("Decline this pick? You'll sit out the top two divisions this season.") && act({ action: "decline", memberId: p.memberId }, "Pick declined")}>Decline the pick</button>}
+                {p.entry.canDecline && <button className={ghost} onClick={async () => (await askConfirm("Decline this pick? You'll sit out the top two divisions this season.")) && act({ action: "decline", memberId: p.memberId }, "Pick declined")}>Decline the pick</button>}
               </div>)}
           </section>))}
       </div>

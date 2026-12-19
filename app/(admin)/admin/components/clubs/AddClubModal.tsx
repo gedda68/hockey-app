@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import ThemePreview from "@/components/admin/ThemePreview";
 import { useState } from "react";
@@ -151,8 +152,8 @@ export default function AddClubModal({ onClose, onSubmit }: AddClubModalProps) {
     setEditingMember(null);
   };
 
-  const removeCommitteeMember = (id: string) => {
-    if (confirm("Remove this committee member?")) {
+  const removeCommitteeMember = async (id: string) => {
+    if ((await askConfirm("Remove this committee member?"))) {
       setClub({
         ...club,
         committee: club.committee?.filter((m) => m.id !== id) || [],

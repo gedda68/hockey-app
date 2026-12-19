@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -151,9 +152,9 @@ export default function MemberViewClient({
 
   const handleDelete = async () => {
     if (
-      !confirm(
+      !(await askConfirm(
         "Are you sure you want to delete this member? This action cannot be undone.",
-      )
+      ))
     ) {
       return;
     }

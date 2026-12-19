@@ -6,6 +6,7 @@
  * Admins can create, open, close, and finalise windows from here.
  */
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { describeSharing } from "@/lib/sharing/reach";
 import { Suspense, useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
@@ -791,9 +792,9 @@ function NominationWindowsInner() {
 
   async function handleTransition(windowId: string, newStatus: WindowStatus) {
     if (newStatus === "published") {
-      const ok = confirm(
+      const ok = (await askConfirm(
         "Publish squad? This will announce the squad and send congratulations emails to all selected players. This action cannot be undone."
-      );
+      ));
       if (!ok) return;
     }
     setTransitionError("");
@@ -836,7 +837,7 @@ function NominationWindowsInner() {
   }
 
   async function handleDelete(windowId: string) {
-    if (!confirm("Delete this draft window? This cannot be undone.")) return;
+    if (!(await askConfirm("Delete this draft window? This cannot be undone."))) return;
     const res = await fetch(`/api/admin/nomination-windows/${windowId}`, { method: "DELETE" });
     if (res.ok) {
       setWindows((prev) => prev.filter((w) => w.windowId !== windowId));

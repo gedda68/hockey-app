@@ -1,6 +1,7 @@
 // app/(admin)/admin/config/relationship-type/page.tsx
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import { UserCircle } from "lucide-react";
 import ConfigTable, { ConfigItem } from "@/components/admin/config/ConfigTable";
@@ -71,7 +72,7 @@ export default function RelationshipTypeConfigPage() {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!window.confirm(`Delete "${name}"? This can't be undone.`)) return;
+    if (!(await askConfirm(`Delete "${name}"? This can't be undone.`))) return;
     console.log("🗑️ Deleting relationship type ID:", id);
     const res = await fetch(`/api/admin/config/relationship-type?id=${id}`, {
       method: "DELETE",

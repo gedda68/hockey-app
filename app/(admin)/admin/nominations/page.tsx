@@ -3,6 +3,7 @@
 // app/admin/nominations/page.tsx
 // Representative Nominations — nominate club members for rep age groups
 
+import { askConfirm, askText } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import { describeSharing, sharingOf } from "@/lib/sharing/reach";
 import { ageGroupOptions, seasonOptions } from "@/lib/nominations/options";
@@ -629,11 +630,11 @@ export default function NominationsPage() {
   async function handleFee(nom: Nomination, action: "mark_paid" | "waive" | "mark_refunded") {
     let extra: Record<string, string> = {};
     if (action === "waive") {
-      const reason = window.prompt("Why is this fee being waived? (at least 15 characters; this is recorded)");
+      const reason = (await askText("Why is this fee being waived? (at least 15 characters; this is recorded)"));
       if (!reason) return;
       extra = { reason };
     } else if (action === "mark_paid") {
-      const method = window.prompt("How was it paid? cash, bank_transfer, card_in_person or other", "bank_transfer");
+      const method = (await askText("How was it paid? cash, bank_transfer, card_in_person or other", "bank_transfer"));
       if (!method) return;
       extra = { method };
     }
@@ -749,7 +750,7 @@ export default function NominationsPage() {
 
   // ── Remove nomination ────────────────────────────────────────────────────
   async function handleRemove(nom: Nomination) {
-    if (!confirm(`Remove nomination for ${nom.memberName}?`)) return;
+    if (!(await askConfirm(`Remove nomination for ${nom.memberName}?`))) return;
     const res = await fetch(`/api/admin/nominations/${nom._id ?? nom.nominationId}`, {
       method: "DELETE",
     });

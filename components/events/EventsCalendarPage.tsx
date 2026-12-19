@@ -1,6 +1,7 @@
 // components/events/EventsCalendarPage.tsx (the full events calendar; club portals show a simpler list)
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -477,9 +478,9 @@ export default function EventsPage() {
                         )}
                         {permissions.canDelete && (
                           <button
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
-                              if (confirm(`Delete "${event.name}"?`)) {
+                              if ((await askConfirm(`Delete "${event.name}"?`))) {
                                 handleDeleteEvent(event);
                               }
                             }}

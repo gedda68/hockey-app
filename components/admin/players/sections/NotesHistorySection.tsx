@@ -4,6 +4,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState } from "react";
 import { BaseSectionProps } from "@/types/player.types";
 import {
@@ -52,8 +53,8 @@ export default function NotesHistorySection({
     setEditingNote(newNote.id); // Auto-edit new note
   };
 
-  const removeNote = (id: string) => {
-    if (confirm("Are you sure you want to delete this note?")) {
+  const removeNote = async (id: string) => {
+    if ((await askConfirm("Are you sure you want to delete this note?"))) {
       onChange(
         "notes",
         notes.filter((n: Note) => n.id !== id),

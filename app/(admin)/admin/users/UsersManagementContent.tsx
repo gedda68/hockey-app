@@ -1,6 +1,7 @@
 // app/(admin)/admin/users/UsersManagementContent.tsx
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { ROLE_DEFINITIONS, type UserRole } from "@/lib/types/roles";
@@ -143,9 +144,9 @@ export default function UsersManagementContent() {
 
   const suspendUser = async (user: User) => {
     if (
-      !confirm(
+      !(await askConfirm(
         `Are you sure you want to SUSPEND ${user.firstName} ${user.lastName}?\n\nSuspended users cannot log in and require admin intervention to reactivate.`
-      )
+      ))
     ) {
       return;
     }

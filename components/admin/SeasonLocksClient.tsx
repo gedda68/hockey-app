@@ -1,6 +1,7 @@
 "use client";
 
 // Year-end lock: entirely optional. Choose, season by season, what to close and when, or close it by hand. Reopen with a reason.
+import { askConfirm, askText } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -35,8 +36,8 @@ export default function SeasonLocksClient({ scopeType, scopeId }: { scopeType?: 
     if (r?.ok) { toast.success(ok); setEdit(null); await load(); } else toast.error(d?.error || "Couldn't save");
   };
 
-  const lockNow = (r: Row) => { if (window.confirm(`Close ${r.season} now? ${(r.lock?.areas ?? [...AREAS]).map((a) => AREA_LABELS[a].toLowerCase()).join(", ")} for ${r.season} can't be changed until it is reopened.`)) void send("POST", { season: r.season, action: "lock" }, "Closed"); };
-  const reopen = (r: Row) => { const reason = window.prompt(`Why are you reopening ${r.season}? (kept in the history)`); if (reason !== null) void send("POST", { season: r.season, action: "reopen", reason }, "Reopened"); };
+  const lockNow = async (r: Row) => { if ((await askConfirm(`Close ${r.season} now? ${(r.lock?.areas ?? [...AREAS]).map((a) => AREA_LABELS[a].toLowerCase()).join(", ")} for ${r.season} can't be changed until it is reopened.`))) void send("POST", { season: r.season, action: "lock" }, "Closed"); };
+  const reopen = async (r: Row) => { const reason = (await askText(`Why are you reopening ${r.season}? (kept in the history)`)); if (reason !== null) void send("POST", { season: r.season, action: "reopen", reason }, "Reopened"); };
 
   if (error) return <p className="m-6 rounded-2xl bg-white p-6 text-center text-sm font-semibold text-slate-500">{error}</p>;
   if (!data) return <div className="flex justify-center py-12"><Loader2 className="animate-spin text-slate-400" /></div>;

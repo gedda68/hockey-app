@@ -1,6 +1,7 @@
 "use client";
 
 // "Check against fixtures": shifts made from fixtures go out of date when a match moves or is called off. Preview, then apply.
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -32,7 +33,7 @@ export default function ShiftSync({ onDone }: { onDone: () => void }) {
       <p className="text-sm text-slate-600">If a match has moved or been called off, its shifts are updated or cancelled and the volunteers on them are emailed. Shifts you made by hand are never changed.</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => run(true)} className={`${btn} border-2 border-slate-200 text-slate-700`}>Check now</button>
-        {res && !res.applied && changes > 0 && <button type="button" disabled={busy} onClick={() => { if (confirm(`Update ${changes} shifts and email the volunteers on them?`)) void run(false); }} className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`}>Update {changes} shifts</button>}
+        {res && !res.applied && changes > 0 && <button type="button" disabled={busy} onClick={async () => { if ((await askConfirm(`Update ${changes} shifts and email the volunteers on them?`))) void run(false); }} className={`${btn} bg-[var(--brand-frame,#06054e)] text-white`}>Update {changes} shifts</button>}
       </div>
       {res && (
         <div className="space-y-1 text-sm font-semibold text-slate-700">

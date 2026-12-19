@@ -3,6 +3,7 @@
 // Leaderboard for a fantasy league, plus private groups (friends, family, a club) you join with an invite code.
 // Only nicknames and points are ever shown.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 
 interface Row { rank: number; nickname: string; points: number; correct: number; exact: number; tipped: number; fanId: string }
@@ -56,7 +57,7 @@ export default function LeagueBoards({ leagueId, joined, signedIn, onJoined }: {
     if (d.group.leagueId === leagueId) { await loadGroups(); setTab(d.group.groupId); } else setMsg(`You're in ${d.group.name}, which plays in a different league. Find it in All leagues.`);
   };
   const leave = async (g: Group) => {
-    if (!window.confirm(g.mine ? `Close ${g.name}? It will be removed for everyone in it.` : `Leave ${g.name}?`)) return;
+    if (!(await askConfirm(g.mine ? `Close ${g.name}? It will be removed for everyone in it.` : `Leave ${g.name}?`))) return;
     await fetch(`/api/league/groups/${encodeURIComponent(g.groupId)}`, { method: "DELETE" });
     setTab(""); await loadGroups();
   };

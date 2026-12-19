@@ -1,5 +1,6 @@
 "use client";
 
+import { askText } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -29,7 +30,7 @@ export default function CreditNotesPanel({ base }: { base: string }) {
     e.preventDefault();
     if (await post({ action: "issue", memberId: f.memberId.trim(), amountCents: Math.round(Number(f.amount) * 100), reason: f.reason, ...(f.paymentId.trim() ? { paymentId: f.paymentId.trim() } : {}) }, "Credit note issued")) setF({ memberId: "", amount: "", reason: "", paymentId: "" });
   }
-  async function voidNote(n: Note) { const reason = window.prompt(`Reason for voiding ${n.number}`) ?? ""; if (reason.trim()) await post({ action: "void", creditNoteId: n.creditNoteId, reason }, "Voided"); }
+  async function voidNote(n: Note) { const reason = (await askText(`Reason for voiding ${n.number}`)) ?? ""; if (reason.trim()) await post({ action: "void", creditNoteId: n.creditNoteId, reason }, "Voided"); }
 
   return (
     <div className="space-y-4">

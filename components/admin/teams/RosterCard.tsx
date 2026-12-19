@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { toast } from "sonner";
 import { uniquePlayers } from "@/lib/rosters/uniquePlayers";
 import { useState, type ReactNode } from "react";
@@ -389,7 +390,7 @@ export default function RosterCard({
 
   // Remove player from team
   const handleRemovePlayer = async (player: Player, teamIndex: number) => {
-    if (!confirm(`Remove ${player.firstName} ${player.lastName} from team?`)) {
+    if (!(await askConfirm(`Remove ${player.firstName} ${player.lastName} from team?`))) {
       return;
     }
 
@@ -445,7 +446,7 @@ export default function RosterCard({
 
   // Delete staff
   const handleDeleteStaff = async (staffId: string, teamIndex: number) => {
-    if (!confirm("Remove this staff member?")) return;
+    if (!(await askConfirm("Remove this staff member?"))) return;
 
     try {
       const response = await fetch(

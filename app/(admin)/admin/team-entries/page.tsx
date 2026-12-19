@@ -3,6 +3,7 @@
 // A club enters its teams in an association's competition: pick the competition, team and division, say where and when
 // you'd like to play, name a contact and accept the entry fee. The association approves, declines or waitlists.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -52,7 +53,7 @@ export default function TeamEntriesPage() {
   };
 
   const withdraw = async (id: string) => {
-    if (!window.confirm("Withdraw this entry? The association will be told.")) return;
+    if (!(await askConfirm("Withdraw this entry? The association will be told."))) return;
     try {
       const r = await fetch(`/api/admin/team-entries?entryId=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" });
       const d = await r.json().catch(() => ({}));

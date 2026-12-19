@@ -3,6 +3,7 @@
 // Categories: the drop-down options this club offers on its member forms (admin and public registration).
 // Each list starts as the platform list; changing it makes it the club's own, and Reset goes back.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -63,7 +64,7 @@ function Categories() {
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); } finally { setBusy(false); }
   }
   async function reset() {
-    if (!window.confirm(`Go back to the platform ${info?.label.toLowerCase()} list? Your changes to this list will be lost.`)) return;
+    if (!(await askConfirm(`Go back to the platform ${info?.label.toLowerCase()} list? Your changes to this list will be lost.`))) return;
     setBusy(true);
     try {
       const r = await fetch(`/api/admin/clubs/${encodeURIComponent(clubKey)}/option-lists?key=${current}`, { method: "DELETE" });

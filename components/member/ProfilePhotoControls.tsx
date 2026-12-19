@@ -4,6 +4,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Camera, Loader2, Trash2 } from "lucide-react";
@@ -45,7 +46,7 @@ export default function ProfilePhotoControls({ hasPhoto, onChanged }: { hasPhoto
   }
 
   async function remove() {
-    if (!window.confirm("Remove your profile photo?")) return;
+    if (!(await askConfirm("Remove your profile photo?"))) return;
     setBusy(true);
     try {
       const res = await fetch("/api/member/my-profile/photo", { method: "DELETE", credentials: "include" });

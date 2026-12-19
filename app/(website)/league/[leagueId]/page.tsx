@@ -2,6 +2,7 @@
 
 // One league: join it, tip each game, and see your points. Tips close at the start of each game.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import Link from "next/link";
 import LeagueBoards from "@/components/league/LeagueBoards";
 import LeagueSquad from "@/components/league/LeagueSquad";
@@ -43,7 +44,7 @@ export default function LeaguePageOne({ params }: { params: Promise<{ leagueId: 
   const setDraft = (f: Fx, patch: Partial<Draft>) => setDrafts((p) => ({ ...p, [f.fixtureId]: { ...draftOf(f), ...patch } }));
 
   const join = async () => { await fetch(`${url}/join`, { method: "POST" }); await load(); };
-  const leave = async () => { if (!window.confirm("Leave this league? Your tips in it will be removed.")) return; await fetch(`${url}/join`, { method: "DELETE" }); setDrafts({}); await load(); };
+  const leave = async () => { if (!(await askConfirm("Leave this league? Your tips in it will be removed."))) return; await fetch(`${url}/join`, { method: "DELETE" }); setDrafts({}); await load(); };
 
   const save = async () => {
     const tips = Object.entries(drafts).filter(([, d]) => d.pick).map(([fixtureId, d]) => ({ fixtureId, pick: d.pick, homeScore: d.home === "" ? null : d.home, awayScore: d.away === "" ? null : d.away }));

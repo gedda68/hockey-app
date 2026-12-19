@@ -1,6 +1,7 @@
 "use client";
 // What the training site would have emailed, texted or pushed. Nothing was really sent.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 
@@ -16,7 +17,7 @@ export default function TrainingOutboxPage() {
   }, []);
   useEffect(() => { fetch("/api/admin/training/outbox").then(async (r) => { const j = await r.json().catch(() => ({})); if (r.ok) setMsgs(j.messages ?? []); else setErr(r.status === 404 ? "This only exists on the training site." : j.error ?? "Could not load"); }).catch(() => setErr("Could not load")); }, []);
   async function clear() {
-    if (!window.confirm("Clear everything waiting in the outbox?")) return; await fetch("/api/admin/training/outbox", { method: "DELETE" }); load(); }
+    if (!(await askConfirm("Clear everything waiting in the outbox?"))) return; await fetch("/api/admin/training/outbox", { method: "DELETE" }); load(); }
 
   return (
     <div className="min-h-screen bg-slate-50 pb-16">

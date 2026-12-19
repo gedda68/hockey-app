@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import {
   X,
@@ -265,7 +266,7 @@ export default function RosterManager({
       return;
     }
 
-    if (!confirm("Remove this member from the roster?")) return;
+    if (!(await askConfirm("Remove this member from the roster?"))) return;
 
     setError("");
     setSuccess("");

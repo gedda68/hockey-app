@@ -2,6 +2,7 @@
 
 // Sponsor bookings: who is booked, for which dates and where, the shows agreed, and how many have been delivered so far.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -55,7 +56,7 @@ export default function SponsorBookingsClient({ scopeType, scopeId }: { scopeTyp
   };
 
   const cancel = async (b: Row) => {
-    if (!window.confirm(`Cancel the booking for ${b.partnerName}? What was delivered is kept.`)) return;
+    if (!(await askConfirm(`Cancel the booking for ${b.partnerName}? What was delivered is kept.`))) return;
     const r = await fetch(`/api/admin/sponsor-bookings?${qs({ bookingId: b.bookingId })}`, { method: "DELETE", credentials: "include" }).catch(() => null);
     if (r?.ok) { toast.success("Booking cancelled"); await load(); } else toast.error("Couldn't cancel");
   };

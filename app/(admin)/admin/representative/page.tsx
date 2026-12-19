@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useEffect } from "react";
 import { useRosters } from "../hooks/useRosters";
 import { useDragDrop } from "../hooks/useDragDrop";
@@ -117,7 +118,7 @@ export default function AdminPanel() {
   };
 
   const handleDeleteDivision = async (ageGroup: string) => {
-    if (!confirm(`Delete entire ${ageGroup} roster for ${selectedYear}?`))
+    if (!(await askConfirm(`Delete entire ${ageGroup} roster for ${selectedYear}?`)))
       return;
     setSaveStatus("saving");
     try {

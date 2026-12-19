@@ -3,6 +3,7 @@
 // One entry per organisation (club / association), plus Personal. Roles held in an organisation combine,
 // so there is no separate role picker. The last organisation used is restored after sign-in.
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, ChevronDown, User as UserIcon } from "lucide-react";
@@ -37,7 +38,7 @@ export default function AdminPersonaSwitcher() {
 
   const select = async (personaKey: string, active: boolean) => {
     if (active) { setOpen(false); return; }
-    if (hasUnsavedEdits() && !window.confirm("You have changes on this page that haven't been saved. Switching will lose them. Switch anyway?")) return;
+    if (hasUnsavedEdits() && !(await askConfirm("You have changes on this page that haven't been saved. Switching will lose them. Switch anyway?"))) return;
     setPending(true);
     try {
       const moving = await switchPersona(personaKey);

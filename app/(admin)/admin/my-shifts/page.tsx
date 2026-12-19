@@ -2,6 +2,7 @@
 
 // My volunteer shifts: what I'm on, and where my club needs help (canteen, scoring, ground set-up).
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -25,7 +26,7 @@ export default function MyShiftsPage() {
   useEffect(() => { void load(); }, [load]);
 
   const act = async (shiftId: string, action: string, confirmText?: string) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await askConfirm(confirmText))) return;
     setBusy(shiftId + action);
     try {
       const r = await fetch("/api/member/shifts", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shiftId, action }) });

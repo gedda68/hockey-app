@@ -3,6 +3,7 @@
 
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { Club } from "../../types/clubs";
 import Image from "next/image";
 import { sanitizeHtml } from "@/lib/utils/sanitize";
@@ -249,8 +250,8 @@ export default function ClubCard({ club, onEdit, onDelete }: ClubCardProps) {
             ✏️ EDIT
           </button>
           <button
-            onClick={() => {
-              if (confirm(`Delete ${club.name}?`)) {
+            onClick={async () => {
+              if ((await askConfirm(`Delete ${club.name}?`))) {
                 onDelete(club.id);
               }
             }}

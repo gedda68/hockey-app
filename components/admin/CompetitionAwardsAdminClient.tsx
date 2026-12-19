@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/lib/ui/dialogs";
 import { formatFixtureLabel } from "@/lib/competitions/fixtureLabel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -284,7 +285,7 @@ export default function CompetitionAwardsAdminClient() {
 
   const deleteAward = async (awardRecordId: string) => {
     if (!apiBase) return;
-    if (!confirm("Remove this award?")) return;
+    if (!(await askConfirm("Remove this award?"))) return;
     try {
       const res = await fetch(`${apiBase}/${encodeURIComponent(awardRecordId)}`, {
         method: "DELETE",

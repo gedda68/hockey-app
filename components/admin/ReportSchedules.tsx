@@ -1,6 +1,7 @@
 "use client";
 
 // Reports emailed on a schedule: pick a report, weekly or monthly, and who gets the private link.
+import { askConfirm } from "@/lib/ui/dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { splitEmails } from "@/lib/insights/schedule";
@@ -40,7 +41,7 @@ export default function ReportSchedules({ base }: { base: string }) {
   }
 
   async function remove(s: Sched) {
-    if (!window.confirm(`Stop emailing "${s.label}"?`)) return;
+    if (!(await askConfirm(`Stop emailing "${s.label}"?`))) return;
     const r = await fetch(`${base}/schedules?scheduleId=${encodeURIComponent(s.scheduleId)}`, { method: "DELETE", credentials: "include" });
     if (r.ok) { toast.success("Removed"); await load(); } else toast.error("Couldn't remove it");
   }
