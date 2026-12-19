@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Plus, Edit, Trash2, Save, X, UserCog } from "lucide-react";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -59,7 +60,7 @@ export default function ConfigRolesPage() {
       setRoles(data);
     } catch (error) {
       console.error("Error fetching roles:", error);
-      alert("Failed to load roles");
+      toast.error("Failed to load roles");
     } finally {
       setIsLoading(false);
     }
@@ -104,7 +105,7 @@ export default function ConfigRolesPage() {
 
   const handleSaveNew = async () => {
     if (!formData.name.trim()) {
-      alert("Name is required");
+      toast.error("Name is required");
       return;
     }
 
@@ -124,13 +125,13 @@ export default function ConfigRolesPage() {
       handleCancel();
     } catch (error) {
       console.error("Error creating role:", error);
-      alert(getErrorMessage(error) || "Failed to create role");
+      toast.error(getErrorMessage(error) || "Failed to create role");
     }
   };
 
   const handleSaveEdit = async () => {
     if (!formData.name.trim()) {
-      alert("Name is required");
+      toast.error("Name is required");
       return;
     }
 
@@ -150,7 +151,7 @@ export default function ConfigRolesPage() {
       handleCancel();
     } catch (error) {
       console.error("Error updating role:", error);
-      alert("Failed to update role");
+      toast.error("Failed to update role");
     }
   };
 
@@ -165,14 +166,14 @@ export default function ConfigRolesPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        alert(data.error || "Failed to delete");
+        toast.error(data.error || "Failed to delete");
         return;
       }
 
       await fetchRoles();
     } catch (error) {
       console.error("Error deleting role:", error);
-      alert("Failed to delete role");
+      toast.error("Failed to delete role");
     }
   };
 
@@ -192,7 +193,7 @@ export default function ConfigRolesPage() {
       await fetchRoles();
     } catch (error) {
       console.error("Error updating status:", error);
-      alert("Failed to update status");
+      toast.error("Failed to update status");
     }
   };
 

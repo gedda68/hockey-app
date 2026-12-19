@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import {
   BaseSectionProps,
@@ -369,7 +370,7 @@ export default function EmergencySection({
     delete newResults[contactId];
     setContactSearchResults(newResults);
 
-    alert(
+    toast.success(
       `✅ Linked to member: ${fullName}\nMember ID: ${member.memberId}\n\n✨ Auto-filled:\n• Name: ${fullName}\n• Email: ${member.email || "Not available"}\n• Phone: ${member.phone || "Not available"}`,
     );
   };
@@ -486,7 +487,7 @@ export default function EmergencySection({
     delete newResults[guardianId];
     setGuardianSearchResults(newResults);
 
-    alert(
+    toast.success(
       `✅ Linked to member: ${fullName}\nMember ID: ${member.memberId}\n\n✨ Auto-filled:\n• Name: ${fullName}\n• Email: ${member.email || "Not available"}\n• Phone: ${member.phone || "Not available"}`,
     );
   };

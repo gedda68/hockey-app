@@ -1,5 +1,6 @@
 // app/admin/components/modals/BulkUploadModal.tsx
 
+import { toast } from "sonner";
 import { useState } from "react";
 import * as XLSX from "xlsx";
 import { Roster } from "../../types";
@@ -84,7 +85,7 @@ export default function BulkUploadModal({
       });
 
       if (response.ok) {
-        alert(`✅ Bulk upload successful for the ${currentSeason} season!`);
+        toast.success(`✅ Bulk upload successful for the ${currentSeason} season!`);
         onSuccess();
         onClose();
       } else {
@@ -93,7 +94,7 @@ export default function BulkUploadModal({
       }
     } catch (error) {
       console.error("Error:", error);
-      alert(
+      toast.error(
         `❌ Error: ${error instanceof Error ? error.message : "Upload failed"}`
       );
     } finally {

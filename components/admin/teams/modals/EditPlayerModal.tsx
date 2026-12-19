@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState } from "react";
 import type { Player } from "@/types/admin/teams.types";
 
@@ -42,7 +43,7 @@ export default function EditPlayerModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!number || !position) {
-      alert("Number and position are required");
+      toast.error("Number and position are required");
       return;
     }
     onSave(number, position);

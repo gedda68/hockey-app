@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import ThemePreview from "@/components/admin/ThemePreview";
 import { useState, useEffect } from "react";
 import {
@@ -60,12 +61,12 @@ export default function EditClubModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!club.name) {
-      alert("Please enter a club name");
+      toast.error("Please enter a club name");
       return;
     }
 
     if (!club.active && initialClub.active && !deactivationReason) {
-      alert("Please provide a reason for deactivation");
+      toast.error("Please provide a reason for deactivation");
       setCurrentTab("status");
       return;
     }
@@ -93,7 +94,7 @@ export default function EditClubModal({
 
   const confirmDeactivation = () => {
     if (!deactivationReason.trim()) {
-      alert("Please provide a reason for deactivation");
+      toast.error("Please provide a reason for deactivation");
       return;
     }
     setClub({ ...club, active: false });
@@ -149,9 +150,9 @@ export default function EditClubModal({
         committee: [...(club.committee || []), ...newMembers],
       });
       setBulkCommitteeText("");
-      alert(`✅ Added ${newMembers.length} committee member(s)`);
+      toast.success(`✅ Added ${newMembers.length} committee member(s)`);
     } else {
-      alert(
+      toast.error(
         "No valid committee members found. Use format: Name, Position, Email, Phone"
       );
     }

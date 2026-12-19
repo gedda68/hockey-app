@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState } from "react";
 import PersonalSection from "./sections/PersonalSection";
 import ClubSection from "./sections/ClubSection";
@@ -319,7 +320,7 @@ export default function PlayerForm({
       (sectionId === "personal" || sectionId === "club") &&
       !validateSection(sectionId)
     ) {
-      alert("Please fill in all required fields");
+      toast.error("Please fill in all required fields");
       return;
     }
 
@@ -348,7 +349,7 @@ export default function PlayerForm({
             setFormData((prev) => ({ ...prev, playerId: result.playerId }));
           }
 
-          alert("Section saved successfully!");
+          toast.success("Section saved successfully!");
         } else {
           const errorData = await response.json().catch(() => ({}));
           console.error("❌ Save failed:", errorData);
@@ -393,7 +394,7 @@ export default function PlayerForm({
 
         if (response.ok) {
           console.log("✅ Section saved successfully");
-          alert("Section saved successfully!");
+          toast.success("Section saved successfully!");
         } else {
           const errorData = await response.json().catch(() => ({}));
           console.error("❌ Save failed:", errorData);
@@ -402,7 +403,7 @@ export default function PlayerForm({
       }
     } catch (error) {
       console.error("❌ Error saving section:", error);
-      alert(`Failed to save section. ${getErrorMessage(error) || "Please try again."}`);
+      toast.error(`Failed to save section. ${getErrorMessage(error) || "Please try again."}`);
     } finally {
       setIsSaving(false);
     }
@@ -421,7 +422,7 @@ export default function PlayerForm({
       if (!validateSection(sectionId)) {
         allValid = false;
         setCurrentSection(sectionId);
-        alert(`Please complete required fields in ${sectionId} section`);
+        toast.error(`Please complete required fields in ${sectionId} section`);
         return;
       }
     }
@@ -503,13 +504,13 @@ export default function PlayerForm({
       await Promise.allSettled(additionalSaves);
 
       console.log("✅ All data saved successfully");
-      alert(`Player ${mode === "edit" ? "updated" : "created"} successfully!`);
+      toast.success(`Player ${mode === "edit" ? "updated" : "created"} successfully!`);
 
-      // Redirect to players list
-      window.location.href = "/admin/players";
+      // Redirect to players list, after a moment so the message can be read
+      setTimeout(() => { window.location.href = "/admin/players"; }, 1200);
     } catch (error) {
       console.error("❌ Error saving player:", error);
-      alert(`Failed to save player. ${getErrorMessage(error) || "Please try again."}`);
+      toast.error(`Failed to save player. ${getErrorMessage(error) || "Please try again."}`);
     } finally {
       setIsSaving(false);
     }

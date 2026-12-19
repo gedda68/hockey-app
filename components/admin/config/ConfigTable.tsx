@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState } from "react";
 import { Plus, Edit, Trash2, Save, X, LucideIcon } from "lucide-react";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -103,7 +104,7 @@ export default function ConfigTable({
 
     if (!logicalId) {
       console.error("❌ Item has no ID!", item);
-      alert("Error: Item has no ID. Please refresh and try again.");
+      toast.error("Error: Item has no ID. Please refresh and try again.");
       return;
     }
 
@@ -129,7 +130,7 @@ export default function ConfigTable({
   const validateForm = () => {
     for (const field of fields) {
       if (field.required && !formData[field.name]?.trim()) {
-        alert(`${field.label} is required`);
+        toast.error(`${field.label} is required`);
         return false;
       }
     }
@@ -145,7 +146,7 @@ export default function ConfigTable({
       handleCancel();
       await onRefresh();
     } catch (error) {
-      alert(getErrorMessage(error) || `Failed to create ${singularName.toLowerCase()}`);
+      toast.error(getErrorMessage(error) || `Failed to create ${singularName.toLowerCase()}`);
     } finally {
       setIsSaving(false);
     }
@@ -164,7 +165,7 @@ export default function ConfigTable({
       await onRefresh();
     } catch (error) {
       console.error("❌ Save failed:", error);
-      alert(getErrorMessage(error) || `Failed to update ${singularName.toLowerCase()}`);
+      toast.error(getErrorMessage(error) || `Failed to update ${singularName.toLowerCase()}`);
     } finally {
       setIsSaving(false);
     }
@@ -177,7 +178,7 @@ export default function ConfigTable({
       await onDelete(id, name);
       await onRefresh();
     } catch (error) {
-      alert(getErrorMessage(error) || `Failed to delete ${singularName.toLowerCase()}`);
+      toast.error(getErrorMessage(error) || `Failed to delete ${singularName.toLowerCase()}`);
     }
   };
 
@@ -186,7 +187,7 @@ export default function ConfigTable({
       await onToggleActive(item);
       await onRefresh();
     } catch (error) {
-      alert(getErrorMessage(error) || "Failed to update status");
+      toast.error(getErrorMessage(error) || "Failed to update status");
     }
   };
 

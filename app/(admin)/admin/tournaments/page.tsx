@@ -3,6 +3,7 @@
 // app/admin/tournaments/page.tsx
 // Representative Tournament / Competition management
 
+import { toast } from "sonner";
 import { addId, parseIds, removeId } from "@/lib/tournaments/idList";
 import PointsSystemEditor from "@/components/admin/PointsSystemEditor";
 import BonusGoalRule from "@/components/admin/BonusGoalRule";
@@ -1916,7 +1917,7 @@ export default function TournamentsPage() {
       { method: "DELETE" },
     );
     if (res.ok) fetchTournaments();
-    else alert("Failed to delete tournament");
+    else toast.error("Failed to delete tournament");
   }
 
   // Group by age group for display

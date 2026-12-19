@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { Plus, Edit, Trash2, Save, X, Users } from "lucide-react";
 
@@ -38,7 +39,7 @@ export default function ConfigRelationshipsPage() {
       setRelationships(data);
     } catch (error) {
       console.error("Error fetching relationships:", error);
-      alert("Failed to load relationships");
+      toast.error("Failed to load relationships");
     } finally {
       setIsLoading(false);
     }
@@ -66,7 +67,7 @@ export default function ConfigRelationshipsPage() {
 
   const handleSaveNew = async () => {
     if (!formData.name.trim()) {
-      alert("Name is required");
+      toast.error("Name is required");
       return;
     }
 
@@ -83,13 +84,13 @@ export default function ConfigRelationshipsPage() {
       handleCancel();
     } catch (error) {
       console.error("Error creating relationship:", error);
-      alert("Failed to create relationship");
+      toast.error("Failed to create relationship");
     }
   };
 
   const handleSaveEdit = async () => {
     if (!formData.name.trim()) {
-      alert("Name is required");
+      toast.error("Name is required");
       return;
     }
 
@@ -109,7 +110,7 @@ export default function ConfigRelationshipsPage() {
       handleCancel();
     } catch (error) {
       console.error("Error updating relationship:", error);
-      alert("Failed to update relationship");
+      toast.error("Failed to update relationship");
     }
   };
 
@@ -127,14 +128,14 @@ export default function ConfigRelationshipsPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        alert(data.error || "Failed to delete relationship");
+        toast.error(data.error || "Failed to delete relationship");
         return;
       }
 
       await fetchRelationships();
     } catch (error) {
       console.error("Error deleting relationship:", error);
-      alert("Failed to delete relationship");
+      toast.error("Failed to delete relationship");
     }
   };
 
@@ -154,7 +155,7 @@ export default function ConfigRelationshipsPage() {
       await fetchRelationships();
     } catch (error) {
       console.error("Error updating status:", error);
-      alert("Failed to update status");
+      toast.error("Failed to update status");
     }
   };
 

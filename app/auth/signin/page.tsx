@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useState } from "react";
 import { getErrorMessage } from "@/lib/utils/errors";
 import { useRouter } from "next/navigation";
@@ -34,7 +35,7 @@ export default function SignInPage() {
       }
 
       // Success!
-      alert("Login successful!");
+      toast.success("Login successful!");
       router.push("/");
       router.refresh();
     } catch (err) {

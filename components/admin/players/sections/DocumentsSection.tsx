@@ -3,6 +3,7 @@
 
 "use client";
 
+import { toast } from "sonner";
 import { useState } from "react";
 import { BaseSectionProps, PlayerDocument } from "@/types/player.types";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -169,12 +170,12 @@ export default function DocumentsSection({
         uploadedAt: new Date().toISOString(),
       });
 
-      alert(
+      toast.success(
         `✅ File uploaded successfully!\n\nFile: ${file.name}\nSize: ${formatFileSize(file.size)}`,
       );
     } catch (error) {
       console.error("❌ Upload error:", error);
-      alert(`Upload failed: ${getErrorMessage(error)}`);
+      toast.error(`Upload failed: ${getErrorMessage(error)}`);
     } finally {
       setUploading((prev) => ({ ...prev, [docId]: false }));
     }

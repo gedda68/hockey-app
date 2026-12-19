@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import React, { useState, useEffect } from "react";
 import { UserPlus, Save, Loader2, Search, X } from "lucide-react";
 
@@ -77,7 +78,7 @@ export default function AddPlayerForm() {
     e.preventDefault();
 
     if (!formData.clubId) {
-      alert("Please select a club");
+      toast.error("Please select a club");
       return;
     }
 
@@ -89,7 +90,7 @@ export default function AddPlayerForm() {
       });
 
       if (res.ok) {
-        alert("Player registered successfully!");
+        toast.success("Player registered successfully!");
         // Reset form
         setFormData({
           name: "",
@@ -102,11 +103,11 @@ export default function AddPlayerForm() {
         handleClearClub();
       } else {
         const error = await res.json();
-        alert(`Error: ${error.message || "Failed to register player"}`);
+        toast.error(`Error: ${error.message || "Failed to register player"}`);
       }
     } catch (err) {
       console.error("Submit error:", err);
-      alert("Failed to register player");
+      toast.error("Failed to register player");
     }
   };
 
