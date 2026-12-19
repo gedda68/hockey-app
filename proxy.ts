@@ -141,6 +141,9 @@ function isPublicPath(path: string): boolean {
     "/api/rep-tournament-fixtures",
     "/api/associations",
     "/api/public",
+    // The fantasy league has its own fan sign-in (not the staff or member session); each route checks it itself.
+    "/league",
+    "/api/league",
     // Private files: the route decides (signed in, or a photo its owner consented to show publicly)
     "/api/files",
     "/api/cron",

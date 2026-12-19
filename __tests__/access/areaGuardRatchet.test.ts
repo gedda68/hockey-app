@@ -12,7 +12,7 @@ import { join } from "node:path";
 const ROOT = join(process.cwd(), "app", "api");
 const BASELINE = join(process.cwd(), "__tests__", "access", "areaGuardBaseline.json");
 // Not organisation data: sign-in flows, public forms, provider callbacks, jobs, a person's own records, uploads.
-const OUT_OF_SCOPE = ["auth", "public", "webhooks", "cron", "test-level", "registration", "upload", "uploadthing", "member", "checkout", "payments", "nominations", "events", "search", "export", "config", "calendar", "fixtures", "standings", "news", "role-requests"];
+const OUT_OF_SCOPE = ["auth", "public", "webhooks", "cron", "test-level", "registration", "upload", "uploadthing", "member", "checkout", "payments", "nominations", "events", "search", "export", "config", "calendar", "fixtures", "standings", "news", "role-requests", "league"];
 // Write handlers that are not organisation data, each with why the matrix does not apply. Matched by route prefix.
 // A change to this list should be reviewed: an entry here means a role set to "view" is not stopped by the matrix.
 export const EXEMPT: Record<string, string> = {

@@ -31657,6 +31657,178 @@
         }
       }
     },
+    "/api/league/login": {
+      "post": {
+        "tags": [
+          "league"
+        ],
+        "summary": "{ email, password } — signs a fan in. Five wrong passwords lock the account for 15 minutes.",
+        "description": "POST /api/league/login { email, password } — signs a fan in. Five wrong passwords lock the account for 15 minutes.",
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/logout": {
+      "post": {
+        "tags": [
+          "league"
+        ],
+        "summary": "signs the fan out.",
+        "description": "POST /api/league/logout — signs the fan out.",
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/me": {
+      "get": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ { fan: { nickname } | null }   who is signed in to the league (nothing else is ever returned)",
+        "description": "GET    /api/league/me → { fan: { nickname } | null }   who is signed in to the league (nothing else is ever returned)\nDELETE /api/league/me → deletes the signed-in fan's account and signs them out",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "league"
+        ],
+        "summary": "→ { fan: { nickname } | null }   who is signed in to the league (nothing else is ever returned)",
+        "description": "GET    /api/league/me → { fan: { nickname } | null }   who is signed in to the league (nothing else is ever returned)\nDELETE /api/league/me → deletes the signed-in fan's account and signs them out",
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/resend": {
+      "post": {
+        "tags": [
+          "league"
+        ],
+        "summary": "{ email } — sends a new confirmation link. The reply is always the same, whether or not there is an account.",
+        "description": "POST /api/league/resend { email } — sends a new confirmation link. The reply is always the same, whether or not there is an account.",
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/signup": {
+      "post": {
+        "tags": [
+          "league"
+        ],
+        "summary": "{ email, nickname, password, ageConfirmed } — join the fantasy league (anyone, worldwide).",
+        "description": "POST /api/league/signup { email, nickname, password, ageConfirmed } — join the fantasy league (anyone, worldwide).\nCreates a fan account (email + nickname + password, nothing else) and emails a link to confirm the address.\nAn email that already has an account gets a note instead, and the reply is the same, so nobody can use this to\nfind out who has an account. Rate-limited per address of the sender.",
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
+    "/api/league/verify": {
+      "post": {
+        "tags": [
+          "league"
+        ],
+        "summary": "{ token } — confirms the email address from the link and signs the fan in.",
+        "description": "POST /api/league/verify { token } — confirms the email address from the link and signs the fan in.",
+        "security": [],
+        "x-audited": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          }
+        }
+      }
+    },
     "/api/member/awards": {
       "get": {
         "tags": [
