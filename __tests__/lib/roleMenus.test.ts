@@ -271,3 +271,11 @@ describe("association coordinator, selector and coach menus", () => {
     }
   });
 });
+
+describe("club branding page", () => {
+  const as = (role: string) => ({ role, clubId: "x", scopedRoles: [{ role, scopeType: "club", scopeId: "x" }] }) as never;
+  it("opens for club admin and committee, not for other club roles", () => {
+    for (const r of ["club-admin", "club-committee"]) expect(evaluateAdminRouteAccess("/admin/clubs/x/branding", as(r)), r).toBe("allow");
+    for (const r of ["coach", "manager", "registrar", "team-selector", "volunteer"]) expect(evaluateAdminRouteAccess("/admin/clubs/x/branding", as(r)), r).not.toBe("allow");
+  });
+});
