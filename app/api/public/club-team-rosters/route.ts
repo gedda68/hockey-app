@@ -47,7 +47,7 @@ async function loadMemberContactsMap(
       "contact.phone": 1,
       primaryEmail: 1,
     })
-    .toArray();
+    .limit(5000).toArray();
 
   const contactFrom = (rec: Record<string, unknown>): MemberContactForPublic => {
     const c = rec.contact as Record<string, unknown> | undefined;
@@ -139,7 +139,7 @@ export async function GET(request: NextRequest) {
         season: 1,
         teams: 1,
       })
-      .toArray();
+      .limit(5000).toArray();
 
     const allIds: string[] = [];
     for (const r of rosterDocs) {

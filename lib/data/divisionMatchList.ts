@@ -40,7 +40,7 @@ export async function getDivisionMatchList(seasonCompetitionId: string): Promise
       { projection: { fixtureId: 1, round: 1, matchLevel: 1, scheduledStart: 1, homeTeamId: 1, awayTeamId: 1, status: 1, result: 1 } },
     )
     .sort({ scheduledStart: 1, round: 1 })
-    .toArray();
+    .limit(5000).toArray();
 
   const teamIds = [...new Set(fixtures.flatMap((f) => [String(f.homeTeamId), String(f.awayTeamId)]))];
   const teams = await db.collection("teams").find({ teamId: { $in: teamIds } }, { projection: { teamId: 1, name: 1 } }).toArray();

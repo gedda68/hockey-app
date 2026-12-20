@@ -30,7 +30,7 @@ export function liveLabel(division: string, category: TeamCategory): string {
 }
 
 export async function loadClubLive(db: Db, club: { id: string; logo?: string }, now = new Date()): Promise<LiveMatch[]> {
-  const teams = await db.collection("teams").find({ clubId: club.id }, { projection: { teamId: 1, name: 1, grade: 1, ageCategory: 1, gender: 1 } }).toArray();
+  const teams = await db.collection("teams").find({ clubId: club.id }, { projection: { teamId: 1, name: 1, grade: 1, ageCategory: 1, gender: 1 } }).limit(2000).toArray();
   if (!teams.length) return [];
   const mine = new Map(teams.map((t) => [String(t.teamId), t]));
   const fixtures = await db.collection("league_fixtures").find(

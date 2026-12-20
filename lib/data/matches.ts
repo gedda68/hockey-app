@@ -177,7 +177,7 @@ export async function getMatches(opts?: GetMatchesOptions): Promise<Match[]> {
         resultApprovalRequired: 1,
         status: 1,
       })
-      .toArray();
+      .limit(2000).toArray();
 
     const scById = new Map<string, any>();
     for (const s of seasonCompetitions) {
@@ -832,7 +832,7 @@ export async function getRoundsForSeasonCompetition(
     .collection("league_fixtures")
     .find({ seasonCompetitionId, published: true })
     .project({ round: 1 })
-    .toArray();
+    .limit(5000).toArray();
   const rounds = new Set<number>();
   for (const f of fixtures) {
     const r = Number(f.round);
@@ -1003,7 +1003,7 @@ async function loadTeamStats(
     .collection(FIXTURE_TEAM_STATS_COLLECTION)
     .find({ fixtureId })
     .project({ _id: 0, teamId: 1, periodEndMinutes: 1, penaltyCornersAwarded: 1, penaltyStrokesAwarded: 1, circleEntries: 1, shots: 1, shotsOnTarget: 1, possessionPct: 1 })
-    .toArray();
+    .limit(500).toArray();
   const teamStats: Record<string, PublicTeamStats> = {};
   let periodEndMinutes: number[] = [];
   for (const d of docs) {

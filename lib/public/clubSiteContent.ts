@@ -14,7 +14,7 @@ export * from "@/lib/public/clubSiteMenu";
 export async function loadCustomPageLinks(clubId: string): Promise<CustomPageLink[]> {
   try {
     const db = (await clientPromise).db(dbName());
-    const rows = await db.collection("club_site_pages").find({ clubId, kind: "custom", published: true }, { projection: { slug: 1, menuLabel: 1, title: 1, order: 1, placement: 1, group: 1 } }).toArray();
+    const rows = await db.collection("club_site_pages").find({ clubId, kind: "custom", published: true }, { projection: { slug: 1, menuLabel: 1, title: 1, order: 1, placement: 1, group: 1 } }).limit(200).toArray();
     return rows.map((r) => ({ slug: String(r.slug), menuLabel: cleanLabel(r.menuLabel, String(r.title ?? "Page")), order: Number(r.order ?? 0), placement: cleanPlacement(r.placement), group: cleanGroup(r.group) }));
   } catch {
     return [];

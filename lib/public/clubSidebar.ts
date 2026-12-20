@@ -25,7 +25,7 @@ export const EMPTY_SIDEBAR: ClubSidebarData = { nominations: [], sponsors: [], r
 
 /** Every game (played or not) involving one of the club's teams. */
 export async function loadClubMatches(db: Db, club: { id: string; associationId?: string }): Promise<SiteMatch[]> {
-  const teamIds = new Set((await db.collection("teams").find({ clubId: club.id }, { projection: { teamId: 1 } }).toArray()).map((t) => String(t.teamId)));
+  const teamIds = new Set((await db.collection("teams").find({ clubId: club.id }, { projection: { teamId: 1 } }).limit(2000).toArray()).map((t) => String(t.teamId)));
   if (teamIds.size === 0) return [];
   const all = await getMatches(club.associationId ? { owningAssociationId: club.associationId } : undefined);
   const mine: SiteMatch[] = [];

@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
         },
       })
       .sort({ name: 1 })
-      .toArray();
+      .limit(3000).toArray();
 
     return NextResponse.json(
       { clubs },
