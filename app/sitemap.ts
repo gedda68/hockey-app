@@ -20,7 +20,6 @@ const STATIC_PATHS = [
   "/tournaments",
   "/representative",
   "/officials",
-  "/search",
   "/clubs",
 ] as const;
 
@@ -44,7 +43,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       opts?.priority ?? (path === "/" ? 1 : 0.7);
     entries.push({
       url,
-      lastModified: opts?.lastModified ?? new Date(),
+      // Only say when a page changed if we know; a made-up "now" teaches crawlers to ignore the date.
+      ...(opts?.lastModified ? { lastModified: opts.lastModified } : {}),
       changeFrequency: opts?.changeFrequency ?? "weekly",
       priority,
     });
@@ -99,6 +99,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     } catch {
       /* ignore sitemap club enumeration failures */
+    }
+  }
+
+  // Published competitions (ladders, results and fixtures), on the main site and each association's own site.
+  if (tenant?.kind !== "club") {
+    try {
+      const client = await clientPromise;
+      const db = client.db(dbName());
+      const comps = await db
+        .collection("season_competitions")
+        .find(
+          { status: { $in: ["published", "in_progress", "completed"] }, ...(tenant ? { owningAssociationId: tenant.id } : {}) },
+          { projection: { seasonCompetitionId: 1, updatedAt: 1 }, limit: 1000 },
+        )
+        .toArray();
+      for (const c of comps) {
+        const doc = c as { seasonCompetitionId?: string; updatedAt?: unknown };
+        const id = String(doc.seasonCompetitionId ?? "").trim();
+        if (!id) continue;
+        const lm = doc.updatedAt instanceof Date ? doc.updatedAt : typeof doc.updatedAt === "string" && !Number.isNaN(Date.parse(doc.updatedAt)) ? new Date(doc.updatedAt) : undefined;
+        pushPath(`/competitions/leagues/${encodeURIComponent(id)}`, { ...(lm ? { lastModified: lm } : {}), changeFrequency: "daily", priority: 0.7 });
+      }
+    } catch {
+      /* ignore sitemap competition enumeration failures */
     }
   }
 

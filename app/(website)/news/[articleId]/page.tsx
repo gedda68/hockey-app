@@ -13,6 +13,8 @@ import { getPublicTenantForServerPage } from "@/lib/tenant/serverTenant";
 import { requestMetadataBase } from "@/lib/tenant/requestMetadataBase";
 import { sanitizeSiteHtml } from "@/lib/utils/sanitizeServer";
 import PageBanner from "@/components/clubs/PageBanner";
+import JsonLd from "@/components/seo/JsonLd";
+import { newsArticleLd } from "@/lib/seo/structuredData";
 
 export const dynamic = "force-dynamic";
 
@@ -91,8 +93,19 @@ export default async function NewsArticlePage({ params, searchParams }: Props) {
     .filter(Boolean)
     .join(" · ");
 
+  const metadataBase = await requestMetadataBase();
+  const articleLd = newsArticleLd({
+    headline: item.title,
+    url: canonicalFromPath(`/news/${encodeURIComponent(articleId)}`, metadataBase),
+    datePublished: item.publishDate?.toISOString(),
+    image: absolutizeOpenGraphUrl(item.imageUrl || item.image, metadataBase),
+    publisher: tenant?.displayName ?? "News",
+    description: plainTextExcerpt(item.content),
+  });
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
+      <JsonLd data={articleLd} />
       <article className="mx-auto max-w-4xl px-4 py-8 sm:py-10">
         <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
           <PageBanner

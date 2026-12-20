@@ -1,6 +1,9 @@
 // app/layout.tsx
 // Root layout with proper padding for fixed header
 
+import JsonLd from "@/components/seo/JsonLd";
+import { organizationLd } from "@/lib/seo/structuredData";
+import { absolutizeOpenGraphUrl } from "@/lib/seo/absolutizeMediaUrl";
 import TrainingBanner from "@/components/training/TrainingBanner";
 import { isTrainingMode } from "@/lib/dbName";
 import type { Metadata } from "next";
@@ -111,6 +114,7 @@ export default async function RootLayout({
       ? await loadClubPublicDocumentByUrlKey(initialTenant.pathSlug).catch(() => null)
       : null;
   const clubBanner = clubDoc ? await loadClubBannerData(clubDoc) : null;
+  const siteOrigin = initialTenant ? (await requestMetadataBase()).origin : null;
 
   return (
     // data-theme is pinned to "light" on the server and corrected before first paint by
@@ -121,6 +125,9 @@ export default async function RootLayout({
         {isTrainingMode() && <meta name="robots" content="noindex,nofollow" />}
       </head>
       <body className={inter.className}>
+        {initialTenant && siteOrigin && !isTrainingMode() && (
+          <JsonLd data={organizationLd({ name: initialTenant.displayName, url: `${siteOrigin}/`, logo: initialTenant.logo ? absolutizeOpenGraphUrl(initialTenant.logo, new URL(siteOrigin)) : null, kind: initialTenant.kind })} />
+        )}
         <TrainingBanner />
         <ThemeController />
         <WebVitals />
