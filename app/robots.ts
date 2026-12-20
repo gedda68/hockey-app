@@ -13,7 +13,13 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin/", "/api/"],
+        disallow: [
+          "/admin/", "/api/",
+          // Signed-in tools, orders and sign-in steps, and personal profiles (players, officials, people).
+          "/my-", "/change-password", "/two-step", "/shop-order/", "/league/login", "/league/join", "/league/verify",
+          "/nominate", "/nomination-status", "/competitions/my-fixtures",
+          "/competitions/players/", "/competitions/people/", "/competitions/officials/",
+        ],
       },
     ],
     sitemap,
