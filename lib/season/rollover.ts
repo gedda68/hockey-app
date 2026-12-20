@@ -9,7 +9,7 @@
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export type DivisionMode = "same" | "tiers";
-export interface RolloverOption { mode: DivisionMode; promote: number; relegate: number }
+export interface RolloverOption { mode: DivisionMode; promote: number; relegate: number; /** Teams that stay in their division whatever the ladder says (a club that declines promotion, say). */ stay?: string[] }
 export const DEFAULT_OPTION: RolloverOption = { mode: "same", promote: 1, relegate: 1 };
 
 /** "2026" → "2027". Null for seasons that aren't a plain year. */
@@ -81,12 +81,13 @@ export function planCompetition(sc: Doc, teams: Doc[], ladder: string[], from: s
       if (!ladder.length) warnings.push("There is no ladder yet, so promotion and relegation can't be worked out. Teams stay where they are.");
     }
   }
+  const stay = new Set((option.stay ?? []).map(String));
   const moveOf = new Map(moves.map((m) => [m.teamId, m]));
   const noLadder = option.mode === "tiers" && !ladder.length;
   return {
     fromSeasonCompetitionId: String(sc.seasonCompetitionId), toSeasonCompetitionId: toId, name, exists: existingIds.has(toId), option,
     teams: teams.map((t) => {
-      const m = noLadder ? undefined : moveOf.get(String(t.teamId));
+      const m = noLadder || stay.has(String(t.teamId)) ? undefined : moveOf.get(String(t.teamId));
       return { teamId: String(t.teamId), newTeamId: newTeamId(String(t.teamId), from, to), name: String(t.displayName ?? t.name ?? t.teamId), outcome: m?.outcome ?? "same", toDivisionId: m?.toDivisionId ?? divisionOf[String(t.teamId)] ?? null };
     }),
     entryDivisionId: option.mode === "tiers" && tiers.length > 1 ? tiers[tiers.length - 1] : null,

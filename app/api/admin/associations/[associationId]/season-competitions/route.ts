@@ -81,6 +81,7 @@ export async function GET(request: NextRequest, { params }: Params) {
           competitionId: r.competitionId,
           season: r.season,
           status: r.status,
+          promotionRelegation: r.promotionRelegation ?? null,
           competitionName,
           /** "2026 - BHL 2": year and grade only. */
           label: formatSeasonLabel({

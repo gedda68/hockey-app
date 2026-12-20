@@ -1,6 +1,8 @@
 // POST /api/admin/associations/[associationId]/season-rollover/competitions
 //   { fromSeason: "2026", apply?: boolean, feePercent?: number, includeFees?: boolean,
-//     seasonCompetitionIds?: string[], options?: { [seasonCompetitionId]: { mode: "same"|"tiers", promote, relegate } } }
+//     seasonCompetitionIds?: string[], options?: { [seasonCompetitionId]: { mode: "same"|"tiers", promote, relegate, stay?: teamId[] } } }
+// Promotion and relegation is optional. A competition that has switched it on starts with its own numbers; the options
+// above override them, and "stay" keeps named teams in their division.
 // Without apply it only returns the plan. With apply it creates exactly what the plan lists, recomputed on the server:
 // the next season's competitions (as drafts), their teams (empty rosters) and the next season's fees. Nothing is
 // overwritten: anything that already exists is skipped. Member renewals stay on the existing season-rollover route.
@@ -11,6 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import clientPromise from "@/lib/mongodb";
 import { requirePermission, requireResourceAccess } from "@/lib/auth/middleware";
 import { computeSeasonCompetitionStandings } from "@/lib/competitions/standings";
+import { readPromotionRelegation, rolloverOptionFor } from "@/lib/competitions/promotionRelegation";
 import { DEFAULT_OPTION, nextSeason, nextSeasonCompetitionDoc, nextSeasonFees, nextSeasonTeamDoc, planCompetition, type FeeEntry, type RolloverOption } from "@/lib/season/rollover";
 
 type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -19,7 +22,8 @@ type Ctx = { params: Promise<{ associationId: string }> };
 const cleanOption = (o: unknown): RolloverOption => {
   const x = (o ?? {}) as Partial<RolloverOption>;
   const n = (v: unknown, d: number) => (Number.isFinite(Number(v)) ? Math.min(20, Math.max(0, Math.floor(Number(v)))) : d);
-  return { mode: x.mode === "tiers" ? "tiers" : "same", promote: n(x.promote, DEFAULT_OPTION.promote), relegate: n(x.relegate, DEFAULT_OPTION.relegate) };
+  const stay = Array.isArray(x.stay) ? [...new Set(x.stay.map(String))].slice(0, 500) : [];
+  return { mode: x.mode === "tiers" ? "tiers" : "same", promote: n(x.promote, DEFAULT_OPTION.promote), relegate: n(x.relegate, DEFAULT_OPTION.relegate), ...(stay.length ? { stay } : {}) };
 };
 
 async function POST_handler(request: NextRequest, { params }: Ctx) {
@@ -49,7 +53,8 @@ async function POST_handler(request: NextRequest, { params }: Ctx) {
   const plans = [];
   for (const sc of sources) {
     const teams = (await db.collection("teams").find({ seasonCompetitionId: sc.seasonCompetitionId }).toArray()) as Doc[];
-    const option = cleanOption(options[String(sc.seasonCompetitionId)]);
+    const own = rolloverOptionFor(readPromotionRelegation(sc.promotionRelegation));
+    const option = cleanOption(options[String(sc.seasonCompetitionId)] ?? own);
     const ladder = option.mode === "tiers"
       ? (await computeSeasonCompetitionStandings({ db, seasonCompetitionId: String(sc.seasonCompetitionId), ladderRules: sc.ladderRules ?? null, requiresResultApproval: Boolean(sc.resultApprovalRequired), publishedOnly: false })).map((r) => r.teamId)
       : [];

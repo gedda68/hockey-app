@@ -8,6 +8,7 @@ import { buildSeasonLadderView } from "@/lib/competitions/ladderView";
 import { listPublicLeagues } from "@/lib/public/publicLeagues";
 import { finalsQualifiers } from "@/lib/draw/finals";
 import { readSeasonFormat } from "@/lib/competitions/seasonFormat";
+import { describePromotionRelegation, readPromotionRelegation, zonesFor } from "@/lib/competitions/promotionRelegation";
 import { ladderFinalistCount } from "@/lib/competitions/seasonFinalsRules";
 import type { Division, Team } from "@/types";
 
@@ -122,7 +123,7 @@ export async function getLiveStandingsDivision(
   // Club logo + colours via each team's own club (exact), falling back to name matching
   const teamDocs = await db
     .collection("teams")
-    .find({ teamId: { $in: standings.map((r) => r.teamId) } }, { projection: { teamId: 1, clubId: 1 } })
+    .find({ teamId: { $in: standings.map((r) => r.teamId) } }, { projection: { teamId: 1, clubId: 1, competitionDivisionId: 1 } })
     .toArray();
   const clubIdByTeam = new Map(teamDocs.map((t) => [String(t.teamId), String(t.clubId ?? "")]));
   const clubDocs = await db
@@ -167,9 +168,11 @@ export async function getLiveStandingsDivision(
   const finalsPlaces = sc.seasonFormat?.finals ? finalsQualifiers(teams.length, readSeasonFormat(sc.seasonFormat).finals) : sc.finalsSeries ? ladderFinalistCount(teams.length, sc.finalsSeries) : undefined;
   const fixtures = await loadLeagueFixturesForStandings(db, seasonCompetitionId, true);
   const level = new Map(standings.filter((s) => s.level).map((s) => [s.teamId, true]));
+  const pr = readPromotionRelegation(sc.promotionRelegation);
+  const zones = zonesFor(pr, ((sc.divisions ?? []) as { divisionId?: string }[]).map((d) => String(d.divisionId)), standings.map((r) => r.teamId), Object.fromEntries(teamDocs.map((t) => [String(t.teamId), t.competitionDivisionId ? String(t.competitionDivisionId) : null])));
   const ladder = buildSeasonLadderView({
     teams: teams.map((t) => ({ ...t, level: level.has(t.teamId ?? ""), href: teamMatchesHref(seasonCompetitionId, t) })),
-    fixtures, sc: sc as Record<string, unknown>, title: label, label, finalsPlaces,
+    fixtures, sc: sc as Record<string, unknown>, title: label, label, finalsPlaces, zones, zoneNote: describePromotionRelegation(pr),
   });
   return {
     divisionName: comp?.name

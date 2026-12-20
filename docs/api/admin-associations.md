@@ -677,7 +677,9 @@
 
 > POST /api/admin/associations/[associationId]/season-rollover/competitions
 >   { fromSeason: "2026", apply?: boolean, feePercent?: number, includeFees?: boolean,
->     seasonCompetitionIds?: string[], options?: { [seasonCompetitionId]: { mode: "same"|"tiers", promote, relegate } } }
+>     seasonCompetitionIds?: string[], options?: { [seasonCompetitionId]: { mode: "same"|"tiers", promote, relegate, stay?: teamId[] } } }
+> Promotion and relegation is optional. A competition that has switched it on starts with its own numbers; the options
+> above override them, and "stay" keeps named teams in their division.
 > Without apply it only returns the plan. With apply it creates exactly what the plan lists, recomputed on the server:
 > the next season's competitions (as drafts), their teams (empty rosters) and the next season's fees. Nothing is
 > overwritten: anything that already exists is skipped. Member renewals stay on the existing season-rollover route.

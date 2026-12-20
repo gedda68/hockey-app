@@ -8,6 +8,7 @@ import PageHeader from "@/components/admin/PageHeader";
 
 import BackLink from "@/components/ui/BackLink";
 import SeasonFormatPanel from "@/components/admin/SeasonFormatPanel";
+import PromotionRelegationPanel from "@/components/admin/PromotionRelegationPanel";
 type Comp = { seasonCompetitionId: string; competitionName?: string; season?: string };
 interface Game { fixtureId: string; finals?: { game: number; name: string; week: number; grandFinal: boolean; tiebreak?: "ladder" | "shootout"; discipline?: "field" | "indoor" }; homeLabel: string; awayLabel: string; scheduledStart?: string | null; venueName?: string | null; placeholder: boolean; result?: unknown }
 interface Proposal { fixtureId: string; game: number; gameName: string; side: "home" | "away"; fromLabel: string; toLabel: string; because: string }
@@ -77,6 +78,7 @@ export default function FinalsPage({ params }: { params: Promise<{ associationId
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{err}</p>}
         {msg && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{msg}</p>}
         {scId && data && !data.games.length && <SeasonFormatPanel key={scId} url={`/api/admin/season-competitions/${encodeURIComponent(scId)}`} teamCount={data.teamCount} onSaved={() => load(scId)} />}
+        {scId && <PromotionRelegationPanel key={`pr-${scId}`} url={`/api/admin/season-competitions/${encodeURIComponent(scId)}`} />}
 
         {data && data.games.length === 0 && (
           <div className="space-y-2 rounded-2xl bg-white p-4 shadow">

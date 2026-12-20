@@ -5,9 +5,10 @@
 import { askConfirm } from "@/lib/ui/dialogs";
 import { use, useEffect, useMemo, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
+import { readPromotionRelegation, rolloverOptionFor } from "@/lib/competitions/promotionRelegation";
 
-type Comp = { seasonCompetitionId: string; competitionName?: string; displayName?: string; season?: string };
-type Opt = { mode: "same" | "tiers"; promote: number; relegate: number };
+type Comp = { seasonCompetitionId: string; competitionName?: string; displayName?: string; season?: string; promotionRelegation?: unknown };
+type Opt = { mode: "same" | "tiers"; promote: number; relegate: number; stay?: string[] };
 interface Plan { fromSeasonCompetitionId: string; toSeasonCompetitionId: string; name: string; exists: boolean; created?: boolean; warnings: string[]; entryDivisionId: string | null; teams: { teamId: string; name: string; outcome: string; toDivisionId: string | null }[] }
 interface Fee { kind: string; id: string; name: string; add: { role: string; amountCents: number }[]; skipped: number }
 interface Summary { fromSeason: string; toSeason: string; applied: boolean; competitions: Plan[]; fees: Fee[] }
@@ -44,14 +45,18 @@ export default function SeasonRolloverPage({ params }: { params: Promise<{ assoc
 
   const seasons = useMemo(() => [...new Set(comps.map((c) => c.season).filter(Boolean) as string[])].sort().reverse(), [comps]);
   const mine = comps.filter((c) => c.season === from);
-  const optOf = (id: string): Opt => opts[id] ?? { mode: "same", promote: 1, relegate: 1 };
+  const optOf = (id: string): Opt => {
+    if (opts[id]) return opts[id];
+    const own = readPromotionRelegation(comps.find((c) => c.seasonCompetitionId === id)?.promotionRelegation);
+    return rolloverOptionFor(own);
+  };
   const setOpt = (id: string, p: Partial<Opt>) => setOpts((o) => ({ ...o, [id]: { ...optOf(id), ...p } }));
   const label = (c: Comp) => c.displayName || `${c.competitionName ?? c.seasonCompetitionId} ${c.season ?? ""}`.trim();
 
-  async function run(apply: boolean) {
+  async function run(apply: boolean, withOpts?: Record<string, Opt>) {
     setBusy(true); setErr(""); setMsg("");
     const ids = mine.filter((c) => picked[c.seasonCompetitionId] !== false).map((c) => c.seasonCompetitionId);
-    const res = await fetch(`/api/admin/associations/${associationId}/season-rollover/competitions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fromSeason: from, apply, feePercent: Number(pct) || 0, includeFees: fees, seasonCompetitionIds: ids, options: opts }) });
+    const res = await fetch(`/api/admin/associations/${associationId}/season-rollover/competitions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fromSeason: from, apply, feePercent: Number(pct) || 0, includeFees: fees, seasonCompetitionIds: ids, options: Object.fromEntries(mine.map((c) => [c.seasonCompetitionId, (withOpts ?? opts)[c.seasonCompetitionId] ?? optOf(c.seasonCompetitionId)])) }) });
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) { setErr(d.error ?? "Something went wrong"); return; }
@@ -118,7 +123,25 @@ export default function SeasonRolloverPage({ params }: { params: Promise<{ assoc
                 <p className="font-black text-slate-900">{p.name} <span className="font-semibold text-slate-500">{p.exists && !p.created ? "(already exists, skipped)" : p.created ? "(created as draft)" : "(new draft)"}</span></p>
                 {p.warnings.map((w) => <p key={w} className="font-semibold text-amber-700">{w}</p>)}
                 <p className="font-semibold text-slate-600">{p.teams.length} teams, no players copied.{p.entryDivisionId ? " New teams will start in the lowest division." : ""}</p>
-                {p.teams.filter((t) => t.outcome !== "same").map((t) => <p key={t.teamId} className="font-semibold text-slate-700">{t.name}: {t.outcome}</p>)}
+                {p.teams.filter((t) => t.outcome !== "same" || (optOf(p.fromSeasonCompetitionId).stay ?? []).includes(t.teamId)).map((t) => {
+                  const kept = (optOf(p.fromSeasonCompetitionId).stay ?? []).includes(t.teamId);
+                  return (
+                    <p key={t.teamId} className="flex flex-wrap items-center gap-2 font-semibold text-slate-700">
+                      {t.name}: {kept ? "stays in its division" : t.outcome}
+                      {!sum.applied && (
+                        <label className="flex items-center gap-1 text-xs font-bold text-slate-500">
+                          <input type="checkbox" checked={kept} onChange={(e) => {
+                            const o = optOf(p.fromSeasonCompetitionId);
+                            const stay = e.target.checked ? [...(o.stay ?? []), t.teamId] : (o.stay ?? []).filter((x) => x !== t.teamId);
+                            const next = { ...opts, [p.fromSeasonCompetitionId]: { ...o, stay } };
+                            setOpts(next); void run(false, next);
+                          }} />
+                          Keep in division
+                        </label>
+                      )}
+                    </p>
+                  );
+                })}
               </div>
             ))}
             {sum.fees.length > 0 && (
