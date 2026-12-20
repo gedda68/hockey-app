@@ -40,7 +40,7 @@ export async function loadFixturesMeta(seasonCompetitionId: string): Promise<{
       },
     )
     .sort({ round: 1, scheduledStart: 1, fixtureId: 1 })
-    .toArray();
+    .limit(5000).toArray();
 
   const teamIds = new Set<string>();
   for (const f of raw) {
@@ -118,7 +118,7 @@ export async function loadFixturesMeta(seasonCompetitionId: string): Promise<{
 export async function loadByes(seasonCompetitionId: string): Promise<Record<number, { teamId: string; name: string }[]>> {
   const { computeByes } = await import("@/lib/competitions/byes");
   const db = (await clientPromise).db(dbName());
-  const fx = await db.collection("league_fixtures").find({ seasonCompetitionId, status: { $nin: ["cancelled"] } }).project({ round: 1, homeTeamId: 1, awayTeamId: 1, matchLevel: 1, status: 1 }).toArray();
+  const fx = await db.collection("league_fixtures").find({ seasonCompetitionId, status: { $nin: ["cancelled"] } }).project({ round: 1, homeTeamId: 1, awayTeamId: 1, matchLevel: 1, status: 1 }).limit(5000).toArray();
   const byes = computeByes(fx);
   const ids = [...new Set(Object.values(byes).flat())];
   if (!ids.length) return {};

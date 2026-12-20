@@ -42,7 +42,7 @@ async function getClubColorMap(): Promise<ColorMap> {
               },
             },
           )
-          .toArray();
+          .limit(3000).toArray();
 
         const map: ColorMap = new Map();
         for (const club of clubs) {

@@ -94,7 +94,7 @@ export async function loadMemberAssociations(associationId: string): Promise<Rel
   const db = (await clientPromise).db(dbName());
   const rows = await db.collection("associations")
     .find({ parentAssociationId: associationId, active: { $ne: false }, status: { $nin: ["inactive", "archived"] } }, { projection: { associationId: 1, name: 1, fullName: 1, code: 1, portalSlug: 1, branding: 1, logo: 1 } })
-    .sort({ name: 1 }).toArray();
+    .sort({ name: 1 }).limit(2000).toArray();
   return rows.map(relatedFromDoc);
 }
 
@@ -108,7 +108,7 @@ export async function loadRelatedAssociations(associationId: string): Promise<Re
   const aboveIds = chain.slice(1);
   const [aboveDocs, siblingDocs] = await Promise.all([
     aboveIds.length ? db.collection("associations").find({ associationId: { $in: aboveIds }, ...active }, { projection: proj }).toArray() : Promise.resolve([]),
-    parentId ? db.collection("associations").find({ parentAssociationId: parentId, associationId: { $ne: associationId }, ...active }, { projection: proj }).sort({ name: 1 }).toArray() : Promise.resolve([]),
+    parentId ? db.collection("associations").find({ parentAssociationId: parentId, associationId: { $ne: associationId }, ...active }, { projection: proj }).sort({ name: 1 }).limit(2000).toArray() : Promise.resolve([]),
   ]);
   const toRel = relatedFromDoc;
   const order = new Map(aboveIds.map((id, i) => [id, i]));

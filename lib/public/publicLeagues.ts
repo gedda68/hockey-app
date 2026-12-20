@@ -73,7 +73,7 @@ export async function listPublicLeagues(opts?: {
       status: 1,
     })
     .sort({ season: -1, seasonCompetitionId: 1 })
-    .toArray();
+    .limit(2000).toArray();
 
   const competitionIds = Array.from(
     new Set(scs.map((s) => String(s.competitionId ?? "")).filter(Boolean)),

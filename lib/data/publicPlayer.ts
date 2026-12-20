@@ -65,7 +65,7 @@ export async function getPublicPlayerProfile(memberId: string): Promise<PublicPl
   const lineups = await db
     .collection(FIXTURE_LINEUPS_COLLECTION)
     .find({ "players.memberId": id }, { projection: { fixtureId: 1, seasonCompetitionId: 1, teamId: 1, players: 1 } })
-    .toArray();
+    .limit(5000).toArray();
   const teamRegs = (Array.isArray(member.teams) ? member.teams : []) as Doc[];
   if (lineups.length === 0 && teamRegs.length === 0) return null; // not a player
 

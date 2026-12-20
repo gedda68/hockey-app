@@ -52,7 +52,7 @@ export async function getMyTeamIdsForSession(opts: {
         { "roster.memberId": memberId },
         { projection: { teamId: 1, clubId: 1 } },
       )
-      .toArray();
+      .limit(2000).toArray();
 
     for (const t of teamDocs) {
       const tid = typeof t.teamId === "string" ? t.teamId.trim() : "";
@@ -103,7 +103,7 @@ export async function getMyTeamIdsForSession(opts: {
         },
         { projection: { id: 1 } },
       )
-      .toArray();
+      .limit(3000).toArray();
     allowedClubs = new Set(
       clubs.map((c) => (typeof c.id === "string" ? c.id : "")).filter(Boolean),
     );

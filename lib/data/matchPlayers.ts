@@ -56,7 +56,7 @@ export async function loadMatchPlayers(
   const lineups = await db
     .collection(FIXTURE_LINEUPS_COLLECTION)
     .find({ fixtureId }, { projection: { teamId: 1, players: 1 } })
-    .toArray();
+    .limit(5000).toArray();
 
   const fromLineup = new Map<
     string,
@@ -143,7 +143,7 @@ export async function loadMatchStaff(db: Db, fixtureId: string): Promise<Record<
   const lineups = await db
     .collection(FIXTURE_LINEUPS_COLLECTION)
     .find({ fixtureId }, { projection: { teamId: 1, staff: 1 } })
-    .toArray();
+    .limit(5000).toArray();
   const ids = [...new Set(lineups.flatMap((l) => ((l.staff as Doc[]) ?? []).map((s) => String(s.memberId))))];
   if (ids.length === 0) return {};
   const members = await db

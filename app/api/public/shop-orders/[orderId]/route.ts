@@ -16,6 +16,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // Every common way to pay, with whether this club or association has it set up, and for the manual ones the exact details to use.
   const reference = pay?.paymentId ? paymentReference(String(pay.paymentId)) : "";
   const options = pay?.status === "pending" ? METHODS.map((id) => ({ id, label: LABELS[id], available: methods.includes(id), details: methods.includes(id) ? manualInstructions(id, settings, reference, Math.round(Number(o.totalCents))) : [] })) : [];
-  const tickets = (await db.collection(TICKETS).find({ orderId, status: { $ne: "void" } }).toArray()).map((t) => ({ code: String(t.code), label: `${t.eventName}, ${t.variantLabel}` }));
+  const tickets = (await db.collection(TICKETS).find({ orderId, status: { $ne: "void" } }).limit(5000).toArray()).map((t) => ({ code: String(t.code), label: `${t.eventName}, ${t.variantLabel}` }));
   return NextResponse.json({ orderId, tickets, status: o.status, totalCents: o.totalCents, subtotalCents: o.subtotalCents, shippingCents: o.shippingCents ?? 0, gstCents: o.gstCents ?? 0, fulfilment: o.fulfilment ?? "pickup", address: o.address ?? null, note: o.note ?? "", buyer: { name: String(o.buyer?.name ?? ""), email: String(o.buyer?.email ?? ""), isMember: o.buyer?.isMember === true }, scopeType: o.scopeType, scopeId: o.scopeId, createdAt: o.createdAt, lines: o.lines, methods: methods.map((id) => ({ id, label: LABELS[id] })), options, manual: pay?.manualMethod ?? null });
 }

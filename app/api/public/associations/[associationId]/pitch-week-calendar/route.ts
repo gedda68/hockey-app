@@ -89,7 +89,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       .find({ associationId: aid, status: "active" })
       .project({ venueId: 1, name: 1, status: 1, pitches: 1 })
       .sort({ name: 1 })
-      .toArray();
+      .limit(500).toArray();
 
     if (venueFilter) {
       const ok = venues.some((v) => String(v.venueId) === venueFilter);
@@ -165,7 +165,7 @@ export async function GET(request: NextRequest, { params }: Params) {
         trainingOrganizer: 1,
         trainingClubId: 1,
       })
-      .toArray();
+      .limit(5000).toArray();
 
     const teamIds = new Set<string>();
     for (const f of rawFixtures) {
@@ -199,7 +199,7 @@ export async function GET(request: NextRequest, { params }: Params) {
               $or: [{ clubId: { $in: [...clubIds] } }, { id: { $in: [...clubIds] } }],
             })
             .project({ clubId: 1, id: 1, clubName: 1, name: 1 })
-            .toArray()
+            .limit(3000).toArray()
         : [];
     const clubNameById = new Map<string, string>();
     for (const c of clubs) {

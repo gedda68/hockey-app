@@ -14,12 +14,16 @@ const docs: Record<string, any[]> = {
 };
 const db: any = {
   collection: (n: string) => ({
-    find: (q: any) => ({
-      toArray: async () =>
-        (docs[n] ?? []).filter((d) =>
-          Object.entries(q).every(([k, v]: any) => (v?.$in ? v.$in.includes(d[k]) : d[k] === v)),
-        ),
-    }),
+    find: (q: any) => {
+      const cursor = {
+        limit: () => cursor,
+        toArray: async () =>
+          (docs[n] ?? []).filter((d) =>
+            Object.entries(q).every(([k, v]: any) => (v?.$in ? v.$in.includes(d[k]) : d[k] === v)),
+          ),
+      };
+      return cursor;
+    },
   }),
 };
 
