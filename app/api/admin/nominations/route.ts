@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
       .collection("rep_nominations")
       .find(query)
       .sort({ ageGroup: 1, clubName: 1, memberName: 1 })
-      .toArray();
+      .limit(10000).toArray();
 
     // No club named: only return the clubs this person may see (platform admins see all).
     if (!clubId) {

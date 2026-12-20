@@ -7,8 +7,8 @@ async function buildHierarchy(): Promise<HierarchyNode[]> {
   const client = await clientPromise;
   const db = client.db(dbName());
 
-  const associations = await db.collection("associations").find().toArray();
-  const clubs = await db.collection("clubs").find().toArray();
+  const associations = await db.collection("associations").find().limit(5000).toArray();
+  const clubs = await db.collection("clubs").find().limit(5000).toArray();
 
   const map = new Map<string, HierarchyNode>();
   const roots: HierarchyNode[] = [];

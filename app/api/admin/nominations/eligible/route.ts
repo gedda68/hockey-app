@@ -91,7 +91,7 @@ export async function GET(request: NextRequest) {
           "personalInfo.gender": 1,
         },
       })
-      .toArray();
+      .limit(10000).toArray();
 
     // Filter by age eligibility
     const eligible = allMembers.filter((m) => {

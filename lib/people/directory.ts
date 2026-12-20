@@ -81,7 +81,7 @@ export async function loadPeople(db: Db, kind: PeopleKind, scopeQuery: Record<st
     .filter((m) => isActiveMember(m) && hasKind(kind, m.roles));
 
   const clubNames = new Map<string, string>();
-  for (const c of await db.collection("clubs").find({}, { projection: { id: 1, clubId: 1, name: 1 } }).toArray()) {
+  for (const c of await db.collection("clubs").find({}, { projection: { id: 1, clubId: 1, name: 1 } }).limit(5000).toArray()) {
     for (const k of [c.id, c.clubId]) if (k) clubNames.set(String(k), String(c.name ?? ""));
   }
 

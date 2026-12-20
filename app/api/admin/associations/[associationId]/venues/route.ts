@@ -75,7 +75,7 @@ export async function GET(request: NextRequest, { params }: Params) {
       .collection("association_venues")
       .find(query)
       .sort({ name: 1 })
-      .toArray();
+      .limit(10000).toArray();
 
     return NextResponse.json({
       venues: rows.map((v) => ({

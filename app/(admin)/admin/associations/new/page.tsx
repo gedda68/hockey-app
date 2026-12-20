@@ -24,7 +24,7 @@ export default async function NewAssociationPage() {
     .collection("associations")
     .find({ status: "active" })
     .sort({ level: 1, name: 1 })
-    .toArray();
+    .limit(5000).toArray();
 
   // Serialise: only send what the client component needs (no _id / Date objects).
   const serializedParents = parentAssociations.map((a) => ({

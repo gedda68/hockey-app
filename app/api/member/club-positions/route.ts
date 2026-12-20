@@ -49,7 +49,7 @@ export async function GET() {
     const { refs, name } = await clubRefs(db, member);
     if (refs.length === 0) return NextResponse.json({ clubName: "", positions: [] });
 
-    const wins = await db.collection("nomination_windows").find(openQuery(refs)).sort({ closeDate: 1 }).toArray();
+    const wins = await db.collection("nomination_windows").find(openQuery(refs)).sort({ closeDate: 1 }).limit(10000).toArray();
     const mine = await db.collection("rep_nominations")
       .find({ memberId: memberKey, windowId: { $in: wins.map((w) => w.windowId) }, status: { $ne: "withdrawn" } }).toArray();
     const nominated = new Set(mine.map((n) => n.windowId));

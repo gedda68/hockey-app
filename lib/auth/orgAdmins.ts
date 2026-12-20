@@ -13,8 +13,8 @@ export interface CreatedOrgAdmin { kind: "association" | "club"; orgId: string; 
 
 export async function loadOrgRefs(db: Db): Promise<OrgRef[]> {
   const [assocs, clubs] = await Promise.all([
-    db.collection("associations").find({}, { projection: { associationId: 1, id: 1, name: 1, code: 1 } }).toArray(),
-    db.collection("clubs").find({}, { projection: { id: 1, clubId: 1, name: 1, slug: 1 } }).toArray(),
+    db.collection("associations").find({}, { projection: { associationId: 1, id: 1, name: 1, code: 1 } }).limit(5000).toArray(),
+    db.collection("clubs").find({}, { projection: { id: 1, clubId: 1, name: 1, slug: 1 } }).limit(5000).toArray(),
   ]);
   return [
     ...assocs.map((a): OrgRef => ({ kind: "association", id: String(a.associationId ?? a.id), name: String(a.name ?? a.code ?? a.associationId), slug: a.code ? String(a.code) : undefined })),
@@ -37,7 +37,7 @@ export async function orgsWithAdmin(db: Db): Promise<Set<string>> {
 export async function ensureOrgAdmins(db: Db, by: AuthEventActor, opts: { dryRun?: boolean } = {}): Promise<{ created: CreatedOrgAdmin[]; alreadyHad: number }> {
   const orgs = await loadOrgRefs(db);
   const have = await orgsWithAdmin(db);
-  const taken = (await db.collection("users").find({}, { projection: { username: 1 } }).toArray()).map((u) => String(u.username ?? ""));
+  const taken = (await db.collection("users").find({}, { projection: { username: 1 } }).limit(10000).toArray()).map((u) => String(u.username ?? ""));
   const plans = planOrgAdmins(orgs, have, taken);
   const created: CreatedOrgAdmin[] = [];
   const now = new Date();

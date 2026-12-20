@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
     .collection("nomination_windows")
     .find(query)
     .sort({ openDate: -1, title: 1 })
-    .toArray();
+    .limit(10000).toArray();
 
   return NextResponse.json({
     windows: windows.map((w) => ({ ...w, _id: w._id.toString() })),

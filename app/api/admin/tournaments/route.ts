@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
       .collection("rep_tournaments")
       .find(query)
       .sort({ season: -1, ageGroup: 1 })
-      .toArray();
+      .limit(10000).toArray();
 
     const session = await getSession();
     const visible: typeof tournaments = [];

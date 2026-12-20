@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     const rosters = await rostersCollection
       .find(query)
       .sort({ ageGroup: 1 })
-      .toArray();
+      .limit(10000).toArray();
 
     console.log(`✅ Fetched ${rosters.length} rosters for season ${year}`);
 

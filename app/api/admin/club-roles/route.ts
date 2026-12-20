@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
       .collection("club_roles")
       .find(query)
       .sort({ category: 1, displayOrder: 1 })
-      .toArray();
+      .limit(10000).toArray();
 
     return NextResponse.json(roles);
   } catch (error: unknown) {

@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     const configItems = await collection
       .find(filter)
       .sort({ configType: 1, displayOrder: 1 })
-      .toArray();
+      .limit(10000).toArray();
 
     return NextResponse.json(configItems);
   } catch (error) {

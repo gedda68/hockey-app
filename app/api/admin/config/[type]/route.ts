@@ -125,7 +125,7 @@ export async function GET(
         .collection(mapping.collection)
         .find({})
         .sort({ displayOrder: 1, name: 1 })
-        .toArray();
+        .limit(10000).toArray();
     }
 
 

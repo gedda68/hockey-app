@@ -39,7 +39,7 @@ export function fakeMongo(data: Record<string, Doc[]>) {
       findOne: async (q: Doc) => rows.find((r) => matches(r, q)) ?? null,
       find: (q: Doc) => {
         const out = rows.filter((r) => matches(r, q));
-        return { toArray: async () => out, sort: () => ({ limit: () => ({ toArray: async () => out }) }) };
+        return { toArray: async () => out, limit: () => ({ toArray: async () => out }), sort: () => ({ limit: () => ({ toArray: async () => out }) }) };
       },
       insertOne: async (d: Doc) => { rows.push({ _id: `id-${Math.random().toString(36).slice(2)}`, ...d }); },
       updateOne: async (q: Doc, u: Doc, opts: Doc = {}) => {

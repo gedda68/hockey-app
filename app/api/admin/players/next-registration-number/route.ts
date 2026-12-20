@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
       .find(query, {
         projection: { memberId: 1, "membership.registrationNumber": 1 },
       })
-      .toArray();
+      .limit(10000).toArray();
 
     let maxNumber = 0;
 

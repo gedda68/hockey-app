@@ -76,7 +76,7 @@ async function POST_handler(request: NextRequest) {
       ];
     }
 
-    const members = await db.collection("members").find(query).toArray();
+    const members = await db.collection("members").find(query).limit(10000).toArray();
 
     console.log(
       `📋 Bulk auth: found ${members.length} members without accounts${clubId ? ` in club ${clubId}` : ""}`

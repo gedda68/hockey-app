@@ -52,7 +52,7 @@ export async function resolveOrigins(db: Db, associationId: string | null, peopl
   const members = ids.length ? ((await db.collection("members").find({ memberId: { $in: ids } }, { projection: { memberId: 1, clubId: 1, "membership.clubId": 1 } }).toArray()) as Doc[]) : [];
   const clubOfMember = new Map(members.map((m) => [str(m.memberId), str((m.membership as Doc | undefined)?.clubId) || str(m.clubId)]));
 
-  const allClubs = (await db.collection("clubs").find({}, { projection: { id: 1, name: 1, title: 1, logo: 1, iconSrc: 1, colors: 1, associationId: 1, parentAssociationId: 1 } }).toArray()) as Doc[];
+  const allClubs = (await db.collection("clubs").find({}, { projection: { id: 1, name: 1, title: 1, logo: 1, iconSrc: 1, colors: 1, associationId: 1, parentAssociationId: 1 } }).limit(5000).toArray()) as Doc[];
   const clubById = new Map(allClubs.map((c) => [str(c.id), c]));
   const clubByName = new Map(allClubs.map((c) => [norm(str(c.name) || str(c.title)), c]));
 

@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
       .collection("rep_nomination_periods")
       .find(query)
       .sort({ season: -1, ageGroup: 1 })
-      .toArray();
+      .limit(10000).toArray();
 
     return NextResponse.json(
       periods.map((p) => ({ ...p, _id: p._id.toString() })),

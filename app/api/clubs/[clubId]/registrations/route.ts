@@ -63,7 +63,7 @@ export async function GET(
       .collection("club-registrations")
       .find(query)
       .sort({ registeredDate: -1 })
-      .toArray();
+      .limit(10000).toArray();
 
     // Enrich with member details
     const memberIds = registrations.map((r) => r.memberId);

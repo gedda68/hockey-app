@@ -63,7 +63,7 @@ const mobileOf = (m: any) => String(m.contact?.mobile ?? m.contact?.phone ?? "")
 const emailAllowed = (m: any) => m.notificationPrefs?.enabled !== false;
 
 async function rosterMemberIds(db: Db, filter: Record<string, unknown>): Promise<Set<string>> {
-  const teams = await db.collection("teams").find(filter, { projection: { roster: 1 } }).toArray();
+  const teams = await db.collection("teams").find(filter, { projection: { roster: 1 } }).limit(5000).toArray();
   return new Set(teams.flatMap((t) => ((t.roster ?? []) as { memberId?: string }[]).map((r) => String(r.memberId ?? "")).filter(Boolean)));
 }
 
@@ -88,7 +88,7 @@ export async function resolveRespondents(db: Db, s: Pick<SurveyInput, "level" | 
   } else if (s.level === "association") {
     let ids = [s.scopeId];
     if (s.includeBelow) {
-      const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).toArray();
+      const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).limit(5000).toArray();
       ids = descendantAssociationIds(all as any, s.scopeId);
     }
     const refs = await clubRefsUnder(db, ids);

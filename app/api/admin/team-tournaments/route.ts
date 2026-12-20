@@ -71,7 +71,7 @@ export async function GET(req: NextRequest) {
     .collection<TeamTournamentEntry>("team_tournament_entries")
     .find(filter)
     .sort({ season: -1, startDate: 1 })
-    .toArray();
+    .limit(10000).toArray();
 
   const summaries: TeamTournamentEntrySummary[] = entries.map((e) => ({
     entryId: e.entryId,
