@@ -24,7 +24,7 @@ export async function GET() {
       isAdult = (ageOf(me?.personalInfo?.dateOfBirth) ?? -1) >= 18;
     }
 
-    const assocDocs = await db.collection("associations").find({}, { projection: { associationId: 1, name: 1, parentAssociationId: 1, branding: 1, adRules: 1, partnerSchedule: 1 } }).toArray();
+    const assocDocs = await db.collection("associations").find({}, { projection: { associationId: 1, name: 1, parentAssociationId: 1, branding: 1, adRules: 1, partnerSchedule: 1 } }).limit(5000).toArray();
     const byId = new Map(assocDocs.map((a: any) => [String(a.associationId), a]));
 
     const clubRef = session.clubId || session.clubSlug || "";

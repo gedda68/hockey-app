@@ -110,7 +110,7 @@ async function clubRefsOf(db: Db, scope: Scope): Promise<{ refs: string[]; clubs
     const c = await db.collection("clubs").findOne({ $or: [{ id: scope.id }, { clubId: scope.id }, { slug: scope.id }] });
     return { refs: [...new Set([c?.id, c?.clubId, c?.slug, scope.id].filter(Boolean).map(String))], clubs: c ? [c] : [] };
   }
-  const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).toArray();
+  const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).limit(5000).toArray();
   const ids = descendantAssociationIds(all as never, scope.id);
   const clubs = await db.collection("clubs").find({ parentAssociationId: { $in: ids } }).toArray();
   return { refs: [...new Set(clubs.flatMap((c) => [c.id, c.clubId, c.slug]).filter(Boolean).map(String))], clubs };
@@ -332,7 +332,7 @@ export async function loadEngagement(db: Db, scope: Scope, p: ReportParams) {
 }
 
 async function assocScope(db: Db, scope: Scope, p: ReportParams) {
-  const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).toArray();
+  const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).limit(5000).toArray();
   const ids = descendantAssociationIds(all as never, scope.id);
   const scs = await db.collection("season_competitions").find({ owningAssociationId: { $in: ids }, season: { $in: [p.season, Number(p.season)] } }).toArray();
   const comps = scs.length ? await db.collection("competitions").find({ competitionId: { $in: scs.map((x) => String(x.competitionId ?? "")).filter(Boolean) } }).toArray() : [];

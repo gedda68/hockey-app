@@ -19,7 +19,7 @@ export async function loadRegsAndPeople(db: Db, s: ReportScope, season: string, 
   const minYear = String(Number(season) - years);
   const base: Record<string, unknown> = { seasonYear: { $gte: minYear, $lte: season }, status: { $nin: NOT_REGISTERED.flatMap((x) => [x, x[0].toUpperCase() + x.slice(1)]) } };
 
-  const clubDocs = await db.collection("clubs").find({}, { projection: { id: 1, clubId: 1, slug: 1, name: 1, parentAssociationId: 1 } }).toArray();
+  const clubDocs = await db.collection("clubs").find({}, { projection: { id: 1, clubId: 1, slug: 1, name: 1, parentAssociationId: 1 } }).limit(5000).toArray();
   const clubNames = new Map<string, string>();
   for (const c of clubDocs) for (const k of [c.id, c.clubId, c.slug]) if (k) clubNames.set(String(k), String(c.name ?? ""));
 
@@ -28,7 +28,7 @@ export async function loadRegsAndPeople(db: Db, s: ReportScope, season: string, 
     const own = clubDocs.find((c) => [c.id, c.clubId, c.slug].map(String).includes(s.scopeId!));
     clubRefs = own ? [...new Set([own.id, own.clubId, own.slug, s.scopeId].filter(Boolean).map(String))] : [s.scopeId];
   } else if (s.scope === "association" && s.scopeId) {
-    const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).toArray();
+    const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).limit(5000).toArray();
     assocIds = descendantAssociationIds(all as never, s.scopeId);
     clubRefs = await clubRefsUnder(db, assocIds);
   }

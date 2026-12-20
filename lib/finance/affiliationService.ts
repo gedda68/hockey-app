@@ -80,7 +80,7 @@ export async function generateAssociationAffiliationInvoices(db: Db, o: { associ
   const { enabled, associationFees: fees, roleFees } = await loadFees(db, o.associationId);
   if (!enabled || !fees) return { ok: false, status: 409, error: "Turn on affiliation fees and set the three fees first" };
   const dueDate = dueDateFor(o.year);
-  const all = (await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1, name: 1, status: 1 } }).toArray()) as Doc[];
+  const all = (await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1, name: 1, status: 1 } }).limit(5000).toArray()) as Doc[];
   const children = all.filter((a) => String(a.parentAssociationId ?? "") === o.associationId && a.status !== "inactive");
   const created: { clubId: string; clubName: string; baseCents: number }[] = [], skipped: string[] = [];
   for (const child of children) {

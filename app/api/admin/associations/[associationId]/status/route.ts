@@ -50,7 +50,7 @@ async function PATCH_handler(req: NextRequest, ctx: Ctx) {
   const at = new Date().toISOString();
 
   if (!body.active) {
-    const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1, status: 1, active: 1 } }).toArray();
+    const all = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1, status: 1, active: 1 } }).limit(5000).toArray();
     const below = descendantIds(associationId, all.map((a) => ({ associationId: String(a.associationId), parentAssociationId: a.parentAssociationId as string | undefined })));
     const activeBelow = below.filter((id) => { const a = all.find((x) => x.associationId === id); return a && a.active !== false && a.status !== "inactive"; });
     const activeClubs = await db.collection("clubs").countDocuments({ active: { $ne: false }, $or: [{ associationId: { $in: [associationId, ...below] } }, { parentAssociationId: { $in: [associationId, ...below] } }] });

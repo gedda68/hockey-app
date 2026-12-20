@@ -27,7 +27,7 @@ export default async function CompetitionPanelEntry() {
     .collection("associations")
     .find({}, { projection: { _id: 0, associationId: 1, name: 1 } })
     .sort({ name: 1 })
-    .toArray();
+    .limit(5000).toArray();
   // Only associations this user may access (super-admin: all).
   const allowed = await Promise.all(
     all.map((a) => userCanAccessAssociationResource(session, a.associationId as string)),

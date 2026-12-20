@@ -75,7 +75,7 @@ export async function GET(
         ageCategory: 1, // junior, senior, masters
         "division.level": 1, // 1, 2, 3...
       })
-      .toArray();
+      .limit(5000).toArray();
 
     // Transform MongoDB _id to string
     const teamsWithId = teams.map((team) => ({

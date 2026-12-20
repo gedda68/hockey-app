@@ -24,8 +24,8 @@ type Doc = Document;
 
 export async function loadOrgTree(db: Db): Promise<OrgTree> {
   const [assocs, clubs] = await Promise.all([
-    db.collection("associations").find({}, { projection: { associationId: 1, id: 1, parentAssociationId: 1 } }).toArray(),
-    db.collection("clubs").find({}, { projection: { id: 1, clubId: 1, parentAssociationId: 1, associationId: 1 } }).toArray(),
+    db.collection("associations").find({}, { projection: { associationId: 1, id: 1, parentAssociationId: 1 } }).limit(5000).toArray(),
+    db.collection("clubs").find({}, { projection: { id: 1, clubId: 1, parentAssociationId: 1, associationId: 1 } }).limit(5000).toArray(),
   ]);
   const associationParent: Record<string, string | null> = {};
   for (const a of assocs) associationParent[String(a.associationId ?? a.id)] = a.parentAssociationId ? String(a.parentAssociationId) : null;

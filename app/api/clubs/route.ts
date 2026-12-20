@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
     if (new URL(request.url).searchParams.get("status") !== "all") filter.active = { $ne: false };
 
     const db = (await clientPromise).db(dbName());
-    const clubs = await db.collection("clubs").find(filter).sort({ name: 1 }).toArray();
+    const clubs = await db.collection("clubs").find(filter).sort({ name: 1 }).limit(5000).toArray();
     return NextResponse.json({ clubs });
   } catch (error) {
     console.error("❌ Error fetching clubs:", error);

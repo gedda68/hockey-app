@@ -113,7 +113,7 @@ export async function loadRegistrationSummary(db: Db, memberId: string): Promise
   const clubs = clubIds.length
     ? await db.collection("clubs").find({ $or: [{ id: { $in: clubIds } }, { clubId: { $in: clubIds } }] }).toArray()
     : [];
-  const allAssocs = await db.collection("associations").find({}, { projection: { associationId: 1, name: 1, parentAssociationId: 1, colors: 1 } }).toArray();
+  const allAssocs = await db.collection("associations").find({}, { projection: { associationId: 1, name: 1, parentAssociationId: 1, colors: 1 } }).limit(5000).toArray();
   const assocById = new Map(allAssocs.map((a) => [String(a.associationId), a]));
 
   const levels: LevelInfo[] = [];

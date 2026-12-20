@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
       .find(query)
       .project({ passwordHash: 0 })
       .sort({ createdAt: -1 })
-      .toArray();
+      .limit(10000).toArray();
 
     console.log(`Loaded ${users.length} users from 'users' collection`);
     return NextResponse.json(users);

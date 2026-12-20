@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
     const [competitions, seasonCompetitions] = await Promise.all([
       include === "season"
         ? Promise.resolve([])
-        : db.collection("competitions").find(competitionQuery).toArray(),
+        : db.collection("competitions").find(competitionQuery).limit(10000).toArray(),
       include === "base"
         ? Promise.resolve([])
         : db

@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 
   const clubs = clubIdsInScope(tree, actor);
   const [users, loginMembers, allMembers, superCount, settings] = await Promise.all([
-    db.collection("users").find({}, { projection: { passwordHash: 0, passwordResetToken: 0 } }).toArray(),
+    db.collection("users").find({}, { projection: { passwordHash: 0, passwordResetToken: 0 } }).limit(10000).toArray(),
     db.collection("members").find({ "auth.username": { $exists: true, $ne: null } }, {
       projection: { memberId: 1, personalInfo: 1, contact: 1, clubId: 1, membership: 1, associationId: 1, status: 1, "auth.username": 1, "auth.role": 1, "auth.status": 1, "auth.lastLogin": 1 },
     }).toArray(),

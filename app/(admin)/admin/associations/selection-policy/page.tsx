@@ -12,7 +12,7 @@ async function getAssociations() {
     .collection("associations")
     .find({ status: "active" })
     .sort({ level: 1, name: 1 })
-    .toArray();
+    .limit(5000).toArray();
 
   return associations.map((a) => ({
     associationId: a.associationId as string,

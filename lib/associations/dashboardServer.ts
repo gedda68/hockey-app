@@ -14,7 +14,7 @@ const between = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z
 export async function loadAssocFacts(db: Db, associationId: string, now: Date = new Date()): Promise<AssocFacts> {
   const today = dayOf(now.toISOString());
   const year = String(new Date(now.getTime() + 10 * 3600_000).getUTCFullYear());
-  const all = (await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).toArray()) as Doc[];
+  const all = (await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1 } }).limit(5000).toArray()) as Doc[];
   const under = descendantAssociationIds(all as never, associationId);
   const clubRefs = await clubRefsUnder(db, under);
   const inFortnight = dayOf(new Date(now.getTime() + 14 * DAY).toISOString());

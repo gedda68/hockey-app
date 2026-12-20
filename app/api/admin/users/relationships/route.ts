@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       .find(query)
       .project({ passwordHash: 0 }) // Don't return password
       .sort({ createdAt: -1 })
-      .toArray();
+      .limit(10000).toArray();
 
     return NextResponse.json(users);
   } catch (error: unknown) {

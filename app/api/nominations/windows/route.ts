@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
     const windows = (await db.collection("nomination_windows")
       .find(query)
       .sort({ closeDate: 1 })
-      .toArray()) as unknown as NominationWindow[];
+      .limit(10000).toArray()) as unknown as NominationWindow[];
 
     return NextResponse.json({
       windows: windows.map((w) => ({ ...w, _id: (w as any)._id?.toString() })),

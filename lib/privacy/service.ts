@@ -121,7 +121,7 @@ export async function executeErasure(db: Db, memberId: string, o: { requestId: s
     const col = db.collection(s.collection);
     let urls: string[] = [];
     if (s.files?.length) {
-      const rows = (await col.find(filter).toArray()) as Doc[];
+      const rows = (await col.find(filter).limit(10000).toArray()) as Doc[];
       urls = rows.flatMap((r) => s.files!.flatMap((f) => valuesAt(r, f)));
     }
     let count = 0;

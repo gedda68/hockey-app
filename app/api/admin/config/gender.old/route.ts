@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       .collection("config")
       .find(query)
       .sort({ displayOrder: 1, name: 1 })
-      .toArray();
+      .limit(10000).toArray();
 
     return NextResponse.json(genders);
   } catch (error: unknown) {

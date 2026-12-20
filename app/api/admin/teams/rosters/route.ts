@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
       .collection("teamRosters")
       .find(query)
       .sort({ createdAt: -1 })
-      .toArray();
+      .limit(10000).toArray();
 
     const userAccess = {
       clubId: user?.clubId ?? null,

@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
     const nominations = (await db.collection("rep_nominations")
       .find(query)
       .sort({ nominatedAt: -1 })
-      .toArray()) as unknown as Nomination[];
+      .limit(10000).toArray()) as unknown as Nomination[];
 
     // Join window data for each nomination
     const windowIds = [...new Set(nominations.map((n) => n.windowId).filter(Boolean))];

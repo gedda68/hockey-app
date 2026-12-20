@@ -69,7 +69,7 @@ export default async function EditAssociationPage({
       hierarchy:   { $nin: [associationId] },
     })
     .sort({ level: 1, name: 1 })
-    .toArray();
+    .limit(5000).toArray();
 
   // ── Serialise MongoDB data before passing to Client Component ─────────────
   // Removes _id, converts Dates to ISO strings, provides safe defaults.

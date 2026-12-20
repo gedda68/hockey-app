@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   if (scope.response) return scope.response;
 
   const db = (await clientPromise).db(dbName());
-  const docs = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1, adRules: 1 } }).toArray();
+  const docs = await db.collection("associations").find({}, { projection: { associationId: 1, parentAssociationId: 1, adRules: 1 } }).limit(5000).toArray();
   const byId = new Map(docs.map((a) => [String(a.associationId), a]));
   let start: string | undefined = type === "association" ? id : undefined;
   if (type === "club") {
