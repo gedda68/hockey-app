@@ -9,6 +9,7 @@ export default function SeasonPublishing({ associationId }: { associationId: str
   const [season, setSeason] = useState<string | null>(null);
   const [seasons, setSeasons] = useState<string[]>([]);
   const [divs, setDivs] = useState<Division[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -17,6 +18,7 @@ export default function SeasonPublishing({ associationId }: { associationId: str
   const load = useCallback(async (s?: string | null) => {
     const res = await fetch(`/api/admin/associations/${encodeURIComponent(associationId)}/publishing${s ? `?season=${encodeURIComponent(s)}` : ""}`, { credentials: "include" });
     const j = await res.json();
+    setLoaded(true);
     if (!res.ok) { setMsg({ ok: false, text: j.error ?? "Could not load" }); return; }
     setSeason(j.season); setSeasons(j.seasons ?? []); setDivs(j.divisions ?? []);
   }, [associationId]);
@@ -97,7 +99,7 @@ export default function SeasonPublishing({ associationId }: { associationId: str
             )}
           </li>
         ))}
-        {divs.length === 0 && <li className="text-sm font-semibold text-slate-500">No competitions for this season yet.</li>}
+        {!loaded ? <li role="status" className="text-sm font-semibold text-slate-500">Loading…</li> : divs.length === 0 && <li className="text-sm font-semibold text-slate-500">No competitions for this season yet.</li>}
       </ul>
     </div>
   );

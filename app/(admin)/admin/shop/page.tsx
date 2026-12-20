@@ -41,6 +41,7 @@ function Shop() {
   const [typed, setTyped] = useState({ type: "club", id: "" });
   const [tab, setTab] = useState<"products" | "orders" | "postage" | "tickets">("products");
   const [products, setProducts] = useState<ProductRow[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [totals, setTotals] = useState<{ product: string; option: string; qty: number }[]>([]);
   const [pages, setPages] = useState<{ id: string; label: string }[]>([]);
@@ -69,6 +70,7 @@ function Shop() {
       setZones((po.zones as { label: string; states: string[]; perExtraKgCents?: number; bands: { upToGrams: number; cents: number }[] }[]).map((z) => ({ label: z.label, states: z.states.join(", "), perExtraKg: z.perExtraKgCents ? (z.perExtraKgCents / 100).toFixed(2) : "", bands: z.bands.map((b) => ({ upToGrams: String(b.upToGrams), price: (b.cents / 100).toFixed(2) })) })));
       setAusPost({ available: po.auspostAvailable, on: !!po.auspost, fromPostcode: po.auspost?.fromPostcode ?? "", lengthCm: String(po.auspost?.lengthCm ?? 30), widthCm: String(po.auspost?.widthCm ?? 20), heightCm: String(po.auspost?.heightCm ?? 10) }); }
     catch (e) { setError(e instanceof Error ? e.message : "Couldn't load"); }
+    finally { setLoaded(true); }
   }, [base]);
   useEffect(() => { void load(); }, [load]);
 
@@ -147,7 +149,7 @@ function Shop() {
           <p className="mt-1 text-sm font-semibold text-slate-600">{p.variants.map((v) => `${v.label}${v.sold !== null ? ` (${v.sold} sold, ${v.remaining} left)` : ""}`).join(", ")}</p>
           <p className="text-sm font-semibold text-slate-500">{p.tiers.map((t) => `${t.label} ${money(t.cents)}`).join(", ")}</p>
         </div>)}
-        {products.length === 0 && <p className="text-sm font-semibold text-slate-500">Nothing yet. Add some merchandise, or an event such as a club dinner.</p>}
+        {!loaded ? <p role="status" className="text-sm font-semibold text-slate-500">Loading…</p> : products.length === 0 && <p className="text-sm font-semibold text-slate-500">Nothing yet. Add some merchandise, or an event such as a club dinner.</p>}
       </>}
 
       {tab === "products" && form && (
