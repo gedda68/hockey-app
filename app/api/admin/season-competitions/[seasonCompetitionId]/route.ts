@@ -3,6 +3,7 @@
 // PATCH body can carry seasonFormat { legs: 1-4 or null (automatic), finals: none, placings (2/4/6/8 places), a series template, or null (automatic) }: how many times teams meet and what follows the regular season.
 
 import { SeasonFormatInput } from "@/lib/competitions/seasonFormat";
+import { PromotionRelegationInput } from "@/lib/competitions/promotionRelegation";
 import { KnockoutTieBreakSchema, validKnockoutTieBreak, validLadderOrder } from "@/lib/competitions/tieBreaks";
 import { rulesChanged } from "@/lib/competitions/settingsLock";
 import { firstDuplicateName } from "@/lib/competitions/duplicates";
@@ -46,6 +47,8 @@ const UpdateSeasonCompetitionSchema = z.object({
   homeAndAway: z.boolean().optional(),
   /** How many times teams meet and what finals follow the season. */
   seasonFormat: SeasonFormatInput.optional(),
+  /** Optional promotion and relegation between divisions: off unless enabled. */
+  promotionRelegation: PromotionRelegationInput.optional(),
   /** Junior formats: players in a side (5 to 11) and the fewest able to take the field (3 up to the side size). null returns to the standard 11 and 7. */
   squadRules: z.union([z.object({ side: z.number().int().min(5).max(11), minToPlay: z.number().int().min(3).max(11) }), z.null()]).optional(),
   /** A carnival: officials who work it that day work only it (see the association's official rules). */
@@ -159,6 +162,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       update.resultApprovalRequired = validated.resultApprovalRequired;
     if (validated.bonusGoal !== undefined) update.bonusGoal = validated.bonusGoal;
     if (validated.seasonFormat !== undefined) update.seasonFormat = validated.seasonFormat;
+    if (validated.promotionRelegation !== undefined) update.promotionRelegation = validated.promotionRelegation;
     if (validated.squadRules !== undefined) {
       if (validated.squadRules !== null && validated.squadRules.minToPlay > validated.squadRules.side) {
         return NextResponse.json({ error: "The fewest able to take the field can't be more than the players in a side." }, { status: 400 });

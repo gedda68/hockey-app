@@ -82,7 +82,7 @@ export default function RepLadders({ bundle }: { bundle?: LadderBundleView | nul
                 <tbody>
                   {l.rows.map((r) => (
                     <tr key={r.entryId} className={`border-b font-semibold text-slate-700 ${l.finalsPlaces && r.pos === l.finalsPlaces ? "border-b-2 border-b-emerald-400" : "border-slate-100"}`}>
-                      <td className="px-3 py-2"><span className={l.finalsPlaces && r.pos <= l.finalsPlaces ? "font-black text-emerald-700" : ""}>{r.pos}</span></td>
+                      <td className="px-3 py-2"><span className={l.finalsPlaces && r.pos <= l.finalsPlaces ? "font-black text-emerald-700" : ""}>{r.pos}</span>{r.zone && <span title={r.zone === "promotion" ? "In a promotion place" : "In a relegation place"} className={`ml-1 text-xs font-black ${r.zone === "promotion" ? "text-emerald-600" : "text-red-600"}`}><span aria-hidden>{r.zone === "promotion" ? "▲" : "▼"}</span><span className="sr-only">{r.zone === "promotion" ? "Promotion place" : "Relegation place"}</span></span>}</td>
                       <td className="px-2 py-2"><span className="flex items-center gap-2">{!extended && (r.logo ? <Image src={r.logo} alt="" width={32} height={24} unoptimized className="h-6 w-8 object-contain" /> : <span className="h-6 w-8" />)}{r.href ? <Link href={r.href} className="text-sky-700 hover:underline">{r.teamName}</Link> : <span className="text-sky-700">{r.teamName}</span>}{r.level ? <span title="Level with the team beside it after every tie-break; the organisers decide" className="rounded bg-amber-100 px-1 text-[10px] font-black text-amber-700">level</span> : null}</span></td>
                       {cols.map((c) => (
                         <td key={c.key} className={`px-3 text-right ${c.key === "pts" ? "font-black" : ""}`}>
@@ -100,6 +100,7 @@ export default function RepLadders({ bundle }: { bundle?: LadderBundleView | nul
                   ))}
                 </tbody>
               </table>
+              {l.zoneNote && l.rows.some((r) => r.zone) && <p className="px-4 py-2 text-xs font-semibold text-slate-500"><span className="font-black text-emerald-600">▲</span> promotion, <span className="font-black text-red-600">▼</span> relegation. {l.zoneNote}</p>}
             </div>
             {extended && (
               <div className="px-4 py-3 text-right text-sm font-medium text-slate-600">
