@@ -17,6 +17,7 @@ const LABEL: Record<string, string> = { requested: "Waiting for the new club", a
 
 export default function TransfersPage() {
   const [rows, setRows] = useState<Row[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [clubs, setClubs] = useState<{ id: string; name: string }[]>([]);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -33,10 +34,11 @@ export default function TransfersPage() {
     const res = await fetch("/api/admin/transfers");
     const d = await res.json().catch(() => ({}));
     if (res.ok) setRows(d.transfers ?? []);
+    setLoaded(true);
   }, []);
   useEffect(() => {
     let live = true;
-    fetch("/api/admin/transfers").then((r) => r.json()).then((d) => { if (live) setRows(d.transfers ?? []); }).catch(() => undefined);
+    fetch("/api/admin/transfers").then((r) => r.json()).then((d) => { if (live) { setRows(d.transfers ?? []); setLoaded(true); } }).catch(() => { if (live) setLoaded(true); });
     fetch("/api/admin/transfers?view=clubs").then((r) => r.json()).then((d) => { if (live) setClubs(d.clubs ?? []); }).catch(() => undefined);
     return () => { live = false; };
   }, []);
@@ -80,7 +82,7 @@ export default function TransfersPage() {
           <button className={btn} onClick={() => send("/api/admin/transfers", "POST", { memberId: f.memberId || undefined, toClubId: f.toClubId, reason: f.reason, ...(f.kind === "second_club" ? { kind: "second_club", ageCategory: f.ageCategory, division: f.division, grade: f.grade, overrideReason: f.overrideReason } : {}) }, f.kind === "second_club" ? "Request made." : "Transfer requested.")}>{f.kind === "second_club" ? "Ask to play for this club" : "Request transfer"}</button>
         </section>
 
-        {rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No transfers to show.</p>}
+        {!loaded ? <p role="status" className="text-sm font-semibold text-slate-500">Loading…</p> : rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No transfers to show.</p>}
         {rows.map((t) => (
           <div key={t.transferId} className="rounded-2xl bg-white p-4 shadow">
             <p className="font-black text-slate-900">{t.memberName} <span className="font-semibold text-slate-500">{t.fromClubName} → {t.toClubName}</span>{t.kind === "second_club" && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-black uppercase text-indigo-700">Also plays {t.division ?? t.ageCategory}{t.grade ? ` (${t.grade})` : ""}</span>}</p>
