@@ -12,6 +12,7 @@ const money = (t: Record<string, number>) => Object.entries(t).map(([c, v]) => `
 
 export default function CentralUmpirePayments() {
   const [statements, setStatements] = useState<Statement[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [totals, setTotals] = useState<Record<string, number>>({});
   const [batches, setBatches] = useState<Batch[]>([]);
   const [busy, setBusy] = useState(false);
@@ -21,6 +22,7 @@ export default function CentralUmpirePayments() {
     setError("");
     const [a, b] = await Promise.all([fetch("/api/admin/umpire-payments/central", { cache: "no-store" }), fetch("/api/admin/umpire-payments/central/batches", { cache: "no-store" })]);
     const aj = await a.json().catch(() => ({})), bj = await b.json().catch(() => ({}));
+    setLoaded(true);
     if (!a.ok) { setError(aj.error || "Could not load payments"); return; }
     setStatements(aj.statements ?? []); setTotals(aj.totals ?? {}); setBatches(bj.batches ?? []);
   }, []);
@@ -53,7 +55,7 @@ export default function CentralUmpirePayments() {
           <button disabled={busy || !statements.length} onClick={() => act("/api/admin/umpire-payments/central/batches", { method: "POST", body: "{}" }, "Payout batch created")}
             className="rounded-xl bg-[var(--brand-accent,#facc15)] px-5 py-2.5 text-sm font-black text-[var(--brand-on-accent,#06054e)] disabled:opacity-40">Create payout batch</button>
         </div>
-        {statements.length === 0 ? <p className="font-bold text-slate-400">Nothing is waiting. Lines appear here once an association that pays centrally approves them.</p> : (
+        {!loaded ? <p role="status" className="font-bold text-slate-400">Loading…</p> : statements.length === 0 ? <p className="font-bold text-slate-400">Nothing is waiting. Lines appear here once an association that pays centrally approves them.</p> : (
           <table className="w-full text-left text-sm">
             <thead><tr className="border-b text-xs font-black uppercase text-slate-500"><th className="py-2">Umpire</th><th>Matches</th><th>Owed by</th><th className="text-right">Total</th></tr></thead>
             <tbody>{statements.map((s) => (
@@ -68,7 +70,7 @@ export default function CentralUmpirePayments() {
 
       <section className="rounded-3xl border border-slate-100 bg-white p-6 shadow">
         <h2 className="mb-4 text-xl font-black text-[var(--brand-ink,#06054e)]">Payout batches</h2>
-        {batches.length === 0 ? <p className="font-bold text-slate-400">No batches yet.</p> : (
+        {!loaded ? <p role="status" className="font-bold text-slate-400">Loading…</p> : batches.length === 0 ? <p className="font-bold text-slate-400">No batches yet.</p> : (
           <ul className="space-y-3">{batches.map((b) => (
             <li key={b.batchId} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 p-4">
               <div>

@@ -18,6 +18,7 @@ const day = (s: string) => new Date(s).toLocaleDateString("en-AU", { day: "numer
 export default function SelectionAppealsPage() {
   const [feedback, setFeedback] = useState<{ windowTitle: string; text: string; updatedAt: string }[]>([]);
   const [mine, setMine] = useState<Appeal[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [eligible, setEligible] = useState<Eligible[]>([]);
   const [wins, setWins] = useState<Win[]>([]);
   const [windowId, setWindowId] = useState("");
@@ -31,10 +32,11 @@ export default function SelectionAppealsPage() {
     const res = await fetch("/api/admin/selection-appeals?view=mine");
     const d = await res.json().catch(() => ({}));
     if (res.ok) { setMine(d.appeals ?? []); setEligible(d.eligible ?? []); }
+    setLoaded(true);
   }, []);
   useEffect(() => {
     let live = true;
-    fetch("/api/admin/selection-appeals?view=mine").then((r) => r.json()).then((d) => { if (live) { setMine(d.appeals ?? []); setEligible(d.eligible ?? []); } }).catch(() => undefined);
+    fetch("/api/admin/selection-appeals?view=mine").then((r) => r.json()).then((d) => { if (live) { setMine(d.appeals ?? []); setEligible(d.eligible ?? []); setLoaded(true); } }).catch(() => { if (live) setLoaded(true); });
     fetch("/api/admin/selection-feedback?view=mine").then((r) => r.json()).then((d) => { if (live) setFeedback(d.feedback ?? []); }).catch(() => undefined);
     fetch("/api/admin/nomination-windows?category=rep-team").then((r) => r.json()).then((d) => { if (live) setWins((d.windows ?? []).filter((w: Win) => w.status === "published")); }).catch(() => undefined);
     return () => { live = false; };
@@ -65,7 +67,7 @@ export default function SelectionAppealsPage() {
 
         <section className="space-y-3">
           <h2 className="text-lg font-black text-slate-800">Your appeals</h2>
-          {eligible.length === 0 && mine.length === 0 && <p className="text-sm font-semibold text-slate-500">Nothing to appeal. You can appeal within 14 days of a squad being published if you weren&apos;t selected.</p>}
+          {!loaded ? <p role="status" className="text-sm font-semibold text-slate-500">Loading…</p> : eligible.length === 0 && mine.length === 0 && <p className="text-sm font-semibold text-slate-500">Nothing to appeal. You can appeal within 14 days of a squad being published if you weren&apos;t selected.</p>}
           {eligible.map((e) => (
             <div key={e.nominationId} className="rounded-2xl bg-white p-4 shadow">
               <p className="font-black text-slate-900">{e.nomineeName ?? "Nomination"} · {e.windowTitle}</p>

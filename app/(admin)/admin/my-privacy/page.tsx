@@ -21,6 +21,7 @@ const STATUS: Record<string, string> = { received: "Received", in_progress: "Bei
 
 export default function MyPrivacyPage() {
   const [rows, setRows] = useState<Row[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [details, setDetails] = useState<Partial<Record<RequestType, string>>>({});
   const [busy, setBusy] = useState(false);
@@ -29,6 +30,7 @@ export default function MyPrivacyPage() {
     const res = await fetch("/api/member/privacy");
     const d = await res.json().catch(() => ({}));
     if (res.ok) setRows(d.requests ?? []);
+    setLoaded(true);
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
@@ -87,7 +89,7 @@ export default function MyPrivacyPage() {
 
       <section className="space-y-3">
         <h2 className="text-sm font-black uppercase tracking-wide text-slate-700">Your requests</h2>
-        {rows.length === 0 && <p className="text-sm font-semibold text-slate-500">You haven&apos;t made any requests.</p>}
+        {!loaded ? <p role="status" className="text-sm font-semibold text-slate-500">Loading…</p> : rows.length === 0 && <p className="text-sm font-semibold text-slate-500">You haven&apos;t made any requests.</p>}
         {rows.map((r) => (
           <div key={r.requestId} className="rounded-2xl border-2 border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

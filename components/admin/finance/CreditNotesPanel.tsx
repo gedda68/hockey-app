@@ -13,9 +13,10 @@ const labelCls = "mb-1 block text-xs font-black uppercase tracking-wide text-sla
 export default function CreditNotesPanel({ base }: { base: string }) {
   const url = `${base}/credit-notes`;
   const [notes, setNotes] = useState<Note[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [f, setF] = useState({ memberId: "", amount: "", reason: "", paymentId: "" });
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => { fetch(url, { credentials: "include" }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setNotes(d.notes ?? []); }).catch(() => undefined); }, [url]);
+  const load = useCallback(() => { fetch(url, { credentials: "include" }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setNotes(d.notes ?? []); setLoaded(true); }).catch(() => setLoaded(true)); }, [url]);
   useEffect(load, [load]);
 
   async function post(body: unknown, ok: string) {
@@ -47,7 +48,7 @@ export default function CreditNotesPanel({ base }: { base: string }) {
           <tbody>{notes.map((n) => (
             <tr key={n.creditNoteId} className="border-t border-slate-100"><td className="py-1.5 font-mono text-xs">{n.number}</td><td>{n.memberName}</td><td>{n.reason}</td><td className="text-right">{money(n.amountCents)}</td><td className="text-right">{money(n.remainingCents)}</td><td>{n.status}</td>
               <td className="text-right">{n.status === "open" && n.remainingCents === n.amountCents && <button type="button" onClick={() => voidNote(n)} className="text-xs font-black uppercase text-red-700 underline">Void</button>}</td></tr>))}
-            {notes.length === 0 && <tr><td colSpan={7} className="py-3 text-center font-semibold text-slate-500">No credit notes yet.</td></tr>}</tbody></table>
+            {!loaded ? <tr><td colSpan={7} role="status" className="py-3 text-center font-semibold text-slate-500">Loading…</td></tr> : notes.length === 0 && <tr><td colSpan={7} className="py-3 text-center font-semibold text-slate-500">No credit notes yet.</td></tr>}</tbody></table>
       </div>
     </div>
   );
