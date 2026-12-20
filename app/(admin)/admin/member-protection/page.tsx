@@ -11,6 +11,7 @@ const btn = "rounded-xl bg-[var(--brand-frame,#06054e)] px-3 py-1.5 text-xs font
 
 export default function MemberProtectionReview() {
   const [items, setItems] = useState<Item[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [note, setNote] = useState<Record<string, string>>({});
   const [err, setErr] = useState(""); const [tick, setTick] = useState(0);
   const [orders, setOrders] = useState<Ord[]>([]);
@@ -19,7 +20,7 @@ export default function MemberProtectionReview() {
   const [found, setFound] = useState<{ prot: Person[]; other: Person[] }>({ prot: [], other: [] });
   const [of, setOf] = useState({ reference: "", from: "", to: "", note: "" });
   const [info, setInfo] = useState("");
-  useEffect(() => { fetch("/api/admin/member-protection").then((r) => r.json()).then((d) => { setItems(d.items ?? []); setOrders(d.orders ?? []); }).catch(() => undefined); }, [tick]);
+  useEffect(() => { fetch("/api/admin/member-protection").then((r) => r.json()).then((d) => { setItems(d.items ?? []); setOrders(d.orders ?? []); setLoaded(true); }).catch(() => setLoaded(true)); }, [tick]);
   async function act(i: Item, action: string) {
     setErr("");
     const res = await fetch("/api/admin/member-protection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ memberId: i.memberId, action, note: note[i.memberId] ?? "" }) });
@@ -58,7 +59,7 @@ export default function MemberProtectionReview() {
       <PageHeader eyebrow="Governance" title="Safety protections" subtitle="Confirm new protections and decide requests to switch them off. Keep the reasons confidential." />
       <div className="mx-auto max-w-3xl space-y-3 px-4 py-6">
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{err}</p>}
-        {items.length === 0 && <p className="text-sm font-semibold text-slate-500">Nothing waiting.</p>}
+        {!loaded ? <p role="status" className="text-sm font-semibold text-slate-500">Loading…</p> : items.length === 0 && <p className="text-sm font-semibold text-slate-500">Nothing waiting.</p>}
         {items.map((i) => (
           <div key={i.memberId} className="space-y-2 rounded-2xl bg-white p-4 shadow">
             <p className="font-black text-slate-900">{i.name} <span className="text-xs font-semibold text-slate-500">{i.clubId} · since {new Date(i.since).toLocaleDateString("en-AU")}</span></p>

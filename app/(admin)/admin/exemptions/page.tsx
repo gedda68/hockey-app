@@ -26,6 +26,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default function ExemptionsPage() {
   const [rows, setRows] = useState<Exemption[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<Reason>("personal");
@@ -37,6 +38,7 @@ export default function ExemptionsPage() {
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/exemptions");
     const data = await res.json();
+    setLoaded(true);
     if (!res.ok) { setError(data.error ?? "Failed to load"); return; }
     setRows(data.exemptions);
   }, []);
@@ -108,7 +110,7 @@ export default function ExemptionsPage() {
       </form>
 
       <div className="space-y-3">
-        {rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No exemption requests yet.</p>}
+        {!loaded ? <p role="status" className="text-sm font-semibold text-slate-500">Loading…</p> : rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No exemption requests yet.</p>}
         {rows.map((x) => (
           <div key={x.exemptionId} className="rounded-2xl border-2 border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

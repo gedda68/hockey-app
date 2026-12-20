@@ -25,6 +25,7 @@ const label = (s: string) => s.replace(/_/g, " ");
 
 export default function PrivacyIncidentsPage() {
   const [rows, setRows] = useState<Inc[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [canManage, setCanManage] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -36,13 +37,15 @@ export default function PrivacyIncidentsPage() {
     const res = await fetch("/api/admin/privacy-incidents");
     const d = await res.json().catch(() => ({}));
     if (res.ok) { setRows(d.incidents ?? []); setCanManage(!!d.canManage); } else setError(d.error ?? "Couldn't load");
+    setLoaded(true);
   }, []);
   useEffect(() => {
     let live = true;
     fetch("/api/admin/privacy-incidents").then((r) => r.json().then((d) => ({ ok: r.ok, d }))).then(({ ok, d }) => {
       if (!live) return;
       if (ok) { setRows(d.incidents ?? []); setCanManage(!!d.canManage); } else setError(d.error ?? "Couldn't load");
-    }).catch(() => undefined);
+      setLoaded(true);
+    }).catch(() => { if (live) setLoaded(true); });
     return () => { live = false; };
   }, []);
 
@@ -93,7 +96,7 @@ export default function PrivacyIncidentsPage() {
           </form>
         )}
 
-        {rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No incidents recorded.</p>}
+        {!loaded ? <p role="status" className="text-sm font-semibold text-slate-500">Loading…</p> : rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No incidents recorded.</p>}
         {rows.map((r) => (
           <div key={r.incidentId} className="rounded-2xl bg-white p-4 shadow">
             <button className="flex w-full items-start justify-between text-left" onClick={() => setOpen(open === r.incidentId ? null : r.incidentId)}>

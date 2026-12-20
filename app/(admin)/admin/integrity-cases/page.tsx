@@ -12,6 +12,7 @@ const label = (id?: string) => CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
 export default function IntegrityCasesPage() {
   const [cases, setCases] = useState<V[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [sel, setSel] = useState<V | null>(null);
   const [err, setErr] = useState(""); const [msg, setMsg] = useState("");
   const [form, setForm] = useState<Record<string, string>>({});
@@ -22,10 +23,10 @@ export default function IntegrityCasesPage() {
 
   const load = useCallback(async () => {
     const d = await fetch("/api/admin/integrity-cases").then((r) => r.json()).catch(() => ({}));
-    setCases(d.cases ?? []);
+    setCases(d.cases ?? []); setLoaded(true);
   }, []);
   useEffect(() => {
-    fetch("/api/admin/integrity-cases").then((r) => r.json()).then((d) => setCases(d.cases ?? [])).catch(() => undefined);
+    fetch("/api/admin/integrity-cases").then((r) => r.json()).then((d) => { setCases(d.cases ?? []); setLoaded(true); }).catch(() => setLoaded(true));
   }, []);
 
   async function act(body: Record<string, unknown>, done: string) {
@@ -54,7 +55,7 @@ export default function IntegrityCasesPage() {
       <div className="mx-auto grid max-w-6xl gap-4 px-4 py-6 md:grid-cols-[320px_1fr]">
         <div className="space-y-2">
           <a href="/report-concern" className="block text-xs font-black uppercase text-[var(--brand-ink,#06054e)] underline">Raise a concern</a>
-          {cases.length === 0 && <p className="text-sm font-semibold text-slate-500">No cases.</p>}
+          {!loaded ? <p role="status" className="text-sm font-semibold text-slate-500">Loading…</p> : cases.length === 0 && <p className="text-sm font-semibold text-slate-500">No cases.</p>}
           {cases.map((c) => (
             <button key={c.caseId} onClick={() => { setSel(c); setMsg(""); setErr(""); }} className={`w-full rounded-2xl bg-white p-3 text-left shadow ${sel?.caseId === c.caseId ? "ring-2 ring-[var(--brand-ink,#06054e)]" : ""}`}>
               <p className="text-xs font-black uppercase text-slate-500">{c.ref} · {c.status} · {c.roles.join(", ")}</p>

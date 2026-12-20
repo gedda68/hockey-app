@@ -25,12 +25,14 @@ export default function SuspensionsPage() {
   const { user } = useAuth();
   const canImpose = !!user && (IMPOSER_ROLES as readonly string[]).includes(user.role);
   const [rows, setRows] = useState<Sus[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/suspensions");
     const d = await res.json();
+    setLoaded(true);
     if (!res.ok) { setError(d.error ?? "Failed to load"); return; }
     setRows(d.suspensions);
   }, []);
@@ -85,7 +87,7 @@ export default function SuspensionsPage() {
       )}
 
       <div className="space-y-3">
-        {rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No suspensions recorded.</p>}
+        {!loaded ? <p role="status" className="text-sm font-semibold text-slate-500">Loading…</p> : rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No suspensions recorded.</p>}
         {rows.map((s) => (
           <div key={s.suspensionId} className="rounded-2xl border-2 border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

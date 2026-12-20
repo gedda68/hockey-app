@@ -30,6 +30,7 @@ export default function PrivacyRequestsPage() {
   const canApprove = !!user && (APPROVER_ROLES as readonly string[]).includes(user.role);
   const [scope, setScope] = useState<"open" | "closed">("open");
   const [rows, setRows] = useState<Row[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [cands, setCands] = useState<Cand[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
@@ -41,6 +42,7 @@ export default function PrivacyRequestsPage() {
   const load = useCallback(async () => {
     const res = await fetch(`/api/admin/privacy-requests?status=${scope}`);
     const d = await res.json().catch(() => ({}));
+    setLoaded(true);
     if (!res.ok) { setError(d.error ?? "Failed to load"); return; }
     setRows(d.requests);
   }, [scope]);
@@ -116,7 +118,7 @@ export default function PrivacyRequestsPage() {
       </div>
 
       <div className="space-y-3">
-        {rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No {scope} requests.</p>}
+        {!loaded ? <p role="status" className="text-sm font-semibold text-slate-500">Loading…</p> : rows.length === 0 && <p className="text-sm font-semibold text-slate-500">No {scope} requests.</p>}
         {rows.map((r) => (
           <div key={r.requestId} className="rounded-2xl border-2 border-slate-200 bg-white p-4">
             <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => show(r.requestId)}>
