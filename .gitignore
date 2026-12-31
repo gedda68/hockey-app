@@ -83,4 +83,14 @@ next-env.d.ts
 /user-link-output/
 /user-link-backups/
 org-admin-logins.csv
+<<<<<<< Updated upstream
 private-uploads/
+=======
+
+/test-results/
+
+.gitignore
+.vscode/
+package-lock.json
+test-results/.last-run.json
+>>>>>>> Stashed changes
